@@ -81,13 +81,7 @@ public class PresentationController
 
     public void CloseMainWindow()
     {
-        if (mainWindow == null)
-        {
-            return;
-        }
-
-        mainWindow.Close();
-        mainWindow.Dispose();
+        mainWindow?.CloseForApplicationExit();
         mainWindow = null;
     }
 

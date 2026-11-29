@@ -309,6 +309,11 @@ static class BackupLogic
             ConfigurationManager.DbStatus = "1";
         }
 
+        StopSystem(SystemStatus.DEACTIVATED);
+    }
+
+    private static void StopSystem(SystemStatus status)
+    {
         // cancel a running job first so it does not keep working while the system reports stopped
         BackupController?.Cancel();
 
@@ -318,8 +323,7 @@ static class BackupLogic
         StopDoBackupWhenDriveIsAvailable();
         StopUserReminder();
 
-        // set status to deactivated
-        StatusController.Current.SetSystemStatus(SystemStatus.DEACTIVATED);
+        StatusController.Current.SetSystemStatus(status);
     }
 
     private static void StopUserReminder()
@@ -386,7 +390,10 @@ static class BackupLogic
             }
             else
             {
-                StopSystem();
+                var status = ConfigurationManager.DbStatus == "0"
+                    ? SystemStatus.PAUSED_DUE_TO_BATTERY
+                    : SystemStatus.DEACTIVATED;
+                StopSystem(status);
             }
         }
     }

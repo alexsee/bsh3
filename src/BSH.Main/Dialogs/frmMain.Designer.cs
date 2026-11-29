@@ -212,7 +212,6 @@ namespace Brightbits.BSH.Main
             MaximizeBox = false;
             Name = "frmMain";
             ttMain.SetToolTip(this, resources.GetString("$this.ToolTip"));
-            FormClosing += frmMain_FormClosing;
             Load += frmMain_Load;
             ((System.ComponentModel.ISupportInitialize)picHome).EndInit();
             ((System.ComponentModel.ISupportInitialize)picHelp).EndInit();
