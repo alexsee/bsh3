@@ -37,10 +37,11 @@ logo before compiling the installer.
 
 MainApp references the Windows App SDK WinUI, Foundation, Interactive Experiences,
 and Runtime components explicitly. It does not ship the unused AI, ML, Search, or
-Widgets components. The legacy `Microsoft.WindowsAppSDK` reference is retained with
-all assets excluded because the toolkit and tray libraries still depend on that
-package ID; it contributes no SDK assemblies or build targets. The test project
-applies the same exclusion to avoid loading legacy SDK assets alongside the components.
+Widgets components. The toolkit and tray libraries still depend on the
+`Microsoft.WindowsAppSDK` metapackage ID. MainApp excludes its assets and explicitly
+excludes assets from AI, ML, the Windows ML runtime, Search, and Widgets because
+NuGet applies `ExcludeAssets` to each package independently. The test project
+uses the same exclusions.
 
 The WinUI project copies `Microsoft.WindowsAppRuntime.Insights.Resource.dll` from
 the framework MSIX in the restored Windows App SDK Runtime package into self-contained
