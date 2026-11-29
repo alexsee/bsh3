@@ -144,7 +144,7 @@ public class BackupJob : Job
             // get backup version date
             var newVersionDate = FormatVersionDate(DateTime.Now);
 
-            // save current backup version, so we know in case of an error that something wrong happend
+            // Persist a marker so the next startup can report an interrupted backup.
             configurationManager.LastVersionDate = newVersionDate;
 
             // begin with transaction
@@ -186,7 +186,7 @@ public class BackupJob : Job
             var estimatedBytes = await EstimateRequiredCopyBytesAsync(dbClient, files);
             if (DiskSpacePreflight.IsClearlyInsufficient(freeSpaceBytes, estimatedBytes))
             {
-                await AbortForInsufficientDiskSpaceAsync(dbClient, newVersionDate, estimatedBytes, freeSpaceBytes);
+                await AbortForInsufficientDiskSpaceAsync(dbClient, estimatedBytes, freeSpaceBytes);
                 return;
             }
 
@@ -361,7 +361,6 @@ public class BackupJob : Job
 
     private async Task AbortForInsufficientDiskSpaceAsync(
         DbClient dbClient,
-        string versionDate,
         long estimatedBytes,
         long freeSpaceBytes)
     {
@@ -372,7 +371,8 @@ public class BackupJob : Job
 
         ReportStatus(Resources.STATUS_CANCELLED_SHORT, Resources.STATUS_CANCELLED_ERROR);
         await RequestShowErrorInsufficientDiskSpaceAsync();
-        RollbackIncompleteVersion(dbClient, versionDate);
+        dbClient.RollbackTransaction();
+        configurationManager.LastVersionDate = "";
         ReportState(JobState.ERROR);
     }
 
@@ -411,8 +411,12 @@ public class BackupJob : Job
 
     private void RollbackIncompleteVersion(DbClient dbClient, string versionDate)
     {
-        storage.DeleteDirectory(versionDate);
+        var directoryDeleted = storage.DeleteDirectory(versionDate);
         dbClient.RollbackTransaction();
+        if (directoryDeleted)
+        {
+            configurationManager.LastVersionDate = "";
+        }
     }
 
     private async Task ProcessEmptyFolders(DbClient dbClient, long newVersionId, List<FolderTableRow> emptyFolder)

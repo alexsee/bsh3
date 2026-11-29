@@ -1757,6 +1757,24 @@ namespace BSH.Main.Properties {
         }
         
         /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Die letzte Sicherung wurde nicht abgeschlossen. Prüfen Sie den Sicherungsverlauf und starten Sie eine neue Sicherung. ähnelt.
+        /// </summary>
+        public static string INFO_BACKUP_INTERRUPTED_TEXT {
+            get {
+                return ResourceManager.GetString("INFO_BACKUP_INTERRUPTED_TEXT", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Sicherung unterbrochen ähnelt.
+        /// </summary>
+        public static string INFO_BACKUP_INTERRUPTED_TITLE {
+            get {
+                return ResourceManager.GetString("INFO_BACKUP_INTERRUPTED_TITLE", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Ihre letzte Datensicherung liegt bereits {0} Tage zurück. Führen Sie eine Datensicherung aus, damit Ihre aktuellen Dateien gesichert sind. ähnelt.
         /// </summary>
         public static string INFO_BACKUP_OLD_TEXT {

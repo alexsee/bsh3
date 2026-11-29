@@ -709,6 +709,12 @@ Ein Verzeichnis mit dem selben Namen wird bereits gesichert. Backup Service Home
   <data name="INFO_BACKUP_FIRST_RUN_TITLE" xml:space="preserve">
     <value>Erste Sicherung läuft...</value>
   </data>
+  <data name="INFO_BACKUP_INTERRUPTED_TEXT" xml:space="preserve">
+    <value>Die letzte Sicherung wurde nicht abgeschlossen. Prüfen Sie den Sicherungsverlauf und starten Sie eine neue Sicherung.</value>
+  </data>
+  <data name="INFO_BACKUP_INTERRUPTED_TITLE" xml:space="preserve">
+    <value>Sicherung unterbrochen</value>
+  </data>
   <data name="INFO_BACKUP_OLD_TEXT" xml:space="preserve">
     <value>Ihre letzte Datensicherung liegt bereits {0} Tage zurück. Führen Sie eine Datensicherung aus, damit Ihre aktuellen Dateien gesichert sind.</value>
   </data>

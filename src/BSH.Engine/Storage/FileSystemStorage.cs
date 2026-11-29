@@ -408,12 +408,17 @@ public class FileSystemStorage : Storage, IStorageProvider
         try
         {
             Directory.Delete(Path.Combine(backupFolder, CleanRemoteFileName(remoteDirectory)), true);
+            return true;
         }
-        catch
+        catch (DirectoryNotFoundException)
         {
-            // ignore exception
+            return true;
         }
-        return true;
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Could not delete backup directory {Directory}.", remoteDirectory);
+            return false;
+        }
     }
 
     public bool RenameDirectory(string remoteDirectorySource, string remoteDirectoryTarget)

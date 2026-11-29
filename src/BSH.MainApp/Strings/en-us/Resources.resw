@@ -355,6 +355,12 @@ This feature is currently not available because the quick preview could not be f
   <data name="Formatter_Yesterday" xml:space="preserve">
     <value>Yesterday {0}</value>
   </data>
+  <data name="INFO_BACKUP_INTERRUPTED_TEXT" xml:space="preserve">
+    <value>The previous backup did not finish. Check your backup history and run a new backup.</value>
+  </data>
+  <data name="INFO_BACKUP_INTERRUPTED_TITLE" xml:space="preserve">
+    <value>Backup interrupted</value>
+  </data>
   <data name="INFO_BACKUP_OLD_TEXT" xml:space="preserve">
     <value>Your last data backup is already {0} days old. Perform a data backup to ensure your current files are backed up.</value>
   </data>
