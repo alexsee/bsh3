@@ -194,6 +194,52 @@ public class BackupTests
     }
 
     [Test]
+    public async Task TestIncrementalReusesLegacyWholeSecondFileVersion()
+    {
+        var modified = new DateTime(2024, 1, 2, 3, 4, 5, 456, DateTimeKind.Utc);
+        var created = new DateTime(2024, 1, 2, 3, 0, 0, DateTimeKind.Utc);
+        var token = new CancellationTokenSource().Token;
+
+        async Task RunBackupAsync()
+        {
+            var collectorFactory = new FileCollectorServiceFactoryMock(
+                new List<FolderTableRow>(),
+                new List<FileTableRow>
+                {
+                    new FileTableRow
+                    {
+                        FileName = "test.txt",
+                        FilePath = "",
+                        FileRoot = "D:\\Meine Dokumente",
+                        FileSize = 1024,
+                        FileDateCreated = created,
+                        FileDateModified = modified,
+                    }
+                });
+
+            using var backupJob = new BackupJob(new StorageMock(), dbClientFactory, queryManager, configurationManager, collectorFactory, vssClient, versionQueryRepository, backupMutationRepository)
+            {
+                SourceFolder = "D:\\Meine Dokumente",
+                Title = "Blub",
+                Description = "",
+            };
+
+            await backupJob.BackupAsync(token);
+        }
+
+        await RunBackupAsync();
+
+        // older schema versions stored whole seconds, and the v8 migration only appended "Z"
+        using var dbClient = dbClientFactory.CreateDbClient();
+        await dbClient.ExecuteNonQueryAsync("UPDATE fileversiontable SET fileDateModified = '2024-01-02 03:04:05Z'");
+
+        await RunBackupAsync();
+
+        Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM fileversiontable")), Is.EqualTo(1));
+        Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM versiontable")), Is.EqualTo(1));
+    }
+
+    [Test]
     public async Task TestCompressedFull()
     {
         // set compressed state
