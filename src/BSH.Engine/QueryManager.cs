@@ -881,21 +881,37 @@ public class QueryManager : IQueryManager
         return Convert.ToInt32(result);
     }
 
-    public async Task<double> GetTotalFileSizeAsync()
+    public Task<long?> GetStoredBackupSizeAsync() => Task.Run<long?>(async () =>
     {
-        using var dbClient = dbClientFactory.CreateDbClient();
-        var result = await dbClient.ExecuteScalarAsync("SELECT SUM(fileSize) FROM fileversiontable");
-        if (result == null)
+        var backupDirectories = new HashSet<string>(StringComparer.Ordinal);
+
+        // A deleted version's folder can still hold files linked from other backups.
+        using (var dbClient = dbClientFactory.CreateDbClient())
+        using (var reader = await dbClient.ExecuteDataReaderAsync(CommandType.Text,
+            "SELECT versionDate FROM versiontable WHERE versionDate IS NOT NULL", null))
+        {
+            while (await reader.ReadAsync())
+            {
+                backupDirectories.Add(reader.GetString(0));
+            }
+        }
+
+        if (backupDirectories.Count == 0)
         {
             return 0;
         }
 
-        if (double.TryParse(result.ToString(), out var returnValue))
+        try
         {
-            return returnValue;
+            using var storage = storageFactory.GetCurrentStorageProvider();
+            return storage.GetStoredBackupSize(backupDirectories);
         }
-        return 0;
-    }
+        catch (Exception ex)
+        {
+            Logger.Warning(ex, "Could not measure stored backup size.");
+            return null;
+        }
+    });
 
     private static string GetPathWithoutSlashes(string folder)
     {

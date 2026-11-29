@@ -47,7 +47,7 @@ public class FakeQueryManager : IQueryManager
 
     public virtual Task<int> GetNumberOfFilesAsync() => Task.FromResult(0);
 
-    public virtual Task<double> GetTotalFileSizeAsync() => Task.FromResult(0d);
+    public virtual Task<long?> GetStoredBackupSizeAsync() => Task.FromResult<long?>(null);
 
     public virtual Task<VersionDetails> GetOldestBackupAsync() => Task.FromResult<VersionDetails>(null);
 

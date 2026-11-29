@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.IO.Compression;
@@ -278,6 +279,37 @@ public class FileSystemStorage : Storage, IStorageProvider
         }
 
         return true;
+    }
+
+    public long GetStoredBackupSize(IReadOnlySet<string> backupDirectories)
+    {
+        if (!ConnectToNetwork())
+        {
+            throw new IOException("Could not connect to the backup share.");
+        }
+
+        var options = new EnumerationOptions { AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false };
+        var contents = new EnumerationOptions
+        {
+            AttributesToSkip = FileAttributes.ReparsePoint,
+            IgnoreInaccessible = false,
+            RecurseSubdirectories = true
+        };
+        long total = 0;
+        foreach (var directory in new DirectoryInfo(backupFolder).EnumerateDirectories("*", options))
+        {
+            if (!backupDirectories.Contains(directory.Name))
+            {
+                continue;
+            }
+
+            foreach (var file in directory.EnumerateFiles("*", contents))
+            {
+                total = checked(total + file.Length);
+            }
+        }
+
+        return total;
     }
 
     private void DisconnectToNetwork()

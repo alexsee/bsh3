@@ -25,7 +25,7 @@ public interface IQueryManager
     Task<string> GetNextVersionWhereFilesInFolderAsync(string startVersion, string path);
     Task<int> GetNumberOfVersionsAsync();
     Task<int> GetNumberOfFilesAsync();
-    Task<double> GetTotalFileSizeAsync();
+    Task<long?> GetStoredBackupSizeAsync();
     Task<VersionDetails> GetOldestBackupAsync();
     Task<VersionDetails> GetVersionByIdAsync(string id);
     Task<VersionChangeStatistics> GetVersionChangeStatisticsAsync(string versionId);

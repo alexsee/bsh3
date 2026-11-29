@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Net;
@@ -584,6 +585,42 @@ public class FtpStorage : Storage, IStorageProvider
     public long GetFreeSpace()
     {
         return 0L;
+    }
+
+    public long GetStoredBackupSize(IReadOnlySet<string> backupDirectories)
+    {
+        Open();
+        var root = GetFtpPath(folderPath);
+        if (!ftpClient.DirectoryExists(root))
+        {
+            throw new DirectoryNotFoundException("The FTP backup folder is unavailable.");
+        }
+
+        long total = 0;
+        foreach (var directory in ftpClient.GetListing(root))
+        {
+            if (directory.Type != FtpObjectType.Directory || !backupDirectories.Contains(directory.Name))
+            {
+                continue;
+            }
+
+            foreach (var item in ftpClient.GetListing(directory.FullName, FtpListOption.Recursive | FtpListOption.Size))
+            {
+                if (item.Type != FtpObjectType.File)
+                {
+                    continue;
+                }
+
+                if (item.Size < 0)
+                {
+                    throw new IOException($"The FTP server did not report a size for '{item.FullName}'.");
+                }
+
+                total = checked(total + item.Size);
+            }
+        }
+
+        return total;
     }
 
     public static string GetFtpPath(string path)

@@ -12,6 +12,7 @@ using Brightbits.BSH.Engine.Contracts.Database;
 using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Repo;
+using Brightbits.BSH.Engine.Storage;
 using BSH.Test.Helpers;
 using BSH.Test.Mocks;
 using NUnit.Framework;
@@ -420,10 +421,29 @@ public class QueryManagerTests
     }
 
     [Test]
-    public async Task GetTotalFileSizeAsyncTest()
+    public async Task BackupSizeCountsStoredBytesOnceAndIncludesFilesFromDeletedBackupFolders()
     {
-        var result = await queryManager.GetTotalFileSizeAsync();
-        Assert.That(result, Is.EqualTo(300d));
+        configurationManager.BackupFolder = Path.Combine(databaseDirectory, "backups");
+        var originalBackup = Directory.CreateDirectory(Path.Combine(configurationManager.BackupFolder, "01-01-2021 00-00-00"));
+        var longFiles = originalBackup.CreateSubdirectory("_LONGFILES_");
+        var storedFile = Path.Combine(longFiles.FullName, "stored.zip");
+        await File.WriteAllBytesAsync(storedFile, new byte[23]);
+        await File.WriteAllBytesAsync(Path.Combine(configurationManager.BackupFolder, "backup.bshdb"), new byte[100]);
+        var unrelated = Directory.CreateDirectory(Path.Combine(configurationManager.BackupFolder, "unrelated"));
+        await File.WriteAllBytesAsync(Path.Combine(unrelated.FullName, "other.txt"), new byte[100]);
+        queryManager = new QueryManager(dbClientFactory, configurationManager, new StorageFactory(configurationManager));
+
+        Assert.That(await queryManager.GetStoredBackupSizeAsync(), Is.EqualTo(23));
+
+        await dbClientFactory.ExecuteNonQueryAsync("UPDATE versiontable SET versionStatus = 1 WHERE versionID = 1");
+        await dbClientFactory.ExecuteNonQueryAsync("DELETE FROM filelink WHERE versionID = 1");
+        Assert.That(await queryManager.GetStoredBackupSizeAsync(), Is.EqualTo(23));
+
+        File.Delete(storedFile);
+        Assert.That(await queryManager.GetStoredBackupSizeAsync(), Is.Zero);
+
+        configurationManager.BackupFolder = Path.Combine(databaseDirectory, "disconnected");
+        Assert.That(await queryManager.GetStoredBackupSizeAsync(), Is.Null);
     }
 
     [Test]

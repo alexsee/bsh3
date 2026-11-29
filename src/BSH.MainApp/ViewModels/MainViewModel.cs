@@ -219,16 +219,8 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
             statistics = await queryManager.GetVersionChangeStatisticsAsync(version.Id);
         }
 
-        string? totals = null;
-        if (queryManager != null)
-        {
-            var versions = await queryManager.GetNumberOfVersionsAsync();
-            var files = await queryManager.GetNumberOfFilesAsync();
-            var size = await queryManager.GetTotalFileSizeAsync();
-            totals = versions == 0
-                ? null
-                : Format("Overview_Totals", versions, files, size.Bytes().Humanize());
-        }
+        var versions = queryManager == null ? 0 : await queryManager.GetNumberOfVersionsAsync();
+        var files = versions == 0 || queryManager == null ? 0 : await queryManager.GetNumberOfFilesAsync();
 
         if (generation != refreshGeneration)
         {
@@ -238,16 +230,16 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
         lastVersion = version;
         lastResult = result;
         hasScheduleEntries = scheduleEntries;
-        TotalsText = totals;
+        TotalsText = versions == 0 ? null : Format("Overview_Totals", versions, files);
         ApplyLastBackup(statistics);
         ApplyModeAndNextBackup();
         ApplyLocation();
         ApplyStatus();
 
-        _ = CheckBackupLocationAsync(generation);
+        await CheckBackupLocationAsync(generation, versions, files);
     }
 
-    private async Task CheckBackupLocationAsync(int generation)
+    private async Task CheckBackupLocationAsync(int generation, int versions, int files)
     {
         if (backupService == null || statusService.JobState == JobState.RUNNING)
         {
@@ -280,6 +272,24 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
             ApplyLocation();
             ApplyStatus();
         });
+
+        if (!available || versions == 0 || queryManager == null || generation != refreshGeneration
+            || statusService.JobState == JobState.RUNNING)
+        {
+            return;
+        }
+
+        var storedBytes = await queryManager.GetStoredBackupSizeAsync();
+        if (storedBytes is long size)
+        {
+            EnqueueUi(() =>
+            {
+                if (generation == refreshGeneration && statusService.JobState != JobState.RUNNING)
+                {
+                    TotalsText = Format("Overview_TotalsWithSize", versions, files, size.Bytes().Humanize());
+                }
+            });
+        }
     }
 
     private OverviewInputs BuildInputs()

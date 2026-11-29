@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace Brightbits.BSH.Engine.Providers.Ports;
@@ -47,4 +48,6 @@ public interface IStorageProvider : IDisposable
     bool IsPathTooLong(string path, bool compression, bool encryption);
 
     long GetFreeSpace();
+
+    long GetStoredBackupSize(IReadOnlySet<string> backupDirectories);
 }
