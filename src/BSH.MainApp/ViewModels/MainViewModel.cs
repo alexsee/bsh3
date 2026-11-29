@@ -271,7 +271,7 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
 
         EnqueueUi(() =>
         {
-            if (generation != refreshGeneration)
+            if (generation != refreshGeneration || statusService.JobState == JobState.RUNNING)
             {
                 return;
             }
@@ -610,6 +610,9 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
             }
             if (jobState == JobState.RUNNING)
             {
+                // The job session checks the media before it starts.
+                isBackupLocationAvailable = true;
+                ApplyLocation();
                 CurrentFileText = null;
                 CurrentFilePath = null;
                 ProgressCountText = null;
@@ -628,13 +631,18 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
 
             NextBackupGridVisibility = true;
             ProgressGridVisibility = false;
+            var jobEnded = jobState is JobState.FINISHED or JobState.ERROR or JobState.CANCELED;
+            if (jobEnded)
+            {
+                isBackupLocationAvailable = null;
+                ApplyLocation();
+            }
             ApplyStatus();
 
-            if (jobState is JobState.FINISHED or JobState.ERROR or JobState.CANCELED)
+            if (jobEnded)
             {
                 try
                 {
-                    isBackupLocationAvailable = null;
                     await RefreshAsync();
                 }
                 catch (Exception ex)
