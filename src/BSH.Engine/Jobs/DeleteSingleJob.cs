@@ -88,6 +88,7 @@ public class DeleteSingleJob : Job
 
         cancellationToken.ThrowIfCancellationRequested();
 
+        bool canceledBeforeMetadataCleanup;
         using (var dbClient = dbClientFactory.CreateDbClient())
         {
             dbClient.BeginTransaction();
@@ -98,15 +99,14 @@ public class DeleteSingleJob : Job
             _logger.Information("{NumFiles} files determined for deletion.", fileIds.Count);
             ReportProgress(fileIds.Count, 0);
 
-            var processedVersions = new List<long>();
-            await DeletePhysicalVersionsAsync(dbClient, fileIds, scopedVersions, processedVersions, cancellationToken);
-            if (cancellationToken.IsCancellationRequested)
+            var deletedFileVersionIds = new List<long>();
+            await DeletePhysicalVersionsAsync(dbClient, fileIds, scopedVersions, deletedFileVersionIds, cancellationToken);
+            // Once finalization starts, complete it and report the committed outcome.
+            canceledBeforeMetadataCleanup = cancellationToken.IsCancellationRequested;
+            if (canceledBeforeMetadataCleanup)
             {
                 // These payloads had no links outside the delete scope.
-                foreach (var fileVersionId in processedVersions)
-                {
-                    await backupMutationRepository.DeleteFileVersionAsync(dbClient, fileVersionId);
-                }
+                await backupMutationRepository.DeleteFileVersionsAsync(dbClient, deletedFileVersionIds);
             }
             else
             {
@@ -132,7 +132,7 @@ public class DeleteSingleJob : Job
             ReportExceptions(FileErrorList);
         }
 
-        if (cancellationToken.IsCancellationRequested)
+        if (canceledBeforeMetadataCleanup)
         {
             ReportState(JobState.CANCELED);
             return;
@@ -157,7 +157,7 @@ public class DeleteSingleJob : Job
         DbClient dbClient,
         IReadOnlyList<int> fileIds,
         IReadOnlyList<int> scopedVersions,
-        List<long> processedVersions,
+        List<long> deletedFileVersionIds,
         CancellationToken cancellationToken)
     {
         foreach (var fileId in fileIds)
@@ -197,7 +197,7 @@ public class DeleteSingleJob : Job
                         reader.GetString("longfilename"),
                         reader.GetString("versionDate"),
                         reader.GetInt32("fileType").ToString());
-                    processedVersions.Add(reader.GetInt64(reader.GetOrdinal("fileversionid")));
+                    deletedFileVersionIds.Add(reader.GetInt64(reader.GetOrdinal("fileversionid")));
                 }
                 catch (FileNotProcessedException ex)
                 {

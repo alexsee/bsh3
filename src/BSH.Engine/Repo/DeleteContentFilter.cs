@@ -14,15 +14,19 @@ internal static class DeleteContentFilter
             return ("fileName = @fileName AND filePath = @filePath", [("fileName", fileName), ("filePath", path)]);
         }
 
-        ArgumentException.ThrowIfNullOrEmpty(path);
-        var relativePath = path.Trim('\\');
-        var prefix = relativePath.Length == 0 ? "\\" : "\\" + relativePath + "\\";
-        return (MatchDirectoryPrefix("filePath"), [("folderPrefix", prefix)]);
+        return (MatchDirectoryPrefix("filePath"), [("folderPrefix", DirectoryPrefix(path))]);
     }
 
     // Allow historical folder rows without a trailing separator.
     public static string ForFolders => MatchDirectoryPrefix("folder || char(92)");
 
-    private static string MatchDirectoryPrefix(string pathExpression) =>
-        $"substr({pathExpression}, 1, length(@folderPrefix)) = @folderPrefix COLLATE NOCASE";
+    public static string DirectoryPrefix(string path)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        var relativePath = path.Trim('\\');
+        return relativePath.Length == 0 ? "\\" : "\\" + relativePath + "\\";
+    }
+
+    public static string MatchDirectoryPrefix(string pathExpression, string prefixExpression = "@folderPrefix") =>
+        $"substr({pathExpression}, 1, length({prefixExpression})) = {prefixExpression} COLLATE NOCASE";
 }

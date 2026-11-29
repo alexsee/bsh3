@@ -13,11 +13,8 @@ public interface IBrowserDialogService
     /// <summary>
     /// Asks the user how to delete the selected files or folders from backups.
     /// </summary>
-    /// <param name="items">The selected browser items.</param>
-    /// <param name="versions">Candidate backup versions.</param>
-    Task<DeleteSelectedContentResult> ShowDeleteSelectedContentWindowAsync(
-        IReadOnlyList<FileOrFolderItem> items,
-        IReadOnlyList<VersionDetails> versions);
+    Task<IReadOnlyList<DeleteContentTarget>> ShowDeleteSelectedContentWindowAsync(
+        IReadOnlyList<(DeleteContentTarget Target, IReadOnlyList<VersionDetails> Versions)> candidates);
 
     Task<string?> ShowRenameFavoriteWindowAsync(BrowserFavoriteItem favorite);
 

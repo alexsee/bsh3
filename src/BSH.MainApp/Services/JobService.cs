@@ -4,6 +4,7 @@
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Contracts.Services;
+using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Runtime;
 using Brightbits.BSH.Engine.Runtime.Ports;
 using BSH.MainApp.Contracts.Services;
@@ -225,9 +226,9 @@ public class JobService : IJobService, IDisposable
         await presenter.CompleteAsync(honorCompletionActions: !result.Canceled);
     }
 
-    public async Task DeleteSelectedFilesAsync(IReadOnlyList<(string FileFilter, string PathFilter)> targets, IReadOnlyList<int>? versionIds)
+    public async Task DeleteSelectedFilesAsync(IReadOnlyList<DeleteContentTarget> targets)
     {
-        var result = await jobSessionRunner.RunBatchDeleteSingleAsync(targets, presenter, versionIds: versionIds);
+        var result = await jobSessionRunner.RunBatchDeleteSingleAsync(targets, presenter);
         if (await HandleSessionStartAsync(result, "delete", statusDialog: true))
         {
             await presenter.CompleteAsync(honorCompletionActions: !result.Canceled);

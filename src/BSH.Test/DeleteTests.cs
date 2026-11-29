@@ -436,6 +436,37 @@ public class DeleteTests
 
     [TestCase(false)]
     [TestCase(true)]
+    public async Task DeleteCancellationDuringDatabaseUploadKeepsCommittedOutcome(bool entireBackup)
+    {
+        await SeedVersionAsync(1, "01-01-2021 00-00-00");
+        await SeedVersionAsync(2, "02-01-2021 00-00-00");
+        await SeedSharedFileAsync(1, 1, [1, 2], "shared.txt", @"\docs\", 1, "");
+
+        using var cancellation = new CancellationTokenSource();
+        var storage = new RecordingDeleteStorage { OnUploadDatabase = cancellation.Cancel };
+        var report = new JobReportStub();
+        if (entireBackup)
+        {
+            using var job = CreateDeleteJob(storage, "1");
+            job.AddObserver(report);
+            await job.DeleteAsync(cancellation.Token);
+        }
+        else
+        {
+            using var job = CreateDeleteSingleJob(storage);
+            job.AddObserver(report);
+            await job.DeleteSingleAsync("shared.txt", @"\docs\", [1], cancellation.Token);
+        }
+
+        Assert.That(cancellation.IsCancellationRequested, Is.True);
+        Assert.That(report.ReportedStates.Last(), Is.EqualTo(JobState.FINISHED));
+        using var dbClient = dbClientFactory.CreateDbClient();
+        var remainingLink = await dbClient.ExecuteScalarAsync("SELECT versionID FROM filelink WHERE fileversionID = 1");
+        Assert.That(Convert.ToInt32(remainingLink), Is.EqualTo(2));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task DeleteVersion_CanceledDuringFinalPayloadRetainsRemainingRestoreLinks(bool failDelete)
     {
         await SeedVersionAsync(1, "01-01-2021 00-00-00");
@@ -461,6 +492,26 @@ public class DeleteTests
             Assert.That(Convert.ToInt32(uniqueLinks), Is.EqualTo(failDelete ? 1 : 0));
             Assert.That(Convert.ToInt32(folderLinks), Is.EqualTo(1));
         });
+    }
+
+    [Test]
+    public async Task DeleteSelectionFindsVersionsForEachFileAndLiteralFolder()
+    {
+        await SeedVersionAsync(1, "01-01-2021 00-00-00");
+        await SeedVersionAsync(2, "02-01-2021 00-00-00");
+        await SeedVersionAsync(3, "03-01-2021 00-00-00");
+        await SeedFileForVersionAsync(1, 1, 1, "a.txt", @"\docs\", 1, "");
+        await SeedSharedFileAsync(2, 2, [1, 2], "b.txt", @"\docs\", 1, "");
+        await SeedFileForVersionAsync(3, 3, 2, "child.txt", @"\docs_100%\child\", 1, "");
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 1, @"\docs_100%");
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 2, 3, @"\docsX100x\empty\");
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 3, 3, @"\docs_100%-other\empty\");
+
+        var versions = await queryManager.GetAvailableVersionsForDeleteAsync([
+            new("a.txt", @"\docs\"), new("b.txt", @"\docs\"), new(null, @"\Docs_100%")]);
+
+        Assert.That(versions.Select(items => items.Select(item => item.Id).ToArray()),
+            Is.EqualTo(new[] { new[] { "1" }, new[] { "2", "1" }, new[] { "2", "1" } }));
     }
 
     [TestCase(false)]
@@ -691,6 +742,7 @@ public class DeleteTests
         public List<string> DeletedCompressed { get; } = [];
         public List<string> DeletedEncrypted { get; } = [];
         public Action OnPlainDelete { get; init; }
+        public Action OnUploadDatabase { get; init; }
 
         public Task<bool> CheckMedium(bool quickCheck = false) => Task.FromResult(!failCheckMedium);
         public void Open() { }
@@ -739,7 +791,11 @@ public class DeleteTests
 
         public bool DeleteDirectory(string remoteDirectory) => true;
         public bool RenameDirectory(string remoteDirectorySource, string remoteDirectoryTarget) => true;
-        public bool UploadDatabaseFile(string databaseFile) => true;
+        public bool UploadDatabaseFile(string databaseFile)
+        {
+            OnUploadDatabase?.Invoke();
+            return true;
+        }
         public void UpdateStorageVersion(int versionId) { }
         public bool IsPathTooLong(string path, bool compression, bool encryption) => false;
         public long GetFreeSpace() => 42;

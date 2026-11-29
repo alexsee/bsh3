@@ -72,6 +72,8 @@ public class DeleteJob : Job
 
         cancellationToken.ThrowIfCancellationRequested();
 
+        bool canceledBeforeMetadataCleanup;
+
         // connect to database
         using (var dbClient = dbClientFactory.CreateDbClient())
         {
@@ -97,6 +99,7 @@ public class DeleteJob : Job
             ReportProgress(files.Tables[0].Rows.Count, 0);
             ReportStatus(Resources.STATUS_DELETE_REMOVE_SHORT, Resources.STATUS_DELETE_REMOVE_TEXT);
 
+            var deletedFileVersionIds = new List<long>();
             var failedFileVersionIds = new List<long>();
 
             // delete files
@@ -137,18 +140,19 @@ public class DeleteJob : Job
                     continue;
                 }
 
-                // update database
-                await backupMutationRepository.DeleteFileVersionAsync(dbClient, fileVersionId);
+                deletedFileVersionIds.Add(fileVersionId);
             }
 
-            // On cancellation, commit only the metadata for payloads already removed from storage.
-            if (!cancellationToken.IsCancellationRequested)
+            // Once finalization starts, complete it and report the committed outcome.
+            canceledBeforeMetadataCleanup = cancellationToken.IsCancellationRequested;
+            if (!canceledBeforeMetadataCleanup)
             {
-                foreach (var fileVersionId in failedFileVersionIds)
-                {
-                    await backupMutationRepository.DeleteFileVersionAsync(dbClient, fileVersionId);
-                }
+                deletedFileVersionIds.AddRange(failedFileVersionIds);
+            }
 
+            await backupMutationRepository.DeleteFileVersionsAsync(dbClient, deletedFileVersionIds);
+            if (!canceledBeforeMetadataCleanup)
+            {
                 await backupMutationRepository.DeleteVersionMetadataAsync(dbClient, version);
             }
 
@@ -184,7 +188,7 @@ public class DeleteJob : Job
             ReportExceptions(FileErrorList);
         }
 
-        if (cancellationToken.IsCancellationRequested)
+        if (canceledBeforeMetadataCleanup)
         {
             ReportState(JobState.CANCELED);
             return;

@@ -401,6 +401,29 @@ public class JobSessionRunnerTests
         });
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task DeleteSessionPreservesCompletedOutcomeAfterLateCancellation(bool batch)
+    {
+        var backupService = new BackupServiceStub { CheckMediaResult = true };
+        using var jobRuntime = new JobRuntime(backupService, () => false, _ => false, (_, _) => Task.FromResult(false));
+        var presenter = new JobReportStub();
+        var runner = new JobSessionRunner(backupService, jobRuntime);
+        backupService.OnStartDelete = (report, _) =>
+        {
+            jobRuntime.Cancel();
+            report.ReportState(JobState.FINISHED);
+            return Task.CompletedTask;
+        };
+
+        var result = batch
+            ? await runner.RunBatchDeleteAsync(["5"], presenter, statusDialog: false)
+            : await runner.RunSingleDeleteAsync("5", presenter, statusDialog: false);
+
+        Assert.That(result.Succeeded, Is.True);
+        Assert.That(presenter.ReportedStates[^1], Is.EqualTo(JobState.FINISHED));
+    }
+
     [Test]
     public async Task RunBatchDeleteAsync_ReportsCanceledAndStopsProcessing_WhenCancellationIsRequested()
     {

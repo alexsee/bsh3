@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using Brightbits.BSH.Engine;
+using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Runtime;
 
 namespace BSH.MainApp.Contracts.Services;
@@ -14,7 +15,7 @@ public interface IJobService
     Task DeleteBackupAsync(string version, bool statusDialog = true);
     Task<JobSessionResult> DeleteBackupsAsync(List<string> versions, bool statusDialog = true);
     Task DeleteSingleFileAsync(string fileFilter, string folderFilter, bool statusDialog = true, IReadOnlyList<int>? versionIds = null);
-    Task DeleteSelectedFilesAsync(IReadOnlyList<(string FileFilter, string PathFilter)> targets, IReadOnlyList<int>? versionIds);
+    Task DeleteSelectedFilesAsync(IReadOnlyList<DeleteContentTarget> targets);
     Task<bool> RequestPassword();
     Task RestoreBackupAsync(string version, List<string> files, string destination, bool statusDialog = true);
     Task RestoreBackupAsync(string version, string file, string destination, bool statusDialog = true);

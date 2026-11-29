@@ -113,6 +113,9 @@
   <data name="Browser_DeleteSelection_Intro" xml:space="preserve">
     <value>Choose which backups to remove the {0} selected items from.</value>
   </data>
+  <data name="Browser_DeleteSelection_LastN" xml:space="preserve">
+    <value>From each item's last N backups</value>
+  </data>
   <data name="Browser_DeleteSelection_AllConfirm" xml:space="preserve">
     <value>Delete the {0} selected items from all backups?</value>
   </data>

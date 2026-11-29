@@ -113,6 +113,9 @@
   <data name="Browser_DeleteSelection_Intro" xml:space="preserve">
     <value>Wählen Sie die Sicherungen aus, aus denen die {0} ausgewählten Einträge gelöscht werden sollen.</value>
   </data>
+  <data name="Browser_DeleteSelection_LastN" xml:space="preserve">
+    <value>Aus den letzten N Sicherungen jedes Eintrags</value>
+  </data>
   <data name="Browser_DeleteSelection_AllConfirm" xml:space="preserve">
     <value>Die {0} ausgewählten Einträge aus allen Sicherungen löschen?</value>
   </data>

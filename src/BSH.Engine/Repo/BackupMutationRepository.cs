@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Contracts.Database;
 using Brightbits.BSH.Engine.Contracts.Repo;
@@ -202,15 +203,17 @@ public class BackupMutationRepository : IBackupMutationRepository
             parameters);
     }
 
-    public async Task DeleteFileVersionAsync(DbClient dbClient, long fileVersionId)
+    public async Task DeleteFileVersionsAsync(DbClient dbClient, IReadOnlyList<long> fileVersionIds)
     {
-        var parameters = new (string, object)[]
+        if (fileVersionIds.Count == 0)
         {
-            ("id", fileVersionId)
-        };
+            return;
+        }
 
-        await dbClient.ExecuteNonQueryAsync(CommandType.Text, "DELETE FROM filelink WHERE fileversionid = @id", parameters);
-        await dbClient.ExecuteNonQueryAsync(CommandType.Text, "DELETE FROM fileversiontable WHERE fileversionid = @id", parameters);
+        (string, object)[] parameters = [("ids", JsonSerializer.Serialize(fileVersionIds))];
+        const string matchIds = " WHERE fileversionid IN (SELECT value FROM json_each(@ids))";
+        await dbClient.ExecuteNonQueryAsync(CommandType.Text, "DELETE FROM filelink" + matchIds, parameters);
+        await dbClient.ExecuteNonQueryAsync(CommandType.Text, "DELETE FROM fileversiontable" + matchIds, parameters);
     }
 
     public async Task DeleteVersionMetadataAsync(DbClient dbClient, long versionId)
