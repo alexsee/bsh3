@@ -132,14 +132,14 @@ public class BackupTests
         Assert.That(version.Id, Is.EqualTo("2"));
     }
 
-    [Test]
-    public async Task TestIncrementalReusesLegacyWholeSecondFileVersion()
+    [TestCase(0, 0, TestName = "TestIncrementalReusesLegacyWholeSecondFileVersion")]
+    [TestCase(1, 1, TestName = "TestIncrementalCopiesSameSizeFileModifiedAfterLegacyWholeSecond")]
+    public async Task TestIncrementalWithLegacyWholeSecondFileVersion(int secondsElapsed, int expectedIncrementalCopies)
     {
         var modified = new DateTime(2024, 1, 2, 3, 4, 5, 456, DateTimeKind.Utc);
         var created = new DateTime(2024, 1, 2, 3, 0, 0, DateTimeKind.Utc);
-        var token = new CancellationTokenSource().Token;
 
-        async Task RunBackupAsync()
+        async Task RunBackupAsync(StorageMock storage, DateTime lastWriteTime)
         {
             var collectorFactory = new FileCollectorServiceFactoryMock(
                 new List<FolderTableRow>(),
@@ -152,30 +152,36 @@ public class BackupTests
                         FileRoot = "D:\\Meine Dokumente",
                         FileSize = 1024,
                         FileDateCreated = created,
-                        FileDateModified = modified,
+                        FileDateModified = lastWriteTime,
                     }
                 });
 
-            using var backupJob = new BackupJob(new StorageMock(), dbClientFactory, queryManager, configurationManager, collectorFactory, vssClient, versionQueryRepository, backupMutationRepository)
+            using var backupJob = new BackupJob(storage, dbClientFactory, queryManager, configurationManager, collectorFactory, vssClient, versionQueryRepository, backupMutationRepository)
             {
                 SourceFolder = "D:\\Meine Dokumente",
                 Title = "Blub",
                 Description = "",
             };
 
-            await backupJob.BackupAsync(token);
+            await backupJob.BackupAsync(CancellationToken.None);
         }
 
-        await RunBackupAsync();
+        var initialStorage = new StorageMock();
+        await RunBackupAsync(initialStorage, modified);
+        Assert.That(initialStorage.CopyFileToStorageCalls, Is.EqualTo(1));
 
-        // older schema versions stored whole seconds, and the v8 migration only appended "Z"
+        // Older backups stored whole seconds, and the v8 migration only appended "Z".
         using var dbClient = dbClientFactory.CreateDbClient();
-        await dbClient.ExecuteNonQueryAsync("UPDATE fileversiontable SET fileDateModified = '2024-01-02 03:04:05Z'");
+        var legacyRows = await dbClient.ExecuteNonQueryAsync("UPDATE fileversiontable SET fileDateModified = '2024-01-02 03:04:05Z'");
+        Assert.That(legacyRows, Is.EqualTo(1));
 
-        await RunBackupAsync();
+        var incrementalStorage = new StorageMock();
+        await RunBackupAsync(incrementalStorage, modified.AddSeconds(secondsElapsed));
 
-        Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM fileversiontable")), Is.EqualTo(1));
-        Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM versiontable")), Is.EqualTo(1));
+        Assert.That(incrementalStorage.CopyFileToStorageCalls, Is.EqualTo(expectedIncrementalCopies));
+        var expectedVersions = 1 + expectedIncrementalCopies;
+        Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM fileversiontable")), Is.EqualTo(expectedVersions));
+        Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM versiontable")), Is.EqualTo(expectedVersions));
     }
 
     [Test]
