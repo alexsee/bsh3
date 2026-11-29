@@ -1541,10 +1541,7 @@ Das Medium wird automatisch erkannt.</value>
     <value>Nicht verbunden</value>
   </data>
   <data name="Overview_Totals" xml:space="preserve">
-    <value>Insgesamt: {0:N0} Sicherungen · {1:N0} Dateien</value>
-  </data>
-  <data name="Overview_TotalsWithSize" xml:space="preserve">
-    <value>Insgesamt: {0:N0} Sicherungen · {1:N0} Dateien · {2} gespeichert</value>
+    <value>Insgesamt: {0:N0} Sicherungen · {1:N0} Dateien · ca. {2}</value>
   </data>
   <data name="Overview_ModeAndNext" xml:space="preserve">
     <value>{0} · Nächste Sicherung: {1}</value>

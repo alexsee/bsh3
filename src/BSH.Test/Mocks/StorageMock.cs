@@ -247,8 +247,6 @@ namespace BSH.Test.Mocks
             DisposeCalls++;
         }
 
-        public long GetStoredBackupSize(IReadOnlySet<string> backupDirectories) => throw new NotSupportedException();
-
         public long GetFreeSpace()
         {
             return FreeSpaceBytes;

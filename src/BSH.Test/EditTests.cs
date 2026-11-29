@@ -302,8 +302,6 @@ public class EditTests
         public void UpdateStorageVersion(int versionId) { }
         public bool IsPathTooLong(string path, bool compression, bool encryption) => false;
         public long GetFreeSpace() => 42;
-
-        public long GetStoredBackupSize(IReadOnlySet<string> backupDirectories) => throw new NotSupportedException();
         public void Dispose() { }
     }
 }
