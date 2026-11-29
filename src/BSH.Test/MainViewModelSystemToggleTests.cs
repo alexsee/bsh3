@@ -168,6 +168,34 @@ public class MainViewModelSystemToggleTests
         Assert.That(viewModel.ActionItems.Any(item => item.Kind == OverviewIssueKind.BackupLocationUnavailable), Is.True);
     }
 
+    [TestCase(MediaType.LocalDevice)]
+    [TestCase(MediaType.FileTransferServer)]
+    public async Task RunningBackup_UsesTheJobMediaCheckUntilItEnds(MediaType mediumType)
+    {
+        var configuration = new FakeConfigurationManager
+        {
+            DbStatus = "0",
+            MediumType = mediumType,
+            BackupFolder = @"\\server\backups",
+            FtpHost = "server",
+            FtpFolder = "/backups",
+        };
+        var status = new ToggleStatusService { SystemStatus = SystemStatus.ACTIVATED };
+        var viewModel = Create(configuration, new ScriptedOrchestration(configuration), status, new WrongStateBackupService());
+
+        viewModel.OnNavigatedTo(null);
+        await WaitUntil(() => viewModel.LocationConnectionSeverity == OverviewSeverity.Error);
+
+        status.JobState = JobState.RUNNING;
+        viewModel.ReportState(JobState.RUNNING);
+        await DrainDispatcherAsync();
+        Assert.That(viewModel.LocationConnectionSeverity, Is.EqualTo(OverviewSeverity.Protected));
+
+        status.JobState = JobState.FINISHED;
+        viewModel.ReportState(JobState.FINISHED);
+        await WaitUntil(() => viewModel.LocationConnectionSeverity == OverviewSeverity.Error);
+    }
+
     private MainViewModel Create(
         IConfigurationManager configuration,
         IOrchestrationService orchestration,
