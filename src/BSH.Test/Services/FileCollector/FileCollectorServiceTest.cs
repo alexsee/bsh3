@@ -162,6 +162,23 @@ public class FileCollectorServiceTraversalTests
         Assert.That(result.Select(file => file.FileName), Is.EqualTo(["keep.txt"]));
     }
 
+    [TestCase("[", "keep.txt", "skip.tmp", "nested.txt")]
+    [TestCase(@"skipped$|\.tmp$", "keep.txt")]
+    public void GetLocalFileListAppliesValidMasksAndIgnoresInvalidMasks(string mask, params string[] expectedFiles)
+    {
+        File.WriteAllText(Path.Combine(root, "keep.txt"), "keep");
+        File.WriteAllText(Path.Combine(root, "skip.tmp"), "skip");
+        var skipped = Directory.CreateDirectory(Path.Combine(root, "skipped"));
+        File.WriteAllText(Path.Combine(skipped.FullName, "nested.txt"), "nested");
+        configurationManager.ExcludeMask = mask;
+        fileCollectorService.FileExclusionHandlers.Add(new MaskFileExclusion(configurationManager));
+        fileCollectorService.FolderExclusionHandlers.Add(new MaskFolderExclusion(configurationManager));
+
+        var result = fileCollectorService.GetLocalFileList(root);
+
+        Assert.That(result.Select(file => file.FileName), Is.EquivalentTo(expectedFiles));
+    }
+
     [Test]
     public void GetLocalFileListTracksEmptyFoldersAndCanSkipRecursion()
     {
