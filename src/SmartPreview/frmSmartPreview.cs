@@ -13,6 +13,7 @@ namespace SmartPreview;
 public partial class frmSmartPreview
 {
     private PictureBox imagePreview;
+    private Label psdPreviewError;
     private ElementHost elementHost;
     private System.Windows.Controls.MediaElement mediaPlayer;
 
@@ -51,8 +52,14 @@ public partial class frmSmartPreview
         var psd = new SimplePsd.CPSD();
         try
         {
-            psd.Load(fileName);
-            return Image.FromHbitmap(psd.GetHBitmap());
+            var loadResult = psd.Load(fileName);
+            var bitmap = psd.GetHBitmap();
+            if (loadResult != 0 || bitmap == IntPtr.Zero)
+            {
+                return null;
+            }
+
+            return Image.FromHbitmap(bitmap);
         }
         finally
         {
@@ -62,6 +69,41 @@ public partial class frmSmartPreview
                 SimplePsd.WinInvoke32.DeleteObject(bitmap);
             }
         }
+    }
+
+    private void ShowPsdPreview(string fileName)
+    {
+        Image image;
+        try
+        {
+            image = LoadPsdImage(fileName);
+        }
+        catch
+        {
+            image = null;
+        }
+
+        if (image == null)
+        {
+            psdPreviewError = new Label
+            {
+                Dock = DockStyle.Fill,
+                ForeColor = Color.White,
+                Text = My.Resources.Resources.PsdPreviewFailed,
+                TextAlign = ContentAlignment.MiddleCenter
+            };
+            plContent.Controls.Add(psdPreviewError);
+            psdPreviewError.BringToFront();
+            return;
+        }
+
+        imagePreview = new PictureBox
+        {
+            Image = image,
+            SizeMode = PictureBoxSizeMode.Zoom,
+            Dock = DockStyle.Fill
+        };
+        plContent.Controls.Add(imagePreview);
     }
 
     public void InitMediaPlayer()
@@ -162,7 +204,9 @@ public partial class frmSmartPreview
             phhcMain.Unload();
             ClearPreviewImage();
             ClearImage(picIcon);
-            var fileExt = System.IO.Path.GetExtension(fileName).ToLower();
+            psdPreviewError?.Dispose();
+            psdPreviewError = null;
+            var fileExt = System.IO.Path.GetExtension(fileName).ToLowerInvariant();
 
             switch (fileExt)
             {
@@ -191,14 +235,8 @@ public partial class frmSmartPreview
                     }
 
                 case ".psd":
-                    {
-                        imagePreview = new PictureBox();
-                        imagePreview.Image = LoadPsdImage(fileName);
-                        imagePreview.SizeMode = PictureBoxSizeMode.Zoom;
-                        plContent.Controls.Add(imagePreview);
-                        imagePreview.Dock = DockStyle.Fill;
-                        break;
-                    }
+                    ShowPsdPreview(fileName);
+                    break;
 
                 // documents
                 case ".txt":
