@@ -12,5 +12,5 @@ public sealed record BackupTargetMoveResult(bool Success, string? ErrorMessage =
 {
     public static BackupTargetMoveResult Succeeded { get; } = new(true);
 
-    public static BackupTargetMoveResult Failed(string errorMessage) => new(false, errorMessage);
+    public static BackupTargetMoveResult Failed(string? errorMessage) => new(false, errorMessage);
 }

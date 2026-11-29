@@ -304,9 +304,6 @@ This feature is currently not available because the quick preview could not be f
   <data name="EditBackup_Title" xml:space="preserve">
     <value>Edit Backup</value>
   </data>
-  <data name="EditBackup_WindowTitle" xml:space="preserve">
-    <value>Create Backup</value>
-  </data>
   <data name="Filter_Description" xml:space="preserve">
     <value>Backups skip everything listed here. Files that are already in earlier backups stay there.</value>
   </data>

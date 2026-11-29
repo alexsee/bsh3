@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using BSH.MainApp.Contracts.Services;
+using CommunityToolkit.WinUI;
 
 namespace BSH.MainApp.Services;
 
@@ -18,7 +19,7 @@ public sealed class BackupTargetService : IBackupTargetService
         {
             if (PathRules.IsDriveRoot(newFolderPath))
             {
-                return BackupTargetMoveResult.Failed("Selecting a drive root as backup target is not supported. Choose a specific folder instead.");
+                return BackupTargetMoveResult.Failed("Settings_Target_DriveRootNotSupported".GetLocalized());
             }
 
             if (string.IsNullOrWhiteSpace(currentFolderPath) || string.Equals(currentFolderPath, newFolderPath, StringComparison.OrdinalIgnoreCase))
@@ -28,7 +29,7 @@ public sealed class BackupTargetService : IBackupTargetService
 
             if (Directory.Exists(newFolderPath) && Directory.EnumerateFileSystemEntries(newFolderPath).Any())
             {
-                return BackupTargetMoveResult.Failed("The selected target folder already contains files.");
+                return BackupTargetMoveResult.Failed("Settings_Target_FolderNotEmpty".GetLocalized());
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(newFolderPath) ?? newFolderPath);

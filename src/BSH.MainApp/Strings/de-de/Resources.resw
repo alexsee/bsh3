@@ -304,9 +304,6 @@ Diese Funktion ist derzeit nicht verfügbar, weil die Schnellvorschau nicht gefu
   <data name="EditBackup_Title" xml:space="preserve">
     <value>Sicherung bearbeiten</value>
   </data>
-  <data name="EditBackup_WindowTitle" xml:space="preserve">
-    <value>Sicherung erstellen</value>
-  </data>
   <data name="Filter_Description" xml:space="preserve">
     <value>Bei Sicherungen wird alles hier Aufgeführte übersprungen. Dateien, die bereits in früheren Sicherungen enthalten sind, bleiben dort erhalten.</value>
   </data>
