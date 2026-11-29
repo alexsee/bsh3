@@ -42,6 +42,16 @@ You can help make Backup Service Home better by
 * Download the official build from https://www.brightbits.de
 * Help to improve the code by taking some of the *help wanted* issues
 
+### Run the smoke tests
+
+Run from `src` on Windows with the project's .NET SDK and Windows App Runtime installed. CI uses the [runtime setup script](tools/Install-WindowsAppRuntime.ps1) after NuGet restore to install the version pinned in the lock file.
+
+```powershell
+dotnet test BSH.Test/BSH.Test.csproj -p:Platform=x64 --filter "TestCategory=Smoke"
+```
+
+After a current Debug x64 build, add `--no-build --no-restore` for a quick rerun. The smoke tests cover local backup and restore, restore failure safety, legacy incremental backups, delete cancellation, backup size, and backup location status. They use temporary files and simulated storage or media where needed.
+
 ## Support and Help
 
 * **Questions and Improvements**: Please use the community [support forum](https://forum.brightbits.de/) (in german) or the disucssion tab for reaching out.

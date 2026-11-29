@@ -426,6 +426,7 @@ public class QueryManagerTests
     }
 
     [Test]
+    [Category("Smoke")]
     public async Task TotalFileSizeUsesOnlyTheDatabaseAndCountsSharedVersionsOnce()
     {
         var queryWithoutStorage = new QueryManager(dbClientFactory, configurationManager, storageFactory: null);

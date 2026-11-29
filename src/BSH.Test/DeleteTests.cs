@@ -381,6 +381,7 @@ public class DeleteTests
     }
 
     [Test]
+    [Category("Smoke")]
     public async Task DeleteCancellationKeepsUnprocessedFileAndItsMetadata(
         [Values] bool entireBackup,
         [Values] bool cancelDuringProgress)
@@ -467,6 +468,7 @@ public class DeleteTests
 
     [TestCase(false)]
     [TestCase(true)]
+    [Category("Smoke")]
     public async Task DeleteVersion_CanceledDuringFinalPayloadRetainsRemainingRestoreLinks(bool failDelete)
     {
         await SeedVersionAsync(1, "01-01-2021 00-00-00");

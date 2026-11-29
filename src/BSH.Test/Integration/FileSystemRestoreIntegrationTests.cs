@@ -103,6 +103,7 @@ public class FileSystemRestoreIntegrationTests
     }
 
     [Test]
+    [Category("Smoke")]
     public async Task BackupAndRestore_PlainContentMatches()
     {
         var sourceFile = WriteSourceFile("notes.txt", SampleContent);
@@ -116,6 +117,7 @@ public class FileSystemRestoreIntegrationTests
     }
 
     [Test]
+    [Category("Smoke")]
     public async Task BackupAndRestore_CompressedContentMatches()
     {
         configurationManager.Compression = 1;
@@ -129,6 +131,7 @@ public class FileSystemRestoreIntegrationTests
     }
 
     [Test]
+    [Category("Smoke")]
     public async Task BackupAndRestore_EncryptedContentMatches()
     {
         configurationManager.Encrypt = 1;
