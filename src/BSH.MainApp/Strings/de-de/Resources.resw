@@ -355,6 +355,12 @@ Diese Funktion ist derzeit nicht verfügbar, weil die Schnellvorschau nicht gefu
   <data name="Formatter_Yesterday" xml:space="preserve">
     <value>Gestern {0}</value>
   </data>
+  <data name="INFO_BACKUP_INTERRUPTED_TEXT" xml:space="preserve">
+    <value>Die letzte Sicherung wurde nicht abgeschlossen. Prüfen Sie den Sicherungsverlauf und starten Sie eine neue Sicherung.</value>
+  </data>
+  <data name="INFO_BACKUP_INTERRUPTED_TITLE" xml:space="preserve">
+    <value>Sicherung unterbrochen</value>
+  </data>
   <data name="INFO_BACKUP_OLD_TEXT" xml:space="preserve">
     <value>Ihre letzte Datensicherung liegt bereits {0} Tage zurück. Führen Sie eine Datensicherung aus, damit Ihre aktuellen Dateien gesichert sind.</value>
   </data>

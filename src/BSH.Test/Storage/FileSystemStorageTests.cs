@@ -34,6 +34,23 @@ public class FileSystemStorageTests
     }
 
     [Test]
+    public void DeleteDirectoryReturnsFalseWhileBackupFileIsLocked()
+    {
+        const string version = "26-11-2026 12-00-00";
+        var directory = Directory.CreateDirectory(Path.Combine(temporaryDirectory, version));
+        var path = Path.Combine(directory.FullName, "locked.bin");
+        using var storage = CreateStorage();
+
+        using (File.Open(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
+        {
+            Assert.That(storage.DeleteDirectory(version), Is.False);
+        }
+
+        Assert.That(storage.DeleteDirectory(version), Is.True);
+        Assert.That(storage.DeleteDirectory(version), Is.True);
+    }
+
+    [Test]
     public void DecryptOnStorage_WhenDecodeFails_PreservesEncryptedAndExistingPlaintextFiles()
     {
         const string remoteFile = "payload.bin";

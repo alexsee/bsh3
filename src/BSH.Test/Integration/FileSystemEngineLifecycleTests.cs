@@ -336,6 +336,7 @@ public class FileSystemEngineLifecycleTests
         using var backupJob = CreateBackupJob(CreateStorage());
         await backupJob.BackupAsync(cts.Token);
 
+        Assert.That(configurationManager.LastVersionDate, Is.Empty);
         Assert.That(await queryManager.GetLastBackupAsync(), Is.Null);
     }
 

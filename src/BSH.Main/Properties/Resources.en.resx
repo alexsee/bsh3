@@ -657,6 +657,12 @@ A directory with the same name is already being backed up. Backup Service Home c
   <data name="INFO_BACKUP_FIRST_RUN_TITLE" xml:space="preserve">
     <value>First backup is running...</value>
   </data>
+  <data name="INFO_BACKUP_INTERRUPTED_TEXT" xml:space="preserve">
+    <value>The previous backup did not finish. Check your backup history and run a new backup.</value>
+  </data>
+  <data name="INFO_BACKUP_INTERRUPTED_TITLE" xml:space="preserve">
+    <value>Backup interrupted</value>
+  </data>
   <data name="INFO_BACKUP_OLD_TEXT" xml:space="preserve">
     <value>Your last data backup is already {0} days old. Perform a data backup to ensure your current files are backed up.</value>
   </data>

@@ -185,6 +185,8 @@ static class BackupLogic
 
     public static async Task StartSystemAsync(bool doOn = false)
     {
+        ShowInterruptedBackupWarning();
+
         // check system status
         if (doOn || ConfigurationManager.DbStatus == "0")
         {
@@ -236,12 +238,6 @@ static class BackupLogic
                 return;
             }
 
-            // check unexpected end of last backup
-            if (!string.IsNullOrEmpty(ConfigurationManager.LastVersionDate))
-            {
-                ConfigurationManager.LastVersionDate = "";
-            }
-
             // remind user about last backup
             if (int.TryParse(ConfigurationManager.RemindAfterDays, out var remindAfterDays))
             {
@@ -274,6 +270,17 @@ static class BackupLogic
         {
             StatusController.Current.SetSystemStatus(SystemStatus.DEACTIVATED);
         }
+    }
+
+    private static void ShowInterruptedBackupWarning()
+    {
+        if (string.IsNullOrEmpty(ConfigurationManager.LastVersionDate) || StatusController.Current.IsTaskRunning())
+        {
+            return;
+        }
+
+        MessageBox.Show(Resources.INFO_BACKUP_INTERRUPTED_TEXT, Resources.INFO_BACKUP_INTERRUPTED_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        ConfigurationManager.LastVersionDate = "";
     }
 
     private static async void RemindUserOldBackup(object sender, EventArgs e)

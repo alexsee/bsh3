@@ -282,6 +282,34 @@ public class WinUiOrchestrationParityTests
         Assert.That(notifications.Payloads[0], Does.Contain("launch=\"action=settings\""));
     }
 
+    [TestCase("0")]
+    [TestCase("1")]
+    public async Task StartAsyncNotifiesOnceAboutAnInterruptedBackup(string dbStatus)
+    {
+        var configurationManager = new FakeConfigurationManager
+        {
+            IsConfigured = "1",
+            DbStatus = dbStatus,
+            LastVersionDate = "26-11-2026 12-00-00"
+        };
+        var notifications = new TestNotificationService();
+        var service = new OrchestrationService(
+            configurationManager,
+            new TestStatusService(),
+            new TestScheduledBackupService(),
+            new TestQueryManager(),
+            notifications,
+            new TestPowerStatusService(),
+            new TestJobService());
+
+        await service.StartAsync();
+        await service.StartAsync();
+
+        Assert.That(notifications.Payloads, Has.Count.EqualTo(1));
+        Assert.That(notifications.Payloads[0], Does.Contain("launch=\"action=overview\""));
+        Assert.That(configurationManager.LastVersionDate, Is.Empty);
+    }
+
     [Test]
     public async Task StartAsyncShowsOutdatedBackupNotificationWhenConfigured()
     {

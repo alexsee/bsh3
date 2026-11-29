@@ -598,8 +598,9 @@ public class BackupTests
         Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM fileversiontable")), Is.EqualTo(1));
     }
 
-    [Test]
-    public async Task Backup_AbortsWhenFreeSpaceClearlyInsufficient()
+    [TestCase(StorageProviderKind.LocalFileSystem)]
+    [TestCase(StorageProviderKind.Ftp)]
+    public async Task Backup_AbortsWhenFreeSpaceClearlyInsufficient(StorageProviderKind storageKind)
     {
         fileCollectorServiceFactory = new FileCollectorServiceFactoryMock(
             [],
@@ -615,7 +616,7 @@ public class BackupTests
                 }
             ]);
 
-        var storage = new StorageMock(freeSpaceBytes: 1000);
+        var storage = new StorageMock(freeSpaceBytes: 1000) { Kind = storageKind };
         var observer = new Helpers.JobReportStub();
         using var backupJob = new BackupJob(storage, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository)
         {
@@ -630,6 +631,8 @@ public class BackupTests
         Assert.That(observer.ReportedStates, Does.Contain(JobState.ERROR));
         Assert.That(observer.InsufficientDiskSpaceCalls, Is.EqualTo(1));
         Assert.That(storage.CopyFileToStorageCalls, Is.EqualTo(0));
+        Assert.That(storage.DeletedDirectories, Is.Empty);
+        Assert.That(configurationManager.LastVersionDate, Is.Empty);
         Assert.That(await queryManager.GetLastBackupAsync(), Is.Null);
     }
 

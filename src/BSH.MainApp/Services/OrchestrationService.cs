@@ -49,6 +49,8 @@ public class OrchestrationService : IOrchestrationService
 
     public async Task StartAsync(bool turnOn = false)
     {
+        ShowInterruptedBackupNotification();
+
         if (turnOn || configurationManager.DbStatus == "0")
         {
             // start system
@@ -69,9 +71,6 @@ public class OrchestrationService : IOrchestrationService
             {
                 return;
             }
-
-            // check unexpected end of last backup
-            CheckForLastException();
 
             await CheckOutdatedBackupNotificationAsync();
         }
@@ -131,12 +130,21 @@ public class OrchestrationService : IOrchestrationService
         await scheduledBackupService.StartAsync();
     }
 
-    private void CheckForLastException()
+    private void ShowInterruptedBackupNotification()
     {
-        if (!string.IsNullOrEmpty(configurationManager.LastVersionDate))
+        if (string.IsNullOrEmpty(configurationManager.LastVersionDate) || statusService.IsTaskRunning())
         {
-            configurationManager.LastVersionDate = "";
+            return;
         }
+
+        var title = PreviewAppStartup.LocalizedOrFallback("INFO_BACKUP_INTERRUPTED_TITLE", "Backup interrupted");
+        var text = PreviewAppStartup.LocalizedOrFallback("INFO_BACKUP_INTERRUPTED_TEXT", "The previous backup did not finish. Check your backup history and run a new backup.");
+        if (!appNotificationService.Show(ToastNotificationPayload.Create(title, text, ToastNotificationActivation.ActionOverview)))
+        {
+            NativeMessage.Show(title, text);
+        }
+
+        configurationManager.LastVersionDate = "";
     }
 
     private bool ShouldPauseForBattery()
