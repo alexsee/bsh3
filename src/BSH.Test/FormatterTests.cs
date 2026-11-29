@@ -1,13 +1,34 @@
 // Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
+using System;
+using BSH.Main.Utils;
 using BSH.MainApp.Helpers;
+using CommunityToolkit.WinUI;
 using NUnit.Framework;
 
 namespace BSH.Test;
 
 public class FormatterTests
 {
+    [Test]
+    public void WinUiHumanizeDateLabelsYesterdayWithNonMidnightTime()
+    {
+        var yesterday = DateTime.Today.AddDays(-1).AddHours(9).AddMinutes(41);
+        var yesterdayFormat = "Formatter_Yesterday".GetLocalized() ?? "Formatter_Yesterday";
+
+        Assert.That(Formatter.HumanizeDate(yesterday),
+            Is.EqualTo(string.Format(yesterdayFormat, yesterday.ToShortTimeString())));
+    }
+
+    [Test]
+    public void WinFormsHumanizeDateLabelsYesterdayWithNonMidnightTime()
+    {
+        var yesterday = DateTime.Today.AddDays(-1).AddHours(9).AddMinutes(41);
+
+        Assert.That(UiFormatUtils.HumanizeDate(yesterday), Is.EqualTo("Gestern " + yesterday.ToShortTimeString()));
+    }
+
     [Test]
     public void ShortenPathMiddleReturnsEmptyForNull()
     {

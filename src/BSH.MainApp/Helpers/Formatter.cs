@@ -15,12 +15,13 @@ public static class Formatter
             return "Formatter_Never".GetLocalized() ?? "Formatter_Never";
         }
 
+        var today = DateTime.Today;
         string formattedDate;
-        if (date.Date == DateTime.Today)
+        if (date.Date == today)
         {
             formattedDate = string.Format("Formatter_Today".GetLocalized() ?? "Formatter_Today", date.ToShortTimeString());
         }
-        else if (date.AddDays(1d) == DateTime.Today)
+        else if (date.Date == today.AddDays(-1))
         {
             formattedDate = string.Format("Formatter_Yesterday".GetLocalized() ?? "Formatter_Yesterday", date.ToShortTimeString());
         }
