@@ -12,12 +12,13 @@ public static class UiFormatUtils
 
     public static string HumanizeDate(this DateTime date)
     {
+        var today = DateTime.Today;
         string formattedDate;
-        if (date.Date == DateTime.Today)
+        if (date.Date == today)
         {
             formattedDate = "Heute " + date.ToShortTimeString();
         }
-        else if (date.AddDays(1d) == DateTime.Today)
+        else if (date.Date == today.AddDays(-1))
         {
             formattedDate = "Gestern " + date.ToShortTimeString();
         }
