@@ -1520,11 +1520,6 @@ public partial class frmBrowser : IStatusReport
 
             if (dlgMultiVersionDelete.ShowDialog(this) == DialogResult.OK)
             {
-                if (MessageBox.Show(Resources.DLG_BACKUPBROWSER_MSG_WARN_DELETE_BACKUP_TEXT, Resources.DLG_BACKUPBROWSER_MSG_WARN_DELETE_BACKUP_TITLE, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
-                {
-                    return;
-                }
-
                 var toDeleteItems = new List<string>();
                 foreach (ListViewItem item in dlgMultiVersionDelete.lstVersions.Items)
                 {
@@ -1534,23 +1529,42 @@ public partial class frmBrowser : IStatusReport
                     }
                 }
 
-                // disable automatic browser refresh by unregistering observer
-                Enabled = false;
-                StatusController.Current.RemoveObserver(this);
-                try
+                var confirmed = await DeleteSelectedVersionsAsync(toDeleteItems, () => MessageBox.Show(this,
+                    Resources.DLG_BACKUPBROWSER_MSG_WARN_DELETE_BACKUP_TEXT,
+                    Resources.DLG_BACKUPBROWSER_MSG_WARN_DELETE_BACKUP_TITLE,
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question));
+                if (!confirmed)
                 {
-                    await BackupLogic.BackupController.DeleteBackupsAsync(toDeleteItems, true);
-                }
-                finally
-                {
-                    StatusController.Current.AddObserver(this);
-                    Enabled = true;
+                    return;
                 }
             }
         }
 
         // load versions
         await ReloadBrowserAsync();
+    }
+
+    internal async Task<bool> DeleteSelectedVersionsAsync(List<string> versions, Func<DialogResult> confirmDelete)
+    {
+        if (confirmDelete() != DialogResult.Yes)
+        {
+            return false;
+        }
+
+        // Disable automatic browser refresh during deletion.
+        Enabled = false;
+        StatusController.Current.RemoveObserver(this);
+        try
+        {
+            await BackupLogic.BackupController.DeleteBackupsAsync(versions, true);
+        }
+        finally
+        {
+            StatusController.Current.AddObserver(this);
+            Enabled = true;
+        }
+
+        return true;
     }
 
     private void lvFavorite_SizeChanged(object sender, EventArgs e)

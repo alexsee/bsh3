@@ -61,7 +61,7 @@ public partial class frmFileProperties
     private async void cmdRestore_Click(object sender, EventArgs e)
     {
         // Zielverzeichnis
-        var Destination = "";
+        var destination = "";
 
         // Rechte Maustaste?
         if ((ModifierKeys & Keys.Control) == Keys.Control)
@@ -72,14 +72,19 @@ public partial class frmFileProperties
                 return;
             }
 
-            Destination = dlgFolderBrowser.SelectedPath;
+            destination = dlgFolderBrowser.SelectedPath;
         }
 
-        // Wurde überhaupt irgendetwas ausgewählt?
+        await RestoreSelectedFileAsync(destination, (versionId, filePath, targetFolder) =>
+            BackupLogic.BackupController.RestoreBackupAsync(versionId, filePath, targetFolder));
+    }
+
+    internal async Task RestoreSelectedFileAsync(string destination, Func<string, string, string, Task> restoreAsync)
+    {
         if (lvVersions.SelectedItems.Count > 0 && lvVersions.SelectedItems[0].Tag is FileTableRow version)
         {
             var filePath = version.FilePath.TrimEnd('\\') + '\\' + version.FileName;
-            await BackupLogic.BackupController.RestoreBackupAsync(version.FilePackage, filePath, Destination);
+            await restoreAsync(version.FilePackage, filePath, destination);
         }
     }
 
