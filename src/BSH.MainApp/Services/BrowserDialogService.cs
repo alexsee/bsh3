@@ -1,4 +1,4 @@
-// Copyright (c) Alexander Seeliger. All Rights Reserved.
+﻿// Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
 using System.Diagnostics.CodeAnalysis;
@@ -74,21 +74,24 @@ public class BrowserDialogService : IBrowserDialogService
         });
     }
 
-    public async Task<DeleteSelectedContentResult> ShowDeleteSelectedContentWindowAsync(
-        FileOrFolderItem item,
-        IReadOnlyList<VersionDetails> versions)
+    public async Task<IReadOnlyList<DeleteContentTarget>> ShowDeleteSelectedContentWindowAsync(
+        IReadOnlyList<(DeleteContentTarget Target, IReadOnlyList<VersionDetails> Versions)> candidates)
     {
         return await App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
         {
-            var itemType = item.IsFile
+            var itemType = candidates[0].Target.FileName != null
                 ? "Browser_DeleteFromAll_File".GetLocalized()
                 : "Browser_DeleteFromAll_Folder".GetLocalized();
-
-            var radios = CreateScopeRadios();
+            var versions = candidates.SelectMany(candidate => candidate.Versions)
+                .DistinctBy(version => version.Id)
+                .OrderByDescending(version => version.CreationDate)
+                .ToArray();
+            var maximumLastN = Math.Max(1, candidates.Max(candidate => candidate.Versions.Count));
+            var radios = CreateScopeRadios(candidates.Count > 1);
             var lastNBox = CreateNumberBox(
                 "Browser_DeleteFromRange_LastN_Value".GetLocalized(),
-                Math.Min(3, Math.Max(1, versions.Count)),
-                Math.Max(1, versions.Count));
+                Math.Min(3, maximumLastN),
+                maximumLastN);
             var lastDaysBox = CreateNumberBox("Browser_DeleteFromRange_LastDays_Value".GetLocalized(), 30, 3650);
             var versionItems = versions.Select(version => new VersionChoice(version)).ToList();
             var versionList = new ListView
@@ -117,8 +120,11 @@ public class BrowserDialogService : IBrowserDialogService
             lastDaysBox.GotFocus += (_, _) => radios.LastDays.IsChecked = true;
             versionList.GotFocus += (_, _) => radios.Selected.IsChecked = true;
 
+            var intro = candidates.Count == 1
+                ? string.Format("Browser_DeleteFromRange_Intro".GetLocalized() ?? "Browser_DeleteFromRange_Intro", itemType)
+                : string.Format("Browser_DeleteSelection_Intro".GetLocalized() ?? "Browser_DeleteSelection_Intro", candidates.Count);
             var content = BuildDeleteScopeContent(
-                string.Format("Browser_DeleteFromRange_Intro".GetLocalized() ?? "Browser_DeleteFromRange_Intro", itemType),
+                intro,
                 radios,
                 lastNBox,
                 lastDaysBox,
@@ -138,26 +144,34 @@ public class BrowserDialogService : IBrowserDialogService
 
             if (await dialog.ShowAsync() != ContentDialogResult.Primary)
             {
-                return DeleteSelectedContentResult.Cancelled;
+                return Array.Empty<DeleteContentTarget>();
             }
 
-            var scope = DeleteSingleScope.Resolve(
-                GetSelectedMode(radios),
-                versions,
+            var mode = GetSelectedMode(radios);
+            var targets = DeleteSingleScope.ResolveSelection(
+                mode,
+                candidates,
                 (int)Math.Max(1, lastNBox.Value),
                 (int)Math.Max(1, lastDaysBox.Value),
                 versionList.SelectedItems.Cast<VersionChoice>().Select(x => x.Version.Id).ToArray());
 
-            if (!scope.HasTargetVersions)
+            if (targets.Count == 0)
             {
                 await ShowNoMatchingVersionsAsync();
-                return DeleteSelectedContentResult.Cancelled;
+                return Array.Empty<DeleteContentTarget>();
             }
 
-            var scopeResult = ToUiResult(scope);
-            var confirmMessage = scopeResult.DeleteFromAllVersions
-                ? string.Format("Browser_DeleteFromAll_Confirm".GetLocalized() ?? "Browser_DeleteFromAll_Confirm", itemType)
-                : string.Format("Browser_DeleteFromRange_Confirm".GetLocalized() ?? "Browser_DeleteFromRange_Confirm", itemType, scopeResult.VersionIds.Count);
+            var allVersions = mode == DeleteSingleScopeMode.AllVersions;
+            var versionCount = allVersions ? 0 : targets.SelectMany(target => target.VersionIds!).Distinct().Count();
+            object? contentDescription = candidates.Count == 1 ? itemType : targets.Count;
+            var (resourceKey, arguments) = (candidates.Count == 1, allVersions) switch
+            {
+                (true, true) => ("Browser_DeleteFromAll_Confirm", new[] { contentDescription }),
+                (true, false) => ("Browser_DeleteFromRange_Confirm", new[] { contentDescription, versionCount }),
+                (false, true) => ("Browser_DeleteSelection_AllConfirm", new[] { contentDescription }),
+                (false, false) => ("Browser_DeleteSelection_RangeConfirm", new[] { contentDescription, versionCount })
+            };
+            var confirmMessage = string.Format(resourceKey.GetLocalized() ?? resourceKey, arguments);
 
             var confirmDialog = new ContentDialog
             {
@@ -169,8 +183,8 @@ public class BrowserDialogService : IBrowserDialogService
             };
 
             return await confirmDialog.ShowAsync() == ContentDialogResult.Primary
-                ? scopeResult
-                : DeleteSelectedContentResult.Cancelled;
+                ? targets
+                : Array.Empty<DeleteContentTarget>();
         });
     }
 
@@ -235,11 +249,11 @@ public class BrowserDialogService : IBrowserDialogService
         return grid;
     }
 
-    private static (RadioButton All, RadioButton LastN, RadioButton LastDays, RadioButton Selected) CreateScopeRadios()
+    private static (RadioButton All, RadioButton LastN, RadioButton LastDays, RadioButton Selected) CreateScopeRadios(bool multipleTargets)
     {
         return (
             CreateScopeRadio("Browser_DeleteFromRange_All".GetLocalized(), isChecked: true),
-            CreateScopeRadio("Browser_DeleteFromRange_LastN".GetLocalized(), isChecked: false),
+            CreateScopeRadio((multipleTargets ? "Browser_DeleteSelection_LastN" : "Browser_DeleteFromRange_LastN").GetLocalized(), isChecked: false),
             CreateScopeRadio("Browser_DeleteFromRange_LastDays".GetLocalized(), isChecked: false),
             CreateScopeRadio("Browser_DeleteFromRange_Selected".GetLocalized(), isChecked: false));
     }
@@ -307,16 +321,6 @@ public class BrowserDialogService : IBrowserDialogService
         }
 
         return DeleteSingleScopeMode.AllVersions;
-    }
-
-    private static DeleteSelectedContentResult ToUiResult(DeleteSingleScopeResult scope)
-    {
-        if (scope.DeleteFromAllVersions)
-        {
-            return DeleteSelectedContentResult.AllVersions;
-        }
-
-        return DeleteSelectedContentResult.FromVersions(scope.VersionIds.Select(id => id.ToString()).ToArray());
     }
 
     private static async Task ShowNoMatchingVersionsAsync()

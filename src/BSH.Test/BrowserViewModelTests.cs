@@ -1,6 +1,7 @@
 // Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
+using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Runtime;
 using BSH.MainApp.Contracts.Services;
@@ -308,7 +309,7 @@ public class BrowserViewModelTests
     [Test]
     public async Task DeleteSelectedContentConfirmsAndCallsDeleteSingleForFile()
     {
-        var dialogService = new BrowserDialogService { SelectedContentResult = DeleteSelectedContentResult.AllVersions };
+        var dialogService = new BrowserDialogService { DeleteScopeMode = DeleteSingleScopeMode.AllVersions };
         var jobService = new BrowserJobService();
         var viewModel = CreateViewModel(jobService: jobService, browserDialogService: dialogService);
         viewModel.CurrentVersion = Version("2");
@@ -325,7 +326,8 @@ public class BrowserViewModelTests
     {
         var dialogService = new BrowserDialogService
         {
-            SelectedContentResult = DeleteSelectedContentResult.FromVersions(["2", "3"])
+            DeleteScopeMode = DeleteSingleScopeMode.SelectedVersions,
+            SelectedDeleteVersionIds = ["2", "3"]
         };
         var jobService = new BrowserJobService();
         var viewModel = CreateViewModel(jobService: jobService, browserDialogService: dialogService);
@@ -338,6 +340,57 @@ public class BrowserViewModelTests
         Assert.That(jobService.DeleteSingleCalls[0].FileFilter, Is.EqualTo("report.txt"));
         Assert.That(jobService.DeleteSingleCalls[0].FolderFilter, Is.EqualTo(@"\source\docs\"));
         Assert.That(jobService.DeleteSingleCalls[0].VersionIds, Is.EqualTo(new[] { 2, 3 }));
+    }
+
+    [Test]
+    public async Task DeleteSelectedContentUsesMultipleSelectedItemsInsteadOfCurrentItem()
+    {
+        var dialogService = new BrowserDialogService
+        {
+            DeleteScopeMode = DeleteSingleScopeMode.SelectedVersions,
+            SelectedDeleteVersionIds = ["2"]
+        };
+        var jobService = new BrowserJobService();
+        var viewModel = CreateViewModel(jobService: jobService, browserDialogService: dialogService);
+        viewModel.CurrentVersion = Version("2");
+        viewModel.CurrentItem = new FileOrFolderItem { Name = "keep.txt", FullPath = @"\source\", IsFile = true };
+        viewModel.SelectedItems.Add(new FileOrFolderItem { Name = "report.txt", FullPath = @"\source\", IsFile = true });
+        viewModel.SelectedItems.Add(new FileOrFolderItem { Name = "old_files", FullPath = @"\source\old_files" });
+
+        await viewModel.DeleteSelectedContentCommand.ExecuteAsync(null);
+
+        Assert.That(jobService.DeleteSingleCalls, Is.Empty);
+        Assert.That(jobService.DeleteSelectionTargets.Select(target => (target.FileName, target.Path)), Is.EqualTo(new[]
+        {
+            ("report.txt", @"\source\"),
+            ((string?)null, @"\source\old_files")
+        }));
+        Assert.That(jobService.DeleteSelectionTargets.All(target => target.VersionIds!.SequenceEqual([2])), Is.True);
+    }
+
+    [Test]
+    public async Task DeleteSelectedContentLastBackupUsesEachFilesOwnHistory()
+    {
+        var queryManager = new BrowserQueryManager
+        {
+            DeleteVersionsByItem = [[Version("2")], [Version("3"), Version("2")]]
+        };
+        var dialogService = new BrowserDialogService
+        {
+            DeleteScopeMode = DeleteSingleScopeMode.LastN,
+            LastDeleteBackups = 1
+        };
+        var jobService = new BrowserJobService();
+        var viewModel = CreateViewModel(queryManager, jobService, dialogService);
+        viewModel.CurrentVersion = Version("2");
+        viewModel.SelectedItems.Add(new FileOrFolderItem { Name = "a.txt", FullPath = @"\source\", IsFile = true });
+        viewModel.SelectedItems.Add(new FileOrFolderItem { Name = "b.txt", FullPath = @"\source\", IsFile = true });
+
+        await viewModel.DeleteSelectedContentCommand.ExecuteAsync(null);
+
+        Assert.That(queryManager.DeleteVersionLookups, Is.EqualTo(1));
+        Assert.That(jobService.DeleteSelectionTargets.Select(target => target.FileName), Is.EqualTo(new[] { "a.txt", "b.txt" }));
+        Assert.That(jobService.DeleteSelectionTargets.Select(target => target.VersionIds!.Single()), Is.EqualTo(new[] { 2, 3 }));
     }
 
     [Test]
@@ -652,6 +705,8 @@ public class BrowserViewModelTests
         public (string Version, string Path)? NextFolderLookup { get; private set; }
         public (string Version, string Search)? NextFileLookup { get; private set; }
         public List<FileTableRow> Files { get; set; } = [];
+        public IReadOnlyList<IReadOnlyList<VersionDetails>>? DeleteVersionsByItem { get; set; }
+        public int DeleteVersionLookups { get; private set; }
         public FileDetails? FileDetails { get; set; }
         public int GetVersionsCallCount { get; private set; }
         public Task<VersionChangeStatistics> StatisticsTask { get; set; } = Task.FromResult(new VersionChangeStatistics(0, 0, 0));
@@ -669,6 +724,15 @@ public class BrowserViewModelTests
         {
             StatisticsCalls.Add(versionId);
             return StatisticsTask;
+        }
+
+        public override Task<IReadOnlyList<IReadOnlyList<VersionDetails>>> GetAvailableVersionsForDeleteAsync(
+            IReadOnlyList<DeleteContentTarget> targets)
+        {
+            DeleteVersionLookups++;
+            return DeleteVersionsByItem == null
+                ? base.GetAvailableVersionsForDeleteAsync(targets)
+                : Task.FromResult(DeleteVersionsByItem);
         }
 
         public override Task<FileDetails> GetFileDetailsAsync(string version, string fileName, string filePath) => Task.FromResult(FileDetails!);
@@ -708,6 +772,7 @@ public class BrowserViewModelTests
     private sealed class BrowserJobService : FakeJobService
     {
         public List<(string FileFilter, string FolderFilter, IReadOnlyList<int>? VersionIds)> DeleteSingleCalls { get; } = [];
+        public IReadOnlyList<DeleteContentTarget> DeleteSelectionTargets { get; private set; } = [];
         public List<List<string>> DeleteBackupsCalls { get; } = [];
         public List<(string Version, string File, string Destination)> RestoreCalls { get; } = [];
         public List<(string Version, string File, string Destination)> SingleRestoreCalls { get; } = [];
@@ -718,6 +783,12 @@ public class BrowserViewModelTests
         public override Task DeleteSingleFileAsync(string fileFilter, string folderFilter, bool statusDialog = true, IReadOnlyList<int>? versionIds = null)
         {
             DeleteSingleCalls.Add((fileFilter, folderFilter, versionIds));
+            return Task.CompletedTask;
+        }
+
+        public override Task DeleteSelectedFilesAsync(IReadOnlyList<DeleteContentTarget> targets)
+        {
+            DeleteSelectionTargets = targets;
             return Task.CompletedTask;
         }
 
@@ -742,19 +813,23 @@ public class BrowserViewModelTests
 
     private sealed class BrowserDialogService : IBrowserDialogService
     {
-        public DeleteSelectedContentResult SelectedContentResult { get; set; } = DeleteSelectedContentResult.Cancelled;
+        public DeleteSingleScopeMode? DeleteScopeMode { get; set; }
+        public int LastDeleteBackups { get; set; }
+        public IReadOnlyList<string> SelectedDeleteVersionIds { get; set; } = [];
         public bool SelectedContentDeletePrompted { get; private set; }
         public IReadOnlyList<string>? VersionsSelectedForDelete { get; set; }
         public IReadOnlyList<string> MultiDeletePromptedVersions { get; private set; } = [];
-        public IReadOnlyList<VersionDetails> SelectedContentPromptedVersions { get; private set; } = [];
         public string? DestinationFolder { get; set; }
         public bool DestinationPickerPrompted { get; private set; }
 
-        public Task<DeleteSelectedContentResult> ShowDeleteSelectedContentWindowAsync(FileOrFolderItem item, IReadOnlyList<VersionDetails> versions)
+        public Task<IReadOnlyList<DeleteContentTarget>> ShowDeleteSelectedContentWindowAsync(
+            IReadOnlyList<(DeleteContentTarget Target, IReadOnlyList<VersionDetails> Versions)> candidates)
         {
             SelectedContentDeletePrompted = true;
-            SelectedContentPromptedVersions = versions;
-            return Task.FromResult(SelectedContentResult);
+            var targets = DeleteScopeMode is { } mode
+                ? DeleteSingleScope.ResolveSelection(mode, candidates, LastDeleteBackups, 0, SelectedDeleteVersionIds)
+                : Array.Empty<DeleteContentTarget>();
+            return Task.FromResult(targets);
         }
 
         public Task<IReadOnlyList<string>> ShowDeleteBackupsWindowAsync(IReadOnlyList<VersionDetails> versions) { MultiDeletePromptedVersions = versions.Select(x => x.Id).ToList(); return Task.FromResult(VersionsSelectedForDelete ?? []); }

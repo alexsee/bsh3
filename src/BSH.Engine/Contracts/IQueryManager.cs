@@ -14,6 +14,8 @@ public interface IQueryManager
     Task<string> GetBackVersionWhereFilesInFolderAsync(string startVersion, string path);
     string GetFileNameFromDrive(FileTableRow file);
     Task<ValueTuple<string, bool>> GetFileNameFromDriveAsync(int versionId, string fileName, string filePath, string password);
+    Task<IReadOnlyList<IReadOnlyList<VersionDetails>>> GetAvailableVersionsForDeleteAsync(
+        IReadOnlyList<DeleteContentTarget> targets);
     Task<FileDetails> GetFileDetailsAsync(string version, string fileName, string filePath);
     Task<List<FileTableRow>> GetFilesByVersionAsync(string version, string path);
     Task<List<string>> GetFolderListAsync(string version, string path);

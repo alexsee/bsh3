@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Models;
@@ -24,6 +25,13 @@ public class FakeQueryManager : IQueryManager
     public virtual Task<(string, bool)> GetFileNameFromDriveAsync(int versionId, string fileName, string filePath, string password) => Task.FromResult((fileName, false));
 
     public virtual Task<VersionChangeStatistics> GetVersionChangeStatisticsAsync(string versionId) => throw new NotSupportedException();
+
+    public virtual Task<IReadOnlyList<IReadOnlyList<VersionDetails>>> GetAvailableVersionsForDeleteAsync(
+        IReadOnlyList<DeleteContentTarget> targets)
+    {
+        IReadOnlyList<VersionDetails> versions = GetVersions();
+        return Task.FromResult<IReadOnlyList<IReadOnlyList<VersionDetails>>>(targets.Select(_ => versions).ToArray());
+    }
 
     public virtual Task<FileDetails> GetFileDetailsAsync(string version, string fileName, string filePath) => Task.FromResult<FileDetails>(null);
 

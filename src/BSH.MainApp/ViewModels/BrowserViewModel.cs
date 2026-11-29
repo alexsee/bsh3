@@ -459,7 +459,7 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
             return;
         }
 
-        var items = GetItemsToRestore();
+        var items = GetSelectedItems();
         if (items.Count == 0)
         {
             return;
@@ -475,7 +475,7 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
         await jobService.RestoreBackupAsync(CurrentVersion.Id, paths, destination);
     }
 
-    private List<FileOrFolderItem> GetItemsToRestore()
+    private List<FileOrFolderItem> GetSelectedItems()
     {
         if (SelectedItems.Count > 0)
         {
@@ -639,54 +639,30 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
     [RelayCommand(CanExecute = nameof(HasFileOrFolderSelected))]
     private async Task DeleteSelectedContent()
     {
-        if (CurrentItem == null || CurrentVersion == null)
+        var version = CurrentVersion;
+        var items = GetSelectedItems();
+        if (version == null || items.Count == 0)
         {
             return;
         }
 
-        if (Versions.Count == 0)
-        {
-            LoadVersions();
-        }
-
-        IReadOnlyList<VersionDetails> candidateVersions = Versions.ToList();
-        if (CurrentItem.IsFile)
-        {
-            candidateVersions = await DeleteSingleCandidateVersions.ResolveAsync(
-                queryManager,
-                Versions.ToList(),
-                CurrentVersion.Id,
-                CurrentItem.Name,
-                CurrentItem.FullPath,
-                isFile: true);
-        }
-
-        var deleteResult = await browserDialogService.ShowDeleteSelectedContentWindowAsync(CurrentItem, candidateVersions);
-        if (deleteResult.IsCancelled)
+        var selection = items.Select(item => new DeleteContentTarget(item.IsFile ? item.Name : null, item.FullPath)).ToArray();
+        var versionsByItem = await queryManager.GetAvailableVersionsForDeleteAsync(selection);
+        var candidates = selection.Zip(versionsByItem).ToArray();
+        var targets = await browserDialogService.ShowDeleteSelectedContentWindowAsync(candidates);
+        if (targets.Count == 0)
         {
             return;
         }
 
-        IReadOnlyList<int>? versionIds = null;
-        if (!deleteResult.DeleteFromAllVersions)
+        if (targets.Count == 1)
         {
-            versionIds = deleteResult.VersionIds
-                .Select(id => int.TryParse(id, out var parsed) ? parsed : 0)
-                .Where(id => id > 0)
-                .ToList();
-            if (versionIds.Count == 0)
-            {
-                return;
-            }
-        }
-
-        if (CurrentItem.IsFile)
-        {
-            await jobService.DeleteSingleFileAsync(CurrentItem.Name, CurrentItem.FullPath, versionIds: versionIds);
+            var target = targets[0];
+            await jobService.DeleteSingleFileAsync(target.FileName ?? string.Empty, target.Path, versionIds: target.VersionIds);
         }
         else
         {
-            await jobService.DeleteSingleFileAsync(string.Empty, CurrentItem.FullPath + "%", versionIds: versionIds);
+            await jobService.DeleteSelectedFilesAsync(targets);
         }
 
         await Refresh();

@@ -246,6 +246,26 @@ public sealed class JobSessionRunner
             });
     }
 
+    public Task<JobSessionResult> RunBatchDeleteSingleAsync(
+        IReadOnlyList<DeleteContentTarget> targets,
+        IJobSessionPresenter presenter,
+        bool statusDialog = true)
+    {
+        ArgumentNullException.ThrowIfNull(targets);
+        return RunBatchOperationAsync(
+            ActionType.Delete,
+            presenter,
+            statusDialog,
+            requirePassword: false,
+            targets.Count,
+            (jobReport, cancellationToken, index) =>
+            {
+                var target = targets[index];
+                return backupService.StartDeleteSingle(
+                    target.FileName ?? string.Empty, target.Path, jobReport, cancellationToken, !statusDialog, target.VersionIds);
+            });
+    }
+
     /// <summary>
     /// Runs a single modify session with shared session preparation and error handling.
     /// </summary>
@@ -312,10 +332,12 @@ public sealed class JobSessionRunner
                 trackingJobReport.ReportExceptions(new Collection<FileExceptionEntry> { new() { Exception = ex } }, !statusDialog);
             }
 
+            // Delete jobs report cancellation using their metadata finalization boundary.
             var result = new JobSessionResult()
             {
                 Started = true,
-                Canceled = operationCanceled || cancellationToken.IsCancellationRequested || trackingJobReport.WasCanceled,
+                Canceled = operationCanceled || trackingJobReport.WasCanceled ||
+                    (action != ActionType.Delete && cancellationToken.IsCancellationRequested),
                 HasErrors = trackingJobReport.HasErrors,
                 Failure = JobSessionStartFailure.None
             };
@@ -379,6 +401,12 @@ public sealed class JobSessionRunner
 
             for (var i = 0; i < itemCount; i++)
             {
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    operationCanceled = true;
+                    break;
+                }
+
                 try
                 {
                     presenter.ReportProgress(itemCount, i + 1);
@@ -398,13 +426,14 @@ public sealed class JobSessionRunner
                     forwardJobReport.ReportExceptions(new Collection<FileExceptionEntry> { new() { Exception = ex } }, !statusDialog);
                 }
 
-                if (operationCanceled || cancellationToken.IsCancellationRequested || forwardJobReport.WasCanceled)
+                if (operationCanceled || forwardJobReport.WasCanceled)
                 {
                     break;
                 }
             }
 
-            var canceled = operationCanceled || cancellationToken.IsCancellationRequested || forwardJobReport.WasCanceled;
+            var canceled = operationCanceled || forwardJobReport.WasCanceled ||
+                (action != ActionType.Delete && cancellationToken.IsCancellationRequested);
             forwardJobReport.ForwardExceptions(!statusDialog);
 
             var finalState = canceled

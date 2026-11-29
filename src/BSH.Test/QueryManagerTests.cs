@@ -183,11 +183,17 @@ public class QueryManagerTests
     [Test]
     public async Task GetNextVersionWhereFileAsyncTest()
     {
-        var result = await queryManager.GetNextVersionWhereFileAsync("2", "file1.txt");
-        Assert.That(result, Is.Null);
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO versiontable (versionID, versionDate, versionTitle, versionDescription, versionStable, versionSources, versionStatus, versionType) VALUES (5, '05-01-2021 00-00-00', '5.0.0', 'Incremental version', 1, '', 0, 1)");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (1, 5)");
 
-        result = await queryManager.GetNextVersionWhereFileAsync("1", "file1.txt");
+        var result = await queryManager.GetNextVersionWhereFileAsync("1", "file1.txt");
         Assert.That(result, Is.EqualTo("2"));
+
+        result = await queryManager.GetNextVersionWhereFileAsync("2", "file1.txt");
+        Assert.That(result, Is.EqualTo("5"));
+
+        result = await queryManager.GetNextVersionWhereFileAsync("5", "file1.txt");
+        Assert.That(result, Is.Null);
     }
 
     [Test]
@@ -420,10 +426,23 @@ public class QueryManagerTests
     }
 
     [Test]
-    public async Task GetTotalFileSizeAsyncTest()
+    public async Task TotalFileSizeUsesOnlyTheDatabaseAndCountsSharedVersionsOnce()
     {
-        var result = await queryManager.GetTotalFileSizeAsync();
-        Assert.That(result, Is.EqualTo(300d));
+        var queryWithoutStorage = new QueryManager(dbClientFactory, configurationManager, storageFactory: null);
+        var mutations = new BackupMutationRepository(dbClientFactory);
+        using var dbClient = dbClientFactory.CreateDbClient();
+
+        Assert.That(await queryWithoutStorage.GetTotalFileSizeAsync(), Is.EqualTo(300d));
+
+        // Removing a reference from the newer backup leaves the older copy available.
+        await mutations.DeleteSingleFileMetadataAsync(dbClient, "file1.txt", @"\source_1\", [2]);
+        Assert.That(await queryWithoutStorage.GetTotalFileSizeAsync(), Is.EqualTo(300d));
+
+        await mutations.DeleteSingleFileMetadataAsync(dbClient, "file1.txt", @"\source_1\", [1]);
+        Assert.That(await queryWithoutStorage.GetTotalFileSizeAsync(), Is.EqualTo(200d));
+
+        await dbClient.ExecuteNonQueryAsync("DELETE FROM fileversiontable");
+        Assert.That(await queryWithoutStorage.GetTotalFileSizeAsync(), Is.Zero);
     }
 
     [Test]
