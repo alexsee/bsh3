@@ -5,6 +5,7 @@ using System.Collections.ObjectModel;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Services;
 using Brightbits.BSH.Engine.Storage;
+using BSH.MainApp.Helpers;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -28,67 +29,67 @@ public partial class SwitchStorageViewModel : ObservableObject
         get;
     } =
     [
-        new(MediaTargetKind.LocalDrive, "SwitchStorage_LocalDrive".GetLocalized()),
-        new(MediaTargetKind.Ftp, "SwitchStorage_FtpServer".GetLocalized()),
-        new(MediaTargetKind.Unc, "Setup_Target_Unc_Title".GetLocalized()),
+        new(MediaTargetKind.LocalDrive, "SwitchStorage_LocalDrive".GetLocalizedOrKey()),
+        new(MediaTargetKind.Ftp, "SwitchStorage_FtpServer".GetLocalizedOrKey()),
+        new(MediaTargetKind.Unc, "Setup_Target_Unc_Title".GetLocalizedOrKey()),
     ];
 
     public IReadOnlyList<string> FtpEncodings { get; } = ["ISO-8859-1", "UTF-8"];
 
     [ObservableProperty]
-    private MediaTargetOption? selectedMedium;
+    public partial MediaTargetOption? SelectedMedium { get; set; }
 
     [ObservableProperty]
-    private Visibility localTargetVisibility = Visibility.Visible;
+    public partial Visibility LocalTargetVisibility { get; set; } = Visibility.Visible;
 
     [ObservableProperty]
-    private Visibility ftpTargetVisibility = Visibility.Collapsed;
+    public partial Visibility FtpTargetVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility uncTargetVisibility = Visibility.Collapsed;
+    public partial Visibility UncTargetVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private SetupDriveItem? selectedDrive;
+    public partial SetupDriveItem? SelectedDrive { get; set; }
 
     [ObservableProperty]
-    private string uncPath = string.Empty;
+    public partial string UncPath { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string uncUsername = string.Empty;
+    public partial string UncUsername { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string uncPassword = string.Empty;
+    public partial string UncPassword { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string ftpHost = string.Empty;
+    public partial string FtpHost { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string ftpPort = "21";
+    public partial string FtpPort { get; set; } = "21";
 
     [ObservableProperty]
-    private string ftpUser = string.Empty;
+    public partial string FtpUser { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string ftpPassword = string.Empty;
+    public partial string FtpPassword { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string ftpFolder = string.Empty;
+    public partial string FtpFolder { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string ftpEncoding = "UTF-8";
+    public partial string FtpEncoding { get; set; } = "UTF-8";
 
     [ObservableProperty]
-    private bool ftpEnforceUnencrypted;
+    public partial bool FtpEnforceUnencrypted { get; set; }
 
     [ObservableProperty]
-    private bool ftpAllowUntrustedCertificate;
+    public partial bool FtpAllowUntrustedCertificate { get; set; }
 
     partial void OnFtpHostChanged(string value) => FtpAllowUntrustedCertificate = false;
 
     partial void OnFtpPortChanged(string value) => FtpAllowUntrustedCertificate = false;
 
     [ObservableProperty]
-    private string? validationErrorMessage;
+    public partial string? ValidationErrorMessage { get; set; }
 
     public SwitchStorageViewModel(ISwitchStorageService switchStorageService)
     {

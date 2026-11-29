@@ -12,22 +12,22 @@ public partial class RequestFileOverwriteViewModel : ObservableObject
     public TaskCompletionSource<RequestOverwriteResult> TaskCompletionSource { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     [ObservableProperty]
-    private string fileName = string.Empty;
+    public partial string FileName { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private double destinationFileSize;
+    public partial double DestinationFileSize { get; set; }
 
     [ObservableProperty]
-    private DateTime destinationLastModified;
+    public partial DateTime DestinationLastModified { get; set; }
 
     [ObservableProperty]
-    private double sourceFileSize;
+    public partial double SourceFileSize { get; set; }
 
     [ObservableProperty]
-    private DateTime sourceLastModified;
+    public partial DateTime SourceLastModified { get; set; }
 
     [ObservableProperty]
-    private bool applyToAll = false;
+    public partial bool ApplyToAll { get; set; } = false;
 
     [RelayCommand]
     private void OverwriteFile()

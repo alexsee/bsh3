@@ -21,25 +21,25 @@ public partial class StatusViewModel : ObservableObject, IStatusReport
     private int isActive = 1;
 
     [ObservableProperty]
-    private string statusTitle = "";
+    public partial string StatusTitle { get; set; } = "";
 
     [ObservableProperty]
-    private string statusText = "";
+    public partial string StatusText { get; set; } = "";
 
     [ObservableProperty]
-    private string currentFileText = "";
+    public partial string CurrentFileText { get; set; } = "";
 
     [ObservableProperty]
-    private string currentFilePath = "";
+    public partial string CurrentFilePath { get; set; } = "";
 
     [ObservableProperty]
-    private int totalProgress = 100;
+    public partial int TotalProgress { get; set; } = 100;
 
     [ObservableProperty]
-    private int currentProgress = 0;
+    public partial int CurrentProgress { get; set; } = 0;
 
     [ObservableProperty]
-    private int selectedCompletionActionIndex = 0;
+    public partial int SelectedCompletionActionIndex { get; set; } = 0;
 
     public TaskCompleteAction SelectedCompletionAction => SelectedCompletionActionIndex switch
     {

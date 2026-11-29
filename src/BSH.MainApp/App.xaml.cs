@@ -16,6 +16,7 @@ using Brightbits.BSH.Engine.Runtime.Ports;
 using Brightbits.BSH.Engine.Services;
 using Brightbits.BSH.Engine.Services.FileCollector;
 using Brightbits.BSH.Engine.Storage;
+using BSH.MainApp.Helpers;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Core.Contracts.Services;
 using BSH.MainApp.Core.Services;
@@ -258,7 +259,7 @@ public partial class App : Application
 
     private async void StartManualBackupCommand_ExecuteRequested(XamlUICommand sender, ExecuteRequestedEventArgs args)
     {
-        await App.GetService<IJobService>().CreateBackupAsync("CreateBackup_Title_Manual".GetLocalized(), "", true);
+        await App.GetService<IJobService>().CreateBackupAsync("CreateBackup_Title_Manual".GetLocalizedOrKey(), "", true);
     }
 
     private async void startManualBackupExtendedCommand_ExecuteRequested(XamlUICommand sender, ExecuteRequestedEventArgs args)
@@ -266,7 +267,7 @@ public partial class App : Application
         var (result, backup) = await App.GetService<IPresentationService>().ShowCreateBackupWindowAsync();
         if (result)
         {
-            await App.GetService<IJobService>().CreateBackupAsync(backup.Title ?? "CreateBackup_Title_Manual".GetLocalized(), backup.Description ?? "", true, backup.IsFullBackup, backup.IsShutdownPc);
+            await App.GetService<IJobService>().CreateBackupAsync(backup.Title ?? "CreateBackup_Title_Manual".GetLocalizedOrKey(), backup.Description ?? "", true, backup.IsFullBackup, backup.IsShutdownPc);
         }
     }
 

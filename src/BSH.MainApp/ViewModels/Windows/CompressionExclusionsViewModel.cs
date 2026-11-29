@@ -19,11 +19,11 @@ public partial class CompressionExclusionsViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddFileTypeCommand))]
-    private string? fileTypeInputText;
+    public partial string? FileTypeInputText { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RemoveFileTypeCommand))]
-    private string? selectedFileType;
+    public partial string? SelectedFileType { get; set; }
 
     public CompressionExclusionsViewModel(IConfigurationManager configurationManager)
     {

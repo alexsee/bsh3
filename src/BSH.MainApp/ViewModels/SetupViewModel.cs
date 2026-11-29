@@ -8,6 +8,7 @@ using Brightbits.BSH.Engine.Contracts.Database;
 using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Services;
 using Brightbits.BSH.Engine.Storage;
+using BSH.MainApp.Helpers;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -70,165 +71,165 @@ public partial class SetupViewModel : ObservableObject
     public ObservableCollection<SourceRemap> SourceRemaps { get; } = new();
 
     [ObservableProperty]
-    private SetupWizardStep currentStep;
+    public partial SetupWizardStep CurrentStep { get; set; }
 
     [ObservableProperty]
-    private string title = "Setup_Welcome_Title".GetLocalized();
+    public partial string Title { get; set; } = "Setup_Welcome_Title".GetLocalizedOrKey();
 
     [ObservableProperty]
-    private string description = "Setup_Welcome_Description".GetLocalized();
+    public partial string Description { get; set; } = "Setup_Welcome_Description".GetLocalizedOrKey();
 
     [ObservableProperty]
-    private string? validationErrorMessage;
+    public partial string? ValidationErrorMessage { get; set; }
 
     [ObservableProperty]
-    private string? selectedSource;
+    public partial string? SelectedSource { get; set; }
 
     [ObservableProperty]
-    private MediaTargetKind selectedTargetKind;
+    public partial MediaTargetKind SelectedTargetKind { get; set; }
 
     [ObservableProperty]
-    private SetupDriveItem? selectedDrive;
+    public partial SetupDriveItem? SelectedDrive { get; set; }
 
     [ObservableProperty]
-    private string? selectedDriveRoot;
+    public partial string? SelectedDriveRoot { get; set; }
 
     [ObservableProperty]
-    private string uncPath = "";
+    public partial string UncPath { get; set; } = "";
 
     [ObservableProperty]
-    private string uncUsername = "";
+    public partial string UncUsername { get; set; } = "";
 
     [ObservableProperty]
-    private string uncPassword = "";
+    public partial string UncPassword { get; set; } = "";
 
     [ObservableProperty]
-    private string ftpHost = "";
+    public partial string FtpHost { get; set; } = "";
 
     [ObservableProperty]
-    private string ftpPort = "21";
+    public partial string FtpPort { get; set; } = "21";
 
     [ObservableProperty]
-    private string ftpUser = "";
+    public partial string FtpUser { get; set; } = "";
 
     [ObservableProperty]
-    private string ftpPassword = "";
+    public partial string FtpPassword { get; set; } = "";
 
     [ObservableProperty]
-    private string ftpFolder = "";
+    public partial string FtpFolder { get; set; } = "";
 
     [ObservableProperty]
-    private string ftpEncoding = "UTF-8";
+    public partial string FtpEncoding { get; set; } = "UTF-8";
 
     [ObservableProperty]
-    private bool ftpEnforceUnencrypted;
+    public partial bool FtpEnforceUnencrypted { get; set; }
 
     [ObservableProperty]
-    private bool ftpAllowUntrustedCertificate;
+    public partial bool FtpAllowUntrustedCertificate { get; set; }
 
     partial void OnFtpHostChanged(string value) => FtpAllowUntrustedCertificate = false;
 
     partial void OnFtpPortChanged(string value) => FtpAllowUntrustedCertificate = false;
 
     [ObservableProperty]
-    private TaskType selectedTaskType = TaskType.Auto;
+    public partial TaskType SelectedTaskType { get; set; } = TaskType.Auto;
 
     [ObservableProperty]
-    private SetupImportSourceKind selectedImportSourceKind;
+    public partial SetupImportSourceKind SelectedImportSourceKind { get; set; }
 
     [ObservableProperty]
-    private SetupDriveItem? selectedImportDrive;
+    public partial SetupDriveItem? SelectedImportDrive { get; set; }
 
     [ObservableProperty]
-    private DiscoveredBackup? selectedDiscoveredBackup;
+    public partial DiscoveredBackup? SelectedDiscoveredBackup { get; set; }
 
     [ObservableProperty]
-    private string explicitImportPath = "";
+    public partial string ExplicitImportPath { get; set; } = "";
 
     [ObservableProperty]
-    private string importFtpHost = "";
+    public partial string ImportFtpHost { get; set; } = "";
 
     [ObservableProperty]
-    private string importFtpPort = "21";
+    public partial string ImportFtpPort { get; set; } = "21";
 
     [ObservableProperty]
-    private string importFtpUser = "";
+    public partial string ImportFtpUser { get; set; } = "";
 
     [ObservableProperty]
-    private string importFtpPassword = "";
+    public partial string ImportFtpPassword { get; set; } = "";
 
     [ObservableProperty]
-    private string importFtpFolder = "";
+    public partial string ImportFtpFolder { get; set; } = "";
 
     [ObservableProperty]
-    private string importFtpEncoding = "UTF-8";
+    public partial string ImportFtpEncoding { get; set; } = "UTF-8";
 
     [ObservableProperty]
-    private bool importFtpEnforceUnencrypted;
+    public partial bool ImportFtpEnforceUnencrypted { get; set; }
 
     [ObservableProperty]
-    private bool importFtpAllowUntrustedCertificate;
+    public partial bool ImportFtpAllowUntrustedCertificate { get; set; }
 
     partial void OnImportFtpHostChanged(string value) => ImportFtpAllowUntrustedCertificate = false;
 
     partial void OnImportFtpPortChanged(string value) => ImportFtpAllowUntrustedCertificate = false;
 
     [ObservableProperty]
-    private SourceRemap? selectedSourceRemap;
+    public partial SourceRemap? SelectedSourceRemap { get; set; }
 
     [ObservableProperty]
-    private Visibility welcomeVisibility = Visibility.Visible;
+    public partial Visibility WelcomeVisibility { get; set; } = Visibility.Visible;
 
     [ObservableProperty]
-    private Visibility wizardChromeVisibility = Visibility.Collapsed;
+    public partial Visibility WizardChromeVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility sourcesVisibility = Visibility.Collapsed;
+    public partial Visibility SourcesVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility targetVisibility = Visibility.Collapsed;
+    public partial Visibility TargetVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility modeVisibility = Visibility.Collapsed;
+    public partial Visibility ModeVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility importMediaVisibility = Visibility.Collapsed;
+    public partial Visibility ImportMediaVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility importSelectVisibility = Visibility.Collapsed;
+    public partial Visibility ImportSelectVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility importRemapVisibility = Visibility.Collapsed;
+    public partial Visibility ImportRemapVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility progressVisibility = Visibility.Collapsed;
+    public partial Visibility ProgressVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility backButtonVisibility = Visibility.Collapsed;
+    public partial Visibility BackButtonVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility nextButtonVisibility = Visibility.Collapsed;
+    public partial Visibility NextButtonVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility localTargetVisibility = Visibility.Visible;
+    public partial Visibility LocalTargetVisibility { get; set; } = Visibility.Visible;
 
     [ObservableProperty]
-    private Visibility uncTargetVisibility = Visibility.Collapsed;
+    public partial Visibility UncTargetVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility ftpTargetVisibility = Visibility.Collapsed;
+    public partial Visibility FtpTargetVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility localImportVisibility = Visibility.Visible;
+    public partial Visibility LocalImportVisibility { get; set; } = Visibility.Visible;
 
     [ObservableProperty]
-    private Visibility ftpImportVisibility = Visibility.Collapsed;
+    public partial Visibility FtpImportVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility explicitImportVisibility = Visibility.Collapsed;
+    public partial Visibility ExplicitImportVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private bool isBusy;
+    public partial bool IsBusy { get; set; }
 
     partial void OnCurrentStepChanged(SetupWizardStep value)
     {
@@ -367,7 +368,7 @@ public partial class SetupViewModel : ObservableObject
             }
 
             await orchestrationService.StartAsync(true);
-            var backupStarted = await jobService.CreateBackupAsync("CreateBackup_Title_First".GetLocalized(), "", statusDialog: false);
+            var backupStarted = await jobService.CreateBackupAsync("CreateBackup_Title_First".GetLocalizedOrKey(), "", statusDialog: false);
             if (!backupStarted)
             {
                 ValidationErrorMessage = "Setup_Validation_FirstBackupFailed".GetLocalized();
@@ -638,8 +639,8 @@ public partial class SetupViewModel : ObservableObject
                     }
 
                     await presentationService.ShowMessageBoxAsync(
-                        "Setup_FtpConnectionSuccessful_Title".GetLocalized(),
-                        "Setup_FtpConnectionSuccessful_Text".GetLocalized(),
+                        "Setup_FtpConnectionSuccessful_Title".GetLocalizedOrKey(),
+                        "Setup_FtpConnectionSuccessful_Text".GetLocalizedOrKey(),
                         [new UICommand("MsgBox_OK".GetLocalized())]);
                     return true;
                 }
@@ -834,8 +835,8 @@ public partial class SetupViewModel : ObservableObject
     private async Task<bool> ConfirmDatabaseReplacementAsync()
     {
         var result = await presentationService.ShowMessageBoxAsync(
-            "Setup_ReplaceDatabase_Title".GetLocalized(),
-            "Setup_ReplaceDatabase_Text".GetLocalized(),
+            "Setup_ReplaceDatabase_Title".GetLocalizedOrKey(),
+            "Setup_ReplaceDatabase_Text".GetLocalizedOrKey(),
             [new UICommand("MsgBox_Yes".GetLocalized()), new UICommand("MsgBox_No".GetLocalized())],
             defaultCommandIndex: 0,
             cancelCommandIndex: 1);
@@ -936,14 +937,14 @@ public partial class SetupViewModel : ObservableObject
         (Title, Description) = CurrentStep switch
         {
             SetupWizardStep.Welcome => ("", ""),
-            SetupWizardStep.Sources => ("Setup_Step_Sources_Title".GetLocalized(), "Setup_Step_Sources_Description".GetLocalized()),
-            SetupWizardStep.Target => ("Setup_Step_Target_Title".GetLocalized(), "Setup_Step_Target_Description".GetLocalized()),
-            SetupWizardStep.Mode => ("Setup_Step_Mode_Title".GetLocalized(), "Setup_Step_Mode_Description".GetLocalized()),
-            SetupWizardStep.ImportMedia => ("Setup_Step_ImportMedia_Title".GetLocalized(), "Setup_Step_ImportMedia_Description".GetLocalized()),
-            SetupWizardStep.ImportSelect => ("Setup_Step_ImportSelect_Title".GetLocalized(), "Setup_Step_ImportSelect_Description".GetLocalized()),
-            SetupWizardStep.ImportRemap => ("Setup_Step_ImportRemap_Title".GetLocalized(), "Setup_Step_ImportRemap_Description".GetLocalized()),
-            SetupWizardStep.Progress => ("Setup_Step_Progress_Title".GetLocalized(), "Setup_Step_Progress_Description".GetLocalized()),
-            _ => ("Setup_Step_Default_Title".GetLocalized(), "")
+            SetupWizardStep.Sources => ("Setup_Step_Sources_Title".GetLocalizedOrKey(), "Setup_Step_Sources_Description".GetLocalizedOrKey()),
+            SetupWizardStep.Target => ("Setup_Step_Target_Title".GetLocalizedOrKey(), "Setup_Step_Target_Description".GetLocalizedOrKey()),
+            SetupWizardStep.Mode => ("Setup_Step_Mode_Title".GetLocalizedOrKey(), "Setup_Step_Mode_Description".GetLocalizedOrKey()),
+            SetupWizardStep.ImportMedia => ("Setup_Step_ImportMedia_Title".GetLocalizedOrKey(), "Setup_Step_ImportMedia_Description".GetLocalizedOrKey()),
+            SetupWizardStep.ImportSelect => ("Setup_Step_ImportSelect_Title".GetLocalizedOrKey(), "Setup_Step_ImportSelect_Description".GetLocalizedOrKey()),
+            SetupWizardStep.ImportRemap => ("Setup_Step_ImportRemap_Title".GetLocalizedOrKey(), "Setup_Step_ImportRemap_Description".GetLocalizedOrKey()),
+            SetupWizardStep.Progress => ("Setup_Step_Progress_Title".GetLocalizedOrKey(), "Setup_Step_Progress_Description".GetLocalizedOrKey()),
+            _ => ("Setup_Step_Default_Title".GetLocalizedOrKey(), "")
         };
 
         UpdateTargetVisibility();

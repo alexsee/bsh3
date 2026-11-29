@@ -11,16 +11,16 @@ public partial class NewBackupViewModel : ObservableObject
     public TaskCompletionSource<bool> TaskCompletionSource { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     [ObservableProperty]
-    private string? title;
+    public partial string? Title { get; set; }
 
     [ObservableProperty]
-    private string? description;
+    public partial string? Description { get; set; }
 
     [ObservableProperty]
-    private bool isFullBackup = false;
+    public partial bool IsFullBackup { get; set; } = false;
 
     [ObservableProperty]
-    private bool isShutdownPc = false;
+    public partial bool IsShutdownPc { get; set; } = false;
 
     public void OnWindowClosed()
     {

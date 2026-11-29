@@ -4,6 +4,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Models;
+using BSH.MainApp.Helpers;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Models;
 using CommunityToolkit.WinUI;
@@ -391,7 +392,7 @@ public class BrowserDialogService : IBrowserDialogService
             if (App.MainWindow.Content != null)
             {
                 await presentationService.ShowMessageBoxAsync(
-                    "Browser_RestoreDestination_Title".GetLocalized(),
+                    "Browser_RestoreDestination_Title".GetLocalizedOrKey(),
                     string.Format("Browser_RestoreDestination_PickerFailed".GetLocalized() ?? "Browser_RestoreDestination_PickerFailed", ex.Message),
                     [new UICommand("MsgBox_OK".GetLocalized())]);
             }

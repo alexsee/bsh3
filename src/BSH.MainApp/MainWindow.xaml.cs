@@ -1,10 +1,10 @@
 ﻿// Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
+using BSH.MainApp.Helpers;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.ViewModels.Windows;
 using BSH.MainApp.Views;
-using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml.Media;
 using WinUIEx;
 
@@ -31,7 +31,7 @@ public sealed partial class MainWindow : WinUIEx.WindowEx
         }
 
         this.CenterOnScreen();
-        Title = "AppDisplayName".GetLocalized();
+        Title = "AppDisplayName".GetLocalizedOrKey();
     }
 
     private void WindowEx_Closed(object sender, Microsoft.UI.Xaml.WindowEventArgs args)

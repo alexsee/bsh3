@@ -50,108 +50,125 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
     private ActionType currentAction = ActionType.Backup;
 
     [ObservableProperty]
-    private OverviewSeverity severity = OverviewSeverity.Protected;
+    public partial OverviewSeverity Severity { get; set; } = OverviewSeverity.Protected;
 
     [ObservableProperty]
-    private string? statusTitle;
+    public partial string? StatusTitle { get; set; }
 
     [ObservableProperty]
-    private string? statusText;
+    public partial string? StatusText { get; set; }
 
     public ObservableCollection<OverviewActionItem> ActionItems { get; } = [];
 
     [ObservableProperty]
-    private bool hasActionItems;
+    public partial bool HasActionItems { get; set; }
 
     [ObservableProperty]
-    private bool hasLastBackup;
+    public partial bool HasLastBackup { get; set; }
 
     [ObservableProperty]
-    private string? lastBackupWhen;
+    public partial string? LastBackupWhen { get; set; }
 
     [ObservableProperty]
-    private string? lastBackupResultText;
+    public partial string? LastBackupResultText { get; set; }
 
     [ObservableProperty]
-    private OverviewSeverity lastBackupResultSeverity = OverviewSeverity.Protected;
+    public partial OverviewSeverity LastBackupResultSeverity { get; set; } = OverviewSeverity.Protected;
 
     [ObservableProperty]
-    private string? lastBackupName;
+    public partial string? LastBackupName { get; set; }
 
     [ObservableProperty]
-    private bool hasLastBackupName;
+    public partial bool HasLastBackupName { get; set; }
 
     [ObservableProperty]
-    private bool hasChangeStatistics;
+    public partial bool HasChangeStatistics { get; set; }
 
     [ObservableProperty]
-    private string? addedFilesText;
+    public partial string? AddedFilesText { get; set; }
 
     [ObservableProperty]
-    private string? modifiedFilesText;
+    public partial string? ModifiedFilesText { get; set; }
 
     [ObservableProperty]
-    private string? deletedFilesText;
+    public partial string? DeletedFilesText { get; set; }
 
     [ObservableProperty]
-    private string? locationKindText;
+    public partial string? LocationKindText { get; set; }
 
     [ObservableProperty]
-    private string? locationPath;
+    public partial string? LocationPath { get; set; }
 
     [ObservableProperty]
-    private string? locationConnectionText;
+    public partial string? LocationConnectionText { get; set; }
 
     [ObservableProperty]
-    private OverviewSeverity locationConnectionSeverity = OverviewSeverity.Protected;
+    public partial OverviewSeverity LocationConnectionSeverity { get; set; } = OverviewSeverity.Protected;
 
     [ObservableProperty]
-    private string? freeSpaceText;
+    public partial string? FreeSpaceText { get; set; }
 
     [ObservableProperty]
-    private string? freeSpaceHint;
+    public partial string? FreeSpaceHint { get; set; }
 
     [ObservableProperty]
-    private bool isFreeSpaceLow;
+    public partial bool IsFreeSpaceLow { get; set; }
 
     [ObservableProperty]
-    private string? totalsText;
+    public partial string? TotalsText { get; set; }
 
     [ObservableProperty]
-    private string? modeAndNextBackupText;
+    public partial string? ModeAndNextBackupText { get; set; }
 
     [ObservableProperty]
-    private bool nextBackupGridVisibility = true;
+    public partial bool NextBackupGridVisibility { get; set; } = true;
 
     [ObservableProperty]
-    private bool progressGridVisibility = false;
+    public partial bool ProgressGridVisibility { get; set; } = false;
 
     [ObservableProperty]
-    private string? currentProgressStatusTitle;
+    public partial string? CurrentProgressStatusTitle { get; set; }
 
     [ObservableProperty]
-    private string? currentProgressStatusText;
+    public partial string? CurrentProgressStatusText { get; set; }
 
     [ObservableProperty]
-    private double currentProgressValue = 0;
+    public partial double CurrentProgressValue { get; set; } = 0;
 
     [ObservableProperty]
-    private double currentProgressMax = 100;
+    public partial double CurrentProgressMax { get; set; } = 100;
 
     [ObservableProperty]
-    private string? currentFileText;
+    public partial string? CurrentFileText { get; set; }
 
     [ObservableProperty]
-    private string? currentFilePath;
+    public partial string? CurrentFilePath { get; set; }
 
     [ObservableProperty]
-    private string? progressCountText;
+    public partial string? ProgressCountText { get; set; }
 
-    [ObservableProperty]
     private bool isSystemEnabled;
 
+    public bool IsSystemEnabled
+    {
+        get => isSystemEnabled;
+        set
+        {
+            if (isSystemEnabled == value)
+            {
+                return;
+            }
+
+            OnPropertyChanging();
+            isSystemEnabled = value;
+            // The operation reports failures and refreshes the toggle from configuration.
+            _ = ApplySystemEnabledAsync(value);
+            OnPropertyChanged();
+        }
+    }
+
     [ObservableProperty]
-    private bool canToggleSystem = true;
+    public partial bool CanToggleSystem { get; set; } = true;
 
     public MainViewModel(
         IPresentationService presentationService,
@@ -353,16 +370,16 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
     {
         return issue.Kind switch
         {
-            OverviewIssueKind.BackupFailed => "Overview_BackupFailed_Title".GetLocalized(),
-            OverviewIssueKind.BackupLocationUnavailable => "Overview_LocationUnavailable_Title".GetLocalized(),
+            OverviewIssueKind.BackupFailed => "Overview_BackupFailed_Title".GetLocalizedOrKey(),
+            OverviewIssueKind.BackupLocationUnavailable => "Overview_LocationUnavailable_Title".GetLocalizedOrKey(),
             OverviewIssueKind.BackupOverdue => Format("Overview_Overdue_Title", OverviewStatusEvaluator.GetDaysSinceLastBackup(inputs)),
-            OverviewIssueKind.NoBackupYet => "Overview_NoBackup_Title".GetLocalized(),
-            OverviewIssueKind.ScheduleEmpty => "Overview_ScheduleEmpty_Title".GetLocalized(),
+            OverviewIssueKind.NoBackupYet => "Overview_NoBackup_Title".GetLocalizedOrKey(),
+            OverviewIssueKind.ScheduleEmpty => "Overview_ScheduleEmpty_Title".GetLocalizedOrKey(),
             OverviewIssueKind.FilesSkipped => Format("Overview_FilesSkipped_Title", lastResult?.FailedFileCount ?? 0),
-            OverviewIssueKind.LowDiskSpace => "Overview_LowSpace_Title".GetLocalized(),
-            OverviewIssueKind.TurnedOff => "Overview_TurnedOff_Title".GetLocalized(),
-            OverviewIssueKind.PausedOnBattery => "Overview_Battery_Title".GetLocalized(),
-            _ => "Overview_NotConfigured_Title".GetLocalized(),
+            OverviewIssueKind.LowDiskSpace => "Overview_LowSpace_Title".GetLocalizedOrKey(),
+            OverviewIssueKind.TurnedOff => "Overview_TurnedOff_Title".GetLocalizedOrKey(),
+            OverviewIssueKind.PausedOnBattery => "Overview_Battery_Title".GetLocalizedOrKey(),
+            _ => "Overview_NotConfigured_Title".GetLocalizedOrKey(),
         };
     }
 
@@ -371,17 +388,17 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
         return issue.Kind switch
         {
             OverviewIssueKind.BackupFailed => lastVersion == null
-                ? "Overview_BackupFailed_TextNoBackup".GetLocalized()
+                ? "Overview_BackupFailed_TextNoBackup".GetLocalizedOrKey()
                 : Format("Overview_BackupFailed_Text", lastVersion.CreationDate.HumanizeDate()),
-            OverviewIssueKind.BackupLocationUnavailable => "Overview_LocationUnavailable_Text".GetLocalized(),
+            OverviewIssueKind.BackupLocationUnavailable => "Overview_LocationUnavailable_Text".GetLocalizedOrKey(),
             OverviewIssueKind.BackupOverdue => Format("Overview_Overdue_Text", inputs.RemindAfterDays ?? 0),
-            OverviewIssueKind.NoBackupYet => "Overview_NoBackup_Text".GetLocalized(),
-            OverviewIssueKind.ScheduleEmpty => "Overview_ScheduleEmpty_Text".GetLocalized(),
+            OverviewIssueKind.NoBackupYet => "Overview_NoBackup_Text".GetLocalizedOrKey(),
+            OverviewIssueKind.ScheduleEmpty => "Overview_ScheduleEmpty_Text".GetLocalizedOrKey(),
             OverviewIssueKind.FilesSkipped => Format("Overview_FilesSkipped_Text", (lastResult?.CompletedAt ?? DateTime.Now).HumanizeDate()),
             OverviewIssueKind.LowDiskSpace => Format("Overview_LowSpace_Text", inputs.FreeSpaceBytes.Bytes().Humanize()),
-            OverviewIssueKind.TurnedOff => "Overview_TurnedOff_Text".GetLocalized(),
-            OverviewIssueKind.PausedOnBattery => "Overview_Battery_Text".GetLocalized(),
-            _ => "Overview_NotConfigured_Text".GetLocalized(),
+            OverviewIssueKind.TurnedOff => "Overview_TurnedOff_Text".GetLocalizedOrKey(),
+            OverviewIssueKind.PausedOnBattery => "Overview_Battery_Text".GetLocalizedOrKey(),
+            _ => "Overview_NotConfigured_Text".GetLocalizedOrKey(),
         };
     }
 
@@ -390,13 +407,13 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
         return issue.Kind switch
         {
             OverviewIssueKind.BackupFailed => GetFailureActionText(),
-            OverviewIssueKind.BackupLocationUnavailable => "Overview_LocationUnavailable_Action".GetLocalized(),
-            OverviewIssueKind.BackupOverdue => "Overview_Overdue_Action".GetLocalized(),
-            OverviewIssueKind.NoBackupYet => "Overview_NoBackup_Action".GetLocalized(),
-            OverviewIssueKind.ScheduleEmpty => "Overview_ScheduleEmpty_Action".GetLocalized(),
+            OverviewIssueKind.BackupLocationUnavailable => "Overview_LocationUnavailable_Action".GetLocalizedOrKey(),
+            OverviewIssueKind.BackupOverdue => "Overview_Overdue_Action".GetLocalizedOrKey(),
+            OverviewIssueKind.NoBackupYet => "Overview_NoBackup_Action".GetLocalizedOrKey(),
+            OverviewIssueKind.ScheduleEmpty => "Overview_ScheduleEmpty_Action".GetLocalizedOrKey(),
             OverviewIssueKind.FilesSkipped => Format("Overview_FilesSkipped_Action", lastResult?.FailedFileCount ?? 0),
-            OverviewIssueKind.LowDiskSpace => "Overview_LowSpace_Action".GetLocalized(),
-            OverviewIssueKind.TurnedOff => "Overview_TurnedOff_Action".GetLocalized(),
+            OverviewIssueKind.LowDiskSpace => "Overview_LowSpace_Action".GetLocalizedOrKey(),
+            OverviewIssueKind.TurnedOff => "Overview_TurnedOff_Action".GetLocalizedOrKey(),
             _ => GetIssueText(issue, inputs),
         };
     }
@@ -405,16 +422,16 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
     {
         if (lastResult == null)
         {
-            return "Overview_BackupFailed_Action_Unknown".GetLocalized();
+            return "Overview_BackupFailed_Action_Unknown".GetLocalizedOrKey();
         }
 
         return lastResult.FailureReason switch
         {
-            BackupFailureReason.DeviceNotReady => "Overview_BackupFailed_Action_DeviceNotReady".GetLocalized(),
-            BackupFailureReason.InsufficientDiskSpace => "Overview_BackupFailed_Action_DiskSpace".GetLocalized(),
+            BackupFailureReason.DeviceNotReady => "Overview_BackupFailed_Action_DeviceNotReady".GetLocalizedOrKey(),
+            BackupFailureReason.InsufficientDiskSpace => "Overview_BackupFailed_Action_DiskSpace".GetLocalizedOrKey(),
             _ when lastResult.FailedFileCount > 0 => Format("Overview_BackupFailed_Action_Files", lastResult.FailedFileCount),
             _ when !string.IsNullOrWhiteSpace(lastResult.FailureMessage) => Format("Overview_BackupFailed_Action_Other", lastResult.FailureMessage),
-            _ => "Overview_BackupFailed_Action_Unknown".GetLocalized(),
+            _ => "Overview_BackupFailed_Action_Unknown".GetLocalizedOrKey(),
         };
     }
 
@@ -422,12 +439,12 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
     {
         (string? buttonText, IRelayCommand command) = issue.Action switch
         {
-            OverviewAction.ViewFailedFiles => ("Overview_Button_ViewFiles".GetLocalized(), ViewFailedFilesCommand),
-            OverviewAction.ManageBackups => ("Overview_Button_ManageBackups".GetLocalized(), BrowseBackupsCommand),
-            OverviewAction.ChangeBackupLocation => ("Overview_Button_ChangeLocation".GetLocalized(), ChangeBackupLocationCommand),
-            OverviewAction.SetSchedule => ("Overview_Button_SetSchedule".GetLocalized(), SetScheduleCommand),
-            OverviewAction.TurnOn => ("Overview_Button_TurnOn".GetLocalized(), TurnOnCommand),
-            _ => ("Overview_Button_BackUpNow".GetLocalized(), BackUpNowCommand),
+            OverviewAction.ViewFailedFiles => ("Overview_Button_ViewFiles".GetLocalizedOrKey(), ViewFailedFilesCommand),
+            OverviewAction.ManageBackups => ("Overview_Button_ManageBackups".GetLocalizedOrKey(), BrowseBackupsCommand),
+            OverviewAction.ChangeBackupLocation => ("Overview_Button_ChangeLocation".GetLocalizedOrKey(), ChangeBackupLocationCommand),
+            OverviewAction.SetSchedule => ("Overview_Button_SetSchedule".GetLocalizedOrKey(), SetScheduleCommand),
+            OverviewAction.TurnOn => ("Overview_Button_TurnOn".GetLocalizedOrKey(), TurnOnCommand),
+            _ => ("Overview_Button_BackUpNow".GetLocalizedOrKey(), BackUpNowCommand),
         };
 
         return new OverviewActionItem(
@@ -473,9 +490,9 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
     {
         var mode = configurationManager.TaskType switch
         {
-            TaskType.Auto => "MainView_BackupMode_Automatic".GetLocalized(),
-            TaskType.Schedule => "MainView_BackupMode_Scheduled".GetLocalized(),
-            _ => "MainView_BackupMode_Manual".GetLocalized(),
+            TaskType.Auto => "MainView_BackupMode_Automatic".GetLocalizedOrKey(),
+            TaskType.Schedule => "MainView_BackupMode_Scheduled".GetLocalizedOrKey(),
+            _ => "MainView_BackupMode_Manual".GetLocalizedOrKey(),
         };
 
         if (configurationManager.TaskType == TaskType.Manual || scheduledBackupService == null)
@@ -534,14 +551,14 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
         var (result, backup) = await this.presentationService.ShowCreateBackupWindowAsync();
         if (result)
         {
-            await jobService.CreateBackupAsync(backup.Title ?? "CreateBackup_Title_Manual".GetLocalized(), backup.Description ?? "", true, backup.IsFullBackup, backup.IsShutdownPc);
+            await jobService.CreateBackupAsync(backup.Title ?? "CreateBackup_Title_Manual".GetLocalizedOrKey(), backup.Description ?? "", true, backup.IsFullBackup, backup.IsShutdownPc);
         }
     }
 
     [RelayCommand]
     private async Task BackUpNow()
     {
-        await jobService.CreateBackupAsync("CreateBackup_Title_Manual".GetLocalized(), "", true);
+        await jobService.CreateBackupAsync("CreateBackup_Title_Manual".GetLocalizedOrKey(), "", true);
     }
 
     [RelayCommand]
@@ -725,11 +742,6 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
         ApplyStatus();
     }
 
-    partial void OnIsSystemEnabledChanged(bool value)
-    {
-        _ = ApplySystemEnabledAsync(value);
-    }
-
     private async Task ApplySystemEnabledAsync(bool enabled)
     {
         if (systemToggleInFlight)
@@ -767,6 +779,7 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
         {
             CanToggleSystem = statusService.JobState != JobState.RUNNING;
         }
+        // Refresh the UI without issuing a start or stop request.
         SetProperty(ref isSystemEnabled, configurationManager.DbStatus == "0", nameof(IsSystemEnabled));
     }
 }

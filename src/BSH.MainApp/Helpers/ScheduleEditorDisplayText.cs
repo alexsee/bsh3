@@ -38,9 +38,9 @@ public static class ScheduleEditorDisplayText
     {
         return settings.RetentionMode switch
         {
-            ScheduleRetentionMode.Automatic => "Schedule_Summary_KeepAuto".GetLocalized(),
+            ScheduleRetentionMode.Automatic => "Schedule_Summary_KeepAuto".GetLocalizedOrKey(),
             ScheduleRetentionMode.Interval => Format("Schedule_Summary_KeepInterval", Math.Max(1, settings.RetentionInterval), GetRetentionUnit(settings.RetentionIntervalUnit)),
-            _ => "Schedule_Summary_KeepAll".GetLocalized(),
+            _ => "Schedule_Summary_KeepAll".GetLocalizedOrKey(),
         };
     }
 

@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 using Brightbits.BSH.Engine.Contracts;
 using BSH.MainApp.Models;
@@ -408,7 +409,7 @@ public partial class FilterViewModel : ObservableObject
     {
         var trimmed = NormalizeFileType(fileType);
         return IsValidFileType(trimmed)
-            && !ExcludeFileTypes.Contains(trimmed!, StringComparer.OrdinalIgnoreCase);
+            && !ExcludeFileTypes.Contains(trimmed, StringComparer.OrdinalIgnoreCase);
     }
 
     private static string? NormalizeFileType(string? fileType)
@@ -416,7 +417,7 @@ public partial class FilterViewModel : ObservableObject
         return fileType?.Trim().TrimStart('*').TrimStart('.');
     }
 
-    private static bool IsValidFileType(string? fileType)
+    private static bool IsValidFileType([NotNullWhen(true)] string? fileType)
     {
         return !string.IsNullOrEmpty(fileType)
             && Regex.IsMatch(fileType, "^[A-Za-z0-9]+$", RegexOptions.None, TimeSpan.FromSeconds(10));

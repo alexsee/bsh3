@@ -6,9 +6,9 @@ using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Runtime.Ports;
+using BSH.MainApp.Helpers;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Models;
-using CommunityToolkit.WinUI;
 
 namespace BSH.MainApp.Services;
 
@@ -86,24 +86,24 @@ public sealed class WinUIJobSessionPresenter : IJobSessionPresenter
     public Task ShowErrorTaskRunningAsync()
     {
         return presentationService.ShowMessageBoxAsync(
-            "MSG_TASK_RUNNING_TITLE".GetLocalized(),
-            "MSG_TASK_RUNNING_TEXT".GetLocalized(),
+            "MSG_TASK_RUNNING_TITLE".GetLocalizedOrKey(),
+            "MSG_TASK_RUNNING_TEXT".GetLocalizedOrKey(),
             null);
     }
 
     public Task ShowErrorDeviceNotReadyAsync()
     {
         return presentationService.ShowMessageBoxAsync(
-            "MSG_BACKUP_DEVICE_NOT_READY_TITLE".GetLocalized(),
-            "MSG_BACKUP_DEVICE_NOT_READY_TEXT".GetLocalized(),
+            "MSG_BACKUP_DEVICE_NOT_READY_TITLE".GetLocalizedOrKey(),
+            "MSG_BACKUP_DEVICE_NOT_READY_TEXT".GetLocalizedOrKey(),
             null);
     }
 
     public Task ShowErrorPasswordRequiredAsync()
     {
         return presentationService.ShowMessageBoxAsync(
-            "Password_Required_Title".GetLocalized(),
-            "Password_Required_Text".GetLocalized(),
+            "Password_Required_Title".GetLocalizedOrKey(),
+            "Password_Required_Text".GetLocalizedOrKey(),
             null);
     }
 
@@ -116,8 +116,8 @@ public sealed class WinUIJobSessionPresenter : IJobSessionPresenter
     public Task ShowErrorPasswordWrongAsync()
     {
         return presentationService.ShowMessageBoxAsync(
-            "MSG_PASSWORD_WRONG_TITLE".GetLocalized(),
-            "MSG_PASSWORD_WRONG_TEXT".GetLocalized(),
+            "MSG_PASSWORD_WRONG_TITLE".GetLocalizedOrKey(),
+            "MSG_PASSWORD_WRONG_TEXT".GetLocalizedOrKey(),
             null);
     }
 

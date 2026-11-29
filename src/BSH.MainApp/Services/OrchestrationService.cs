@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using Brightbits.BSH.Engine.Contracts;
+using BSH.MainApp.Helpers;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Models;
 using CommunityToolkit.WinUI;
@@ -191,8 +192,8 @@ public class OrchestrationService : IOrchestrationService
         if (freeBytes < reminderMegabytes * 1024L * 1024L)
         {
             appNotificationService.Show(ToastNotificationPayload.Create(
-                "INFO_NO_DISKSPACE_LEFT_TITLE".GetLocalized(),
-                "INFO_NO_DISKSPACE_LEFT_TEXT".GetLocalized(),
+                "INFO_NO_DISKSPACE_LEFT_TITLE".GetLocalizedOrKey(),
+                "INFO_NO_DISKSPACE_LEFT_TEXT".GetLocalizedOrKey(),
                 ToastNotificationActivation.ActionSettings));
         }
     }
@@ -214,7 +215,7 @@ public class OrchestrationService : IOrchestrationService
 
         var days = DateTime.Now.Subtract(lastBackup.CreationDate).Days;
         appNotificationService.Show(ToastNotificationPayload.Create(
-            "INFO_BACKUP_OLD_TITLE".GetLocalized(),
+            "INFO_BACKUP_OLD_TITLE".GetLocalizedOrKey(),
             string.Format("INFO_BACKUP_OLD_TEXT".GetLocalized() ?? "INFO_BACKUP_OLD_TEXT", days),
             ToastNotificationActivation.ActionOverview));
     }

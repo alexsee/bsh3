@@ -76,53 +76,53 @@ public partial class ScheduleEditorViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(ShowMonthlyDayPicker))]
     [NotifyPropertyChangedFor(nameof(ShowTimePicker))]
     [NotifyPropertyChangedFor(nameof(ShowMinutePicker))]
-    private ScheduleEntryKind selectedScheduleKind = ScheduleEntryKind.Daily;
+    public partial ScheduleEntryKind SelectedScheduleKind { get; set; } = ScheduleEntryKind.Daily;
 
     [ObservableProperty]
-    private DateTimeOffset startDate = DateTimeOffset.Now;
+    public partial DateTimeOffset StartDate { get; set; } = DateTimeOffset.Now;
 
     [ObservableProperty]
-    private TimeSpan startTime = DateTime.Now.TimeOfDay;
+    public partial TimeSpan StartTime { get; set; } = DateTime.Now.TimeOfDay;
 
     [ObservableProperty]
-    private int selectedMinute = DateTime.Now.Minute;
+    public partial int SelectedMinute { get; set; } = DateTime.Now.Minute;
 
     [ObservableProperty]
-    private DayOfWeek selectedWeeklyDay = DayOfWeek.Monday;
+    public partial DayOfWeek SelectedWeeklyDay { get; set; } = DayOfWeek.Monday;
 
     [ObservableProperty]
-    private int selectedMonthlyDay = 1;
+    public partial int SelectedMonthlyDay { get; set; } = 1;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsKeepAll))]
     [NotifyPropertyChangedFor(nameof(IsKeepAutomatic))]
     [NotifyPropertyChangedFor(nameof(IsKeepInterval))]
-    private ScheduleRetentionMode retentionMode = ScheduleRetentionMode.None;
+    public partial ScheduleRetentionMode RetentionMode { get; set; } = ScheduleRetentionMode.None;
 
     [ObservableProperty]
-    private string? nextBackupText;
+    public partial string? NextBackupText { get; set; }
 
     [ObservableProperty]
-    private bool hasScheduleWarning;
+    public partial bool HasScheduleWarning { get; set; }
 
     [ObservableProperty]
-    private ScheduleRetentionIntervalUnit retentionIntervalUnit = ScheduleRetentionIntervalUnit.Day;
+    public partial ScheduleRetentionIntervalUnit RetentionIntervalUnit { get; set; } = ScheduleRetentionIntervalUnit.Day;
 
     [ObservableProperty]
-    private int retentionInterval = 1;
+    public partial int RetentionInterval { get; set; } = 1;
 
     [ObservableProperty]
-    private int automaticHourlyBackupThreshold = 24;
+    public partial int AutomaticHourlyBackupThreshold { get; set; } = 24;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowFullBackupInterval))]
-    private bool enableScheduledFullBackups;
+    public partial bool EnableScheduledFullBackups { get; set; }
 
     [ObservableProperty]
-    private int scheduledFullBackupDays = 1;
+    public partial int ScheduledFullBackupDays { get; set; } = 1;
 
     [ObservableProperty]
-    private bool performMissedBackupsLater;
+    public partial bool PerformMissedBackupsLater { get; set; }
 
     public bool ShowDatePicker => SelectedScheduleKind == ScheduleEntryKind.Once;
 

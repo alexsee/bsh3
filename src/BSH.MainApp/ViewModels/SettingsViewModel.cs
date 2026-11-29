@@ -50,7 +50,7 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(DeleteSourceFolderCommand))]
-    private string? selectedSource = null;
+    public partial string? SelectedSource { get; set; } = null;
 
     public ObservableCollection<string> Sources { get; } = new();
 
@@ -149,55 +149,55 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
     }
 
     [ObservableProperty]
-    private MediaType selectedMediaType;
+    public partial MediaType SelectedMediaType { get; set; }
 
     [ObservableProperty]
-    private Visibility localDeviceVisibility = Visibility.Collapsed;
+    public partial Visibility LocalDeviceVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility ftpRemoteVisibility = Visibility.Collapsed;
+    public partial Visibility FtpRemoteVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private string localDevicePath = string.Empty;
+    public partial string LocalDevicePath { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string localUNCUser = string.Empty;
+    public partial string LocalUNCUser { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string localUNCPassword = string.Empty;
+    public partial string LocalUNCPassword { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string ftpRemoteHost = string.Empty;
+    public partial string FtpRemoteHost { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private int ftpRemotePort;
+    public partial int FtpRemotePort { get; set; }
 
     [ObservableProperty]
-    private string ftpRemoteUser = string.Empty;
+    public partial string FtpRemoteUser { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string ftpRemotePassword = string.Empty;
+    public partial string FtpRemotePassword { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string ftpRemotePath = string.Empty;
+    public partial string FtpRemotePath { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string ftpRemoteEncoding = string.Empty;
+    public partial string FtpRemoteEncoding { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private bool ftpRemoteEnforceUnencrypted;
+    public partial bool FtpRemoteEnforceUnencrypted { get; set; }
 
     [ObservableProperty]
-    private bool ftpRemoteAllowUntrustedCertificate;
+    public partial bool FtpRemoteAllowUntrustedCertificate { get; set; }
 
     [ObservableProperty]
-    private bool isMovingBackupTarget;
+    public partial bool IsMovingBackupTarget { get; set; }
 
     [ObservableProperty]
-    private bool isBackupTargetChangeEnabled = true;
+    public partial bool IsBackupTargetChangeEnabled { get; set; } = true;
 
     [ObservableProperty]
-    private Visibility backupTargetMoveProgressVisibility = Visibility.Collapsed;
+    public partial Visibility BackupTargetMoveProgressVisibility { get; set; } = Visibility.Collapsed;
 
     private void InitTargetSettings()
     {
@@ -253,11 +253,11 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
     {
         if (mediaType == MediaType.LocalDevice)
         {
-            return "MediaType_LocalDevice".GetLocalized();
+            return "MediaType_LocalDevice".GetLocalizedOrKey();
         }
         else
         {
-            return "MediaType_FileTransferServer".GetLocalized();
+            return "MediaType_FileTransferServer".GetLocalizedOrKey();
         }
     }
 
@@ -279,11 +279,11 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
 
         if (connected)
         {
-            await presentationController.ShowMessageBoxAsync("MsgBox_Ftp_Successful_Title".GetLocalized(), "MsgBox_Ftp_Successful_Text".GetLocalized(), new List<IUICommand> { new UICommand("MsgBox_OK".GetLocalized()) });
+            await presentationController.ShowMessageBoxAsync("MsgBox_Ftp_Successful_Title".GetLocalizedOrKey(), "MsgBox_Ftp_Successful_Text".GetLocalizedOrKey(), new List<IUICommand> { new UICommand("MsgBox_OK".GetLocalized()) });
         }
         else
         {
-            await presentationController.ShowMessageBoxAsync("MsgBox_Ftp_Unuccessful_Title".GetLocalized(), "MsgBox_Ftp_Unuccessful_Text".GetLocalized(), new List<IUICommand> { new UICommand("MsgBox_OK".GetLocalized()) });
+            await presentationController.ShowMessageBoxAsync("MsgBox_Ftp_Unuccessful_Title".GetLocalizedOrKey(), "MsgBox_Ftp_Unuccessful_Text".GetLocalizedOrKey(), new List<IUICommand> { new UICommand("MsgBox_OK".GetLocalized()) });
         }
     }
 
@@ -308,8 +308,8 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         }
 
         await this.presentationController.ShowMessageBoxAsync(
-            "MsgBox_LocalPath_Change_Text".GetLocalized(),
-            "MsgBox_LocalPath_Change_Title".GetLocalized(),
+            "MsgBox_LocalPath_Change_Text".GetLocalizedOrKey(),
+            "MsgBox_LocalPath_Change_Title".GetLocalizedOrKey(),
             [
                 new UICommand("MsgBox_LocalPath_Change_Use".GetLocalized(), (x) =>
                 {
@@ -333,8 +333,8 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         }
 
         var result = await this.presentationController.ShowMessageBoxAsync(
-            "MsgBox_MediaType_Change_Title".GetLocalized(),
-            "MsgBox_MediaType_Change_Text".GetLocalized(),
+            "MsgBox_MediaType_Change_Title".GetLocalizedOrKey(),
+            "MsgBox_MediaType_Change_Text".GetLocalizedOrKey(),
             [
                 new UICommand("MsgBox_Yes".GetLocalized()),
                 new UICommand("MsgBox_No".GetLocalized())
@@ -354,7 +354,7 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         UpdateTargetVisibility();
     }
 
-    partial void OnLocalUNCUserChanged(string? oldValue, string newValue)
+    partial void OnLocalUNCUserChanged(string oldValue, string newValue)
     {
         if (oldValue == null) return;
         if (oldValue == newValue) return;
@@ -362,7 +362,7 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         this.configurationManager.UNCUsername = newValue;
     }
 
-    partial void OnLocalUNCPasswordChanged(string? oldValue, string newValue)
+    partial void OnLocalUNCPasswordChanged(string oldValue, string newValue)
     {
         if (oldValue == null) return;
         if (oldValue == newValue) return;
@@ -372,7 +372,7 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
             : Crypto.EncryptString(newValue, System.Security.Cryptography.DataProtectionScope.LocalMachine);
     }
 
-    partial void OnFtpRemoteHostChanged(string? oldValue, string newValue)
+    partial void OnFtpRemoteHostChanged(string oldValue, string newValue)
     {
         if (oldValue == null || oldValue == newValue) return;
         if (!suppressTargetSettingsPersistence) FtpRemoteAllowUntrustedCertificate = false;
@@ -395,27 +395,27 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         }
     }
 
-    partial void OnFtpRemoteUserChanged(string? oldValue, string newValue)
+    partial void OnFtpRemoteUserChanged(string oldValue, string newValue)
     {
         if (oldValue == null || oldValue == newValue) return;
         PersistFtpTargetIfSelected();
         CheckFtpRemoteCommand.NotifyCanExecuteChanged();
     }
 
-    partial void OnFtpRemotePasswordChanged(string? oldValue, string newValue)
+    partial void OnFtpRemotePasswordChanged(string oldValue, string newValue)
     {
         if (oldValue == null || oldValue == newValue) return;
         PersistFtpTargetIfSelected();
         CheckFtpRemoteCommand.NotifyCanExecuteChanged();
     }
 
-    partial void OnFtpRemotePathChanged(string? oldValue, string newValue)
+    partial void OnFtpRemotePathChanged(string oldValue, string newValue)
     {
         if (oldValue == null || oldValue == newValue) return;
         PersistFtpTargetIfSelected();
     }
 
-    partial void OnFtpRemoteEncodingChanged(string? oldValue, string newValue)
+    partial void OnFtpRemoteEncodingChanged(string oldValue, string newValue)
     {
         if (oldValue == null || oldValue == newValue) return;
         PersistFtpTargetIfSelected();
@@ -484,8 +484,8 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         if (deletionResult.Canceled)
         {
             await this.presentationController.ShowMessageBoxAsync(
-                "Settings_SecurityChangeCancelled_Title".GetLocalized(),
-                "Settings_SecurityChangeCancelled_Text".GetLocalized(),
+                "Settings_SecurityChangeCancelled_Title".GetLocalizedOrKey(),
+                "Settings_SecurityChangeCancelled_Text".GetLocalizedOrKey(),
                 [new UICommand("MsgBox_OK".GetLocalized())]);
         }
 
@@ -601,8 +601,8 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
             }
 
             await this.presentationController.ShowMessageBoxAsync(
-                "Settings_Target_MoveFailed_Title".GetLocalized(),
-                result.ErrorMessage ?? "Settings_Target_MoveFailed_Text".GetLocalized(),
+                "Settings_Target_MoveFailed_Title".GetLocalizedOrKey(),
+                result.ErrorMessage ?? "Settings_Target_MoveFailed_Text".GetLocalizedOrKey(),
                 [new UICommand("MsgBox_OK".GetLocalized())]);
         }
         finally
@@ -638,10 +638,10 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(DisableEncryptionCommand))]
     [NotifyPropertyChangedFor(nameof(CanSelectNonEncryptionMode))]
-    private ModeType modeType = ModeType.Unset;
+    public partial ModeType ModeType { get; set; } = ModeType.Unset;
 
     [ObservableProperty]
-    private bool waitForDevice;
+    public partial bool WaitForDevice { get; set; }
 
     public bool CanSelectNonEncryptionMode => ModeType != ModeType.Encryption;
 
@@ -762,13 +762,13 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
     #region Mode Settings
 
     [ObservableProperty]
-    private TaskType taskType = TaskType.Unset;
+    public partial TaskType TaskType { get; set; } = TaskType.Unset;
 
     [ObservableProperty]
-    private bool stopBackupWhenBatteryMode;
+    public partial bool StopBackupWhenBatteryMode { get; set; }
 
     [ObservableProperty]
-    private string? scheduleSummary;
+    public partial string? ScheduleSummary { get; set; }
 
     private void InitModeSettings()
     {
@@ -829,31 +829,31 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
     #region Enhanced Settings
 
     [ObservableProperty]
-    private bool enableNotificationWhenDiskspaceLow;
+    public partial bool EnableNotificationWhenDiskspaceLow { get; set; }
 
     [ObservableProperty]
-    private int notificationWhenDiskspaceLow;
+    public partial int NotificationWhenDiskspaceLow { get; set; }
 
     [ObservableProperty]
-    private bool enableDirectoryLocalization;
+    public partial bool EnableDirectoryLocalization { get; set; }
 
     [ObservableProperty]
-    private bool enableNotificationWhenBackupFinished;
+    public partial bool EnableNotificationWhenBackupFinished { get; set; }
 
     [ObservableProperty]
-    private bool enableNotificationWhenBackupDeviceNotReady;
+    public partial bool EnableNotificationWhenBackupDeviceNotReady { get; set; }
 
     [ObservableProperty]
-    private bool enableNotificationWhenBackupOutdated;
+    public partial bool EnableNotificationWhenBackupOutdated { get; set; }
 
     [ObservableProperty]
-    private int notificationWhenBackupOutdated;
+    public partial int NotificationWhenBackupOutdated { get; set; }
 
     [ObservableProperty]
-    private bool launchAtWindowsStartup;
+    public partial bool LaunchAtWindowsStartup { get; set; }
 
     [ObservableProperty]
-    private bool automaticallyCheckForUpdates = true;
+    public partial bool AutomaticallyCheckForUpdates { get; set; } = true;
 
     void InitEnhancedSettings()
     {
@@ -979,8 +979,8 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         }
 
         _ = presentationController.ShowMessageBoxAsync(
-            "Settings_Enhanced_AccessDenied_Title".GetLocalized(),
-            "Settings_Enhanced_AccessDenied_Text".GetLocalized(),
+            "Settings_Enhanced_AccessDenied_Title".GetLocalizedOrKey(),
+            "Settings_Enhanced_AccessDenied_Text".GetLocalizedOrKey(),
             [new UICommand("MsgBox_OK".GetLocalized())]);
     }
 

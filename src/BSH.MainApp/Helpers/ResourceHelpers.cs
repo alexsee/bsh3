@@ -13,7 +13,14 @@ public sealed class ResourceString : MarkupExtension
 
     protected override object ProvideValue()
     {
-        // CommunityToolkit returns null/empty when the key or PRI map is unavailable.
-        return Name.GetLocalized() ?? Name;
+        return Name.GetLocalizedOrKey();
+    }
+}
+
+internal static class ResourceHelpers
+{
+    public static string GetLocalizedOrKey(this string resourceKey)
+    {
+        return resourceKey.GetLocalized() ?? resourceKey;
     }
 }
