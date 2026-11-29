@@ -40,6 +40,7 @@ public class RestoreFileSafetyTests
     [TestCase(false, true)]
     [TestCase(true, false)]
     [TestCase(true, true)]
+    [Category("Smoke")]
     public async Task WrongPasswordPreservesDestinationAndCleansTemporaryFiles(bool remote, bool destinationExists)
     {
         var source = Path.Combine(root, "source.txt");
@@ -117,6 +118,7 @@ public class RestoreFileSafetyTests
     }
 
     [Test]
+    [Category("Smoke")]
     public async Task FailedReplacementPreservesDestinationAndCleansDecodedFile()
     {
         var source = Path.Combine(root, "secret.txt");

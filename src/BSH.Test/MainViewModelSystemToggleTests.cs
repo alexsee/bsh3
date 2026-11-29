@@ -170,6 +170,7 @@ public class MainViewModelSystemToggleTests
 
     [TestCase(MediaType.LocalDevice)]
     [TestCase(MediaType.FileTransferServer)]
+    [Category("Smoke")]
     public async Task RunningBackup_UsesTheJobMediaCheckUntilItEnds(MediaType mediumType)
     {
         var configuration = new FakeConfigurationManager

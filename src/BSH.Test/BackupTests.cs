@@ -134,6 +134,7 @@ public class BackupTests
 
     [TestCase(0, 0, TestName = "TestIncrementalReusesLegacyWholeSecondFileVersion")]
     [TestCase(1, 1, TestName = "TestIncrementalCopiesSameSizeFileModifiedAfterLegacyWholeSecond")]
+    [Category("Smoke")]
     public async Task TestIncrementalWithLegacyWholeSecondFileVersion(int secondsElapsed, int expectedIncrementalCopies)
     {
         var modified = new DateTime(2024, 1, 2, 3, 4, 5, 456, DateTimeKind.Utc);
