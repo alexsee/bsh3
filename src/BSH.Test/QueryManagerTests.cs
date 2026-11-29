@@ -420,10 +420,23 @@ public class QueryManagerTests
     }
 
     [Test]
-    public async Task GetTotalFileSizeAsyncTest()
+    public async Task TotalFileSizeUsesOnlyTheDatabaseAndCountsSharedVersionsOnce()
     {
-        var result = await queryManager.GetTotalFileSizeAsync();
-        Assert.That(result, Is.EqualTo(300d));
+        var queryWithoutStorage = new QueryManager(dbClientFactory, configurationManager, storageFactory: null);
+        var mutations = new BackupMutationRepository(dbClientFactory);
+        using var dbClient = dbClientFactory.CreateDbClient();
+
+        Assert.That(await queryWithoutStorage.GetTotalFileSizeAsync(), Is.EqualTo(300d));
+
+        // Removing a reference from the newer backup leaves the older copy available.
+        await mutations.DeleteSingleFileMetadataAsync(dbClient, "file1.txt", @"\source_1\", [2]);
+        Assert.That(await queryWithoutStorage.GetTotalFileSizeAsync(), Is.EqualTo(300d));
+
+        await mutations.DeleteSingleFileMetadataAsync(dbClient, "file1.txt", @"\source_1\", [1]);
+        Assert.That(await queryWithoutStorage.GetTotalFileSizeAsync(), Is.EqualTo(200d));
+
+        await dbClient.ExecuteNonQueryAsync("DELETE FROM fileversiontable");
+        Assert.That(await queryWithoutStorage.GetTotalFileSizeAsync(), Is.Zero);
     }
 
     [Test]

@@ -884,17 +884,10 @@ public class QueryManager : IQueryManager
     public async Task<double> GetTotalFileSizeAsync()
     {
         using var dbClient = dbClientFactory.CreateDbClient();
-        var result = await dbClient.ExecuteScalarAsync("SELECT SUM(fileSize) FROM fileversiontable");
-        if (result == null)
-        {
-            return 0;
-        }
-
-        if (double.TryParse(result.ToString(), out var returnValue))
-        {
-            return returnValue;
-        }
-        return 0;
+        // Sizes are recorded before encoding. Each stored file version has one row,
+        // regardless of how many backups link to it.
+        var result = await dbClient.ExecuteScalarAsync("SELECT COALESCE(SUM(fileSize), 0) FROM fileversiontable");
+        return Convert.ToDouble(result);
     }
 
     private static string GetPathWithoutSlashes(string folder)

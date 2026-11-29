@@ -1541,7 +1541,7 @@ The medium will be automatically detected.</value>
     <value>Not connected</value>
   </data>
   <data name="Overview_Totals" xml:space="preserve">
-    <value>In total: {0:N0} backups · {1:N0} files · {2}</value>
+    <value>In total: {0:N0} backups · {1:N0} files · about {2}</value>
   </data>
   <data name="Overview_ModeAndNext" xml:space="preserve">
     <value>{0} · Next backup: {1}</value>
