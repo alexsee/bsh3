@@ -1,83 +1,139 @@
-# AGENTS.md
+# Backup Service Home 3
 
-Backup Service Home 3 is a **Windows-only** .NET 10 desktop backup application (C#).
-It has two UI shells (WinUI 3 `BSH.MainApp`, legacy WinForms `BSH.Main`), a shared
-`BSH.Engine`, a VSS Windows service (`BSH.Service`), preview/control libraries, and an
-NUnit test project (`BSH.Test`). See `src/ARCHITECTURE.md` for the full codemap. The
-official build/test/release pipeline runs exclusively on `windows-latest`
-(`.github/workflows/dotnet-desktop-build.yml`).
+Backup Service Home 3 is an open-source, Windows-only backup application written
+in C# on .NET 10. WinUI 3 and legacy WinForms share a backup engine. SQLite stores
+configuration and backup history, storage adapters handle backup files, and a
+Windows service handles Volume Shadow Copy (VSS).
 
-## Cursor Cloud specific instructions
+## What the product must preserve
 
-The Cursor Cloud VM is **Linux**, but the runtime and test projects target Windows TFMs
-(`net10.0-windows`; `BSH.MainApp` and `BSH.Test` target `net10.0-windows10.0.26100.0`). Full development (running the GUI
-shells, running the test suite, VSS, MSIX packaging) requires Windows. This environment
-supports building most of the solution and running the core engine's data/security
-layers, which is enough for engine-level development.
-The build-only `BSH.Analyzers` project targets `netstandard2.0` and runs inside
-the compiler on either platform.
+- **Existing backups stay usable.** Verify upgrade and import behavior against data
+  written by older releases when changing timestamps, schema, paths, or version
+  lookup. Test that users can still browse and restore the affected files.
+- **Backup files and metadata agree.** Follow the job through success, failure,
+  and cancellation. After a partial delete, record completed deletions and keep
+  restore links for files that remain. A failed restore must preserve existing
+  destination content.
+- **Both desktop shells share backup semantics.** Put rules for backup, restore,
+  deletion, and storage in `BSH.Engine`. Keep orchestration and presentation in the
+  owning shell.
 
-### Toolchain
-- .NET SDK `10.0.400` (pinned in `src/global.json`) is installed at `~/.dotnet` and added
-  to `PATH`/`DOTNET_ROOT` via `~/.bashrc`. The startup update script runs `dotnet restore`.
-- Run all `dotnet` commands from the `src/` directory (that is where the `.sln` lives).
+## Where code lives
 
-### Building on Linux (key gotchas)
-- Windows-targeted projects need `-p:EnableWindowsTargeting=true` on every
-  `restore`/`build`, otherwise you get `NETSDK1100`.
-- Build the solution with `-p:Platform=x64`. Do **not** use `-a x64` on the solution: it
-  sets a RID and fails with `NETSDK1134` ("Building a solution with a specific
-  RuntimeIdentifier is not supported"). `-a x64` is fine on a single project.
-- These build successfully on Linux: `BSH.Engine`, `BSH.Service`, `BSH.Service.Shared`,
-  `BSH.Controls`, `BSH.Main`, `SmartPreview`, `PreviewHandlerFramework`,
-  `PreviewHandlerHost`.
-- `BSH.MainApp` (WinUI 3) does **not** build on Linux — its XAML compiler
-  (`Microsoft.UI.Xaml.Markup.Compiler`) is Windows-only. Because `BSH.Test` references
-  `BSH.MainApp`, the test project cannot build on Linux either.
-- A full solution/project **build** rewrites `packages.lock.json` files to add `linux-x64`
-  RID entries. A plain `dotnet restore` does not. Revert any `packages.lock.json` changes
-  before committing (`git checkout -- src/**/packages.lock.json`); they are Linux build
-  artifacts, not intended changes. CI restores with `--locked-mode -a x64` on Windows.
+| Area | Start here |
+| --- | --- |
+| Solution and SDK | [src/](src/) and [global.json](src/global.json) |
+| Shared jobs, SQLite, and storage | [BSH.Engine](src/BSH.Engine/), [architecture](src/ARCHITECTURE.md), and [job system design](docs/design-docs/job-system.md) |
+| Desktop UI | [BSH.MainApp](src/BSH.MainApp/) (WinUI 3) and [BSH.Main](src/BSH.Main/) (WinForms) |
+| VSS service and pipe contract | [BSH.Service](src/BSH.Service/) and [BSH.Service.Shared](src/BSH.Service.Shared/) |
+| Controls and file previews | [BSH.Controls](src/BSH.Controls/), [SmartPreview](src/SmartPreview/), [PreviewHandlerFramework](src/PreviewHandlerFramework/), and [PreviewHandlerHost](src/PreviewHandlerHost/) |
+| Tests and compiler checks | [BSH.Test](src/BSH.Test/) and [BSH.Analyzers](src/BSH.Analyzers/) |
+| CI, runtime setup, and installers | [build](.github/workflows/dotnet-desktop-build.yml), [release](.github/workflows/dotnet-desktop-release.yml), [Windows App Runtime setup](tools/Install-WindowsAppRuntime.ps1), and [installer scripts](tools/setup/) |
 
-### Tests on Linux
-- The NUnit suite cannot run here: (1) `BSH.Test` references the WinUI app (won't build),
-  and (2) `net*-windows` assemblies are stamped with a Windows `TargetPlatform`, which
-  NUnit honors by **skipping every test** on non-Windows ("Only supported on Windows7.0").
-- Run `dotnet test -p:Platform=x64` on Windows for the real suite.
+## Check every affected surface
 
-### What runs on Linux vs. what needs Windows
-- Runs on Linux: `BSH.Engine` core data/security layers — SQLite DB creation +
-  migrations (`DbClientFactory`), `ConfigurationManager`, `QueryManager`,
-  `Security.Hash` (MD5), `Security.Encryption` (AES). `System.Data.SQLite.Core` ships a
-  `linux-x64` native interop, so the SQLite layer works.
-- Needs Windows: a full `BackupJob.BackupAsync` (calls `kernel32!SetThreadExecutionState`
-  via `Win32Stuff.KeepSystemAwake`), VSS (`AlphaVSS` + named-pipe RPC to `BSH.Service`),
-  FTP password crypto (DPAPI `ProtectedData` in `Security/Network.cs`), USB watch (WMI),
-  and all WinForms/WPF/WinUI runtime.
+- **Entry points and lifecycle.** Trace affected manual, scheduled, and device-triggered
+  flows through the relevant shells. Check progress, cancellation, completion, and the
+  return to idle when job behavior changes.
+- **Storage and service boundaries.** Check filesystem and FTP/FTPS where applicable.
+  Keep storage differences behind `IStorageProvider` and `StorageFactory`. Keep VSS
+  contract changes aligned across the engine client and service. File access during
+  a VSS copy must retain the pipe caller's Windows permissions.
+- **UI and languages.** Follow the actual view and resource bindings. Check matching
+  English and German strings in WinUI `.resw` or WinForms `.resx` resources. For a
+  visible change, exercise the flow in the affected Windows shell when available.
 
-### Lint / format
-- Roslyn analyzers (`Microsoft.CodeAnalysis.NetAnalyzers`) run during `dotnet build`; the
-  authoritative static analysis in CI is SonarCloud. `dotnet format` is available but the
-  repo is not clean against its whitespace/style rules, so `dotnet format
-  --verify-no-changes` is not the project's lint gate — rely on the build analyzers.
+## Regression traps
 
-## Enforced corrections
+- **Backup size on the overview.** Estimate it from SQLite file-version metadata
+  even when backup media are offline. Count each stored file version once across
+  references. Removing one reference leaves the estimate unchanged while another
+  backup still references the version. The estimate drops when deletion removes
+  the file-version record and reaches zero when no versions remain. Use the
+  original sizes recorded before compression or encryption.
+- **Incremental backups.** Preserve whole-second matching for old modification
+  timestamps. A fresh timestamp can have the same stored representation as a legacy
+  one. If changing this comparison, use representative persisted rows and verify
+  actual copy behavior for an unchanged legacy file and a same-size edit in a later
+  second. Whole-second matching can reuse a same-size edit within the same second.
+- **Backup location status.** In WinUI, use the running job's successful media check
+  and ignore stale background probes. Refresh after success, error, or cancellation.
+  Exercise the transition with local and FTP media.
+- **Version navigation.** A history with at least two later matches distinguishes the
+  next version from the newest. Include gaps and the end of the history when changing
+  the shared lookup.
 
-| Rule | Enforcement | Evidence |
+## Development and test data
+
+- Run all `dotnet` commands from `src/` with the SDK pinned in
+  [global.json](src/global.json). Use `-p:Platform=x64` for solution builds and tests.
+  CI builds, tests, and releases on `windows-latest` and restores with
+  `--locked-mode -a x64`. Passing `-a x64` to a solution **build** sets a RID and
+  can fail with `NETSDK1134`.
+- For dependency changes, check `packages.lock.json` in consuming projects as well
+  as the project that declares the dependency. Verify the full Windows locked
+  restore. [Directory.Build.props](src/Directory.Build.props) keeps `win-x64` in
+  the restore graph for Visual Studio and CI.
+- Use temporary sources and destinations and fresh copies of legacy backup fixtures.
+  Keep job, restore, delete, and migration tests away from live backup data and
+  configuration.
+
+### Cursor Cloud and other Linux environments
+
+Cursor Cloud installs the SDK in `~/.dotnet` and restores packages at startup.
+Pass `-p:EnableWindowsTargeting=true` when restoring or building Windows-targeted
+projects on Linux. The engine, service, WinForms, controls, and preview projects can
+compile there. Linux builds can add local RID entries to lock files. Review the diff
+and remove only unintended changes produced by your build.
+
+SQLite migrations and queries, hashing, and AES can run in a suitable Linux harness.
+Full backup jobs, VSS, DPAPI, WMI, desktop UI, and installer packaging need Windows.
+The WinUI XAML compiler also needs Windows, so the WinUI app and its dependent
+`BSH.Test` project cannot build on Linux. NUnit skips Windows-targeted tests on
+other operating systems.
+
+## Verification
+
+Start with the focused NUnit fixture. For a regression test, run it against the
+old behavior when practical and verify that it fails for the intended reason.
+Run the Windows smoke suite for changes to backup, restore, deletion, or job status.
+See the [README](README.md#run-the-smoke-tests) for Windows App Runtime setup.
+
+```powershell
+dotnet build "Backup Service Home 3.sln" -p:Platform=x64
+dotnet test BSH.Test/BSH.Test.csproj -p:Platform=x64 --filter "TestCategory=Smoke"
+dotnet test -p:Platform=x64
+```
+
+Report the build, tests that ran, and UI walkthrough as separate results. If
+Windows App Runtime or dispatcher setup prevents tests from running, report those
+cases as blocked even when the rest of the suite passes. Use the build's Roslyn
+analyzers and CI's SonarCloud analysis as the lint checks.
+
+### Async completion checks
+
+| Diagnostic | Required behavior | Regression |
 | --- | --- | --- |
-| Observe task results with `await`, `return`, synchronous completion in a sync adapter, or transfer to an owner. | `BSH.Analyzers` build error `BSH0001` rejects dropped `Task`/`ValueTask` expression statements, including in synchronous methods. | Discarded scheduler registration tasks fixed in `f52d7d2` (#654); async completion also corrected in `0fcab14` (#472). |
-| Use `Task.Run(async () => await ...)` for asynchronous worker operations. | Build error `BSH0002` rejects `TaskFactory.StartNew` returning a nested task. | Backup and restore operations in `0fcab14` (#472) returned before their inner tasks completed. |
-| Use task-returning delegates for asynchronous callbacks so callers can observe completion and failures. | Build error `BSH0003` rejects async lambdas and async-void method groups converted to `System.Action` delegates, except direct event subscriptions. | Scheduled backups previously used `Action`, making Quartz finish at the first await (`b722166`). |
+| `BSH0001` | Observe `Task` and `ValueTask` results through `await`, `return`, synchronous completion in a sync adapter, or transfer to an owner. | Discarded scheduler registration tasks (`f52d7d2`, #654). |
+| `BSH0002` | Use `Task.Run(async () => await ...)` for asynchronous worker operations. | `TaskFactory.StartNew` returned nested tasks and let backup and restore finish early (`0fcab14`, #472). |
+| `BSH0003` | Use task-returning asynchronous callbacks. Direct event subscriptions are exempt. | Quartz finished scheduled backups at the first `await` of an `Action` callback (`b722166`). |
 
-All three rules run in normal `dotnet build "Backup Service Home 3.sln" -p:Platform=x64`
-and the existing CI build. `AsyncCompletionAnalyzerTests` in the normal NUnit suite
-compile the historical expressions and verify the error IDs and accepted ownership
-patterns. Run them with `dotnet test BSH.Test/BSH.Test.csproj -p:Platform=x64
---filter FullyQualifiedName~AsyncCompletionAnalyzerTests` from `src/`.
+These errors run in normal builds and CI. Use
+`dotnet test BSH.Test/BSH.Test.csproj -p:Platform=x64 --filter FullyQualifiedName~AsyncCompletionAnalyzerTests`
+to verify the analyzer behavior. For explicit discards and stored tasks, check who
+observes completion and failure. Explain the owner of a discard at the call site,
+or explain why the test expects synchronous rejection. Use the existing
+[`.editorconfig`](src/.editorconfig) and local diagnostic suppressions for specific
+exceptions, with the reason next to the exception.
 
-Judgment remains necessary for stored tasks and explicit `_ =` discards: the
-analyzer does not prove eventual observation. Use a discard only when another
-owner handles completion/failure, or when a synchronous rejection is under test;
-explain that owner or reason at the call site. Existing `.editorconfig` and local
-diagnostic suppressions remain the exception mechanism; give the reason next to
-any exception rather than disabling these rules for a whole project.
+## Pull requests and documentation
+
+- Check the current branch before committing. Use a topic branch for changes headed
+  to a PR and keep `main` free of direct commits and pushes. Open or merge a PR when
+  the maintainer asks for that action.
+- Keep the PR title and description aligned with the final diff. State the
+  user-visible behavior, what was verified, and any checks that could not run.
+- Put contributor setup in the README and durable architectural constraints in
+  [src/ARCHITECTURE.md](src/ARCHITECTURE.md) or [docs/design-docs/](docs/design-docs/).
+  Update outdated guidance where it lives. Keep investigation notes and temporary
+  artifacts out of the committed tree.
