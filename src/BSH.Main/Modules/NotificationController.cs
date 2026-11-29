@@ -59,6 +59,9 @@ public class NotificationController : IStatusReport
         // create context menu
         InitializeSystemTrayIconMenu();
         systemTrayIcon.ContextMenuStrip = systemTrayIconContextMenu;
+
+        // Status callbacks use Invoke and may arrive before the menu is opened.
+        _ = systemTrayIconContextMenu.Handle;
     }
 
     /// <summary>
@@ -270,24 +273,12 @@ public class NotificationController : IStatusReport
         switch (systemStatus)
         {
             case SystemStatus.ACTIVATED:
-                // system status ok
-                if (StatusController.Current.SystemStatus == SystemStatus.PAUSED_DUE_TO_BATTERY)
-                {
-                    // battery mode, so stop automatic tasks
-                    systemTrayIcon.Icon = Resources.status_red;
-                    SetDefault(systemTrayIconContextMenu.Items["mnuConfigure"], false);
-                    SetDefault(systemTrayIconContextMenu.Items["mnuBrowser"], true);
-                    systemTrayIconContextMenu.Items["mnuStartBackup"].Enabled = true;
-                    systemTrayIconContextMenu.Items["mnuStartBackupOptions"].Enabled = true;
-                }
-                else
-                {
-                    systemTrayIcon.Icon = Resources.AppIco;
-                    SetDefault(systemTrayIconContextMenu.Items["mnuConfigure"], false);
-                    SetDefault(systemTrayIconContextMenu.Items["mnuBrowser"], true);
-                    systemTrayIconContextMenu.Items["mnuStartBackup"].Enabled = true;
-                    systemTrayIconContextMenu.Items["mnuStartBackupOptions"].Enabled = true;
-                }
+            case SystemStatus.PAUSED_DUE_TO_BATTERY:
+                systemTrayIcon.Icon = systemStatus == SystemStatus.ACTIVATED ? Resources.AppIco : Resources.status_red;
+                SetDefault(systemTrayIconContextMenu.Items["mnuConfigure"], false);
+                SetDefault(systemTrayIconContextMenu.Items["mnuBrowser"], true);
+                systemTrayIconContextMenu.Items["mnuStartBackup"].Enabled = true;
+                systemTrayIconContextMenu.Items["mnuStartBackupOptions"].Enabled = true;
 
                 break;
 

@@ -34,6 +34,7 @@ public partial class frmMain
     // Interne Variablen
     private IMainTabs _iMTCurrentTab;
     private AvailableTabs _aCurrentTab;
+    private bool _closingForApplicationExit;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public AvailableTabs CurrentTab
@@ -54,19 +55,7 @@ public partial class frmMain
 
                 _aCurrentTab = value;
 
-                // Aktives Tab ausblenden
-                if (_iMTCurrentTab is object)
-                {
-                    try
-                    {
-                        _iMTCurrentTab.CloseTab();
-                        _iMTCurrentTab.UserControlInstance.Dispose();
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.Error(ex, "An exception during the close of the tab occured.");
-                    }
-                }
+                CloseCurrentTab();
 
                 plMain.Controls.Clear();
 
@@ -135,9 +124,52 @@ public partial class frmMain
         }
     }
 
-    private void frmMain_FormClosing(object sender, FormClosingEventArgs e)
+    private void CloseCurrentTab(bool restartBackupSystem = true)
     {
-        Dispose();
+        var tab = _iMTCurrentTab;
+        _iMTCurrentTab = null;
+        if (tab == null)
+        {
+            return;
+        }
+
+        try
+        {
+            using var control = tab.UserControlInstance;
+            if (!restartBackupSystem && tab is ucConfig configuration)
+            {
+                configuration.CloseTab(restartBackupSystem: false);
+            }
+            else
+            {
+                tab.CloseTab();
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "An exception occurred while closing the tab.");
+        }
+    }
+
+    internal void CloseForApplicationExit()
+    {
+        _closingForApplicationExit = true;
+        try
+        {
+            Close();
+        }
+        finally
+        {
+            _closingForApplicationExit = false;
+        }
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        var applicationExiting = _closingForApplicationExit ||
+            e.CloseReason is CloseReason.ApplicationExitCall or CloseReason.WindowsShutDown;
+        CloseCurrentTab(restartBackupSystem: !applicationExiting);
+        base.OnFormClosed(e);
     }
 
     private void frmMain_Load(object sender, EventArgs e)

@@ -35,6 +35,11 @@ public partial class ucConfig : IMainTabs
 
     public void CloseTab()
     {
+        CloseTab(restartBackupSystem: true);
+    }
+
+    internal void CloseTab(bool restartBackupSystem)
+    {
         // hide tabs
         Visible = false;
         if (!save)
@@ -42,7 +47,7 @@ public partial class ucConfig : IMainTabs
             return;
         }
 
-        StoreSettingsAsync().Wait();
+        StoreSettingsAsync(restartBackupSystem).Wait();
     }
 
     public void OpenTab()
@@ -82,7 +87,7 @@ public partial class ucConfig : IMainTabs
 
     #endregion
 
-    private async Task StoreSettingsAsync()
+    private async Task StoreSettingsAsync(bool restartBackupSystem)
     {
         // wait for any other tasks finished
         if (StatusController.Current.IsTaskRunning())
@@ -194,9 +199,11 @@ public partial class ucConfig : IMainTabs
         // compression factor
         configurationManager.RemindAfterDays = chkRemind.Checked ? ((int)nudRemind.Value).ToString() : "";
 
-        // stop system
-        BackupLogic.StopSystem();
-        await BackupLogic.StartSystemAsync();
+        if (restartBackupSystem)
+        {
+            BackupLogic.StopSystem();
+            await BackupLogic.StartSystemAsync();
+        }
     }
 
     private void LoadSettings()
