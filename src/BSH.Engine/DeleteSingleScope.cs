@@ -46,6 +46,32 @@ public sealed class DeleteSingleScopeResult
 /// </summary>
 public static class DeleteSingleScope
 {
+    public static IReadOnlyList<DeleteContentTarget> ResolveSelection(
+        DeleteSingleScopeMode mode,
+        IReadOnlyList<(DeleteContentTarget Target, IReadOnlyList<VersionDetails> Versions)> candidates,
+        int lastN,
+        int lastDays,
+        IReadOnlyList<string> selectedVersionIds,
+        DateTime? now = null)
+    {
+        var result = new List<DeleteContentTarget>(candidates.Count);
+        var today = now ?? DateTime.Now;
+        var selected = selectedVersionIds.ToHashSet();
+        foreach (var (target, versions) in candidates)
+        {
+            var matchingIds = mode == DeleteSingleScopeMode.SelectedVersions
+                ? versions.Select(version => version.Id).Where(selected.Contains).ToArray()
+                : Array.Empty<string>();
+            var scope = Resolve(mode, versions, lastN, lastDays, matchingIds, today);
+            if (scope.HasTargetVersions)
+            {
+                result.Add(target with { VersionIds = scope.DeleteFromAllVersions ? null : scope.VersionIds });
+            }
+        }
+
+        return result;
+    }
+
     public static DeleteSingleScopeResult Resolve(
         DeleteSingleScopeMode mode,
         IReadOnlyList<VersionDetails> versions,

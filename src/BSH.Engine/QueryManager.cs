@@ -5,6 +5,8 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.IO;
+using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Contracts.Database;
@@ -12,6 +14,7 @@ using Brightbits.BSH.Engine.Contracts.Storage;
 using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Providers.Ports;
+using Brightbits.BSH.Engine.Repo;
 using Brightbits.BSH.Engine.Storage;
 using Serilog;
 
@@ -595,7 +598,7 @@ public class QueryManager : IQueryManager
             Size = file.FileSize,
             Created = file.FileDateCreated,
             Modified = file.FileDateModified,
-            AvailableVersions = await GetAvailableVersionsForFileAsync(file.FileName, file.FilePath)
+            AvailableVersions = (await GetAvailableVersionsForDeleteAsync([new(file.FileName, GetPathWithSlashes(file.FilePath))]))[0]
         };
     }
 
@@ -607,39 +610,68 @@ public class QueryManager : IQueryManager
             : Path.Combine(restoreFolder, fileName);
     }
 
-    private async Task<List<VersionDetails>> GetAvailableVersionsForFileAsync(string fileName, string filePath)
+    /// <summary>
+    /// Returns the active backup versions containing each file or folder, in target order.
+    /// A null file name identifies a folder.
+    /// </summary>
+    public async Task<IReadOnlyList<IReadOnlyList<VersionDetails>>> GetAvailableVersionsForDeleteAsync(
+        IReadOnlyList<DeleteContentTarget> targets)
     {
-        var result = new List<VersionDetails>();
-
-        using (var dbClient = dbClientFactory.CreateDbClient())
+        if (targets.Count == 0)
         {
-            var parameters = new (string, object)[] {
-                ("fileName", fileName),
-                ("filePath", GetPathWithSlashes(filePath))
-            };
-
-            using var reader = await dbClient.ExecuteDataReaderAsync(
-                CommandType.Text,
-                "SELECT DISTINCT versiontable.* " +
-                "FROM versiontable " +
-                "INNER JOIN filelink ON filelink.versionID = versiontable.versionID " +
-                "INNER JOIN fileversiontable ON filelink.fileversionID = fileversiontable.fileversionID " +
-                "INNER JOIN filetable ON fileversiontable.fileID = filetable.fileID " +
-                "WHERE versiontable.versionStatus = 0 " +
-                "AND filetable.fileName = @fileName " +
-                "AND filetable.filePath = @filePath " +
-                "ORDER BY versiontable.versionID DESC",
-                parameters);
-
-            while (await reader.ReadAsync())
-            {
-                result.Add(VersionDetails.FromReader(reader));
-            }
-
-            await reader.CloseAsync();
+            return [];
         }
 
-        return result;
+        var versions = targets.Select(_ => new List<VersionDetails>()).ToArray();
+        var keys = targets.Select(target => new[]
+        {
+            target.FileName,
+            target.FileName == null ? DeleteContentFilter.DirectoryPrefix(target.Path) : target.Path
+        });
+        (string, object)[] parameters = [("targets", JsonSerializer.Serialize(keys))];
+        var filePrefix = DeleteContentFilter.MatchDirectoryPrefix("ft.filePath", "t.path");
+        var folderPrefix = DeleteContentFilter.MatchDirectoryPrefix("folders.folder || char(92)", "t.path");
+
+        using var dbClient = dbClientFactory.CreateDbClient();
+        using var reader = await dbClient.ExecuteDataReaderAsync(
+            CommandType.Text,
+            $"""
+            WITH targets AS (
+                SELECT key AS targetIndex, json_extract(value, '$[0]') AS fileName, json_extract(value, '$[1]') AS path
+                FROM json_each(@targets)
+            ), matchingFiles AS MATERIALIZED (
+                SELECT t.targetIndex, ft.fileID
+                FROM targets AS t CROSS JOIN filetable AS ft
+                WHERE ft.fileName = t.fileName AND ft.filePath = t.path
+                UNION
+                SELECT t.targetIndex, ft.fileID
+                FROM targets AS t CROSS JOIN filetable AS ft
+                WHERE t.fileName IS NULL AND {filePrefix}
+            ), matchingVersions AS (
+                SELECT mf.targetIndex, fl.versionID
+                FROM matchingFiles AS mf
+                JOIN fileversiontable AS fv ON fv.fileID = mf.fileID
+                JOIN filelink AS fl ON fl.fileversionID = fv.fileversionID
+                UNION
+                SELECT t.targetIndex, foldersLink.versionID
+                FROM targets AS t CROSS JOIN folderlink AS foldersLink
+                JOIN foldertable AS folders ON folders.id = foldersLink.folderID
+                WHERE t.fileName IS NULL AND {folderPrefix}
+            )
+            SELECT mv.targetIndex, v.*
+            FROM matchingVersions AS mv JOIN versiontable AS v ON v.versionID = mv.versionID
+            WHERE v.versionStatus = 0
+            ORDER BY v.versionID DESC
+            """,
+            parameters);
+
+        while (await reader.ReadAsync())
+        {
+            versions[reader.GetInt32(0)].Add(VersionDetails.FromReader(reader));
+        }
+
+        await reader.CloseAsync();
+        return versions;
     }
 
     private static string GetFileTypeDisplayName(string fileType)
