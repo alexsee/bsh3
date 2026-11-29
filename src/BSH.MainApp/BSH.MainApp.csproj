@@ -41,10 +41,14 @@
 		<PackageReference Include="H.NotifyIcon.WinUI" Version="2.4.1" />
 		<PackageReference Include="Humanizer.Core" Version="3.0.10" />
 		<PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.13" />
-		<!-- Legacy toolkit/tray libraries require this package ID. Pin the
-		     compatibility reference to 1.6 because newer metapackages pull in
-		     unused components even with ExcludeAssets="all". -->
-		<PackageReference Include="Microsoft.WindowsAppSDK" Version="[1.6.250108002]" ExcludeAssets="all" />
+		<!-- Toolkit/tray libraries require the metapackage ID. Exclude unused
+		     components explicitly because ExcludeAssets does not apply to dependencies. -->
+		<PackageReference Include="Microsoft.WindowsAppSDK" Version="2.6.5" ExcludeAssets="all" />
+		<PackageReference Include="Microsoft.WindowsAppSDK.AI" Version="2.6.5" ExcludeAssets="all" />
+		<PackageReference Include="Microsoft.WindowsAppSDK.ML" Version="2.6.5" ExcludeAssets="all" />
+		<PackageReference Include="Microsoft.Windows.AI.MachineLearning" Version="2.4.89" ExcludeAssets="all" />
+		<PackageReference Include="Microsoft.WindowsAppSDK.Search" Version="2.6.5" ExcludeAssets="all" />
+		<PackageReference Include="Microsoft.WindowsAppSDK.Widgets" Version="2.6.5" ExcludeAssets="all" />
 		<PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.6.5" />
 		<PackageReference Include="Microsoft.WindowsAppSDK.Foundation" Version="2.6.5" />
 		<PackageReference Include="Microsoft.WindowsAppSDK.InteractiveExperiences" Version="2.6.5" />

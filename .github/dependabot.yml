@@ -11,9 +11,6 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 7
-    ignore:
-      # WinUI projects pin this legacy compatibility reference with its assets excluded.
-      - dependency-name: "Microsoft.WindowsAppSDK"
 
   - package-ecosystem: "github-actions"
     directory: "/"
