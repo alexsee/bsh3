@@ -6,6 +6,9 @@
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RestoreLockedMode Condition="'$(ContinuousIntegrationBuild)' == 'true' Or '$(CI)' == 'true'">true</RestoreLockedMode>
+    <!-- CS9057: the compiler skips an analyzer built against a newer Roslyn. Fail the build
+         instead of silently dropping the BSH async completion rules. -->
+    <WarningsAsErrors>$(WarningsAsErrors);CS9057</WarningsAsErrors>
   </PropertyGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'BSH.Analyzers'">
     <ProjectReference Include="$(MSBuildThisFileDirectory)BSH.Analyzers\BSH.Analyzers.csproj"

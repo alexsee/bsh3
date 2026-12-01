@@ -118,7 +118,10 @@ analyzers and CI's SonarCloud analysis as the lint checks.
 | `BSH0002` | Use `Task.Run(async () => await ...)` for asynchronous worker operations. | `TaskFactory.StartNew` returned nested tasks and let backup and restore finish early (`0fcab14`, #472). |
 | `BSH0003` | Use task-returning asynchronous callbacks. Direct event subscriptions are exempt. | Quartz finished scheduled backups at the first `await` of an `Action` callback (`b722166`). |
 
-These errors run in normal builds and CI. Use
+These errors run in normal builds and CI. The analyzer's `Microsoft.CodeAnalysis.CSharp`
+version must not be newer than the Roslyn compiler in the SDK pinned by
+[global.json](src/global.json); otherwise the compiler skips the analyzer and reports
+`CS9057`, which the build treats as an error. Update both together. Use
 `dotnet test BSH.Test/BSH.Test.csproj -p:Platform=x64 --filter FullyQualifiedName~AsyncCompletionAnalyzerTests`
 to verify the analyzer behavior. For explicit discards and stored tasks, check who
 observes completion and failure. Explain the owner of a discard at the call site,
