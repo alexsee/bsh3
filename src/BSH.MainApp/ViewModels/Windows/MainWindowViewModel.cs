@@ -37,10 +37,10 @@ public partial class MainWindowViewModel : ObservableObject
     private readonly IStoredPasswordAdapter? storedPasswordAdapter;
 
     [ObservableProperty]
-    private NavigationViewItem? currentPage;
+    public partial NavigationViewItem? CurrentPage { get; set; }
 
     [ObservableProperty]
-    private bool isShellNavigationEnabled = true;
+    public partial bool IsShellNavigationEnabled { get; set; } = true;
 
     public ObservableCollection<NavigationViewItem> NavigationItems { get; } = [];
     public ObservableCollection<NavigationViewItem> FooterNavigationItems { get; } = [];

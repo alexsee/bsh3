@@ -13,6 +13,7 @@ namespace SmartPreview
         {
             try
             {
+                Application.SetHighDpiMode(HighDpiMode.SystemAware);
                 Application.EnableVisualStyles();
 
                 string fileName = "";

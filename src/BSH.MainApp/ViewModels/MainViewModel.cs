@@ -50,108 +50,127 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
     private ActionType currentAction = ActionType.Backup;
 
     [ObservableProperty]
-    private OverviewSeverity severity = OverviewSeverity.Protected;
+    public partial OverviewSeverity Severity { get; set; } = OverviewSeverity.Protected;
 
     [ObservableProperty]
-    private string? statusTitle;
+    public partial string? StatusTitle { get; set; }
 
     [ObservableProperty]
-    private string? statusText;
+    public partial string? StatusText { get; set; }
 
     public ObservableCollection<OverviewActionItem> ActionItems { get; } = [];
 
     [ObservableProperty]
-    private bool hasActionItems;
+    public partial bool HasActionItems { get; set; }
 
     [ObservableProperty]
-    private bool hasLastBackup;
+    public partial bool HasLastBackup { get; set; }
 
     [ObservableProperty]
-    private string? lastBackupWhen;
+    public partial string? LastBackupWhen { get; set; }
 
     [ObservableProperty]
-    private string? lastBackupResultText;
+    public partial string? LastBackupResultText { get; set; }
 
     [ObservableProperty]
-    private OverviewSeverity lastBackupResultSeverity = OverviewSeverity.Protected;
+    public partial OverviewSeverity LastBackupResultSeverity { get; set; } = OverviewSeverity.Protected;
 
     [ObservableProperty]
-    private string? lastBackupName;
+    public partial string? LastBackupName { get; set; }
 
     [ObservableProperty]
-    private bool hasLastBackupName;
+    public partial bool HasLastBackupName { get; set; }
 
     [ObservableProperty]
-    private bool hasChangeStatistics;
+    public partial bool HasChangeStatistics { get; set; }
 
     [ObservableProperty]
-    private string? addedFilesText;
+    public partial string? AddedFilesText { get; set; }
 
     [ObservableProperty]
-    private string? modifiedFilesText;
+    public partial string? ModifiedFilesText { get; set; }
 
     [ObservableProperty]
-    private string? deletedFilesText;
+    public partial string? DeletedFilesText { get; set; }
 
     [ObservableProperty]
-    private string? locationKindText;
+    public partial string? LocationKindText { get; set; }
 
     [ObservableProperty]
-    private string? locationPath;
+    public partial string? LocationPath { get; set; }
 
     [ObservableProperty]
-    private string? locationConnectionText;
+    public partial string? LocationConnectionText { get; set; }
 
     [ObservableProperty]
-    private OverviewSeverity locationConnectionSeverity = OverviewSeverity.Protected;
+    public partial OverviewSeverity LocationConnectionSeverity { get; set; } = OverviewSeverity.Protected;
 
     [ObservableProperty]
-    private string? freeSpaceText;
+    public partial string? FreeSpaceText { get; set; }
 
     [ObservableProperty]
-    private string? freeSpaceHint;
+    public partial string? FreeSpaceHint { get; set; }
 
     [ObservableProperty]
-    private bool isFreeSpaceLow;
+    public partial bool IsFreeSpaceLow { get; set; }
 
     [ObservableProperty]
-    private string? totalsText;
+    public partial string? TotalsText { get; set; }
 
     [ObservableProperty]
-    private string? modeAndNextBackupText;
+    public partial string? ModeAndNextBackupText { get; set; }
 
     [ObservableProperty]
-    private bool nextBackupGridVisibility = true;
+    public partial bool NextBackupGridVisibility { get; set; } = true;
 
     [ObservableProperty]
-    private bool progressGridVisibility = false;
+    public partial bool ProgressGridVisibility { get; set; } = false;
 
     [ObservableProperty]
-    private string? currentProgressStatusTitle;
+    public partial string? CurrentProgressStatusTitle { get; set; }
 
     [ObservableProperty]
-    private string? currentProgressStatusText;
+    public partial string? CurrentProgressStatusText { get; set; }
 
     [ObservableProperty]
-    private double currentProgressValue = 0;
+    public partial double CurrentProgressValue { get; set; } = 0;
 
     [ObservableProperty]
-    private double currentProgressMax = 100;
+    public partial double CurrentProgressMax { get; set; } = 100;
 
     [ObservableProperty]
-    private string? currentFileText;
+    public partial string? CurrentFileText { get; set; }
 
     [ObservableProperty]
-    private string? currentFilePath;
+    public partial string? CurrentFilePath { get; set; }
 
     [ObservableProperty]
-    private string? progressCountText;
+    public partial string? ProgressCountText { get; set; }
 
-    [ObservableProperty]
+    // Hand-written so SyncSystemEnabledFromConfiguration can update the toggle
+    // through the backing field without starting or stopping the system.
     private bool isSystemEnabled;
 
+    public bool IsSystemEnabled
+    {
+        get => isSystemEnabled;
+        set
+        {
+            if (isSystemEnabled == value)
+            {
+                return;
+            }
+
+            OnPropertyChanging();
+            isSystemEnabled = value;
+            // The operation reports failures and refreshes the toggle from configuration.
+            _ = ApplySystemEnabledAsync(value);
+            OnPropertyChanged();
+        }
+    }
+
     [ObservableProperty]
-    private bool canToggleSystem = true;
+    public partial bool CanToggleSystem { get; set; } = true;
 
     public MainViewModel(
         IPresentationService presentationService,
@@ -725,11 +744,6 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
         ApplyStatus();
     }
 
-    partial void OnIsSystemEnabledChanged(bool value)
-    {
-        _ = ApplySystemEnabledAsync(value);
-    }
-
     private async Task ApplySystemEnabledAsync(bool enabled)
     {
         if (systemToggleInFlight)
@@ -767,6 +781,7 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
         {
             CanToggleSystem = statusService.JobState != JobState.RUNNING;
         }
+        // Refresh the UI without issuing a start or stop request.
         SetProperty(ref isSystemEnabled, configurationManager.DbStatus == "0", nameof(IsSystemEnabled));
     }
 }

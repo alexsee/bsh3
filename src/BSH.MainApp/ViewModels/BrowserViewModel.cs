@@ -47,7 +47,7 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
     [NotifyCanExecuteChangedFor(nameof(DeleteBackupCommand))]
     [NotifyCanExecuteChangedFor(nameof(LockBackupCommand))]
     [NotifyCanExecuteChangedFor(nameof(UpFolderCommand))]
-    private VersionDetails? currentVersion;
+    public partial VersionDetails? CurrentVersion { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RestoreFileCommand))]
@@ -57,42 +57,42 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
     [NotifyCanExecuteChangedFor(nameof(ShowFilePreviewCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddFolderToFavoritesCommand))]
     [NotifyCanExecuteChangedFor(nameof(DeleteSelectedContentCommand))]
-    private FileOrFolderItem? currentItem;
+    public partial FileOrFolderItem? CurrentItem { get; set; }
 
     [ObservableProperty]
-    private FileDetails? currentFileDetails;
+    public partial FileDetails? CurrentFileDetails { get; set; }
 
     [ObservableProperty]
-    private bool isLoadingFileDetails;
+    public partial bool IsLoadingFileDetails { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RenameFavoriteCommand))]
     [NotifyCanExecuteChangedFor(nameof(RemoveFavoriteCommand))]
-    private BrowserFavoriteItem? currentFavorite;
+    public partial BrowserFavoriteItem? CurrentFavorite { get; set; }
 
     [ObservableProperty]
-    private string searchTerms = string.Empty;
+    public partial string SearchTerms { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string committedSearchTerms = string.Empty;
+    public partial string CommittedSearchTerms { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string searchPathLabel = string.Empty;
+    public partial string SearchPathLabel { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private bool isSearchMode;
+    public partial bool IsSearchMode { get; set; }
 
     [ObservableProperty]
-    private bool showSearchEmptyState;
+    public partial bool ShowSearchEmptyState { get; set; }
 
     [ObservableProperty]
-    private bool toggleInfoPane = false;
+    public partial bool ToggleInfoPane { get; set; } = false;
 
     [ObservableProperty]
-    private bool isMultiSelectMode;
+    public partial bool IsMultiSelectMode { get; set; }
 
     [ObservableProperty]
-    private bool hasVersions = false;
+    public partial bool HasVersions { get; set; } = false;
 
     public ObservableCollection<FileOrFolderItem> CurrentFolderPath { get; set; } = [];
 

@@ -8,8 +8,8 @@ namespace BSH.MainApp.ViewModels.Windows;
 public partial class RequestPasswordViewModel : ObservableObject
 {
     [ObservableProperty]
-    private string? password;
+    public partial string? Password { get; set; }
 
     [ObservableProperty]
-    private bool? persist = false;
+    public partial bool? Persist { get; set; } = false;
 }

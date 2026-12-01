@@ -70,165 +70,165 @@ public partial class SetupViewModel : ObservableObject
     public ObservableCollection<SourceRemap> SourceRemaps { get; } = new();
 
     [ObservableProperty]
-    private SetupWizardStep currentStep;
+    public partial SetupWizardStep CurrentStep { get; set; }
 
     [ObservableProperty]
-    private string title = "Setup_Welcome_Title".GetLocalized();
+    public partial string Title { get; set; } = "Setup_Welcome_Title".GetLocalized();
 
     [ObservableProperty]
-    private string description = "Setup_Welcome_Description".GetLocalized();
+    public partial string Description { get; set; } = "Setup_Welcome_Description".GetLocalized();
 
     [ObservableProperty]
-    private string? validationErrorMessage;
+    public partial string? ValidationErrorMessage { get; set; }
 
     [ObservableProperty]
-    private string? selectedSource;
+    public partial string? SelectedSource { get; set; }
 
     [ObservableProperty]
-    private MediaTargetKind selectedTargetKind;
+    public partial MediaTargetKind SelectedTargetKind { get; set; }
 
     [ObservableProperty]
-    private SetupDriveItem? selectedDrive;
+    public partial SetupDriveItem? SelectedDrive { get; set; }
 
     [ObservableProperty]
-    private string? selectedDriveRoot;
+    public partial string? SelectedDriveRoot { get; set; }
 
     [ObservableProperty]
-    private string uncPath = "";
+    public partial string UncPath { get; set; } = "";
 
     [ObservableProperty]
-    private string uncUsername = "";
+    public partial string UncUsername { get; set; } = "";
 
     [ObservableProperty]
-    private string uncPassword = "";
+    public partial string UncPassword { get; set; } = "";
 
     [ObservableProperty]
-    private string ftpHost = "";
+    public partial string FtpHost { get; set; } = "";
 
     [ObservableProperty]
-    private string ftpPort = "21";
+    public partial string FtpPort { get; set; } = "21";
 
     [ObservableProperty]
-    private string ftpUser = "";
+    public partial string FtpUser { get; set; } = "";
 
     [ObservableProperty]
-    private string ftpPassword = "";
+    public partial string FtpPassword { get; set; } = "";
 
     [ObservableProperty]
-    private string ftpFolder = "";
+    public partial string FtpFolder { get; set; } = "";
 
     [ObservableProperty]
-    private string ftpEncoding = "UTF-8";
+    public partial string FtpEncoding { get; set; } = "UTF-8";
 
     [ObservableProperty]
-    private bool ftpEnforceUnencrypted;
+    public partial bool FtpEnforceUnencrypted { get; set; }
 
     [ObservableProperty]
-    private bool ftpAllowUntrustedCertificate;
+    public partial bool FtpAllowUntrustedCertificate { get; set; }
 
     partial void OnFtpHostChanged(string value) => FtpAllowUntrustedCertificate = false;
 
     partial void OnFtpPortChanged(string value) => FtpAllowUntrustedCertificate = false;
 
     [ObservableProperty]
-    private TaskType selectedTaskType = TaskType.Auto;
+    public partial TaskType SelectedTaskType { get; set; } = TaskType.Auto;
 
     [ObservableProperty]
-    private SetupImportSourceKind selectedImportSourceKind;
+    public partial SetupImportSourceKind SelectedImportSourceKind { get; set; }
 
     [ObservableProperty]
-    private SetupDriveItem? selectedImportDrive;
+    public partial SetupDriveItem? SelectedImportDrive { get; set; }
 
     [ObservableProperty]
-    private DiscoveredBackup? selectedDiscoveredBackup;
+    public partial DiscoveredBackup? SelectedDiscoveredBackup { get; set; }
 
     [ObservableProperty]
-    private string explicitImportPath = "";
+    public partial string ExplicitImportPath { get; set; } = "";
 
     [ObservableProperty]
-    private string importFtpHost = "";
+    public partial string ImportFtpHost { get; set; } = "";
 
     [ObservableProperty]
-    private string importFtpPort = "21";
+    public partial string ImportFtpPort { get; set; } = "21";
 
     [ObservableProperty]
-    private string importFtpUser = "";
+    public partial string ImportFtpUser { get; set; } = "";
 
     [ObservableProperty]
-    private string importFtpPassword = "";
+    public partial string ImportFtpPassword { get; set; } = "";
 
     [ObservableProperty]
-    private string importFtpFolder = "";
+    public partial string ImportFtpFolder { get; set; } = "";
 
     [ObservableProperty]
-    private string importFtpEncoding = "UTF-8";
+    public partial string ImportFtpEncoding { get; set; } = "UTF-8";
 
     [ObservableProperty]
-    private bool importFtpEnforceUnencrypted;
+    public partial bool ImportFtpEnforceUnencrypted { get; set; }
 
     [ObservableProperty]
-    private bool importFtpAllowUntrustedCertificate;
+    public partial bool ImportFtpAllowUntrustedCertificate { get; set; }
 
     partial void OnImportFtpHostChanged(string value) => ImportFtpAllowUntrustedCertificate = false;
 
     partial void OnImportFtpPortChanged(string value) => ImportFtpAllowUntrustedCertificate = false;
 
     [ObservableProperty]
-    private SourceRemap? selectedSourceRemap;
+    public partial SourceRemap? SelectedSourceRemap { get; set; }
 
     [ObservableProperty]
-    private Visibility welcomeVisibility = Visibility.Visible;
+    public partial Visibility WelcomeVisibility { get; set; } = Visibility.Visible;
 
     [ObservableProperty]
-    private Visibility wizardChromeVisibility = Visibility.Collapsed;
+    public partial Visibility WizardChromeVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility sourcesVisibility = Visibility.Collapsed;
+    public partial Visibility SourcesVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility targetVisibility = Visibility.Collapsed;
+    public partial Visibility TargetVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility modeVisibility = Visibility.Collapsed;
+    public partial Visibility ModeVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility importMediaVisibility = Visibility.Collapsed;
+    public partial Visibility ImportMediaVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility importSelectVisibility = Visibility.Collapsed;
+    public partial Visibility ImportSelectVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility importRemapVisibility = Visibility.Collapsed;
+    public partial Visibility ImportRemapVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility progressVisibility = Visibility.Collapsed;
+    public partial Visibility ProgressVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility backButtonVisibility = Visibility.Collapsed;
+    public partial Visibility BackButtonVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility nextButtonVisibility = Visibility.Collapsed;
+    public partial Visibility NextButtonVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility localTargetVisibility = Visibility.Visible;
+    public partial Visibility LocalTargetVisibility { get; set; } = Visibility.Visible;
 
     [ObservableProperty]
-    private Visibility uncTargetVisibility = Visibility.Collapsed;
+    public partial Visibility UncTargetVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility ftpTargetVisibility = Visibility.Collapsed;
+    public partial Visibility FtpTargetVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility localImportVisibility = Visibility.Visible;
+    public partial Visibility LocalImportVisibility { get; set; } = Visibility.Visible;
 
     [ObservableProperty]
-    private Visibility ftpImportVisibility = Visibility.Collapsed;
+    public partial Visibility FtpImportVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility explicitImportVisibility = Visibility.Collapsed;
+    public partial Visibility ExplicitImportVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
-    private bool isBusy;
+    public partial bool IsBusy { get; set; }
 
     partial void OnCurrentStepChanged(SetupWizardStep value)
     {
