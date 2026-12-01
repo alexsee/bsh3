@@ -8,7 +8,6 @@ using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Services;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Models;
-using CommunityToolkit.WinUI;
 
 namespace BSH.MainApp.Services;
 
@@ -40,13 +39,13 @@ public class SetupService : ISetupService
 
         if (!PathRules.TryNormalizeFolderPath(folderPath, out var fullPath))
         {
-            error = "Settings_Sources_InvalidPath".GetLocalized();
+            error = "Settings_Sources_InvalidPath".GetLocalizedOrKey();
             return false;
         }
 
         if (PathRules.IsDriveRoot(fullPath))
         {
-            error = "Settings_Sources_DriveRootRisky".GetLocalized();
+            error = "Settings_Sources_DriveRootRisky".GetLocalizedOrKey();
             return false;
         }
 
@@ -57,7 +56,7 @@ public class SetupService : ISetupService
                 folderName,
                 StringComparison.OrdinalIgnoreCase)))
         {
-            error = "Settings_Sources_SameName".GetLocalized();
+            error = "Settings_Sources_SameName".GetLocalizedOrKey();
             return false;
         }
 
@@ -161,7 +160,7 @@ public class SetupService : ISetupService
 
         if (string.IsNullOrWhiteSpace(originalPath) || string.IsNullOrWhiteSpace(newPath))
         {
-            error = "Setup_Validation_SourcePathEmpty".GetLocalized();
+            error = "Setup_Validation_SourcePathEmpty".GetLocalizedOrKey();
             return false;
         }
 
@@ -178,7 +177,7 @@ public class SetupService : ISetupService
             return true;
         }
 
-        error = "Setup_Validation_FolderNameMismatch".GetLocalized();
+        error = "Setup_Validation_FolderNameMismatch".GetLocalizedOrKey();
         return false;
     }
 

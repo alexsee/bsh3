@@ -11,7 +11,6 @@ using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Helpers;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.WinUI;
 
 namespace BSH.MainApp.ViewModels.Windows;
 
@@ -255,7 +254,7 @@ public partial class ScheduleEditorViewModel : ObservableObject
     {
         if (settings.Entries.Count == 0)
         {
-            NextBackupText = "Schedule_NoTimesWarning".GetLocalized();
+            NextBackupText = "Schedule_NoTimesWarning".GetLocalizedOrKey();
             HasScheduleWarning = true;
             return;
         }
@@ -263,7 +262,7 @@ public partial class ScheduleEditorViewModel : ObservableObject
         var next = ScheduleOccurrence.GetNext(settings.Entries, clock());
         HasScheduleWarning = next == null;
         NextBackupText = next == null
-            ? "Schedule_NoUpcoming".GetLocalized()
-            : string.Format(CultureInfo.CurrentCulture, "Schedule_NextBackup".GetLocalized() ?? "Schedule_NextBackup", next.Value.HumanizeDate());
+            ? "Schedule_NoUpcoming".GetLocalizedOrKey()
+            : string.Format(CultureInfo.CurrentCulture, "Schedule_NextBackup".GetLocalizedOrKey(), next.Value.HumanizeDate());
     }
 }

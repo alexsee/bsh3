@@ -12,7 +12,6 @@ using BSH.MainApp.Contracts.ViewModels;
 using BSH.MainApp.Helpers;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Windows.Storage.Pickers;
@@ -96,13 +95,13 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
 
         if (!PathRules.TryNormalizeFolderPath(folderPath, out var fullPath))
         {
-            SourceValidationErrorMessage = "Settings_Sources_InvalidPath".GetLocalized();
+            SourceValidationErrorMessage = "Settings_Sources_InvalidPath".GetLocalizedOrKey();
             return false;
         }
 
         if (PathRules.IsDriveRoot(fullPath))
         {
-            SourceValidationErrorMessage = "Settings_Sources_DriveRootRisky".GetLocalized();
+            SourceValidationErrorMessage = "Settings_Sources_DriveRootRisky".GetLocalizedOrKey();
             return false;
         }
 
@@ -110,7 +109,7 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         if (this.Sources.Any(source =>
             string.Equals(Path.GetFileName(source.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)), folderName, StringComparison.OrdinalIgnoreCase)))
         {
-            SourceValidationErrorMessage = "Settings_Sources_SameName".GetLocalized();
+            SourceValidationErrorMessage = "Settings_Sources_SameName".GetLocalizedOrKey();
             return false;
         }
 
@@ -253,11 +252,11 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
     {
         if (mediaType == MediaType.LocalDevice)
         {
-            return "MediaType_LocalDevice".GetLocalized();
+            return "MediaType_LocalDevice".GetLocalizedOrKey();
         }
         else
         {
-            return "MediaType_FileTransferServer".GetLocalized();
+            return "MediaType_FileTransferServer".GetLocalizedOrKey();
         }
     }
 
@@ -279,11 +278,11 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
 
         if (connected)
         {
-            await presentationController.ShowMessageBoxAsync("MsgBox_Ftp_Successful_Title".GetLocalized(), "MsgBox_Ftp_Successful_Text".GetLocalized(), new List<IUICommand> { new UICommand("MsgBox_OK".GetLocalized()) });
+            await presentationController.ShowMessageBoxAsync("MsgBox_Ftp_Successful_Title".GetLocalizedOrKey(), "MsgBox_Ftp_Successful_Text".GetLocalizedOrKey(), new List<IUICommand> { new UICommand("MsgBox_OK".GetLocalizedOrKey()) });
         }
         else
         {
-            await presentationController.ShowMessageBoxAsync("MsgBox_Ftp_Unuccessful_Title".GetLocalized(), "MsgBox_Ftp_Unuccessful_Text".GetLocalized(), new List<IUICommand> { new UICommand("MsgBox_OK".GetLocalized()) });
+            await presentationController.ShowMessageBoxAsync("MsgBox_Ftp_Unuccessful_Title".GetLocalizedOrKey(), "MsgBox_Ftp_Unuccessful_Text".GetLocalizedOrKey(), new List<IUICommand> { new UICommand("MsgBox_OK".GetLocalizedOrKey()) });
         }
     }
 
@@ -308,18 +307,18 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         }
 
         await this.presentationController.ShowMessageBoxAsync(
-            "MsgBox_LocalPath_Change_Text".GetLocalized(),
-            "MsgBox_LocalPath_Change_Title".GetLocalized(),
+            "MsgBox_LocalPath_Change_Text".GetLocalizedOrKey(),
+            "MsgBox_LocalPath_Change_Title".GetLocalizedOrKey(),
             [
-                new UICommand("MsgBox_LocalPath_Change_Use".GetLocalized(), (x) =>
+                new UICommand("MsgBox_LocalPath_Change_Use".GetLocalizedOrKey(), (x) =>
                 {
                     UseLocalPath(folder.Path);
                 }),
-                new UICommand("MsgBox_LocalPath_Change_Move".GetLocalized(), async (x) =>
+                new UICommand("MsgBox_LocalPath_Change_Move".GetLocalizedOrKey(), async (x) =>
                 {
                     await MoveExistingLocalBackupDataAsync(folder.Path);
                 }),
-                new UICommand("MsgBox_Cancel".GetLocalized())
+                new UICommand("MsgBox_Cancel".GetLocalizedOrKey())
             ]
         );
     }
@@ -333,11 +332,11 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         }
 
         var result = await this.presentationController.ShowMessageBoxAsync(
-            "MsgBox_MediaType_Change_Title".GetLocalized(),
-            "MsgBox_MediaType_Change_Text".GetLocalized(),
+            "MsgBox_MediaType_Change_Title".GetLocalizedOrKey(),
+            "MsgBox_MediaType_Change_Text".GetLocalizedOrKey(),
             [
-                new UICommand("MsgBox_Yes".GetLocalized()),
-                new UICommand("MsgBox_No".GetLocalized())
+                new UICommand("MsgBox_Yes".GetLocalizedOrKey()),
+                new UICommand("MsgBox_No".GetLocalizedOrKey())
             ]
         );
 
@@ -484,9 +483,9 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         if (deletionResult.Canceled)
         {
             await this.presentationController.ShowMessageBoxAsync(
-                "Settings_SecurityChangeCancelled_Title".GetLocalized(),
-                "Settings_SecurityChangeCancelled_Text".GetLocalized(),
-                [new UICommand("MsgBox_OK".GetLocalized())]);
+                "Settings_SecurityChangeCancelled_Title".GetLocalizedOrKey(),
+                "Settings_SecurityChangeCancelled_Text".GetLocalizedOrKey(),
+                [new UICommand("MsgBox_OK".GetLocalizedOrKey())]);
         }
 
         return deletionResult.Succeeded;
@@ -601,9 +600,9 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
             }
 
             await this.presentationController.ShowMessageBoxAsync(
-                "Settings_Target_MoveFailed_Title".GetLocalized(),
-                result.ErrorMessage ?? "Settings_Target_MoveFailed_Text".GetLocalized(),
-                [new UICommand("MsgBox_OK".GetLocalized())]);
+                "Settings_Target_MoveFailed_Title".GetLocalizedOrKey(),
+                result.ErrorMessage ?? "Settings_Target_MoveFailed_Text".GetLocalizedOrKey(),
+                [new UICommand("MsgBox_OK".GetLocalizedOrKey())]);
         }
         finally
         {
@@ -979,9 +978,9 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         }
 
         _ = presentationController.ShowMessageBoxAsync(
-            "Settings_Enhanced_AccessDenied_Title".GetLocalized(),
-            "Settings_Enhanced_AccessDenied_Text".GetLocalized(),
-            [new UICommand("MsgBox_OK".GetLocalized())]);
+            "Settings_Enhanced_AccessDenied_Title".GetLocalizedOrKey(),
+            "Settings_Enhanced_AccessDenied_Text".GetLocalizedOrKey(),
+            [new UICommand("MsgBox_OK".GetLocalizedOrKey())]);
     }
 
     partial void OnAutomaticallyCheckForUpdatesChanged(bool oldValue, bool newValue)

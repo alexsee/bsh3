@@ -8,7 +8,6 @@ using Brightbits.BSH.Engine.Contracts;
 using BSH.MainApp.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.WinUI;
 using Microsoft.UI;
 using Microsoft.Windows.Storage.Pickers;
 
@@ -501,7 +500,7 @@ public partial class FilterViewModel : ObservableObject
 
     private void ReportValidationError(string resourceName)
     {
-        ValidationFailed?.Invoke(resourceName.GetLocalized() ?? resourceName);
+        ValidationFailed?.Invoke(resourceName.GetLocalizedOrKey());
     }
 
     private void Save()

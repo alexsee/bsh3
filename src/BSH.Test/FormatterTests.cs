@@ -4,7 +4,6 @@
 using System;
 using BSH.Main.Utils;
 using BSH.MainApp.Helpers;
-using CommunityToolkit.WinUI;
 using NUnit.Framework;
 
 namespace BSH.Test;
@@ -15,7 +14,7 @@ public class FormatterTests
     public void WinUiHumanizeDateLabelsYesterdayWithNonMidnightTime()
     {
         var yesterday = DateTime.Today.AddDays(-1).AddHours(9).AddMinutes(41);
-        var yesterdayFormat = "Formatter_Yesterday".GetLocalized() ?? "Formatter_Yesterday";
+        var yesterdayFormat = "Formatter_Yesterday".GetLocalizedOrKey();
 
         Assert.That(Formatter.HumanizeDate(yesterday),
             Is.EqualTo(string.Format(yesterdayFormat, yesterday.ToShortTimeString())));

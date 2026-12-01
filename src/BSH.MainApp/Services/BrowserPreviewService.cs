@@ -5,7 +5,6 @@ using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Contracts.Services;
 using BSH.MainApp.Contracts.Services;
-using CommunityToolkit.WinUI;
 using Windows.UI.Popups;
 
 namespace BSH.MainApp.Services;
@@ -59,9 +58,9 @@ public class BrowserPreviewService : IBrowserPreviewService
             if (string.IsNullOrEmpty(localFilePath))
             {
                 await presentationService.ShowMessageBoxAsync(
-                    "Browser_PreviewRetrieveFailed_Title".GetLocalized(),
-                    "Browser_PreviewRetrieveFailed_Text".GetLocalized(),
-                    [new UICommand("MsgBox_OK".GetLocalized())]);
+                    "Browser_PreviewRetrieveFailed_Title".GetLocalizedOrKey(),
+                    "Browser_PreviewRetrieveFailed_Text".GetLocalizedOrKey(),
+                    [new UICommand("MsgBox_OK".GetLocalizedOrKey())]);
                 return;
             }
 
@@ -70,9 +69,9 @@ public class BrowserPreviewService : IBrowserPreviewService
         catch
         {
             await presentationService.ShowMessageBoxAsync(
-                "Browser_FeatureNotAvailable_Title".GetLocalized(),
-                "Browser_FeatureNotAvailable_Text".GetLocalized(),
-                [new UICommand("MsgBox_OK".GetLocalized())]);
+                "Browser_FeatureNotAvailable_Title".GetLocalizedOrKey(),
+                "Browser_FeatureNotAvailable_Text".GetLocalizedOrKey(),
+                [new UICommand("MsgBox_OK".GetLocalizedOrKey())]);
         }
         finally
         {

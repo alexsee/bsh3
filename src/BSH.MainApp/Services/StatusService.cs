@@ -9,7 +9,6 @@ using Brightbits.BSH.Engine.Models;
 using BSH.MainApp.Contracts;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Models;
-using CommunityToolkit.WinUI;
 using Serilog;
 
 namespace BSH.MainApp.Services;
@@ -119,15 +118,15 @@ public class StatusService : IJobReport, IStatusService
         if (jobState == JobState.FINISHED)
         {
             ShowNotification(
-                "INFO_BACKUP_SUCCESSFUL_TITLE".GetLocalized(),
-                "INFO_BACKUP_SUCCESSFUL_TEXT".GetLocalized(),
+                "INFO_BACKUP_SUCCESSFUL_TITLE".GetLocalizedOrKey(),
+                "INFO_BACKUP_SUCCESSFUL_TEXT".GetLocalizedOrKey(),
                 ToastNotificationActivation.ActionOverview);
         }
         else if (jobState == JobState.ERROR)
         {
             ShowNotification(
-                "INFO_BACKUP_UNSUCCESSFUL_TITLE".GetLocalized(),
-                "INFO_BACKUP_UNSUCCESSFUL_TEXT".GetLocalized(),
+                "INFO_BACKUP_UNSUCCESSFUL_TITLE".GetLocalizedOrKey(),
+                "INFO_BACKUP_UNSUCCESSFUL_TEXT".GetLocalizedOrKey(),
                 ToastNotificationActivation.ActionOverview);
         }
     }

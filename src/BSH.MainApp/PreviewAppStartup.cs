@@ -6,7 +6,6 @@ using Brightbits.BSH.Engine.Contracts.Database;
 using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Runtime;
-using CommunityToolkit.WinUI;
 using Serilog;
 
 namespace BSH.MainApp;
@@ -72,7 +71,6 @@ public static class PreviewAppStartup
 
     public static string LocalizedOrFallback(string key, string fallback)
     {
-        var value = key.GetLocalized();
-        return string.IsNullOrEmpty(value) || value == key ? fallback : value;
+        return key.GetLocalizedOr(fallback);
     }
 }

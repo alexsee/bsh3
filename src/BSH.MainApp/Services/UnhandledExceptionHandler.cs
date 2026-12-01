@@ -1,7 +1,6 @@
 // Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
-using CommunityToolkit.WinUI;
 using Serilog;
 
 namespace BSH.MainApp.Services;
@@ -54,7 +53,7 @@ public sealed class UnhandledExceptionHandler
     {
         var resolved = exception ?? new InvalidOperationException(
             string.IsNullOrWhiteSpace(preferredMessage)
-                ? "Unhandled_NoExceptionDetails".GetLocalized()
+                ? "Unhandled_NoExceptionDetails".GetLocalizedOrKey()
                 : preferredMessage);
 
         logError(resolved);
@@ -67,7 +66,7 @@ public sealed class UnhandledExceptionHandler
         try
         {
             var continueRunning = await askContinueAsync(
-                "Unhandled_Title".GetLocalized(),
+                "Unhandled_Title".GetLocalizedOrKey(),
                 BuildContent(resolved, preferredMessage));
             if (!continueRunning)
             {
@@ -93,17 +92,17 @@ public sealed class UnhandledExceptionHandler
             ? preferredMessage
             : GetMessage(exception);
         var source = string.IsNullOrWhiteSpace(exception.Source)
-            ? "Unhandled_Unknown".GetLocalized()
+            ? "Unhandled_Unknown".GetLocalizedOrKey()
             : exception.Source;
         var stackTrace = GetStackTrace(exception);
 
         return
-            "Unhandled_BodyIntro".GetLocalized() +
+            "Unhandled_BodyIntro".GetLocalizedOrKey() +
             Environment.NewLine +
             Environment.NewLine +
-            "Unhandled_MessageLabel".GetLocalized() + " " + message +
+            "Unhandled_MessageLabel".GetLocalizedOrKey() + " " + message +
             Environment.NewLine +
-            "Unhandled_SourceLabel".GetLocalized() + " " + source +
+            "Unhandled_SourceLabel".GetLocalizedOrKey() + " " + source +
             Environment.NewLine +
             Environment.NewLine +
             stackTrace;
@@ -126,7 +125,7 @@ public sealed class UnhandledExceptionHandler
         }
 
         return string.IsNullOrWhiteSpace(exception.Message)
-            ? "Unhandled_NoMessage".GetLocalized()
+            ? "Unhandled_NoMessage".GetLocalizedOrKey()
             : exception.Message;
     }
 
@@ -139,11 +138,11 @@ public sealed class UnhandledExceptionHandler
             {
                 return flattened.InnerExceptions[0].StackTrace
                     ?? exception.StackTrace
-                    ?? "Unhandled_NoStackTrace".GetLocalized();
+                    ?? "Unhandled_NoStackTrace".GetLocalizedOrKey();
             }
         }
 
-        return exception.StackTrace ?? "Unhandled_NoStackTrace".GetLocalized();
+        return exception.StackTrace ?? "Unhandled_NoStackTrace".GetLocalizedOrKey();
     }
 
     private static void DefaultLog(Exception exception)

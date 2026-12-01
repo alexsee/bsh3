@@ -2,7 +2,6 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System.Globalization;
-using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml.Data;
 
 namespace BSH.MainApp.Converters;
@@ -29,12 +28,12 @@ public class BrowserDateTimeConverter : IValueConverter
         var time = date.ToString("HH:mm", CultureInfo.CurrentCulture);
         if (date.Date == DateTime.Today)
         {
-            return string.Format("Browser_Date_Today".GetLocalized() ?? "Today, {0}", time);
+            return string.Format("Browser_Date_Today".GetLocalizedOr("Today, {0}"), time);
         }
 
         if (date.Date == DateTime.Today.AddDays(-1))
         {
-            return string.Format("Browser_Date_Yesterday".GetLocalized() ?? "Yesterday, {0}", time);
+            return string.Format("Browser_Date_Yesterday".GetLocalizedOr("Yesterday, {0}"), time);
         }
 
         return date.ToString("d. MMMM yyyy HH:mm", CultureInfo.CurrentCulture);

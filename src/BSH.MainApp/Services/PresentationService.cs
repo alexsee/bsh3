@@ -114,9 +114,9 @@ public class PresentationService : IPresentationService
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown";
 
         await ShowMessageBoxAsync(
-            "Support_About".GetLocalized(),
-            string.Format("Support_About_Text".GetLocalized() ?? "Support_About_Text", version),
-            [new UICommand("MsgBox_OK".GetLocalized())]);
+            "Support_About".GetLocalizedOrKey(),
+            string.Format("Support_About_Text".GetLocalizedOrKey(), version),
+            [new UICommand("MsgBox_OK".GetLocalizedOrKey())]);
     }
 
     public Task OpenHelpSupportAsync()
@@ -134,9 +134,9 @@ public class PresentationService : IPresentationService
     public async Task ResetConfigurationAsync()
     {
         var result = await ShowMessageBoxAsync(
-            "Support_ResetConfiguration_Title".GetLocalized(),
-            "Support_ResetConfiguration_Text".GetLocalized(),
-            [new UICommand("MsgBox_Yes".GetLocalized()), new UICommand("MsgBox_No".GetLocalized())],
+            "Support_ResetConfiguration_Title".GetLocalizedOrKey(),
+            "Support_ResetConfiguration_Text".GetLocalizedOrKey(),
+            [new UICommand("MsgBox_Yes".GetLocalizedOrKey()), new UICommand("MsgBox_No".GetLocalizedOrKey())],
             defaultCommandIndex: 0,
             cancelCommandIndex: 1);
 
@@ -185,9 +185,9 @@ public class PresentationService : IPresentationService
     public async Task ShowErrorInsufficientDiskSpaceAsync()
     {
         await ShowMessageBoxAsync(
-            "Status_InsufficientSpace_Title".GetLocalized(),
-            "Status_InsufficientSpace_Text".GetLocalized(),
-            [new UICommand("MsgBox_OK".GetLocalized())]);
+            "Status_InsufficientSpace_Title".GetLocalizedOrKey(),
+            "Status_InsufficientSpace_Text".GetLocalizedOrKey(),
+            [new UICommand("MsgBox_OK".GetLocalizedOrKey())]);
     }
 
     public async Task ShowFileExceptionsAsync(IReadOnlyCollection<FileExceptionEntry> files)
@@ -198,7 +198,7 @@ public class PresentationService : IPresentationService
                 : $"{entry.File.FileNamePath()}{Environment.NewLine}{GetExceptionMessage(entry)}")
             .ToList();
 
-        await ShowFailedFilesDialogAsync("Status_FilesNotCopied_Title".GetLocalized(), items, null);
+        await ShowFailedFilesDialogAsync("Status_FilesNotCopied_Title".GetLocalizedOrKey(), items, null);
     }
 
     public async Task ShowLastBackupFailedFilesAsync(LastBackupResult result)
@@ -208,10 +208,10 @@ public class PresentationService : IPresentationService
             .ToList();
         var hidden = result.FailedFileCount - items.Count;
         var footer = hidden > 0
-            ? string.Format(CultureInfo.CurrentCulture, "Overview_FailedFiles_More".GetLocalized(), hidden)
+            ? string.Format(CultureInfo.CurrentCulture, "Overview_FailedFiles_More".GetLocalizedOrKey(), hidden)
             : null;
 
-        await ShowFailedFilesDialogAsync("Overview_FailedFiles_Title".GetLocalized(), items, footer);
+        await ShowFailedFilesDialogAsync("Overview_FailedFiles_Title".GetLocalizedOrKey(), items, footer);
     }
 
     private static async Task ShowFailedFilesDialogAsync(string title, IReadOnlyList<string> items, string? footer)
@@ -241,7 +241,7 @@ public class PresentationService : IPresentationService
                 XamlRoot = App.MainWindow.Content.XamlRoot,
                 Title = title,
                 Content = content,
-                PrimaryButtonText = "MsgBox_OK".GetLocalized()
+                PrimaryButtonText = "MsgBox_OK".GetLocalizedOrKey()
             };
 
             await dialog.ShowAsync();
@@ -270,7 +270,7 @@ public class PresentationService : IPresentationService
 
     public async Task<bool> ShowDeleteBackupWindowAsync()
     {
-        var messageBoxResult = await ShowMessageBoxAsync("Browser_DeleteBackup_Title".GetLocalized(), "Browser_DeleteBackup_Confirm".GetLocalized(), new List<IUICommand> { new UICommand("MsgBox_Yes".GetLocalized()), new UICommand("MsgBox_No".GetLocalized()) });
+        var messageBoxResult = await ShowMessageBoxAsync("Browser_DeleteBackup_Title".GetLocalizedOrKey(), "Browser_DeleteBackup_Confirm".GetLocalizedOrKey(), new List<IUICommand> { new UICommand("MsgBox_Yes".GetLocalizedOrKey()), new UICommand("MsgBox_No".GetLocalizedOrKey()) });
         return messageBoxResult == ContentDialogResult.Primary;
     }
 
@@ -300,7 +300,7 @@ public class PresentationService : IPresentationService
         uint defaultCommandIndex,
         uint cancelCommandIndex)
     {
-        IUICommand defaultCommand = new UICommand("MsgBox_OK".GetLocalized());
+        IUICommand defaultCommand = new UICommand("MsgBox_OK".GetLocalizedOrKey());
         IUICommand? cancelCommand = null;
 
         if (commands == null)
