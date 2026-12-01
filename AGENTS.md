@@ -42,6 +42,9 @@ Windows service handles Volume Shadow Copy (VSS).
 - **UI and languages.** Follow the actual view and resource bindings. Check matching
   English and German strings in WinUI `.resw` or WinForms `.resx` resources. For a
   visible change, exercise the flow in the affected Windows shell when available.
+  In WinUI code, look up display strings with `GetLocalizedOrKey()` so a missing
+  translation shows its key instead of blank text. Values that are stored, such as
+  backup titles, use `GetLocalizedOr(...)` with an English fallback instead.
 
 ## Regression traps
 

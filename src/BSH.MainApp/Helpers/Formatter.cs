@@ -1,7 +1,6 @@
 ﻿// Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
-using CommunityToolkit.WinUI;
 using Serilog;
 
 namespace BSH.MainApp.Helpers;
@@ -12,22 +11,22 @@ public static class Formatter
     {
         if (date == DateTime.MaxValue)
         {
-            return "Formatter_Never".GetLocalized() ?? "Formatter_Never";
+            return "Formatter_Never".GetLocalizedOrKey();
         }
 
         var today = DateTime.Today;
         string formattedDate;
         if (date.Date == today)
         {
-            formattedDate = string.Format("Formatter_Today".GetLocalized() ?? "Formatter_Today", date.ToShortTimeString());
+            formattedDate = string.Format("Formatter_Today".GetLocalizedOrKey(), date.ToShortTimeString());
         }
         else if (date.Date == today.AddDays(-1))
         {
-            formattedDate = string.Format("Formatter_Yesterday".GetLocalized() ?? "Formatter_Yesterday", date.ToShortTimeString());
+            formattedDate = string.Format("Formatter_Yesterday".GetLocalizedOrKey(), date.ToShortTimeString());
         }
         else
         {
-            formattedDate = date.Date.ToString("Formatter_DatePrefix".GetLocalized() ?? "Formatter_DatePrefix") + date.ToShortTimeString();
+            formattedDate = date.Date.ToString("Formatter_DatePrefix".GetLocalizedOrKey()) + date.ToShortTimeString();
         }
 
         return formattedDate;

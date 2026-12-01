@@ -13,7 +13,6 @@ using BSH.MainApp.Models;
 using BSH.MainApp.ViewModels.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.WinUI;
 
 namespace BSH.MainApp.ViewModels;
 
@@ -971,7 +970,7 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
 
     private static string FormatSearchPathLabel(string searchTerms)
     {
-        var format = "Browser_Search_Results".GetLocalized();
+        var format = "Browser_Search_Results".GetLocalizedOrKey();
         if (string.IsNullOrEmpty(format) || !format.Contains("{0}", StringComparison.Ordinal))
         {
             format = "Search result for \"{0}\"";

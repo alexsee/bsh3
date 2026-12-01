@@ -3,7 +3,6 @@
 
 using System.Globalization;
 using Brightbits.BSH.Engine.Models;
-using CommunityToolkit.WinUI;
 
 namespace BSH.MainApp.Helpers;
 
@@ -11,12 +10,12 @@ public static class ScheduleEditorDisplayText
 {
     public static string GetScheduleKind(ScheduleEntryKind kind)
     {
-        return $"Schedule_Kind_{kind}".GetLocalized() ?? kind.ToString();
+        return $"Schedule_Kind_{kind}".GetLocalizedOr(kind.ToString());
     }
 
     public static string GetRetentionUnit(ScheduleRetentionIntervalUnit unit)
     {
-        return $"Schedule_RetentionUnit_{unit}".GetLocalized() ?? unit.ToString();
+        return $"Schedule_RetentionUnit_{unit}".GetLocalizedOr(unit.ToString());
     }
 
     public static string DescribeEntry(ScheduleEntry entry)
@@ -38,9 +37,9 @@ public static class ScheduleEditorDisplayText
     {
         return settings.RetentionMode switch
         {
-            ScheduleRetentionMode.Automatic => "Schedule_Summary_KeepAuto".GetLocalized(),
+            ScheduleRetentionMode.Automatic => "Schedule_Summary_KeepAuto".GetLocalizedOrKey(),
             ScheduleRetentionMode.Interval => Format("Schedule_Summary_KeepInterval", Math.Max(1, settings.RetentionInterval), GetRetentionUnit(settings.RetentionIntervalUnit)),
-            _ => "Schedule_Summary_KeepAll".GetLocalized(),
+            _ => "Schedule_Summary_KeepAll".GetLocalizedOrKey(),
         };
     }
 
@@ -51,7 +50,7 @@ public static class ScheduleEditorDisplayText
     {
         var times = settings.Entries.Count switch
         {
-            0 => "Schedule_Summary_None".GetLocalized(),
+            0 => "Schedule_Summary_None".GetLocalizedOrKey(),
             1 => DescribeEntry(settings.Entries[0]),
             var count => Format("Schedule_Summary_Times", count),
         };
@@ -61,6 +60,6 @@ public static class ScheduleEditorDisplayText
 
     private static string Format(string resourceKey, params object[] args)
     {
-        return string.Format(CultureInfo.CurrentCulture, resourceKey.GetLocalized() ?? resourceKey, args);
+        return string.Format(CultureInfo.CurrentCulture, resourceKey.GetLocalizedOrKey(), args);
     }
 }

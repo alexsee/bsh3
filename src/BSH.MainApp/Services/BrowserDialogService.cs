@@ -42,10 +42,10 @@ public class BrowserDialogService : IBrowserDialogService
             var dialog = new ContentDialog
             {
                 XamlRoot = App.MainWindow.Content.XamlRoot,
-                Title = "Browser_DeleteBackups_Title".GetLocalized(),
+                Title = "Browser_DeleteBackups_Title".GetLocalizedOrKey(),
                 Content = versionList,
-                PrimaryButtonText = "MsgBox_Delete".GetLocalized(),
-                CloseButtonText = "MsgBox_Cancel".GetLocalized(),
+                PrimaryButtonText = "MsgBox_Delete".GetLocalizedOrKey(),
+                CloseButtonText = "MsgBox_Cancel".GetLocalizedOrKey(),
                 DefaultButton = ContentDialogButton.Close
             };
 
@@ -64,10 +64,10 @@ public class BrowserDialogService : IBrowserDialogService
             var confirmDialog = new ContentDialog
             {
                 XamlRoot = App.MainWindow.Content.XamlRoot,
-                Title = "Browser_DeleteBackups_Title".GetLocalized(),
-                Content = new TextBlock { Text = "Browser_DeleteBackups_Confirm".GetLocalized() },
-                PrimaryButtonText = "MsgBox_Yes".GetLocalized(),
-                CloseButtonText = "MsgBox_No".GetLocalized()
+                Title = "Browser_DeleteBackups_Title".GetLocalizedOrKey(),
+                Content = new TextBlock { Text = "Browser_DeleteBackups_Confirm".GetLocalizedOrKey() },
+                PrimaryButtonText = "MsgBox_Yes".GetLocalizedOrKey(),
+                CloseButtonText = "MsgBox_No".GetLocalizedOrKey()
             };
 
             return await confirmDialog.ShowAsync() == ContentDialogResult.Primary ? selected : Array.Empty<string>();
@@ -80,8 +80,8 @@ public class BrowserDialogService : IBrowserDialogService
         return await App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
         {
             var itemType = candidates[0].Target.FileName != null
-                ? "Browser_DeleteFromAll_File".GetLocalized()
-                : "Browser_DeleteFromAll_Folder".GetLocalized();
+                ? "Browser_DeleteFromAll_File".GetLocalizedOrKey()
+                : "Browser_DeleteFromAll_Folder".GetLocalizedOrKey();
             var versions = candidates.SelectMany(candidate => candidate.Versions)
                 .DistinctBy(version => version.Id)
                 .OrderByDescending(version => version.CreationDate)
@@ -89,10 +89,10 @@ public class BrowserDialogService : IBrowserDialogService
             var maximumLastN = Math.Max(1, candidates.Max(candidate => candidate.Versions.Count));
             var radios = CreateScopeRadios(candidates.Count > 1);
             var lastNBox = CreateNumberBox(
-                "Browser_DeleteFromRange_LastN_Value".GetLocalized(),
+                "Browser_DeleteFromRange_LastN_Value".GetLocalizedOrKey(),
                 Math.Min(3, maximumLastN),
                 maximumLastN);
-            var lastDaysBox = CreateNumberBox("Browser_DeleteFromRange_LastDays_Value".GetLocalized(), 30, 3650);
+            var lastDaysBox = CreateNumberBox("Browser_DeleteFromRange_LastDays_Value".GetLocalizedOrKey(), 30, 3650);
             var versionItems = versions.Select(version => new VersionChoice(version)).ToList();
             var versionList = new ListView
             {
@@ -121,8 +121,8 @@ public class BrowserDialogService : IBrowserDialogService
             versionList.GotFocus += (_, _) => radios.Selected.IsChecked = true;
 
             var intro = candidates.Count == 1
-                ? string.Format("Browser_DeleteFromRange_Intro".GetLocalized() ?? "Browser_DeleteFromRange_Intro", itemType)
-                : string.Format("Browser_DeleteSelection_Intro".GetLocalized() ?? "Browser_DeleteSelection_Intro", candidates.Count);
+                ? string.Format("Browser_DeleteFromRange_Intro".GetLocalizedOrKey(), itemType)
+                : string.Format("Browser_DeleteSelection_Intro".GetLocalizedOrKey(), candidates.Count);
             var content = BuildDeleteScopeContent(
                 intro,
                 radios,
@@ -133,10 +133,10 @@ public class BrowserDialogService : IBrowserDialogService
             var dialog = new ContentDialog
             {
                 XamlRoot = App.MainWindow.Content.XamlRoot,
-                Title = "Browser_DeleteFromRange_Title".GetLocalized(),
+                Title = "Browser_DeleteFromRange_Title".GetLocalizedOrKey(),
                 Content = content,
-                PrimaryButtonText = "MsgBox_Delete".GetLocalized(),
-                CloseButtonText = "MsgBox_Cancel".GetLocalized(),
+                PrimaryButtonText = "MsgBox_Delete".GetLocalizedOrKey(),
+                CloseButtonText = "MsgBox_Cancel".GetLocalizedOrKey(),
                 DefaultButton = ContentDialogButton.Close
             };
             dialog.Resources["ContentDialogButtonMinWidth"] = 120d;
@@ -171,15 +171,15 @@ public class BrowserDialogService : IBrowserDialogService
                 (false, true) => ("Browser_DeleteSelection_AllConfirm", new[] { contentDescription }),
                 (false, false) => ("Browser_DeleteSelection_RangeConfirm", new[] { contentDescription, versionCount })
             };
-            var confirmMessage = string.Format(resourceKey.GetLocalized() ?? resourceKey, arguments);
+            var confirmMessage = string.Format(resourceKey.GetLocalizedOrKey(), arguments);
 
             var confirmDialog = new ContentDialog
             {
                 XamlRoot = App.MainWindow.Content.XamlRoot,
-                Title = "Browser_DeleteFromRange_Title".GetLocalized(),
+                Title = "Browser_DeleteFromRange_Title".GetLocalizedOrKey(),
                 Content = new TextBlock { Text = confirmMessage, TextWrapping = TextWrapping.Wrap },
-                PrimaryButtonText = "MsgBox_Yes".GetLocalized(),
-                CloseButtonText = "MsgBox_No".GetLocalized()
+                PrimaryButtonText = "MsgBox_Yes".GetLocalizedOrKey(),
+                CloseButtonText = "MsgBox_No".GetLocalizedOrKey()
             };
 
             return await confirmDialog.ShowAsync() == ContentDialogResult.Primary
@@ -252,10 +252,10 @@ public class BrowserDialogService : IBrowserDialogService
     private static (RadioButton All, RadioButton LastN, RadioButton LastDays, RadioButton Selected) CreateScopeRadios(bool multipleTargets)
     {
         return (
-            CreateScopeRadio("Browser_DeleteFromRange_All".GetLocalized(), isChecked: true),
-            CreateScopeRadio((multipleTargets ? "Browser_DeleteSelection_LastN" : "Browser_DeleteFromRange_LastN").GetLocalized(), isChecked: false),
-            CreateScopeRadio("Browser_DeleteFromRange_LastDays".GetLocalized(), isChecked: false),
-            CreateScopeRadio("Browser_DeleteFromRange_Selected".GetLocalized(), isChecked: false));
+            CreateScopeRadio("Browser_DeleteFromRange_All".GetLocalizedOrKey(), isChecked: true),
+            CreateScopeRadio((multipleTargets ? "Browser_DeleteSelection_LastN" : "Browser_DeleteFromRange_LastN").GetLocalizedOrKey(), isChecked: false),
+            CreateScopeRadio("Browser_DeleteFromRange_LastDays".GetLocalizedOrKey(), isChecked: false),
+            CreateScopeRadio("Browser_DeleteFromRange_Selected".GetLocalizedOrKey(), isChecked: false));
     }
 
     private static RadioButton CreateScopeRadio(string? content, bool isChecked)
@@ -328,13 +328,13 @@ public class BrowserDialogService : IBrowserDialogService
         var dialog = new ContentDialog
         {
             XamlRoot = App.MainWindow.Content.XamlRoot,
-            Title = "Browser_DeleteFromRange_Title".GetLocalized(),
+            Title = "Browser_DeleteFromRange_Title".GetLocalizedOrKey(),
             Content = new TextBlock
             {
-                Text = "Browser_DeleteFromRange_NoVersions".GetLocalized(),
+                Text = "Browser_DeleteFromRange_NoVersions".GetLocalizedOrKey(),
                 TextWrapping = TextWrapping.Wrap
             },
-            CloseButtonText = "MsgBox_OK".GetLocalized()
+            CloseButtonText = "MsgBox_OK".GetLocalizedOrKey()
         };
         await dialog.ShowAsync();
     }
@@ -346,17 +346,17 @@ public class BrowserDialogService : IBrowserDialogService
             var nameBox = new TextBox
             {
                 Text = favorite.Name,
-                Header = "Browser_Column_Name".GetLocalized(),
+                Header = "Browser_Column_Name".GetLocalizedOrKey(),
                 MinWidth = 320
             };
 
             var dialog = new ContentDialog
             {
                 XamlRoot = App.MainWindow.Content.XamlRoot,
-                Title = "Browser_RenameFavorite_Title".GetLocalized(),
+                Title = "Browser_RenameFavorite_Title".GetLocalizedOrKey(),
                 Content = nameBox,
-                PrimaryButtonText = "MsgBox_Rename".GetLocalized(),
-                CloseButtonText = "MsgBox_Cancel".GetLocalized(),
+                PrimaryButtonText = "MsgBox_Rename".GetLocalizedOrKey(),
+                CloseButtonText = "MsgBox_Cancel".GetLocalizedOrKey(),
                 DefaultButton = ContentDialogButton.Primary
             };
 
@@ -391,9 +391,9 @@ public class BrowserDialogService : IBrowserDialogService
             if (App.MainWindow.Content != null)
             {
                 await presentationService.ShowMessageBoxAsync(
-                    "Browser_RestoreDestination_Title".GetLocalized(),
-                    string.Format("Browser_RestoreDestination_PickerFailed".GetLocalized() ?? "Browser_RestoreDestination_PickerFailed", ex.Message),
-                    [new UICommand("MsgBox_OK".GetLocalized())]);
+                    "Browser_RestoreDestination_Title".GetLocalizedOrKey(),
+                    string.Format("Browser_RestoreDestination_PickerFailed".GetLocalizedOrKey(), ex.Message),
+                    [new UICommand("MsgBox_OK".GetLocalizedOrKey())]);
             }
 
             return null;

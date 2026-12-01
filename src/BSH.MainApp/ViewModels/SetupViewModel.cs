@@ -12,7 +12,6 @@ using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.Storage.Pickers;
 using Windows.UI.Popups;
@@ -73,10 +72,10 @@ public partial class SetupViewModel : ObservableObject
     public partial SetupWizardStep CurrentStep { get; set; }
 
     [ObservableProperty]
-    public partial string Title { get; set; } = "Setup_Welcome_Title".GetLocalized();
+    public partial string Title { get; set; } = "Setup_Welcome_Title".GetLocalizedOrKey();
 
     [ObservableProperty]
-    public partial string Description { get; set; } = "Setup_Welcome_Description".GetLocalized();
+    public partial string Description { get; set; } = "Setup_Welcome_Description".GetLocalizedOrKey();
 
     [ObservableProperty]
     public partial string? ValidationErrorMessage { get; set; }
@@ -299,7 +298,7 @@ public partial class SetupViewModel : ObservableObject
         ValidationErrorMessage = null;
         if (index < 0 || index >= SourceRemaps.Count)
         {
-            ValidationErrorMessage = "Setup_Validation_SelectSourceToRemap".GetLocalized();
+            ValidationErrorMessage = "Setup_Validation_SelectSourceToRemap".GetLocalizedOrKey();
             return false;
         }
 
@@ -322,7 +321,7 @@ public partial class SetupViewModel : ObservableObject
 
         if (Sources.Count == 0)
         {
-            ValidationErrorMessage = "Setup_Validation_AddAtLeastOneSource".GetLocalized();
+            ValidationErrorMessage = "Setup_Validation_AddAtLeastOneSource".GetLocalizedOrKey();
             return false;
         }
 
@@ -336,7 +335,7 @@ public partial class SetupViewModel : ObservableObject
         {
             if (string.IsNullOrWhiteSpace(configuration.LocalBackupFolder))
             {
-                ValidationErrorMessage = "Setup_Validation_SelectTargetDrive".GetLocalized();
+                ValidationErrorMessage = "Setup_Validation_SelectTargetDrive".GetLocalizedOrKey();
                 return false;
             }
 
@@ -344,7 +343,7 @@ public partial class SetupViewModel : ObservableObject
             if (configurationManager.IsConfigured != "1" &&
                 !setupService.IsLocalBackupFolderAvailable(configuration.LocalBackupFolder))
             {
-                ValidationErrorMessage = "Setup_Validation_TargetContainsBackup".GetLocalized();
+                ValidationErrorMessage = "Setup_Validation_TargetContainsBackup".GetLocalizedOrKey();
                 return false;
             }
         }
@@ -367,10 +366,10 @@ public partial class SetupViewModel : ObservableObject
             }
 
             await orchestrationService.StartAsync(true);
-            var backupStarted = await jobService.CreateBackupAsync("CreateBackup_Title_First".GetLocalized(), "", statusDialog: false);
+            var backupStarted = await jobService.CreateBackupAsync(BackupTitles.First, "", statusDialog: false);
             if (!backupStarted)
             {
-                ValidationErrorMessage = "Setup_Validation_FirstBackupFailed".GetLocalized();
+                ValidationErrorMessage = "Setup_Validation_FirstBackupFailed".GetLocalizedOrKey();
                 CurrentStep = SetupWizardStep.Mode;
                 return false;
             }
@@ -495,7 +494,7 @@ public partial class SetupViewModel : ObservableObject
     {
         if (SelectedSourceRemap == null)
         {
-            ValidationErrorMessage = "Setup_Validation_SelectSourceToRemap".GetLocalized();
+            ValidationErrorMessage = "Setup_Validation_SelectSourceToRemap".GetLocalizedOrKey();
             return;
         }
 
@@ -543,7 +542,7 @@ public partial class SetupViewModel : ObservableObject
             case SetupWizardStep.Sources:
                 if (Sources.Count == 0)
                 {
-                    ValidationErrorMessage = "Setup_Validation_AddAtLeastOneSource".GetLocalized();
+                    ValidationErrorMessage = "Setup_Validation_AddAtLeastOneSource".GetLocalizedOrKey();
                     return;
                 }
 
@@ -584,14 +583,14 @@ public partial class SetupViewModel : ObservableObject
             case MediaTargetKind.LocalDrive:
                 if (string.IsNullOrWhiteSpace(SelectedDriveRoot))
                 {
-                    ValidationErrorMessage = "Setup_Validation_SelectTargetDrive".GetLocalized();
+                    ValidationErrorMessage = "Setup_Validation_SelectTargetDrive".GetLocalizedOrKey();
                     return false;
                 }
 
                 var backupFolder = setupService.BuildLocalBackupFolder(SelectedDriveRoot);
                 if (!setupService.IsLocalBackupFolderAvailable(backupFolder))
                 {
-                    ValidationErrorMessage = "Setup_Validation_TargetContainsBackup".GetLocalized();
+                    ValidationErrorMessage = "Setup_Validation_TargetContainsBackup".GetLocalizedOrKey();
                     return false;
                 }
 
@@ -608,14 +607,14 @@ public partial class SetupViewModel : ObservableObject
 
                     if (probe.Status == UncProbeStatus.InvalidPath)
                     {
-                        ValidationErrorMessage = "Setup_Validation_EnterNetworkPath".GetLocalized();
+                        ValidationErrorMessage = "Setup_Validation_EnterNetworkPath".GetLocalizedOrKey();
                         return false;
                     }
 
                     ValidationErrorMessage = string.IsNullOrEmpty(probe.Detail)
-                        ? "Setup_Validation_NetworkUnreachable".GetLocalized()
+                        ? "Setup_Validation_NetworkUnreachable".GetLocalizedOrKey()
                         : string.Format(
-                            "Setup_Validation_NetworkUnreachableWithError".GetLocalized() ?? "Setup_Validation_NetworkUnreachableWithError",
+                            "Setup_Validation_NetworkUnreachableWithError".GetLocalizedOrKey(),
                             probe.Detail);
                     return false;
                 }
@@ -626,31 +625,31 @@ public partial class SetupViewModel : ObservableObject
                     FtpFolder = FtpStorage.GetFtpPath(FtpFolder);
                     if (!int.TryParse(FtpPort, out var port))
                     {
-                        ValidationErrorMessage = "Setup_Validation_FtpPortInvalid".GetLocalized();
+                        ValidationErrorMessage = "Setup_Validation_FtpPortInvalid".GetLocalizedOrKey();
                         return false;
                     }
 
                     var ok = FtpStorage.CheckConnection(FtpHost, port, FtpUser, FtpPassword, FtpFolder, FtpEncoding, !FtpEnforceUnencrypted, FtpAllowUntrustedCertificate);
                     if (!ok)
                     {
-                        ValidationErrorMessage = "Setup_Validation_FtpDirectoryNotFound".GetLocalized();
+                        ValidationErrorMessage = "Setup_Validation_FtpDirectoryNotFound".GetLocalizedOrKey();
                         return false;
                     }
 
                     await presentationService.ShowMessageBoxAsync(
-                        "Setup_FtpConnectionSuccessful_Title".GetLocalized(),
-                        "Setup_FtpConnectionSuccessful_Text".GetLocalized(),
-                        [new UICommand("MsgBox_OK".GetLocalized())]);
+                        "Setup_FtpConnectionSuccessful_Title".GetLocalizedOrKey(),
+                        "Setup_FtpConnectionSuccessful_Text".GetLocalizedOrKey(),
+                        [new UICommand("MsgBox_OK".GetLocalizedOrKey())]);
                     return true;
                 }
                 catch (Exception ex)
                 {
-                    ValidationErrorMessage = string.Format("Setup_Validation_FtpConnectionFailed".GetLocalized() ?? "Setup_Validation_FtpConnectionFailed", ex.Message);
+                    ValidationErrorMessage = string.Format("Setup_Validation_FtpConnectionFailed".GetLocalizedOrKey(), ex.Message);
                     return false;
                 }
 
             default:
-                ValidationErrorMessage = "Setup_Validation_SelectBackupTarget".GetLocalized();
+                ValidationErrorMessage = "Setup_Validation_SelectBackupTarget".GetLocalizedOrKey();
                 return false;
         }
     }
@@ -662,7 +661,7 @@ public partial class SetupViewModel : ObservableObject
             case SetupImportSourceKind.LocalMedia:
                 if (SelectedImportDrive == null)
                 {
-                    ValidationErrorMessage = "Setup_Validation_SelectDeviceWithBackups".GetLocalized();
+                    ValidationErrorMessage = "Setup_Validation_SelectDeviceWithBackups".GetLocalizedOrKey();
                     return;
                 }
 
@@ -679,7 +678,7 @@ public partial class SetupViewModel : ObservableObject
                 if (string.IsNullOrWhiteSpace(ExplicitImportPath) ||
                     !setupService.BackupDatabaseExists(ExplicitImportPath))
                 {
-                    ValidationErrorMessage = "Setup_Validation_NoDatabaseAtPath".GetLocalized();
+                    ValidationErrorMessage = "Setup_Validation_NoDatabaseAtPath".GetLocalizedOrKey();
                     return;
                 }
 
@@ -696,7 +695,7 @@ public partial class SetupViewModel : ObservableObject
     {
         if (SelectedDiscoveredBackup == null)
         {
-            ValidationErrorMessage = "Setup_Validation_SelectBackupToImport".GetLocalized();
+            ValidationErrorMessage = "Setup_Validation_SelectBackupToImport".GetLocalizedOrKey();
             return;
         }
 
@@ -749,7 +748,7 @@ public partial class SetupViewModel : ObservableObject
             ImportFtpFolder = FtpStorage.GetFtpPath(ImportFtpFolder);
             if (!int.TryParse(ImportFtpPort, out var port))
             {
-                ValidationErrorMessage = "Setup_Validation_FtpPortInvalid".GetLocalized();
+                ValidationErrorMessage = "Setup_Validation_FtpPortInvalid".GetLocalizedOrKey();
                 return;
             }
 
@@ -767,7 +766,7 @@ public partial class SetupViewModel : ObservableObject
                 storage.Open();
                 if (!storage.FileExists("backup.bshdb"))
                 {
-                    ValidationErrorMessage = "Setup_Validation_NoDatabaseOnFtp".GetLocalized();
+                    ValidationErrorMessage = "Setup_Validation_NoDatabaseOnFtp".GetLocalizedOrKey();
                     return;
                 }
             }
@@ -808,7 +807,7 @@ public partial class SetupViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ValidationErrorMessage = string.Format("Setup_Validation_FtpImportFailed".GetLocalized() ?? "Setup_Validation_FtpImportFailed", ex.Message);
+            ValidationErrorMessage = string.Format("Setup_Validation_FtpImportFailed".GetLocalizedOrKey(), ex.Message);
             CurrentStep = SetupWizardStep.ImportMedia;
         }
         finally
@@ -834,9 +833,9 @@ public partial class SetupViewModel : ObservableObject
     private async Task<bool> ConfirmDatabaseReplacementAsync()
     {
         var result = await presentationService.ShowMessageBoxAsync(
-            "Setup_ReplaceDatabase_Title".GetLocalized(),
-            "Setup_ReplaceDatabase_Text".GetLocalized(),
-            [new UICommand("MsgBox_Yes".GetLocalized()), new UICommand("MsgBox_No".GetLocalized())],
+            "Setup_ReplaceDatabase_Title".GetLocalizedOrKey(),
+            "Setup_ReplaceDatabase_Text".GetLocalizedOrKey(),
+            [new UICommand("MsgBox_Yes".GetLocalizedOrKey()), new UICommand("MsgBox_No".GetLocalizedOrKey())],
             defaultCommandIndex: 0,
             cancelCommandIndex: 1);
 
@@ -895,7 +894,7 @@ public partial class SetupViewModel : ObservableObject
         {
             if (App.MainWindow?.Content == null)
             {
-                ValidationErrorMessage = "Setup_Validation_WindowNotReady".GetLocalized();
+                ValidationErrorMessage = "Setup_Validation_WindowNotReady".GetLocalizedOrKey();
                 return null;
             }
 
@@ -909,7 +908,7 @@ public partial class SetupViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ValidationErrorMessage = string.Format("Setup_Validation_FolderPickerFailed".GetLocalized() ?? "Setup_Validation_FolderPickerFailed", ex.Message);
+            ValidationErrorMessage = string.Format("Setup_Validation_FolderPickerFailed".GetLocalizedOrKey(), ex.Message);
             return null;
         }
     }
@@ -936,14 +935,14 @@ public partial class SetupViewModel : ObservableObject
         (Title, Description) = CurrentStep switch
         {
             SetupWizardStep.Welcome => ("", ""),
-            SetupWizardStep.Sources => ("Setup_Step_Sources_Title".GetLocalized(), "Setup_Step_Sources_Description".GetLocalized()),
-            SetupWizardStep.Target => ("Setup_Step_Target_Title".GetLocalized(), "Setup_Step_Target_Description".GetLocalized()),
-            SetupWizardStep.Mode => ("Setup_Step_Mode_Title".GetLocalized(), "Setup_Step_Mode_Description".GetLocalized()),
-            SetupWizardStep.ImportMedia => ("Setup_Step_ImportMedia_Title".GetLocalized(), "Setup_Step_ImportMedia_Description".GetLocalized()),
-            SetupWizardStep.ImportSelect => ("Setup_Step_ImportSelect_Title".GetLocalized(), "Setup_Step_ImportSelect_Description".GetLocalized()),
-            SetupWizardStep.ImportRemap => ("Setup_Step_ImportRemap_Title".GetLocalized(), "Setup_Step_ImportRemap_Description".GetLocalized()),
-            SetupWizardStep.Progress => ("Setup_Step_Progress_Title".GetLocalized(), "Setup_Step_Progress_Description".GetLocalized()),
-            _ => ("Setup_Step_Default_Title".GetLocalized(), "")
+            SetupWizardStep.Sources => ("Setup_Step_Sources_Title".GetLocalizedOrKey(), "Setup_Step_Sources_Description".GetLocalizedOrKey()),
+            SetupWizardStep.Target => ("Setup_Step_Target_Title".GetLocalizedOrKey(), "Setup_Step_Target_Description".GetLocalizedOrKey()),
+            SetupWizardStep.Mode => ("Setup_Step_Mode_Title".GetLocalizedOrKey(), "Setup_Step_Mode_Description".GetLocalizedOrKey()),
+            SetupWizardStep.ImportMedia => ("Setup_Step_ImportMedia_Title".GetLocalizedOrKey(), "Setup_Step_ImportMedia_Description".GetLocalizedOrKey()),
+            SetupWizardStep.ImportSelect => ("Setup_Step_ImportSelect_Title".GetLocalizedOrKey(), "Setup_Step_ImportSelect_Description".GetLocalizedOrKey()),
+            SetupWizardStep.ImportRemap => ("Setup_Step_ImportRemap_Title".GetLocalizedOrKey(), "Setup_Step_ImportRemap_Description".GetLocalizedOrKey()),
+            SetupWizardStep.Progress => ("Setup_Step_Progress_Title".GetLocalizedOrKey(), "Setup_Step_Progress_Description".GetLocalizedOrKey()),
+            _ => ("Setup_Step_Default_Title".GetLocalizedOrKey(), "")
         };
 
         UpdateTargetVisibility();

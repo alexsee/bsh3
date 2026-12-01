@@ -26,7 +26,6 @@ using BSH.MainApp.ViewModels;
 using BSH.MainApp.ViewModels.Windows;
 using BSH.MainApp.Views;
 using BSH.Service.Shared;
-using CommunityToolkit.WinUI;
 using H.NotifyIcon;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -125,7 +124,7 @@ public partial class App : Application
         var result = await GetService<IPresentationService>().ShowMessageBoxAsync(
             title,
             content,
-            [new UICommand("Unhandled_Continue".GetLocalized()), new UICommand("Unhandled_Exit".GetLocalized())]);
+            [new UICommand("Unhandled_Continue".GetLocalizedOrKey()), new UICommand("Unhandled_Exit".GetLocalizedOrKey())]);
 
         return result == ContentDialogResult.Primary;
     }
@@ -258,7 +257,7 @@ public partial class App : Application
 
     private async void StartManualBackupCommand_ExecuteRequested(XamlUICommand sender, ExecuteRequestedEventArgs args)
     {
-        await App.GetService<IJobService>().CreateBackupAsync("CreateBackup_Title_Manual".GetLocalized(), "", true);
+        await App.GetService<IJobService>().CreateBackupAsync(BackupTitles.Manual, "", true);
     }
 
     private async void startManualBackupExtendedCommand_ExecuteRequested(XamlUICommand sender, ExecuteRequestedEventArgs args)
@@ -266,7 +265,7 @@ public partial class App : Application
         var (result, backup) = await App.GetService<IPresentationService>().ShowCreateBackupWindowAsync();
         if (result)
         {
-            await App.GetService<IJobService>().CreateBackupAsync(backup.Title ?? "CreateBackup_Title_Manual".GetLocalized(), backup.Description ?? "", true, backup.IsFullBackup, backup.IsShutdownPc);
+            await App.GetService<IJobService>().CreateBackupAsync(backup.Title ?? BackupTitles.Manual, backup.Description ?? "", true, backup.IsFullBackup, backup.IsShutdownPc);
         }
     }
 

@@ -2,7 +2,6 @@
 // Licensed under the Apache License, Version 2.0.
 
 using BSH.MainApp.ViewModels.Windows;
-using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using WinUIEx;
@@ -51,13 +50,13 @@ public sealed partial class FilterWindow : WindowEx
             var dialog = new ContentDialog
             {
                 XamlRoot = Content.XamlRoot,
-                Title = "Filter_ValidationError_Title".GetLocalized(),
+                Title = "Filter_ValidationError_Title".GetLocalizedOrKey(),
                 Content = new TextBlock
                 {
                     Text = message,
                     TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap
                 },
-                PrimaryButtonText = "MsgBox_OK".GetLocalized(),
+                PrimaryButtonText = "MsgBox_OK".GetLocalizedOrKey(),
                 DefaultButton = ContentDialogButton.Primary
             };
 

@@ -2,7 +2,6 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System.Windows.Input;
-using CommunityToolkit.WinUI;
 
 namespace BSH.MainApp.ViewModels.Windows;
 
@@ -29,7 +28,7 @@ public sealed class ExclusionRuleViewModel
 
     public string DisplayValue => Kind == ExclusionRuleKind.FileType ? "." + Value : Value;
 
-    public string KindText => $"Filter_Kind_{Kind}".GetLocalized() ?? Kind.ToString();
+    public string KindText => $"Filter_Kind_{Kind}".GetLocalizedOr(Kind.ToString());
 
     public string Glyph => Kind switch
     {

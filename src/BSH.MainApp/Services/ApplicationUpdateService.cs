@@ -5,7 +5,6 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using AutoUpdaterDotNET;
 using BSH.MainApp.Contracts.Services;
-using CommunityToolkit.WinUI;
 using Serilog;
 using Windows.UI.Popups;
 
@@ -144,9 +143,9 @@ public sealed class ApplicationUpdateService : IUpdateService
     private void ShowMessage(string titleKey, string textKey)
     {
         _ = presentationServiceFactory().ShowMessageBoxAsync(
-            titleKey.GetLocalized() ?? string.Empty,
-            textKey.GetLocalized() ?? string.Empty,
-            [new UICommand("MsgBox_OK".GetLocalized() ?? string.Empty)]);
+            titleKey.GetLocalizedOrKey(),
+            textKey.GetLocalizedOrKey(),
+            [new UICommand("MsgBox_OK".GetLocalizedOrKey())]);
     }
 
     private static string GetApplicationVersion()

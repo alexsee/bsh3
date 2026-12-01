@@ -6,7 +6,6 @@ using Brightbits.BSH.Engine.Runtime.Ports;
 using BSH.MainApp.Contracts.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml.Controls;
 
 namespace BSH.MainApp.ViewModels.Windows;
@@ -63,24 +62,24 @@ public partial class MainWindowViewModel : ObservableObject
         }
 
         NavigationItems = [
-            new NavigationViewItem { Tag = ViewModelKeys.Main, Icon = new SymbolIcon(Symbol.Home), Content = "Nav_Overview".GetLocalized() },
-            new NavigationViewItem { Tag = ViewModelKeys.Browser, Icon = new SymbolIcon(Symbol.BrowsePhotos), Content = "Nav_BackupBrowser".GetLocalized() },
+            new NavigationViewItem { Tag = ViewModelKeys.Main, Icon = new SymbolIcon(Symbol.Home), Content = "Nav_Overview".GetLocalizedOrKey() },
+            new NavigationViewItem { Tag = ViewModelKeys.Browser, Icon = new SymbolIcon(Symbol.BrowsePhotos), Content = "Nav_BackupBrowser".GetLocalizedOrKey() },
         ];
         FooterNavigationItems = [
             new NavigationViewItem
             {
                 SelectsOnInvoked = false,
                 Icon = new FontIcon { Glyph = "\uE946" },
-                Content = "Nav_ExtrasAndSupport".GetLocalized(),
+                Content = "Nav_ExtrasAndSupport".GetLocalizedOrKey(),
                 MenuItems =
                 {
-                    new NavigationViewItem { SelectsOnInvoked = false, Tag = SupportActionKeys.About, Icon = new FontIcon { Glyph = "\uE946" }, Content = "Support_About".GetLocalized() },
-                    new NavigationViewItem { SelectsOnInvoked = false, Tag = SupportActionKeys.Help, Icon = new SymbolIcon(Symbol.Link), Content = "Support_Help".GetLocalized() },
-                    new NavigationViewItem { SelectsOnInvoked = false, Tag = SupportActionKeys.EventLog, Icon = new SymbolIcon(Symbol.Document), Content = "Support_EventLog".GetLocalized() },
-                    new NavigationViewItem { SelectsOnInvoked = false, Tag = SupportActionKeys.CheckForUpdates, Icon = new SymbolIcon(Symbol.Sync), Content = "Support_CheckForUpdates".GetLocalized() },
-                    new NavigationViewItem { SelectsOnInvoked = false, Tag = SupportActionKeys.ClearStoredPassword, Icon = new SymbolIcon(Symbol.Permissions), Content = "Support_ClearStoredPassword".GetLocalized() },
-                    new NavigationViewItem { SelectsOnInvoked = false, Tag = SupportActionKeys.ResetUniqueUserId, Icon = new SymbolIcon(Symbol.Contact), Content = "Support_ResetUniqueUserId".GetLocalized() },
-                    new NavigationViewItem { SelectsOnInvoked = false, Tag = SupportActionKeys.ResetConfiguration, Icon = new SymbolIcon(Symbol.Delete), Content = "Support_ResetConfiguration".GetLocalized() },
+                    new NavigationViewItem { SelectsOnInvoked = false, Tag = SupportActionKeys.About, Icon = new FontIcon { Glyph = "\uE946" }, Content = "Support_About".GetLocalizedOrKey() },
+                    new NavigationViewItem { SelectsOnInvoked = false, Tag = SupportActionKeys.Help, Icon = new SymbolIcon(Symbol.Link), Content = "Support_Help".GetLocalizedOrKey() },
+                    new NavigationViewItem { SelectsOnInvoked = false, Tag = SupportActionKeys.EventLog, Icon = new SymbolIcon(Symbol.Document), Content = "Support_EventLog".GetLocalizedOrKey() },
+                    new NavigationViewItem { SelectsOnInvoked = false, Tag = SupportActionKeys.CheckForUpdates, Icon = new SymbolIcon(Symbol.Sync), Content = "Support_CheckForUpdates".GetLocalizedOrKey() },
+                    new NavigationViewItem { SelectsOnInvoked = false, Tag = SupportActionKeys.ClearStoredPassword, Icon = new SymbolIcon(Symbol.Permissions), Content = "Support_ClearStoredPassword".GetLocalizedOrKey() },
+                    new NavigationViewItem { SelectsOnInvoked = false, Tag = SupportActionKeys.ResetUniqueUserId, Icon = new SymbolIcon(Symbol.Contact), Content = "Support_ResetUniqueUserId".GetLocalizedOrKey() },
+                    new NavigationViewItem { SelectsOnInvoked = false, Tag = SupportActionKeys.ResetConfiguration, Icon = new SymbolIcon(Symbol.Delete), Content = "Support_ResetConfiguration".GetLocalizedOrKey() },
                 }
             }
         ];

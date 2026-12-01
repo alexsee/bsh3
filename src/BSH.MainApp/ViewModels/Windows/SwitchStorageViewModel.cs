@@ -9,7 +9,6 @@ using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml;
 
 namespace BSH.MainApp.ViewModels.Windows;
@@ -28,9 +27,9 @@ public partial class SwitchStorageViewModel : ObservableObject
         get;
     } =
     [
-        new(MediaTargetKind.LocalDrive, "SwitchStorage_LocalDrive".GetLocalized()),
-        new(MediaTargetKind.Ftp, "SwitchStorage_FtpServer".GetLocalized()),
-        new(MediaTargetKind.Unc, "Setup_Target_Unc_Title".GetLocalized()),
+        new(MediaTargetKind.LocalDrive, "SwitchStorage_LocalDrive".GetLocalizedOrKey()),
+        new(MediaTargetKind.Ftp, "SwitchStorage_FtpServer".GetLocalizedOrKey()),
+        new(MediaTargetKind.Unc, "Setup_Target_Unc_Title".GetLocalizedOrKey()),
     ];
 
     public IReadOnlyList<string> FtpEncodings { get; } = ["ISO-8859-1", "UTF-8"];
@@ -134,13 +133,13 @@ public partial class SwitchStorageViewModel : ObservableObject
             case MediaTargetKind.LocalDrive:
                 if (SelectedDrive == null)
                 {
-                    ValidationErrorMessage = "SwitchStorage_SelectDriveRequired".GetLocalized();
+                    ValidationErrorMessage = "SwitchStorage_SelectDriveRequired".GetLocalizedOrKey();
                     return;
                 }
 
                 if (switchStorageService.LocalTargetContainsBackupData(SelectedDrive.RootPath))
                 {
-                    ValidationErrorMessage = "SwitchStorage_MediumNotEmpty".GetLocalized();
+                    ValidationErrorMessage = "SwitchStorage_MediumNotEmpty".GetLocalizedOrKey();
                     return;
                 }
 
@@ -174,7 +173,7 @@ public partial class SwitchStorageViewModel : ObservableObject
                 return;
 
             default:
-                ValidationErrorMessage = "Setup_Validation_SelectBackupTarget".GetLocalized();
+                ValidationErrorMessage = "Setup_Validation_SelectBackupTarget".GetLocalizedOrKey();
                 return;
         }
     }
@@ -184,7 +183,7 @@ public partial class SwitchStorageViewModel : ObservableObject
     {
         ValidationErrorMessage = null;
         ValidationErrorMessage = TryValidateUnc(requireEmptyTarget: false, out var error)
-            ? "SwitchStorage_NetworkConnectionSuccessful".GetLocalized()
+            ? "SwitchStorage_NetworkConnectionSuccessful".GetLocalizedOrKey()
             : error;
     }
 
@@ -193,7 +192,7 @@ public partial class SwitchStorageViewModel : ObservableObject
     {
         ValidationErrorMessage = null;
         ValidationErrorMessage = TryOpenFtp(requireEmptyTarget: false, out var error)
-            ? "SwitchStorage_FtpConnectionSuccessful".GetLocalized()
+            ? "SwitchStorage_FtpConnectionSuccessful".GetLocalizedOrKey()
             : error;
     }
 
@@ -215,18 +214,18 @@ public partial class SwitchStorageViewModel : ObservableObject
                 return true;
 
             case UncProbeStatus.InvalidPath:
-                error = "Setup_Validation_EnterNetworkPath".GetLocalized();
+                error = "Setup_Validation_EnterNetworkPath".GetLocalizedOrKey();
                 return false;
 
             case UncProbeStatus.ContainsBackupData:
-                error = "SwitchStorage_MediumNotEmpty".GetLocalized();
+                error = "SwitchStorage_MediumNotEmpty".GetLocalizedOrKey();
                 return false;
 
             default:
                 error = string.IsNullOrEmpty(probe.Detail)
-                    ? "Setup_Validation_NetworkUnreachable".GetLocalized()
+                    ? "Setup_Validation_NetworkUnreachable".GetLocalizedOrKey()
                     : string.Format(
-                        "Setup_Validation_NetworkUnreachableWithError".GetLocalized() ?? "Setup_Validation_NetworkUnreachableWithError",
+                        "Setup_Validation_NetworkUnreachableWithError".GetLocalizedOrKey(),
                         probe.Detail);
                 return false;
         }
@@ -238,13 +237,13 @@ public partial class SwitchStorageViewModel : ObservableObject
 
         if (string.IsNullOrWhiteSpace(FtpHost) || string.IsNullOrWhiteSpace(FtpUser))
         {
-            error = "SwitchStorage_FtpHostUserRequired".GetLocalized();
+            error = "SwitchStorage_FtpHostUserRequired".GetLocalizedOrKey();
             return false;
         }
 
         if (!int.TryParse(FtpPort, out var port))
         {
-            error = "SwitchStorage_FtpPortInvalid".GetLocalized();
+            error = "SwitchStorage_FtpPortInvalid".GetLocalizedOrKey();
             return false;
         }
 
@@ -266,7 +265,7 @@ public partial class SwitchStorageViewModel : ObservableObject
 
             if (requireEmptyTarget && storage.FileExists(UncTargetProbe.BackupDatabaseFileName))
             {
-                error = "SwitchStorage_MediumNotEmpty".GetLocalized();
+                error = "SwitchStorage_MediumNotEmpty".GetLocalizedOrKey();
                 return false;
             }
 
@@ -274,7 +273,7 @@ public partial class SwitchStorageViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            error = string.Format("SwitchStorage_FtpConnectionFailed".GetLocalized() ?? "SwitchStorage_FtpConnectionFailed", ex.Message);
+            error = string.Format("SwitchStorage_FtpConnectionFailed".GetLocalizedOrKey(), ex.Message);
             return false;
         }
     }
