@@ -43,16 +43,16 @@
 		<PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.13" />
 		<!-- Toolkit/tray libraries require the metapackage ID. Exclude unused
 		     components explicitly because ExcludeAssets does not apply to dependencies. -->
-		<PackageReference Include="Microsoft.WindowsAppSDK" Version="2.6.5" ExcludeAssets="all" />
-		<PackageReference Include="Microsoft.WindowsAppSDK.AI" Version="2.6.5" ExcludeAssets="all" />
-		<PackageReference Include="Microsoft.WindowsAppSDK.ML" Version="2.6.5" ExcludeAssets="all" />
-		<PackageReference Include="Microsoft.Windows.AI.MachineLearning" Version="2.4.89" ExcludeAssets="all" />
-		<PackageReference Include="Microsoft.WindowsAppSDK.Search" Version="2.6.5" ExcludeAssets="all" />
-		<PackageReference Include="Microsoft.WindowsAppSDK.Widgets" Version="2.6.5" ExcludeAssets="all" />
-		<PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.6.5" />
-		<PackageReference Include="Microsoft.WindowsAppSDK.Foundation" Version="2.6.5" />
-		<PackageReference Include="Microsoft.WindowsAppSDK.InteractiveExperiences" Version="2.6.5" />
-		<PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.6.5" />
+		<PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" ExcludeAssets="all" />
+		<PackageReference Include="Microsoft.WindowsAppSDK.AI" Version="2.7.0" ExcludeAssets="all" />
+		<PackageReference Include="Microsoft.WindowsAppSDK.ML" Version="2.7.0" ExcludeAssets="all" />
+		<PackageReference Include="Microsoft.Windows.AI.MachineLearning" Version="2.5.96" ExcludeAssets="all" />
+		<PackageReference Include="Microsoft.WindowsAppSDK.Search" Version="2.7.0" ExcludeAssets="all" />
+		<PackageReference Include="Microsoft.WindowsAppSDK.Widgets" Version="2.7.0" ExcludeAssets="all" />
+		<PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
+		<PackageReference Include="Microsoft.WindowsAppSDK.Foundation" Version="2.7.0" />
+		<PackageReference Include="Microsoft.WindowsAppSDK.InteractiveExperiences" Version="2.7.0" />
+		<PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.0" />
 		<PackageReference Include="Microsoft.Xaml.Behaviors.WinUI.Managed" Version="3.0.1" />
 		<PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
 		<PackageReference Include="WinUIEx" Version="2.9.3" />
