@@ -21,6 +21,11 @@ namespace C4F.DevKit.PreviewHandler.PreviewHandlerHost
             HashSet<string> registeredHandlerIds;
             using (RegistryKey handlersKey = Registry.LocalMachine.OpenSubKey(BaseRegistryKey))
             {
+                if (handlersKey == null)
+                {
+                    return null;
+                }
+
                 registeredHandlerIds = new HashSet<string>(handlersKey.GetValueNames(), StringComparer.Ordinal);
             }
 

@@ -97,5 +97,13 @@ namespace SmartPreview.My.Resources
                 return ResourceManager.GetString("csharp", resourceCulture);
             }
         }
+
+        internal static string PsdPreviewFailed
+        {
+            get
+            {
+                return ResourceManager.GetString("PsdPreviewFailed", resourceCulture);
+            }
+        }
     }
 }

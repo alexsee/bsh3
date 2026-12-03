@@ -108,7 +108,7 @@ namespace SimplePsd
                     }
                 }
 
-                if (bSuccessImageResource)
+                if (bSuccessLayerMaskInfo)
                 {
                     try
                     {
@@ -191,7 +191,7 @@ namespace SimplePsd
             }
             catch (EndOfStreamException e)
             {
-                System.Windows.Forms.MessageBox.Show("Exception occurs while reading file header: {0}", e.GetType().Name);
+                MessageBox.Show($"Exception occurs while reading file header: {e.GetType().Name}");
             }
 
             return bSuccess;
@@ -240,7 +240,7 @@ namespace SimplePsd
             }
             catch (EndOfStreamException e)
             {
-                MessageBox.Show("Exception occurs while reading color mode data: {0}", e.GetType().Name);
+                MessageBox.Show($"Exception occurs while reading color mode data: {e.GetType().Name}");
             }
 
             return bSuccess;
@@ -406,7 +406,7 @@ namespace SimplePsd
             catch (EndOfStreamException e)
             {
                 bSuccess = false;
-                MessageBox.Show("Exception occurs while reading image resources: {0}", e.GetType().Name);
+                MessageBox.Show($"Exception occurs while reading image resources: {e.GetType().Name}");
             }
 
 
@@ -439,7 +439,7 @@ namespace SimplePsd
             catch (EndOfStreamException e)
             {
                 bSuccess = false;
-                MessageBox.Show("Exception occurs while reading layer and mask section: {0}", e.GetType().Name);
+                MessageBox.Show($"Exception occurs while reading layer and mask section: {e.GetType().Name}");
             }
 
             return bSuccess;
@@ -846,7 +846,7 @@ namespace SimplePsd
             catch (EndOfStreamException e)
             {
                 nErrorCode = -6;
-                MessageBox.Show("Exception occurs while reading image data: {0}", e.GetType().Name);
+                MessageBox.Show($"Exception occurs while reading image data: {e.GetType().Name}");
             }
 
             return nErrorCode;
