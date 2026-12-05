@@ -343,6 +343,40 @@ public class QueryManagerTests
     }
 
     [Test]
+    public async Task GetFileNameFromDriveAsyncTreatsLikeMetacharactersAsLiteral()
+    {
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filetable (fileID, fileName, filePath) VALUES (4, 'reportA12.txt', '\\source_X\\')");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filetable (fileID, fileName, filePath) VALUES (5, 'report_1%.txt', '\\source_%\\')");
+
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (4, 1)");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (5, 1)");
+
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID) VALUES (4, 0, 1, 'hash4', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '4')");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID) VALUES (5, 0, 1, 'hash5', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '5')");
+
+        var (path, isTemp) = await queryManager.GetFileNameFromDriveAsync(1, "report_1%.txt", "\\source_%\\", null);
+
+        Assert.That(isTemp, Is.False);
+        Assert.That(path, Is.EqualTo(Path.Combine("X:\\Backups", "01-01-2021 00-00-00", "source_%\\", "report_1%.txt")));
+    }
+
+    [Test]
+    public async Task GetVersionsByFileAsyncTreatsLikeMetacharactersAsLiteral()
+    {
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filetable (fileID, fileName, filePath) VALUES (4, 'reportA12.txt', '\\source_X\\')");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filetable (fileID, fileName, filePath) VALUES (5, 'report_1%.txt', '\\source_%\\')");
+
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID) VALUES (4, 0, 1, 'hash4', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '4')");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID) VALUES (5, 0, 1, 'hash5', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '5')");
+
+        var versions = await queryManager.GetVersionsByFileAsync("report_1%.txt", "\\source_%\\");
+
+        Assert.That(versions, Has.Count.EqualTo(1));
+        Assert.That(versions[0].FileName, Is.EqualTo("report_1%.txt"));
+        Assert.That(versions[0].FilePath, Is.EqualTo("\\source_%\\"));
+    }
+
+    [Test]
     public async Task HasChangesOrNewAsyncTest()
     {
         var result = await queryManager.HasChangesOrNewAsync("\\source_1\\", "1");
