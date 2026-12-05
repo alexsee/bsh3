@@ -113,13 +113,14 @@ Windows App Runtime or dispatcher setup prevents tests from running, report thos
 cases as blocked even when the rest of the suite passes. Use the build's Roslyn
 analyzers and CI's SonarCloud analysis as the lint checks.
 
-### Async completion checks
+### Compiler checks (`BSH.Analyzers`)
 
 | Diagnostic | Required behavior | Regression |
 | --- | --- | --- |
 | `BSH0001` | Observe `Task` and `ValueTask` results through `await`, `return`, synchronous completion in a sync adapter, or transfer to an owner. | Discarded scheduler registration tasks (`f52d7d2`, #654). |
 | `BSH0002` | Use `Task.Run(async () => await ...)` for asynchronous worker operations. | `TaskFactory.StartNew` returned nested tasks and let backup and restore finish early (`0fcab14`, #472). |
 | `BSH0003` | Use task-returning asynchronous callbacks. Direct event subscriptions are exempt. | Quartz finished scheduled backups at the first `await` of an `Action` callback (`b722166`). |
+| `BSH0006` | Centralize `_LONGFILES_` path construction in `StoragePath` instead of duplicating literals. | `DeleteSingleJob` misspelled `_LONGFILES_` as `_LONG_FILES` and failed to delete long-path backups (`585c57b`, #513). |
 
 These errors run in normal builds and CI. The analyzer's `Microsoft.CodeAnalysis.CSharp`
 version must not be newer than the Roslyn compiler in the SDK pinned by
