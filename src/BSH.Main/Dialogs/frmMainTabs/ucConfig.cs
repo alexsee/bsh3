@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Brightbits.BSH.Engine;
+using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Security;
 using Brightbits.BSH.Engine.Services;
@@ -699,10 +700,7 @@ public partial class ucConfig : IMainTabs
             }
         }
 
-        // delete all backups from database
-        await BackupLogic.DbClientFactory.ExecuteNonQueryAsync("DELETE FROM versiontable");
-        await BackupLogic.DbClientFactory.ExecuteNonQueryAsync("DELETE FROM filelink");
-        await BackupLogic.DbClientFactory.ExecuteNonQueryAsync("DELETE FROM fileversiontable");
+        await BackupDatabaseImport.ClearBackupHistoryAsync(BackupLogic.DbClientFactory);
 
         // update database file
         BackupLogic.BackupService.UpdateDatabaseFile(BackupLogic.DatabaseFile);

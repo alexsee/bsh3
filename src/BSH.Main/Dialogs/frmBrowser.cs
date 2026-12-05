@@ -1255,21 +1255,8 @@ public partial class frmBrowser : IStatusReport
                     token.ThrowIfCancellationRequested();
                 }
 
-                using var dbClient = BackupLogic.DbClientFactory.CreateDbClient();
-                var searchParameters = new (string, object)[]
-                {
-                    ("filePath", "%" + searchText + "%"),
-                    ("fileName", "%" + searchText + "%"),
-                    ("versionID", long.Parse(version.Id))
-                };
-                using var reader = await dbClient.ExecuteDataReaderAsync(CommandType.Text, "SELECT filelink.versionID, filetable.fileID, filetable.fileName, filetable.filePath, fileversiontable.fileSize, fileversiontable.fileDateCreated, fileversiontable.fileDateModified, fileversiontable.filePackage, fileversiontable.fileType, fileversiontable.fileStatus, fileversiontable.longfilename, versionDate FROM filetable, fileversiontable, filelink, versiontable WHERE (filetable.filePath LIKE @filePath OR filetable.fileName LIKE @fileName) AND filelink.versionID = @versionID AND filelink.fileversionID = fileversiontable.fileversionID AND filetable.fileID = fileversiontable.fileID AND versiontable.versionID = fileversiontable.filePackage LIMIT 300", searchParameters);
-                var files = new List<FileTableRow>();
+                var files = await BackupLogic.QueryManager.SearchFilesByVersionAsync(version.Id, searchText, 300);
                 token.ThrowIfCancellationRequested();
-                while (await reader.ReadAsync(token))
-                {
-                    token.ThrowIfCancellationRequested();
-                    files.Add(FileTableRow.FromReaderFile(reader));
-                }
 
                 return (Version: version, Files: files);
             }, token);
