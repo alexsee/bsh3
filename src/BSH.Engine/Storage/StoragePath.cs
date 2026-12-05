@@ -15,6 +15,8 @@ namespace Brightbits.BSH.Engine.Storage;
 /// </summary>
 public static class StoragePath
 {
+    private const string LongFilesDirectoryName = "_LONGFILES_";
+
     /// <summary>
     /// Builds the remote path of a backed-up file version.
     /// </summary>
@@ -22,7 +24,7 @@ public static class StoragePath
     {
         if (!string.IsNullOrEmpty(longFileName))
         {
-            return versionDate + "\\_LONGFILES_\\" + longFileName;
+            return versionDate + "\\" + LongFilesDirectoryName + "\\" + longFileName;
         }
 
         return versionDate + filePath + fileName;
@@ -46,9 +48,9 @@ public static class StoragePath
     /// Builds the version-qualified long-file storage path used for
     /// local-storage kinds (1/2/6).
     /// </summary>
-    public static string BuildLongFilePath(string versionDate, string longFileName)
+    public static string BuildLongFilePath(string versionFolder, string longFileName)
     {
-        return Path.Combine(versionDate, "_LONGFILES_", longFileName);
+        return Path.Combine(versionFolder, LongFilesDirectoryName, longFileName);
     }
 
     /// <summary>

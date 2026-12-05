@@ -227,7 +227,4 @@ Restore/delete/edit jobs must preserve this mapping.
 ## Known design debt and risks
 - `JobService` and `BackupController` still mirror each other's session-wrapper methods. Media checks, password resolution, cancellation tokens, and batch loops are in `JobRuntime` and `JobSessionRunner`.
 
-## Suggested future refactors
-1. Centralize the `_LONGFILES_` path convention. `StoragePath` already builds it, and `BackupJob` and `QueryManager` still contain the same folder name.
-
-Already in the tree: `BackupService` starts jobs with `Task.Run`; `JobRuntime` and `JobSessionRunner` are the shared preflight path; `BackupJob`, `RestoreJob`, and `JobSessionRunner` emit `JobState.CANCELED`; retention decisions are in `SchedulePolicy`.
+Already in the tree: `BackupService` starts jobs with `Task.Run`; `JobRuntime` and `JobSessionRunner` are the shared preflight path; `BackupJob`, `RestoreJob`, and `JobSessionRunner` emit `JobState.CANCELED`; retention decisions are in `SchedulePolicy`; the `_LONGFILES_` path convention is centralized in `StoragePath` and enforced by `BSH0006`.
