@@ -96,7 +96,14 @@ public class WinUiLocalizationAnalyzerTests
     private static async Task<ImmutableArray<Diagnostic>> AnalyzeAsync(string source)
     {
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES"))
-            .Split(Path.PathSeparator).Select(path => MetadataReference.CreateFromFile(path));
+            .Split(Path.PathSeparator)
+            .Where(path =>
+            {
+                var fileName = Path.GetFileName(path);
+                return !fileName.StartsWith("CommunityToolkit.", StringComparison.OrdinalIgnoreCase) &&
+                       !fileName.StartsWith("BSH.", StringComparison.OrdinalIgnoreCase);
+            })
+            .Select(path => MetadataReference.CreateFromFile(path));
         var compilation = CSharpCompilation.Create(
             "BSH.MainApp",
             new[] { CSharpSyntaxTree.ParseText(SharedStubs), CSharpSyntaxTree.ParseText(source) },
