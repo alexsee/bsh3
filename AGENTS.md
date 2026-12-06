@@ -42,9 +42,9 @@ Windows service handles Volume Shadow Copy (VSS).
 - **UI and languages.** Follow the actual view and resource bindings. Check matching
   English and German strings in WinUI `.resw` or WinForms `.resx` resources. For a
   visible change, exercise the flow in the affected Windows shell when available.
-  In WinUI code, look up display strings with `GetLocalizedOrKey()` so a missing
-  translation shows its key instead of blank text. Values that are stored, such as
-  backup titles, use `GetLocalizedOr(...)` with an English fallback instead.
+  For WinUI localization, choose `GetLocalizedOrKey()` for display strings and
+  `GetLocalizedOr(...)` with an English fallback for values that are stored (such as
+  backup titles); raw `GetLocalized()` is rejected by `BSH0004`.
 
 ## Regression traps
 
@@ -120,6 +120,7 @@ analyzers and CI's SonarCloud analysis as the lint checks.
 | `BSH0001` | Observe `Task` and `ValueTask` results through `await`, `return`, synchronous completion in a sync adapter, or transfer to an owner. | Discarded scheduler registration tasks (`f52d7d2`, #654). |
 | `BSH0002` | Use `Task.Run(async () => await ...)` for asynchronous worker operations. | `TaskFactory.StartNew` returned nested tasks and let backup and restore finish early (`0fcab14`, #472). |
 | `BSH0003` | Use task-returning asynchronous callbacks. Direct event subscriptions are exempt. | Quartz finished scheduled backups at the first `await` of an `Action` callback (`b722166`). |
+| `BSH0004` | Use `GetLocalizedOrKey()` or `GetLocalizedOr(fallback)` instead of CommunityToolkit `GetLocalized()` outside `ResourceHelpers`. | Missing WinUI translations rendered blank text (`4d6e6a7`, #769). |
 | `BSH0005` | Do not execute SQL directly from UI shells (`BSH.Main`, `BSH.MainApp`, `BSH.Controls`, `SmartPreview`); move queries and mutations into `BSH.Engine`. | Unparameterized SQL in WinForms import rewrote `versiontable` rows (`e55f22d`, #728/#743) and duplicated SQL across WinForms and WinUI. |
 
 These errors run in normal builds and CI. The analyzer's `Microsoft.CodeAnalysis.CSharp`
