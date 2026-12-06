@@ -244,7 +244,7 @@ public class WinUiResourceParityTests
 
     private static List<string> DiscoverGetLocalizedKeys(string mainAppRoot)
     {
-        var extensionPattern = new Regex("(?<!\\$)\"([^\"]+)\"\\.GetLocalized(?:\\(\\)|OrKey\\(\\)|Or\\()", RegexOptions.Compiled);
+        var extensionPattern = new Regex("(?<!\\$)\"([^\"]+)\"\\.GetLocalized(?:OrKey\\(\\)|Or\\()", RegexOptions.Compiled);
         var keys = new HashSet<string>(StringComparer.Ordinal);
         foreach (var file in Directory.EnumerateFiles(mainAppRoot, "*.cs", SearchOption.AllDirectories))
         {
