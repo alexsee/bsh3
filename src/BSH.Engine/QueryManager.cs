@@ -459,8 +459,8 @@ public class QueryManager : IQueryManager
                 "FROM filetable, fileversiontable, versiontable " +
                 "WHERE versiontable.versionID = fileversiontable.filePackage " +
                 "AND filetable.fileID = fileversiontable.fileID " +
-                "AND fileName LIKE @fileName " +
-                "AND filePath LIKE @filePath",
+                "AND fileName = @fileName " +
+                "AND filePath = @filePath",
                 fileSelectParameters);
             while (await reader.ReadAsync())
             {
@@ -750,8 +750,8 @@ public class QueryManager : IQueryManager
             "WHERE filelink.fileversionID = fileversiontable.fileversionID " +
             "AND filelink.versionID = @versionId " +
             "AND fileversiontable.filePackage = versiontable.versionID " +
-            "AND filetable.fileName LIKE @fileName " +
-            "AND filetable.filePath LIKE @filePath " +
+            "AND filetable.fileName = @fileName " +
+            "AND filetable.filePath = @filePath " +
             "AND fileversiontable.fileID = filetable.fileID " +
             "LIMIT 1",
             parameters))

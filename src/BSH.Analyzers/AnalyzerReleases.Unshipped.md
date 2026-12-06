@@ -10,3 +10,4 @@ BSH0003 | Correctness | Error | Use task-returning delegates for asynchronous ca
 BSH0004 | Correctness | Error | Use GetLocalizedOrKey or GetLocalizedOr instead of CommunityToolkit GetLocalized
 BSH0005 | Architecture | Error | Do not execute SQL directly from UI shells
 BSH0006 | Maintainability | Error | Centralize long-files storage path construction in StoragePath
+BSH0007 | Correctness | Error | Use exact '=' instead of SQL LIKE for literal file lookups

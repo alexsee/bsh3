@@ -123,6 +123,7 @@ analyzers and CI's SonarCloud analysis as the lint checks.
 | `BSH0004` | Use `GetLocalizedOrKey()` or `GetLocalizedOr(fallback)` instead of CommunityToolkit `GetLocalized()` outside `ResourceHelpers`. | Missing WinUI translations rendered blank text (`4d6e6a7`, #769). |
 | `BSH0005` | Do not execute SQL directly from UI shells (`BSH.Main`, `BSH.MainApp`, `BSH.Controls`, `SmartPreview`); move queries and mutations into `BSH.Engine`. | Unparameterized SQL in WinForms import rewrote `versiontable` rows (`e55f22d`, #728/#743) and duplicated SQL across WinForms and WinUI. |
 | `BSH0006` | Centralize `_LONGFILES_` path construction in `StoragePath` instead of duplicating literals. | `DeleteSingleJob` misspelled `_LONGFILES_` as `_LONG_FILES` and failed to delete long-path backups (`585c57b`, #513). |
+| `BSH0007` | Use exact `=` instead of SQL `LIKE` for literal `fileName`/`filePath` lookups. | Single-file restore, preview, and version lookup matched the wrong file when names or paths contained `%` or `_` (`be3d721`, #514). |
 
 These errors run in normal builds and CI. The analyzer's `Microsoft.CodeAnalysis.CSharp`
 version must not be newer than the Roslyn compiler in the SDK pinned by
