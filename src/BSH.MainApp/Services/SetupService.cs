@@ -208,18 +208,14 @@ public class SetupService : ISetupService
         configurationManager.TaskType = TaskType.Manual;
     }
 
-    public async Task ConvertFileTypesForLocalImportAsync()
+    public Task ConvertFileTypesForLocalImportAsync()
     {
-        await dbClientFactory.ExecuteNonQueryAsync("UPDATE fileversiontable SET fileType = 1 WHERE fileType = 3");
-        await dbClientFactory.ExecuteNonQueryAsync("UPDATE fileversiontable SET fileType = 2 WHERE fileType = 4");
-        await dbClientFactory.ExecuteNonQueryAsync("UPDATE fileversiontable SET fileType = 6 WHERE fileType = 5");
+        return BackupDatabaseImport.ConvertFileTypesForLocalImportAsync(dbClientFactory);
     }
 
-    public async Task ConvertFileTypesForFtpImportAsync()
+    public Task ConvertFileTypesForFtpImportAsync()
     {
-        await dbClientFactory.ExecuteNonQueryAsync("UPDATE fileversiontable SET fileType = 3 WHERE fileType = 1");
-        await dbClientFactory.ExecuteNonQueryAsync("UPDATE fileversiontable SET fileType = 4 WHERE fileType = 2");
-        await dbClientFactory.ExecuteNonQueryAsync("UPDATE fileversiontable SET fileType = 5 WHERE fileType = 6");
+        return BackupDatabaseImport.ConvertFileTypesForFtpImportAsync(dbClientFactory);
     }
 
     private static bool IsDriveRootPath(string path)

@@ -237,9 +237,9 @@ Exit criteria:
 
 ## Architectural invariants to enforce in CI
 
-1. No reference from UI projects to Repo/Provider concrete assemblies.
+1. No direct SQL execution from UI shells (`BSH.Main`, `BSH.MainApp`, `BSH.Controls`, `SmartPreview`) — enforced at compile time by `BSH0005` (`UiDirectSqlAnalyzer`).
 2. No reference from Domain Types to any app/provider assembly.
-3. No direct SQL outside Repo layer.
+3. No direct SQL outside `BSH.Engine` data/query layer.
 4. No WinUI/WinForms namespaces in Domain Runtime/Service.
 5. One active job per runtime instance unless explicitly configured for concurrency.
 

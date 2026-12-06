@@ -61,4 +61,68 @@ public class ImportVersionSourcesTests
             Assert.That(otherSources, Is.EqualTo(@"C:\Other"));
         });
     }
+
+    [Test]
+    public async Task ConvertFileTypesRoundTripsBetweenLocalAndFtpStorageKinds()
+    {
+        var factory = new DbClientFactory();
+        await factory.InitializeAsync(databaseFile);
+        await factory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileType) VALUES (1, 1)");
+        await factory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileType) VALUES (2, 2)");
+        await factory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileType) VALUES (3, 6)");
+
+        await BackupDatabaseImport.ConvertFileTypesForFtpImportAsync(factory);
+
+        using (var dbClient = factory.CreateDbClient())
+        {
+            var ftpRegular = await dbClient.ExecuteScalarAsync("SELECT fileType FROM fileversiontable WHERE fileversionID = 1");
+            var ftpCompressed = await dbClient.ExecuteScalarAsync("SELECT fileType FROM fileversiontable WHERE fileversionID = 2");
+            var ftpEncrypted = await dbClient.ExecuteScalarAsync("SELECT fileType FROM fileversiontable WHERE fileversionID = 3");
+            Assert.Multiple(() =>
+            {
+                Assert.That(ftpRegular, Is.EqualTo(3));
+                Assert.That(ftpCompressed, Is.EqualTo(4));
+                Assert.That(ftpEncrypted, Is.EqualTo(5));
+            });
+        }
+
+        await BackupDatabaseImport.ConvertFileTypesForLocalImportAsync(factory);
+
+        using (var dbClient = factory.CreateDbClient())
+        {
+            var localRegular = await dbClient.ExecuteScalarAsync("SELECT fileType FROM fileversiontable WHERE fileversionID = 1");
+            var localCompressed = await dbClient.ExecuteScalarAsync("SELECT fileType FROM fileversiontable WHERE fileversionID = 2");
+            var localEncrypted = await dbClient.ExecuteScalarAsync("SELECT fileType FROM fileversiontable WHERE fileversionID = 3");
+            Assert.Multiple(() =>
+            {
+                Assert.That(localRegular, Is.EqualTo(1));
+                Assert.That(localCompressed, Is.EqualTo(2));
+                Assert.That(localEncrypted, Is.EqualTo(6));
+            });
+        }
+    }
+
+    [Test]
+    public async Task ClearBackupHistoryRemovesVersionsLinksAndFileVersions()
+    {
+        var factory = new DbClientFactory();
+        await factory.InitializeAsync(databaseFile);
+        await factory.ExecuteNonQueryAsync("INSERT INTO versiontable (versionID, versionDate) VALUES (1, '01-01-2021 00-00-00')");
+        await factory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileType) VALUES (1, 1)");
+        await factory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (1, 1)");
+
+        await BackupDatabaseImport.ClearBackupHistoryAsync(factory);
+
+        using var dbClient = factory.CreateDbClient();
+        var versions = Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM versiontable"));
+        var links = Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM filelink"));
+        var fileVersions = Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM fileversiontable"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(versions, Is.EqualTo(0));
+            Assert.That(links, Is.EqualTo(0));
+            Assert.That(fileVersions, Is.EqualTo(0));
+        });
+    }
 }

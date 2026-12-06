@@ -121,6 +121,7 @@ analyzers and CI's SonarCloud analysis as the lint checks.
 | `BSH0002` | Use `Task.Run(async () => await ...)` for asynchronous worker operations. | `TaskFactory.StartNew` returned nested tasks and let backup and restore finish early (`0fcab14`, #472). |
 | `BSH0003` | Use task-returning asynchronous callbacks. Direct event subscriptions are exempt. | Quartz finished scheduled backups at the first `await` of an `Action` callback (`b722166`). |
 | `BSH0004` | Use `GetLocalizedOrKey()` or `GetLocalizedOr(fallback)` instead of CommunityToolkit `GetLocalized()` outside `ResourceHelpers`. | Missing WinUI translations rendered blank text (`4d6e6a7`, #769). |
+| `BSH0005` | Do not execute SQL directly from UI shells (`BSH.Main`, `BSH.MainApp`, `BSH.Controls`, `SmartPreview`); move queries and mutations into `BSH.Engine`. | Unparameterized SQL in WinForms import rewrote `versiontable` rows (`e55f22d`, #728/#743) and duplicated SQL across WinForms and WinUI. |
 
 These errors run in normal builds and CI. The analyzer's `Microsoft.CodeAnalysis.CSharp`
 version must not be newer than the Roslyn compiler in the SDK pinned by
