@@ -20,6 +20,7 @@ using Brightbits.BSH.Engine.Providers.Ports;
 using Brightbits.BSH.Engine.Properties;
 using Brightbits.BSH.Engine.Services;
 using Brightbits.BSH.Engine.Services.FileCollector;
+using Brightbits.BSH.Engine.Storage;
 using Brightbits.BSH.Engine.Utils;
 using Serilog;
 
@@ -686,7 +687,7 @@ public class BackupJob : Job
 
         longFileName = Guid.NewGuid() + Path.GetExtension(localFileName);
         _logger.Debug("{FileName} path is too long to be copied, it will be renamed instead to {LongFile}.", file.FileNamePath(), longFileName);
-        return Path.Combine(newVersionDate, "_LONGFILES_", longFileName);
+        return StoragePath.BuildLongFilePath(newVersionDate, longFileName);
     }
 
     private bool CopyFileToStorage(IStorageProvider storage, string localFileName, string remoteFileName, bool compress, bool encrypt)

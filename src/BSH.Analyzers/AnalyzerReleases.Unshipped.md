@@ -9,3 +9,4 @@ BSH0002 | Correctness | Error | Use Task.Run for asynchronous delegates
 BSH0003 | Correctness | Error | Use task-returning delegates for asynchronous callbacks instead of Action
 BSH0004 | Correctness | Error | Use GetLocalizedOrKey or GetLocalizedOr instead of CommunityToolkit GetLocalized
 BSH0005 | Architecture | Error | Do not execute SQL directly from UI shells
+BSH0006 | Maintainability | Error | Centralize long-files storage path construction in StoragePath
