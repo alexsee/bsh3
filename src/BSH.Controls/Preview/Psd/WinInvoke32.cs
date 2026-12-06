@@ -77,8 +77,8 @@ namespace SimplePsd
     public struct RECT
     {
         public int left;
-        public int right;
         public int top;
+        public int right;
         public int bottom;
     }
 }
