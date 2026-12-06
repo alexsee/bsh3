@@ -70,6 +70,59 @@ public static class BackupDatabaseImport
         dbClient.CommitTransaction();
     }
 
+    public static Task ConvertFileTypesForLocalImportAsync(IDbClientFactory dbClientFactory)
+    {
+        return RemapFileTypesAsync(
+            dbClientFactory,
+            [
+                (FileTypeKind.StoredCopy, FileTypeKind.RegularCopy),
+                (FileTypeKind.StoredCompressed, FileTypeKind.Compressed),
+                (FileTypeKind.StoredEncrypted, FileTypeKind.Encrypted)
+            ]);
+    }
+
+    public static Task ConvertFileTypesForFtpImportAsync(IDbClientFactory dbClientFactory)
+    {
+        return RemapFileTypesAsync(
+            dbClientFactory,
+            [
+                (FileTypeKind.RegularCopy, FileTypeKind.StoredCopy),
+                (FileTypeKind.Compressed, FileTypeKind.StoredCompressed),
+                (FileTypeKind.Encrypted, FileTypeKind.StoredEncrypted)
+            ]);
+    }
+
+    public static async Task ClearBackupHistoryAsync(IDbClientFactory dbClientFactory)
+    {
+        ArgumentNullException.ThrowIfNull(dbClientFactory);
+
+        using var dbClient = dbClientFactory.CreateDbClient();
+        dbClient.BeginTransaction();
+        await dbClient.ExecuteNonQueryAsync("DELETE FROM versiontable");
+        await dbClient.ExecuteNonQueryAsync("DELETE FROM filelink");
+        await dbClient.ExecuteNonQueryAsync("DELETE FROM fileversiontable");
+        dbClient.CommitTransaction();
+    }
+
+    private static async Task RemapFileTypesAsync(
+        IDbClientFactory dbClientFactory,
+        (FileTypeKind From, FileTypeKind To)[] mappings)
+    {
+        ArgumentNullException.ThrowIfNull(dbClientFactory);
+
+        using var dbClient = dbClientFactory.CreateDbClient();
+        dbClient.BeginTransaction();
+        foreach (var (from, to) in mappings)
+        {
+            await dbClient.ExecuteNonQueryAsync(
+                CommandType.Text,
+                "UPDATE fileversiontable SET fileType = @to WHERE fileType = @from",
+                [("to", (int)to), ("from", (int)from)]);
+        }
+
+        dbClient.CommitTransaction();
+    }
+
     private static string RemapSource(string source, (string Prefix, string NewPath, bool Changed)[] mappings)
     {
         var path = source.TrimEnd('\\');

@@ -3,12 +3,18 @@
 
 using System;
 using System.IO;
+using System.Text;
 using Brightbits.BSH.Engine.Security;
 using NUnit.Framework;
 
 namespace BSH.Test.Security;
 public class EncryptionTests
 {
+    private const string LegacyVectorPlaintext = "BSH3 legacy encrypted backup compatibility vector";
+    private const string LegacyVectorPassword = "legacy-backup-password";
+    private const string LegacyVectorCiphertextBase64 =
+        "L4ILzb3MG8Paf1NSBmdDKgWEK6CT7nstV4P2A9QFgZLN0iYPYS70tT5OwuUGT0ZoKJzx075DM1WYrg+b87VIig==";
+
     private string mTempFile;
 
     [TearDown]
@@ -122,6 +128,50 @@ public class EncryptionTests
         finally
         {
             TryDeleteBestEffort(targetFile);
+        }
+    }
+
+    [Test]
+    public void DecodeMatchesLegacyFormatVector()
+    {
+        var encryptedFile = Path.GetTempFileName();
+        var decodedFile = Path.GetTempFileName();
+
+        try
+        {
+            File.WriteAllBytes(encryptedFile, Convert.FromBase64String(LegacyVectorCiphertextBase64));
+
+            var result = new Encryption().Decode(encryptedFile, decodedFile, LegacyVectorPassword);
+            Assert.That(result, Is.True);
+            Assert.That(Encoding.UTF8.GetString(File.ReadAllBytes(decodedFile)), Is.EqualTo(LegacyVectorPlaintext));
+        }
+        finally
+        {
+            File.Delete(encryptedFile);
+            File.Delete(decodedFile);
+        }
+    }
+
+    [Test]
+    public void EncodeProducesLegacyFormatVector()
+    {
+        var sourceFile = Path.GetTempFileName();
+        var encryptedFile = Path.GetTempFileName();
+
+        try
+        {
+            File.WriteAllBytes(sourceFile, Encoding.UTF8.GetBytes(LegacyVectorPlaintext));
+
+            var result = new Encryption().Encode(sourceFile, encryptedFile, LegacyVectorPassword);
+            Assert.That(result, Is.True);
+            Assert.That(
+                Convert.ToBase64String(File.ReadAllBytes(encryptedFile)),
+                Is.EqualTo(LegacyVectorCiphertextBase64));
+        }
+        finally
+        {
+            File.Delete(sourceFile);
+            File.Delete(encryptedFile);
         }
     }
 

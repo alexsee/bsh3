@@ -701,7 +701,7 @@ public class QueryManager : IQueryManager
 
             if (!string.IsNullOrEmpty(file.FileLongFileName))
             {
-                return Path.Combine(folderPath, "_LONGFILES_", file.FileLongFileName);
+                return StoragePath.BuildLongFilePath(folderPath, file.FileLongFileName);
             }
 
             if (file.FilePath.StartsWith('\\'))
