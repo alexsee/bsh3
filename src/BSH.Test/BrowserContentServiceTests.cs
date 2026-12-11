@@ -7,8 +7,10 @@ using BSH.MainApp.Models;
 using BSH.MainApp.Services;
 using BSH.Test.Fakes;
 using NUnit.Framework;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace BSH.Test;
@@ -52,12 +54,89 @@ public class BrowserContentServiceTests
         Assert.That(favorites.Select(x => x.Path), Is.EqualTo(new[] { "photos" }));
     }
 
+    [Test]
+    public async Task LoadFolderAsync_WhenChildOnlyContainsSubfolders_ListsChildOnce()
+    {
+        var service = CreateBrowseService(@"\A\B\C\", @"\A\B\D\");
+
+        var root = await service.LoadFolderAsync("1", "A");
+        var child = await service.LoadFolderAsync("1", @"A\B");
+
+        Assert.That(Folders(root), Is.EqualTo(new[] { ("B", @"A\B") }));
+        Assert.That(Folders(child), Is.EqualTo(new[] { ("C", @"A\B\C"), ("D", @"A\B\D") }));
+    }
+
+    [Test]
+    public async Task LoadFolderAsync_WhenChildHasFilesAndSubfolders_ListsChildOnce()
+    {
+        var service = CreateBrowseService(@"\A\B\", @"\A\B\C\", @"\a\b\D\");
+
+        var snapshot = await service.LoadFolderAsync("1", "A");
+
+        Assert.That(Folders(snapshot), Is.EqualTo(new[] { ("B", @"A\B") }));
+    }
+
+    [Test]
+    public async Task LoadFolderAsync_WhenEmptyFolderIsRecorded_ListsIt()
+    {
+        var service = CreateBrowseService(@"\A\", @"\A\Empty\");
+
+        var snapshot = await service.LoadFolderAsync("1", "A");
+
+        Assert.That(Folders(snapshot), Is.EqualTo(new[] { ("Empty", @"A\Empty") }));
+    }
+
+    [Test]
+    public async Task LoadFolderAsync_WhenFolderNameContainsLikeWildcard_DoesNotListNearMatches()
+    {
+        var service = CreateBrowseService(@"\A_B\x\", @"\AxB\y\");
+
+        var underscore = await service.LoadFolderAsync("1", "A_B");
+        var plain = await service.LoadFolderAsync("1", "AxB");
+
+        Assert.That(Folders(underscore), Is.EqualTo(new[] { ("x", @"A_B\x") }));
+        Assert.That(Folders(plain), Is.EqualTo(new[] { ("y", @"AxB\y") }));
+    }
+
+    [Test]
+    public async Task LoadFolderAsync_WhenFolderHasFiles_ListsDirectFilesAfterFolders()
+    {
+        var queryManager = new BrowseQueryManager(@"\A\", @"\A\B\");
+        queryManager.Files.Add(new FileTableRow { FileName = "readme", FilePath = @"\A\", FileSize = 12 });
+        queryManager.Files.Add(new FileTableRow { FileName = "nested", FilePath = @"\A\B\", FileSize = 34 });
+        var service = CreateService(queryManager);
+
+        var snapshot = await service.LoadFolderAsync("1", "A");
+
+        Assert.That(
+            snapshot.Items.Select(x => (x.Name, x.FullPath, x.IsFile, x.FileSize)),
+            Is.EqualTo(new[] { ("B", @"A\B", false, 0d), ("readme", @"\A\", true, 12d) }));
+    }
+
+    private static (string Name, string FullPath)[] Folders(BrowserContentSnapshot snapshot)
+    {
+        return snapshot.Items.Where(x => !x.IsFile).Select(x => (x.Name, x.FullPath)).ToArray();
+    }
+
+    private static BrowserContentService CreateBrowseService(params string[] storedFolders)
+    {
+        return CreateService(new BrowseQueryManager(storedFolders));
+    }
+
     private static BrowserContentService CreateService(string sourceFolder)
     {
         return new BrowserContentService(
             new UnusedQueryManager(),
             new BrowserFavoritesService(new MemoryLocalSettingsService()),
             new FakeConfigurationManager { SourceFolder = sourceFolder });
+    }
+
+    private static BrowserContentService CreateService(FakeQueryManager queryManager)
+    {
+        return new BrowserContentService(
+            queryManager,
+            new BrowserFavoritesService(new MemoryLocalSettingsService()),
+            new FakeConfigurationManager());
     }
 
     private sealed class MemoryLocalSettingsService : ILocalSettingsService
@@ -78,6 +157,35 @@ public class BrowserContentServiceTests
         {
             settings[key] = value;
             return Task.CompletedTask;
+        }
+    }
+
+    /// <summary>
+    /// Stores folder paths as SQLite does (<c>\A\B\</c>) and answers folder lookups with SQLite's
+    /// case-insensitive <c>LIKE</c> semantics, so <c>_</c> in a pattern matches any character.
+    /// </summary>
+    private sealed class BrowseQueryManager(params string[] storedFolders) : FakeQueryManager
+    {
+        public List<FileTableRow> Files { get; } = [];
+
+        public override Task<List<string>> GetFolderListAsync(string version, string path)
+        {
+            var likePattern = new Regex(
+                "^" + Regex.Escape(path).Replace("%", ".*").Replace("_", ".") + "$",
+                RegexOptions.IgnoreCase | RegexOptions.Singleline);
+
+            return Task.FromResult(storedFolders
+                .Where(x => likePattern.IsMatch(x))
+                .Select(x => x.Trim('\\'))
+                .Distinct()
+                .ToList());
+        }
+
+        public override Task<List<FileTableRow>> GetFilesByVersionAsync(string version, string path)
+        {
+            return Task.FromResult(Files
+                .Where(x => string.Equals(x.FilePath, path, StringComparison.OrdinalIgnoreCase))
+                .ToList());
         }
     }
 
