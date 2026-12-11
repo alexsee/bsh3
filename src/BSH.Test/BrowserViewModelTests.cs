@@ -664,6 +664,120 @@ public class BrowserViewModelTests
         Assert.That(upFolderChanged, Is.True);
     }
 
+    [Test]
+    public async Task HighlightChangesStartsOffAndDimsNothing()
+    {
+        var queryManager = HighlightQueryManager();
+        var viewModel = CreateViewModel(queryManager);
+        Assert.That(viewModel.HighlightChanges, Is.False);
+
+        viewModel.CurrentVersion = Version("2");
+        await viewModel.LoadVersionCommand.ExecuteAsync(null);
+
+        Assert.That(viewModel.HighlightChanges, Is.False);
+        Assert.That(viewModel.Items, Is.Not.Empty);
+        Assert.That(viewModel.Items.Where(x => x.IsDimmed), Is.Empty);
+        Assert.That(queryManager.ChangedFolderCalls, Is.Empty);
+    }
+
+    [Test]
+    public async Task HighlightChangesDimsUnchangedItemsInPlace()
+    {
+        var queryManager = HighlightQueryManager();
+        var viewModel = CreateViewModel(queryManager);
+        viewModel.CurrentVersion = Version("2");
+        await viewModel.LoadVersionCommand.ExecuteAsync(null);
+        var items = viewModel.Items.ToList();
+        var folderPath = viewModel.CurrentFolderPath.ToList();
+        viewModel.IsMultiSelectMode = true;
+        viewModel.CurrentItem = items.Single(x => x.Name == "old.txt");
+        viewModel.SelectedItems.Add(viewModel.CurrentItem);
+
+        viewModel.HighlightChanges = true;
+
+        Assert.That(DimmedNames(viewModel), Is.EquivalentTo(new[] { "pics", "old.txt" }));
+        Assert.That(viewModel.Items, Is.EqualTo(items));
+        Assert.That(viewModel.CurrentFolderPath, Is.EqualTo(folderPath));
+        Assert.That(viewModel.CurrentItem?.Name, Is.EqualTo("old.txt"));
+        Assert.That(viewModel.SelectedItems.Select(x => x.Name), Is.EqualTo(new[] { "old.txt" }));
+        Assert.That(viewModel.RestoreFileCommand.CanExecute(null), Is.True);
+        Assert.That(queryManager.ChangedFolderCalls, Is.EqualTo(new[] { ("2", "source") }));
+
+        viewModel.HighlightChanges = false;
+
+        Assert.That(DimmedNames(viewModel), Is.Empty);
+        Assert.That(queryManager.ChangedFolderCalls, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public async Task HighlightChangesDimsUnchangedSearchResults()
+    {
+        var queryManager = HighlightQueryManager();
+        queryManager.SearchResults = queryManager.Files;
+        var viewModel = CreateViewModel(queryManager);
+        viewModel.CurrentVersion = Version("2");
+        viewModel.HighlightChanges = true;
+
+        viewModel.SearchTerms = "txt";
+        await viewModel.CommitSearchCommand.ExecuteAsync(null);
+
+        Assert.That(viewModel.IsSearchMode, Is.True);
+        Assert.That(viewModel.Items.Select(x => x.Name), Is.EquivalentTo(new[] { "new.txt", "old.txt" }));
+        Assert.That(DimmedNames(viewModel), Is.EqualTo(new[] { "old.txt" }));
+        Assert.That(queryManager.ChangedFolderCalls, Is.Empty);
+
+        viewModel.HighlightChanges = false;
+
+        Assert.That(DimmedNames(viewModel), Is.Empty);
+    }
+
+    [Test]
+    public async Task HighlightChangesSurvivesNavigationAndRecomputesForNewBackup()
+    {
+        var queryManager = HighlightQueryManager();
+        var viewModel = CreateViewModel(queryManager);
+        var older = Version("1");
+        var current = Version("2");
+        viewModel.Versions.Add(current);
+        viewModel.Versions.Add(older);
+        viewModel.CurrentVersion = current;
+        await viewModel.LoadVersionCommand.ExecuteAsync(null);
+        viewModel.HighlightChanges = true;
+
+        await viewModel.LoadFolderWithParamCommand.ExecuteAsync(viewModel.Items.Single(x => x.Name == "docs"));
+
+        Assert.That(viewModel.HighlightChanges, Is.True);
+        Assert.That(viewModel.CurrentFolderPath.Last().FullPath, Is.EqualTo(@"source\docs"));
+        Assert.That(DimmedNames(viewModel), Is.EquivalentTo(new[] { "old.txt" }));
+        Assert.That(queryManager.ChangedFolderCalls.Last(), Is.EqualTo(("2", @"source\docs")));
+
+        viewModel.CurrentVersion = older;
+        await viewModel.LoadVersionCommand.ExecuteAsync(null);
+
+        Assert.That(viewModel.HighlightChanges, Is.True);
+        Assert.That(viewModel.CurrentFolderPath.Last().FullPath, Is.EqualTo(@"source\docs"));
+        Assert.That(DimmedNames(viewModel), Is.EquivalentTo(new[] { "letters", "new.txt" }));
+        Assert.That(queryManager.ChangedFolderCalls.Last(), Is.EqualTo(("1", @"source\docs")));
+    }
+
+    private static string[] DimmedNames(BrowserViewModel viewModel) =>
+        viewModel.Items.Where(x => x.IsDimmed).Select(x => x.Name).ToArray();
+
+    private static BrowserQueryManager HighlightQueryManager() => new()
+    {
+        Folders = [@"source\docs", @"source\pics", @"source\docs\letters"],
+        Files =
+        [
+            new FileTableRow { FileName = "new.txt", FilePath = @"\source\", FilePackage = "2" },
+            new FileTableRow { FileName = "old.txt", FilePath = @"\source\", FilePackage = "1" }
+        ],
+        ChangedFoldersByVersion =
+        {
+            ["1"] = ["pics"],
+            ["2"] = ["docs", "letters"]
+        }
+    };
+
     private static BrowserViewModel CreateViewModel(
         BrowserQueryManager? queryManager = null,
         BrowserJobService? jobService = null,
@@ -713,6 +827,18 @@ public class BrowserViewModelTests
         public List<string> StatisticsCalls { get; } = [];
         public List<FileTableRow> SearchResults { get; set; } = [];
         public List<(string Version, string SearchTerm)> SearchCalls { get; } = [];
+        public List<string> Folders { get; set; } = [];
+        public Dictionary<string, HashSet<string>> ChangedFoldersByVersion { get; } = [];
+        public List<(string Version, string Path)> ChangedFolderCalls { get; } = [];
+
+        public override Task<List<string>> GetFolderListAsync(string version, string path) => Task.FromResult(Folders);
+
+        public override Task<IReadOnlySet<string>> GetChangedChildFoldersAsync(string versionId, string path)
+        {
+            ChangedFolderCalls.Add((versionId, path));
+            return Task.FromResult<IReadOnlySet<string>>(
+                ChangedFoldersByVersion.GetValueOrDefault(versionId) ?? []);
+        }
 
         public override Task<string> GetBackVersionWhereFilesInFolderAsync(string startVersion, string path)
         {

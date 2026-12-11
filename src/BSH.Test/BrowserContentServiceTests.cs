@@ -52,10 +52,43 @@ public class BrowserContentServiceTests
         Assert.That(favorites.Select(x => x.Path), Is.EqualTo(new[] { "photos" }));
     }
 
-    private static BrowserContentService CreateService(string sourceFolder)
+    [Test]
+    public async Task GetUnchangedItemsAsync_ResolvesFoldersWithOneQueryPerListing()
+    {
+        var queryManager = new ChangedFoldersQueryManager();
+        var service = CreateService(sourceFolder: "", queryManager);
+        var changedFolder = new FileOrFolderItem { Name = "Docs", FullPath = @"source\docs" };
+        var unchangedFolder = new FileOrFolderItem { Name = "pics", FullPath = @"source\pics" };
+        var changedFile = new FileOrFolderItem { Name = "new.txt", IsFile = true, IsChangedInBackup = true };
+        var unchangedFile = new FileOrFolderItem { Name = "old.txt", IsFile = true };
+
+        var unchanged = await service.GetUnchangedItemsAsync(
+            "2",
+            "source",
+            [changedFolder, unchangedFolder, changedFile, unchangedFile]);
+
+        Assert.That(unchanged, Is.EquivalentTo(new[] { unchangedFolder, unchangedFile }));
+        Assert.That(queryManager.Calls, Is.EqualTo(new[] { ("2", "source") }));
+    }
+
+    [Test]
+    public async Task GetUnchangedItemsAsync_WithoutParentFolderUsesOnlyFileFlags()
+    {
+        var queryManager = new ChangedFoldersQueryManager();
+        var service = CreateService(sourceFolder: "", queryManager);
+        var changedFile = new FileOrFolderItem { Name = "new.txt", IsFile = true, IsChangedInBackup = true };
+        var unchangedFile = new FileOrFolderItem { Name = "old.txt", IsFile = true };
+
+        var unchanged = await service.GetUnchangedItemsAsync("2", folderPath: null, [changedFile, unchangedFile]);
+
+        Assert.That(unchanged, Is.EquivalentTo(new[] { unchangedFile }));
+        Assert.That(queryManager.Calls, Is.Empty);
+    }
+
+    private static BrowserContentService CreateService(string sourceFolder, FakeQueryManager? queryManager = null)
     {
         return new BrowserContentService(
-            new UnusedQueryManager(),
+            queryManager ?? new UnusedQueryManager(),
             new BrowserFavoritesService(new MemoryLocalSettingsService()),
             new FakeConfigurationManager { SourceFolder = sourceFolder });
     }
@@ -78,6 +111,17 @@ public class BrowserContentServiceTests
         {
             settings[key] = value;
             return Task.CompletedTask;
+        }
+    }
+
+    private sealed class ChangedFoldersQueryManager : FakeQueryManager
+    {
+        public List<(string Version, string Path)> Calls { get; } = [];
+
+        public override Task<IReadOnlySet<string>> GetChangedChildFoldersAsync(string versionId, string path)
+        {
+            Calls.Add((versionId, path));
+            return Task.FromResult<IReadOnlySet<string>>(new HashSet<string>(System.StringComparer.OrdinalIgnoreCase) { "docs" });
         }
     }
 

@@ -787,7 +787,8 @@ public class QueryManager : IQueryManager
     }
 
     /// <summary>
-    /// Returns true if the given path and version contains changes.
+    /// Returns true if the given backup stored a new or modified file anywhere below the given path.
+    /// The path is matched literally as a case-insensitive prefix.
     /// </summary>
     /// <param name="path"></param>
     /// <param name="versionId"></param>
@@ -798,11 +799,11 @@ public class QueryManager : IQueryManager
         var parameters = new (string, object)[]
         {
             ("versionId", versionId),
-            ("path", path + "%")
+            ("path", EscapeLikePattern(path) + "%")
         };
         var result = await dbClient.ExecuteScalarAsync(
             CommandType.Text,
-            "SELECT COUNT(1) FROM fileversiontable, filetable WHERE filetable.fileID = fileversiontable.fileID AND fileversiontable.filePackage = @versionId AND filetable.filePath LIKE @path",
+            "SELECT COUNT(1) FROM fileversiontable, filetable WHERE filetable.fileID = fileversiontable.fileID AND fileversiontable.filePackage = @versionId AND filetable.filePath LIKE @path ESCAPE '" + LikeEscapeCharacter + "'",
             parameters);
         if (result == null)
         {
@@ -810,6 +811,47 @@ public class QueryManager : IQueryManager
         }
 
         return Convert.ToInt32(result) > 0;
+    }
+
+    /// <summary>
+    /// Returns the names of the direct child folders of <paramref name="path"/> that contain at least
+    /// one file, at any depth, that the given backup stored as new or modified.
+    /// </summary>
+    /// <param name="versionId"></param>
+    /// <param name="path"></param>
+    /// <returns>Child folder names, compared case-insensitively.</returns>
+    public async Task<IReadOnlySet<string>> GetChangedChildFoldersAsync(string versionId, string path)
+    {
+        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var prefix = GetPathWithSlashes(path);
+
+        using var dbClient = dbClientFactory.CreateDbClient();
+        var parameters = new (string, object)[]
+        {
+            ("versionId", versionId),
+            ("prefix", prefix),
+            ("pattern", EscapeLikePattern(prefix) + "%")
+        };
+
+        // One query per listing: strip the parent prefix and keep the first path segment of every
+        // file stored by this backup below it. Files directly inside the parent have no segment left.
+        using var reader = await dbClient.ExecuteDataReaderAsync(
+            CommandType.Text,
+            "SELECT DISTINCT substr(remainder, 1, instr(remainder, '\\') - 1) AS childFolder " +
+            "FROM (SELECT substr(filetable.filePath, length(@prefix) + 1) AS remainder " +
+            "FROM fileversiontable " +
+            "INNER JOIN filetable ON filetable.fileID = fileversiontable.fileID " +
+            "WHERE fileversiontable.filePackage = @versionId " +
+            "AND filetable.filePath LIKE @pattern ESCAPE '" + LikeEscapeCharacter + "') " +
+            "WHERE instr(remainder, '\\') > 1",
+            parameters);
+        while (await reader.ReadAsync())
+        {
+            result.Add(reader.GetString("childFolder"));
+        }
+
+        await reader.CloseAsync();
+        return result;
     }
 
     /// <summary>
@@ -920,6 +962,19 @@ public class QueryManager : IQueryManager
         // regardless of how many backups link to it.
         var result = await dbClient.ExecuteScalarAsync("SELECT COALESCE(SUM(fileSize), 0) FROM fileversiontable");
         return Convert.ToDouble(result);
+    }
+
+    private const string LikeEscapeCharacter = "!";
+
+    /// <summary>
+    /// Escapes SQL LIKE wildcards so the value matches literally with <c>ESCAPE '!'</c>.
+    /// </summary>
+    private static string EscapeLikePattern(string value)
+    {
+        return value
+            .Replace(LikeEscapeCharacter, LikeEscapeCharacter + LikeEscapeCharacter)
+            .Replace("%", LikeEscapeCharacter + "%")
+            .Replace("_", LikeEscapeCharacter + "_");
     }
 
     private static string GetPathWithoutSlashes(string folder)
