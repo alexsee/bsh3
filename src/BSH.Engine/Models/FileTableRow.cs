@@ -50,6 +50,12 @@ public class FileTableRow
         get; set;
     }
 
+    /// <summary>
+    /// True when the given backup stored this file version as new or modified, rather than
+    /// linking a copy stored by an earlier backup.
+    /// </summary>
+    public bool IsStoredBy(string versionId) => FilePackage == versionId;
+
     public string FileType
     {
         get; set;

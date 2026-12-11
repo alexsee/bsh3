@@ -68,4 +68,7 @@ public class FakeQueryManager : IQueryManager
     public virtual Task<List<FileTableRow>> SearchFilesByVersionAsync(string version, string searchTerm, int limit = 500) => Task.FromResult(new List<FileTableRow>());
 
     public virtual Task<bool> HasChangesOrNewAsync(string path, string versionId) => Task.FromResult(false);
+
+    public virtual Task<IReadOnlySet<string>> GetChangedChildFoldersAsync(string versionId, string path) =>
+        Task.FromResult<IReadOnlySet<string>>(new HashSet<string>());
 }

@@ -86,6 +86,7 @@
         <converters:VisibilityInvertConverter x:Key="VisibilityInvertConverter" />
         <converters:FileSizeConverter x:Key="FileSizeConverter" />
         <converters:EmptyStringToVisibilityConverter x:Key="EmptyStringToVisibilityConverter" />
+        <converters:DimmedOpacityConverter x:Key="DimmedOpacityConverter" />
 
         <Style
 			x:Key="AddressToolbarButtonStyle"
@@ -318,6 +319,18 @@
                                 </AppBarToggleButton.Icon>
                             </AppBarToggleButton>
                             <AppBarToggleButton
+                            Label="{helpers:ResourceString Name=Browser_HighlightChanges}"
+                            LabelPosition="Collapsed"
+                            Width="Auto"
+                            MinWidth="40"
+                            IsChecked="{x:Bind ViewModel.HighlightChanges, Mode=TwoWay}"
+                            AutomationProperties.Name="{helpers:ResourceString Name=Browser_HighlightChanges}"
+                            ToolTipService.ToolTip="{helpers:ResourceString Name=Browser_HighlightChanges}">
+                                <AppBarToggleButton.Icon>
+                                    <FontIcon FontSize="16" Glyph="&#xE7E6;" />
+                                </AppBarToggleButton.Icon>
+                            </AppBarToggleButton>
+                            <AppBarToggleButton
                             Label="{helpers:ResourceString Name=Browser_PreviewPane}"
                             LabelPosition="Collapsed"
                             Icon="OpenPane"
@@ -388,7 +401,7 @@
                                 </ListView.HeaderTemplate>
                                 <ListView.ItemTemplate>
                                     <DataTemplate x:Name="TableDataTemplate" x:DataType="models:FileOrFolderItem">
-                                        <Grid Height="30">
+                                        <Grid Height="30" Opacity="{x:Bind IsDimmed, Mode=OneWay, Converter={StaticResource DimmedOpacityConverter}}">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="200"/>

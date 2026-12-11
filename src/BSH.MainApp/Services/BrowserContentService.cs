@@ -78,6 +78,7 @@ public class BrowserContentService : IBrowserContentService
                 DisplayName = $"{x.FileName} - {x.FilePath.Trim('\\')}",
                 FullPath = x.FilePath,
                 IsFile = true,
+                IsChangedInBackup = x.IsStoredBy(version),
                 FileDateModified = x.FileDateModified,
                 FileDateCreated = x.FileDateCreated,
                 FileSize = x.FileSize
@@ -86,6 +87,22 @@ public class BrowserContentService : IBrowserContentService
 
         await LoadIconsAsync(fileList);
         return fileList;
+    }
+
+    public async Task<IReadOnlySet<FileOrFolderItem>> GetUnchangedItemsAsync(
+        string version,
+        string? folderPath,
+        IReadOnlyCollection<FileOrFolderItem> items)
+    {
+        IReadOnlySet<string> changedFolders = new HashSet<string>();
+        if (folderPath != null && items.Any(x => !x.IsFile))
+        {
+            changedFolders = await queryManager.GetChangedChildFoldersAsync(version, folderPath);
+        }
+
+        return items
+            .Where(x => x.IsFile ? !x.IsChangedInBackup : !changedFolders.Contains(x.Name))
+            .ToHashSet();
     }
 
     public async Task AddFavoriteAsync(FileOrFolderItem folder)
@@ -150,6 +167,7 @@ public class BrowserContentService : IBrowserContentService
                 DisplayName = x.FileName,
                 FullPath = x.FilePath,
                 IsFile = true,
+                IsChangedInBackup = x.IsStoredBy(version),
                 FileDateModified = x.FileDateModified,
                 FileDateCreated = x.FileDateCreated,
                 FileSize = x.FileSize
