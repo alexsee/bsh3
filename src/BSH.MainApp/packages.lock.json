@@ -19,12 +19,12 @@
       },
       "CommunityToolkit.WinUI.Controls.SettingsControls": {
         "type": "Direct",
-        "requested": "[8.2.251219, )",
-        "resolved": "8.2.251219",
-        "contentHash": "BAuRi34AOBCYXK/obT9Fwzt9KtxhPrO67yNINXF6+Dit4sAiwtVgehN9y/dJHco96/zZiTX3yF85mBjRyw6AXQ==",
+        "requested": "[8.3.261203, )",
+        "resolved": "8.3.261203",
+        "contentHash": "c89MfBvBRw3mxjyYMADME4ksnoDWZjOx0lkXuPIlDzOKFTBVweqYvXFN3QnVhh5n1jLxT8Y6GGb1gUzL3OSzTQ==",
         "dependencies": {
-          "CommunityToolkit.WinUI.Triggers": "8.2.251219",
-          "Microsoft.WindowsAppSDK": "1.6.250108002"
+          "CommunityToolkit.WinUI.Triggers": "8.3.261203",
+          "Microsoft.WindowsAppSDK.WinUI": "1.8.260204000"
         }
       },
       "CommunityToolkit.WinUI.Extensions": {
@@ -225,20 +225,20 @@
       },
       "CommunityToolkit.WinUI.Helpers": {
         "type": "Transitive",
-        "resolved": "8.2.251219",
-        "contentHash": "Ksyd6yoItNnZSae3901n04pwM81h34kHPrR+pGYd5OxBAR7NVksFJBi1r2xcJV1Rg/bg+40blHJsZk85KgF/cw==",
+        "resolved": "8.3.261203",
+        "contentHash": "VAhLAKlh1VUNR85XT+3Rc1mUuslc67VNkkp5pZnHkIbXSFIjMxW1YKfPdl4GvXw6p9H5wbsd3pVsMT0ZyQa2VA==",
         "dependencies": {
-          "CommunityToolkit.WinUI.Extensions": "8.2.251219",
-          "Microsoft.WindowsAppSDK": "1.6.250108002"
+          "CommunityToolkit.WinUI.Extensions": "8.3.261203",
+          "Microsoft.WindowsAppSDK.WinUI": "1.8.260204000"
         }
       },
       "CommunityToolkit.WinUI.Triggers": {
         "type": "Transitive",
-        "resolved": "8.2.251219",
-        "contentHash": "E1D5jZ93hI2VkDJjHFvVPdwWBYG7gubx/zw9mS3aOL60rhroGuy9Jq/WqzL+VNaKFzsXZ4CZ0ivjOP7/SLGxIg==",
+        "resolved": "8.3.261203",
+        "contentHash": "osjNd8kTy+HLTVEmGLS/bLVVI7rijtZA+ML53VlVEkiQ0c3unMlWu6iKMUq5MY8ZSnd3UXKaoQGWC5xviiYnJw==",
         "dependencies": {
-          "CommunityToolkit.WinUI.Helpers": "8.2.251219",
-          "Microsoft.WindowsAppSDK": "1.6.250108002"
+          "CommunityToolkit.WinUI.Helpers": "8.3.261203",
+          "Microsoft.WindowsAppSDK.WinUI": "1.8.260204000"
         }
       },
       "FluentFTP": {
