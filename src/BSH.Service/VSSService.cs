@@ -23,6 +23,9 @@ public class VSSService : IVSSRemoteObject
     private const string DeniedMessage = "The caller is not authorized to copy this file.";
     private readonly Action<string, Action<string>> withSnapshot;
 
+    // ServiceWire serves each pipe connection on its own thread. VSS creates one snapshot set at a time.
+    private readonly Lock snapshotGate = new();
+
     public VSSService() : this(WithSnapshot)
     {
     }
@@ -53,8 +56,12 @@ public class VSSService : IVSSRemoteObject
 
             var sourcePath = GetLocalPath(source);
             var destinationPath = GetLocalPath(destination);
-            withSnapshot(sourcePath, snapshotPath =>
-                WindowsIdentity.RunImpersonated(caller.AccessToken, () => CopySnapshot(snapshotPath, destinationPath)));
+            lock (snapshotGate)
+            {
+                withSnapshot(sourcePath, snapshotPath =>
+                    WindowsIdentity.RunImpersonated(caller.AccessToken, () => CopySnapshot(snapshotPath, destinationPath)));
+            }
+
             return true;
         }
         catch (Exception error)
