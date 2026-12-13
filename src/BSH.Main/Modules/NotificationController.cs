@@ -9,6 +9,7 @@ using System.Windows.Forms;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Jobs;
 using BSH.Main.Properties;
+using Serilog;
 
 namespace Brightbits.BSH.Main;
 
@@ -193,9 +194,9 @@ public class NotificationController : IStatusReport
         {
             systemTrayIconContextMenu.Invoke(new Action(() => ReportState_Safe(jobState)));
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // raise no error
+            Log.Warning(ex, "NotificationController.ReportState ignored an exception.");
         }
     }
 
@@ -268,9 +269,9 @@ public class NotificationController : IStatusReport
         {
             systemTrayIconContextMenu.Invoke(new Action(() => ReportSystemStatus_Safe(systemStatus)));
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // raise no error
+            Log.Warning(ex, "NotificationController.ReportSystemStatus ignored an exception.");
         }
     }
 

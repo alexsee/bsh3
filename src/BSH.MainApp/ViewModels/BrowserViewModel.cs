@@ -13,6 +13,7 @@ using BSH.MainApp.Models;
 using BSH.MainApp.ViewModels.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Serilog;
 
 namespace BSH.MainApp.ViewModels;
 
@@ -155,9 +156,10 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
         {
             ToggleInfoPane = await viewPreferencesService.GetInfoPaneVisibleAsync();
         }
-        catch
+        catch (Exception ex)
         {
             // Preference restore must not disrupt browsing; keep the default pane state.
+            Log.Warning(ex, "BrowserViewModel.LoadViewPreferencesAsync ignored an exception.");
         }
         finally
         {
@@ -171,9 +173,10 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
         {
             await viewPreferencesService.SetInfoPaneVisibleAsync(value);
         }
-        catch
+        catch (Exception ex)
         {
             // Preference persistence must not disrupt browsing.
+            Log.Warning(ex, "BrowserViewModel.PersistInfoPaneVisibleAsync ignored an exception.");
         }
     }
 

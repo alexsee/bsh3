@@ -4,6 +4,7 @@
 using System;
 using System.Diagnostics;
 using System.Windows.Forms;
+using Serilog;
 
 namespace Brightbits.BSH.Main;
 
@@ -25,9 +26,9 @@ public partial class frmAbout
         {
             Process.Start(new ProcessStartInfo("https://www.brightbits.de/?pk_campaign=software_link&pk_kwd=about&pk_source=bsh-3") { UseShellExecute = true });
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            Log.Warning(ex, "frmAbout.llWebsite_LinkClicked ignored an exception.");
         }
     }
 }

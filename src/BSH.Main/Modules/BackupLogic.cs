@@ -259,9 +259,10 @@ static class BackupLogic
                             tmrUserReminder.Start();
                         }
                     }
-                    catch
+                    catch (Exception ex)
                     {
                         // ignore reminder errors; backup metadata must stay untouched here
+                        Log.Warning(ex, "BackupLogic.StartSystemAsync ignored an exception.");
                     }
                 }
             }

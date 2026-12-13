@@ -125,6 +125,7 @@ analyzers and CI's SonarCloud analysis as the lint checks.
 | `BSH0006` | Centralize `_LONGFILES_` path construction in `StoragePath` instead of duplicating literals. | `DeleteSingleJob` misspelled `_LONGFILES_` as `_LONG_FILES` and failed to delete long-path backups (`585c57b`, #513). |
 | `BSH0007` | Use exact `=` instead of SQL `LIKE` for literal `fileName`/`filePath` lookups. | Single-file restore, preview, and version lookup matched the wrong file when names or paths contained `%` or `_` (`be3d721`, #514). |
 | `BSH0008` | Open URLs and documents with `ProcessStartInfo { UseShellExecute = true }`, not `Process.Start(string)`. | Menu, About, and Filter links silently did nothing because .NET does not use the shell by default (`ab1486c`, #298; `61b55a2`, #793). |
+| `BSH0009` | In `BSH.Engine`, `BSH.Main`, and `BSH.MainApp`, a `catch` that takes every exception must log it with Serilog or catch a specific type. | Empty `catch { // ignore error }` blocks hid the broken About and Filter links (`61b55a2`, #793). |
 
 For explicit discards and stored tasks, check who observes completion and failure.
 Explain the owner of a discard at the call site, or explain why the test expects

@@ -6,6 +6,7 @@ using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Contracts.Services;
 using BSH.MainApp.Contracts.Services;
 using Windows.UI.Popups;
+using Serilog;
 
 namespace BSH.MainApp.Services;
 
@@ -91,9 +92,10 @@ public class BrowserPreviewService : IBrowserPreviewService
                 File.Delete(filePath);
                 break;
             }
-            catch
+            catch (Exception ex)
             {
                 // Preview process may still be releasing the file; retry.
+                Log.Warning(ex, "BrowserPreviewService.TryDeleteTemporaryFile ignored an exception.");
             }
         }
     }

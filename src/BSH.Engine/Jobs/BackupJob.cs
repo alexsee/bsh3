@@ -673,9 +673,9 @@ public class BackupJob : Job
         {
             File.Delete(fileName);
         }
-        catch
+        catch (Exception ex)
         {
-            // not critical
+            _logger.Warning(ex, "BackupJob.TryDeleteFile ignored an exception.");
         }
     }
 

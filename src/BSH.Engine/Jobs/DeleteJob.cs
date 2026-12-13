@@ -199,9 +199,10 @@ public class DeleteJob : Job
             {
                 storage.DeleteDirectory(reader.GetString("versiondate"));
             }
-            catch
+            catch (Exception ex)
             {
                 // Orphaned directories can be cleaned up by a later job.
+                _logger.Warning(ex, "DeleteJob.DeleteOrphanedStorageFoldersAsync ignored an exception.");
             }
         }
 

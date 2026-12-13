@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Brightbits.BSH.Engine;
 using BSH.Main.Properties;
+using Serilog;
 
 namespace Brightbits.BSH.Main;
 
@@ -77,9 +78,10 @@ internal sealed class WinFormsPreviewService
                         File.Delete(file.Path);
                         break;
                     }
-                    catch
+                    catch (Exception ex)
                     {
                         // Preserve the existing best-effort cleanup policy.
+                        Log.Warning(ex, "WinFormsPreviewService.PreviewAsync ignored an exception.");
                     }
                 }
             }
