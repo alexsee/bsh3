@@ -440,6 +440,14 @@ Ein Verzeichnis mit dem selben Namen wird bereits gesichert. Backup Service Home
   <data name="DLG_UC_CONFIG_MSG_ERROR_SAME_DIRECTORY_NAME_TITLE" xml:space="preserve">
     <value>Gleicher Verzeichnisname</value>
   </data>
+  <data name="DLG_UC_CONFIG_MSG_ERROR_STORED_NAME_CONFLICT_TEXT" xml:space="preserve">
+    <value>Gleicher Verzeichnisname.
+
+Dieser Ordner würde in der Sicherung unter demselben Namen gespeichert wie:
+{0}
+
+Die Dateien würden sich gegenseitig überschreiben. Benennen Sie einen der Ordner um oder entfernen Sie die andere Quelle.</value>
+  </data>
   <data name="DLG_UC_CONFIG_MSG_INFO_DRIVE_SELECTED_TEXT" xml:space="preserve">
     <value>Sie haben ein gesamtes Laufwerk als Quellverzeichnis ausgewählt. Backup Service Home 3 unterstützt nur die Sicherung von Verzeichnissen, weshalb Dateien im Stammverzeichnis des Laufwerkes nicht gesichert werden. Verzeichnisse auf dem Laufwerk werden dagegen gesichert.</value>
   </data>

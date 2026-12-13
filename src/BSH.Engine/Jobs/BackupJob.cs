@@ -128,7 +128,7 @@ public class BackupJob : Job
 
         // store all folders or just the selection
         var selectedFolders = string.IsNullOrEmpty(Sources) ? SourceFolder.Split('|') : Sources.Split('|');
-        var folderList = GetSourceFolders(selectedFolders);
+        var folderList = SourceFolders.Expand(selectedFolders, configurationManager);
 
         // Files are stored below the last folder name of their source, so sources
         // sharing that name would overwrite each other (#787).
@@ -483,53 +483,6 @@ public class BackupJob : Job
         fileCollector.FolderExclusionHandlers.Add(new ReparsePointFolderExclusion());
         fileCollector.FolderExclusionHandlers.Add(new SystemFolderExclusion(configurationManager));
         fileCollector.FolderExclusionHandlers.Add(new TemporaryFolderExclusion());
-    }
-
-    /// <summary>
-    /// Retrieve all folders that should be backupped.
-    /// </summary>
-    /// <param name="selectedFolders">List of source folders.</param>
-    /// <returns></returns>
-    private List<string> GetSourceFolders(string[] selectedFolders)
-    {
-        var folderList = new List<string>();
-        IFolderExclusion[] driveRootExclusions =
-        [
-            new ReparsePointFolderExclusion(),
-            new SystemFolderExclusion(configurationManager),
-            new TemporaryFolderExclusion()
-        ];
-
-        foreach (var folder in selectedFolders)
-        {
-            if (!SourceRoot.IsDriveRoot(folder))
-            {
-                // single folder
-                folderList.Add(folder);
-                continue;
-            }
-
-            // entire drive
-            foreach (var subFolder in Directory.GetDirectories(folder))
-            {
-                try
-                {
-                    var folderInfo = new DirectoryInfo(subFolder);
-                    if (driveRootExclusions.Any(exclusion => exclusion.IsFolderFiltered(folder, folderInfo)))
-                    {
-                        continue;
-                    }
-
-                    folderList.Add(subFolder);
-                }
-                catch (Exception ex)
-                {
-                    _logger.Error(ex, "Could not obtain directory information for {Dir}; directory will be ignored.", subFolder);
-                }
-            }
-        }
-
-        return folderList;
     }
 
     /// <summary>

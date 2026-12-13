@@ -830,6 +830,11 @@ Möchten Sie fortfahren (ALLE SICHERUNGEN WERDEN GELÖSCHT)?</value>
   <data name="Settings_Sources_SameName" xml:space="preserve">
     <value>Ein Quellordner mit demselben Namen ist bereits konfiguriert.</value>
   </data>
+  <data name="Settings_Sources_StoredNameConflict" xml:space="preserve">
+    <value>Dieser Ordner würde in der Sicherung unter demselben Namen gespeichert wie:
+{0}
+Die Dateien würden sich gegenseitig überschreiben. Benennen Sie einen der Ordner um oder entfernen Sie die andere Quelle.</value>
+  </data>
   <data name="Settings_Target_BackupStorage" xml:space="preserve">
     <value>Sicherungsspeicher:</value>
   </data>
