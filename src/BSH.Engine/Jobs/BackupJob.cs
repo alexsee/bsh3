@@ -126,6 +126,17 @@ public class BackupJob : Job
             throw new NoSourceFolderSelectedException();
         }
 
+        // store all folders or just the selection
+        var selectedFolders = string.IsNullOrEmpty(Sources) ? SourceFolder.Split('|') : Sources.Split('|');
+        var folderList = SourceFolders.Expand(selectedFolders, configurationManager);
+
+        // Files are stored below the last folder name of their source, so sources
+        // sharing that name would overwrite each other (#787).
+        if (ReportSourceRootCollisions(folderList))
+        {
+            return;
+        }
+
         // connect to database
         using (var dbClient = dbClientFactory.CreateDbClient())
         {
@@ -153,10 +164,6 @@ public class BackupJob : Job
 
             // variable for new files
             var newFiles = false;
-
-            // store all folders or just the selection
-            var selectedFolders = string.IsNullOrEmpty(Sources) ? SourceFolder.Split('|') : Sources.Split('|');
-            var folderList = GetSourceFolders(selectedFolders);
 
             var folderListString = string.Join("|", folderList);
 
@@ -360,6 +367,37 @@ public class BackupJob : Job
         _logger.Information("Backup job finished.");
     }
 
+    /// <summary>
+    /// Reports source folders that would share a stored root and stops the backup
+    /// before anything is written.
+    /// </summary>
+    /// <returns>True when the backup must not run.</returns>
+    private bool ReportSourceRootCollisions(List<string> folderList)
+    {
+        var collisions = SourceRoot.FindCollisions(folderList);
+        if (collisions.Count == 0)
+        {
+            return false;
+        }
+
+        foreach (var folders in collisions)
+        {
+            var storedRoot = SourceRoot.GetStoredRootName(folders[0]);
+            _logger.Error("Backup cancelled because the source folders {Folders} share the stored root {StoredRoot}.", folders, storedRoot);
+
+            var exception = new SourceRootCollisionException(storedRoot, folders);
+            foreach (var folder in folders)
+            {
+                AddFileErrorToList(new FileTableRow { FileRoot = folder, FilePath = "", FileName = "" }, exception);
+            }
+        }
+
+        ReportStatus(Resources.STATUS_CANCELLED_SHORT, Resources.STATUS_CANCELLED_ERROR);
+        ReportExceptions(FileErrorList);
+        ReportState(JobState.ERROR);
+        return true;
+    }
+
     private async Task AbortForInsufficientDiskSpaceAsync(
         DbClient dbClient,
         long estimatedBytes,
@@ -445,53 +483,6 @@ public class BackupJob : Job
         fileCollector.FolderExclusionHandlers.Add(new ReparsePointFolderExclusion());
         fileCollector.FolderExclusionHandlers.Add(new SystemFolderExclusion(configurationManager));
         fileCollector.FolderExclusionHandlers.Add(new TemporaryFolderExclusion());
-    }
-
-    /// <summary>
-    /// Retrieve all folders that should be backupped.
-    /// </summary>
-    /// <param name="selectedFolders">List of source folders.</param>
-    /// <returns></returns>
-    private List<string> GetSourceFolders(string[] selectedFolders)
-    {
-        var folderList = new List<string>();
-        IFolderExclusion[] driveRootExclusions =
-        [
-            new ReparsePointFolderExclusion(),
-            new SystemFolderExclusion(configurationManager),
-            new TemporaryFolderExclusion()
-        ];
-
-        foreach (var folder in selectedFolders)
-        {
-            if (folder.Length > 3)
-            {
-                // single folder
-                folderList.Add(folder);
-                continue;
-            }
-
-            // entire drive
-            foreach (var subFolder in Directory.GetDirectories(folder))
-            {
-                try
-                {
-                    var folderInfo = new DirectoryInfo(subFolder);
-                    if (driveRootExclusions.Any(exclusion => exclusion.IsFolderFiltered(folder, folderInfo)))
-                    {
-                        continue;
-                    }
-
-                    folderList.Add(subFolder);
-                }
-                catch (Exception ex)
-                {
-                    _logger.Error(ex, "Could not obtain directory information for {Dir}; directory will be ignored.", subFolder);
-                }
-            }
-        }
-
-        return folderList;
     }
 
     /// <summary>

@@ -16,6 +16,7 @@ using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Providers.Ports;
 using Brightbits.BSH.Engine.Repo;
 using Brightbits.BSH.Engine.Storage;
+using Brightbits.BSH.Engine.Utils;
 using Serilog;
 
 namespace Brightbits.BSH.Engine;
@@ -872,30 +873,10 @@ public class QueryManager : IQueryManager
             sourcesInVersion = configurationManager.SourceFolder;
         }
 
-        // add destination folders
-        var destFolders = sourcesInVersion.Split('|');
-
-        foreach (var destination in destFolders)
-        {
-            var segments = destination.Split('\\', StringSplitOptions.RemoveEmptyEntries);
-            if (segments.Length == 0)
-            {
-                continue;
-            }
-
-            var directoryName = segments[^1];
-
-            if (folder.StartsWith("\\" + directoryName + "\\", StringComparison.OrdinalIgnoreCase))
-            {
-                var idx = folder.IndexOf("\\" + directoryName + "\\", StringComparison.OrdinalIgnoreCase);
-
-                // path found
-                var result = GetPathWithoutSlashes(Path.Combine(destination, folder[(idx + directoryName.Length + 2)..]));
-                return result;
-            }
-        }
-
-        return null;
+        // For display only: when sources share a stored root, show the first candidate.
+        // Restore refuses such files instead of guessing.
+        var candidates = SourceRoot.GetOriginalFolderCandidates(sourcesInVersion.Split('|'), folder);
+        return candidates.Count == 0 ? null : candidates[0].TrimEnd('\\');
     }
 
     public async Task<string> GetLocalizedPathAsync(string path)

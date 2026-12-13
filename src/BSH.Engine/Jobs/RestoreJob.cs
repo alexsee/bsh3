@@ -16,6 +16,7 @@ using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Providers.Ports;
 using Brightbits.BSH.Engine.Properties;
 using Brightbits.BSH.Engine.Storage;
+using Brightbits.BSH.Engine.Utils;
 using Serilog;
 
 namespace Brightbits.BSH.Engine.Jobs;
@@ -138,8 +139,9 @@ public class RestoreJob : Job
 
             // determine target folder
             var destFolders = new List<string>();
+            var toOriginalLocation = string.IsNullOrEmpty(Destination);
 
-            if (string.IsNullOrEmpty(Destination))
+            if (toOriginalLocation)
             {
                 var sources = (await queryManager.GetVersionByIdAsync(Version.ToString())).Sources;
 
@@ -177,22 +179,12 @@ public class RestoreJob : Job
                     ReportFileProgress(filePath + fileName);
                     i++;
 
-                    // determine target folder
-                    var fileDest = GetFileDestination(destFolders, filePath);
-
-                    // create path
                     try
                     {
-                        Directory.CreateDirectory(fileDest);
-                    }
-                    catch
-                    {
-                        // ignore
-                    }
+                        // An ambiguous original location throws here, so the file is skipped and reported.
+                        var fileDest = GetFileDestination(destFolders, toOriginalLocation, filePath);
+                        CreateDirectoryBestEffort(fileDest);
 
-                    // copy path
-                    try
-                    {
                         await CopyFileFromDevice(storage, reader, fileDest);
                         _logger.Information("File {FileName} restored successfully.", filePath + fileName);
                     }
@@ -225,16 +217,15 @@ public class RestoreJob : Job
             {
                 while (await folderReader.ReadAsync(token))
                 {
-                    var fileDest = GetFileDestination(destFolders, folderReader.GetString("folder"));
-
-                    // create path
+                    var folder = folderReader.GetString("folder");
                     try
                     {
-                        Directory.CreateDirectory(fileDest);
+                        CreateDirectoryBestEffort(GetFileDestination(destFolders, toOriginalLocation, folder));
                     }
-                    catch
+                    catch (AmbiguousRestoreLocationException ex)
                     {
-                        // ignore
+                        AddFileErrorToList(new FileTableRow() { FilePath = folder, FileName = "" }, ex);
+                        _logger.Warning("Empty folder {Folder} is not restored because its original location is ambiguous.", folder);
                     }
                 }
 
@@ -254,48 +245,63 @@ public class RestoreJob : Job
     }
 
     /// <summary>
-    /// Retrieves the destination path for a file.
+    /// Retrieves the destination folder for a stored folder path.
     /// </summary>
-    /// <param name="destFolders"></param>
-    /// <param name="fileDest"></param>
-    /// <returns></returns>
-    private static string GetFileDestination(List<string> destFolders, string fileDest)
+    /// <param name="destFolders">The chosen destination, or the version's source folders.</param>
+    /// <param name="toOriginalLocation">True when <paramref name="destFolders"/> holds the source folders.</param>
+    /// <param name="storedFolder">Stored folder path, such as <c>\Eigene Bilder\RAW\</c>.</param>
+    /// <exception cref="AmbiguousRestoreLocationException">Several sources share the stored root.</exception>
+    private static string GetFileDestination(List<string> destFolders, bool toOriginalLocation, string storedFolder)
     {
         ArgumentNullException.ThrowIfNull(destFolders);
-        ArgumentNullException.ThrowIfNull(fileDest);
+        ArgumentNullException.ThrowIfNull(storedFolder);
 
         // Stored file paths use the Windows directory separator (this application is Windows-only).
         var separator = Path.DirectorySeparatorChar;
 
-        if (destFolders.Count > 1)
+        var candidates = toOriginalLocation ? SourceRoot.GetOriginalFolderCandidates(destFolders, storedFolder) : [];
+        if (candidates.Count > 1)
         {
-            var match = destFolders.Find(folder => fileDest.StartsWith(separator + Path.GetFileName(folder) + separator, StringComparison.OrdinalIgnoreCase));
-            if (match is null)
-            {
-                // stored path does not match any known source root; fall back to the first destination
-                fileDest = destFolders[0] + separator + fileDest.TrimStart(separator);
-            }
-            else
-            {
-                var sourcePrefix = separator + Path.GetFileName(match) + separator;
-                fileDest = match + separator + fileDest[sourcePrefix.Length..];
-            }
+            throw new AmbiguousRestoreLocationException(candidates);
+        }
+
+        var destination = storedFolder;
+        if (candidates.Count == 1)
+        {
+            destination = candidates[0];
+        }
+        else if (destFolders.Count > 1)
+        {
+            // stored path does not match any known source root; fall back to the first destination
+            destination = destFolders[0] + separator + storedFolder.TrimStart(separator);
         }
         else if (destFolders.Count == 1)
         {
-            // strip the stored drive/root prefix ("\\C\\...") and re-root at the destination
-            var separatorIndex = fileDest.IndexOf(separator, 2);
-            var remainder = separatorIndex >= 0 ? fileDest[(separatorIndex + 1)..] : fileDest.TrimStart(separator);
-            fileDest = destFolders[0] + separator + remainder;
+            // strip the stored root ("\Documents\...") and re-root at the destination
+            var separatorIndex = storedFolder.IndexOf(separator, 2);
+            var remainder = separatorIndex >= 0 ? storedFolder[(separatorIndex + 1)..] : storedFolder.TrimStart(separator);
+            destination = destFolders[0] + separator + remainder;
         }
 
         // correct path
-        if (!fileDest.EndsWith(separator))
+        if (!destination.EndsWith(separator))
         {
-            fileDest += separator;
+            destination += separator;
         }
 
-        return fileDest;
+        return destination;
+    }
+
+    private static void CreateDirectoryBestEffort(string path)
+    {
+        try
+        {
+            Directory.CreateDirectory(path);
+        }
+        catch
+        {
+            // ignore; the copy reports a missing destination
+        }
     }
 
     /// <summary>

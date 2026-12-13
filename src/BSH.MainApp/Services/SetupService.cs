@@ -60,6 +60,12 @@ public class SetupService : ISetupService
             return false;
         }
 
+        error = SourceFolderRules.GetStoredNameConflictMessage(sources, fullPath, configurationManager);
+        if (error != null)
+        {
+            return false;
+        }
+
         sources.Add(fullPath);
         return true;
     }

@@ -623,6 +623,11 @@ public partial class ucDoConfigure : IMainTabs
             }
         }
 
+        if (SourceFolderConflictDialog.ShowIfConflicting(lvSourceFolders.Items.Cast<ListViewItem>().Select(x => x.Text), dlgFolderBrowser.SelectedPath))
+        {
+            return;
+        }
+
         lvSourceFolders.Items.Add(dlgFolderBrowser.SelectedPath, 0);
     }
 

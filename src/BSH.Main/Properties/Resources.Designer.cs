@@ -984,6 +984,15 @@ namespace BSH.Main.Properties {
         }
         
         /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Ein Ordner mit diesem Namen wird bereits gesichert: {0} ähnelt.
+        /// </summary>
+        public static string DLG_UC_CONFIG_MSG_ERROR_STORED_NAME_CONFLICT_TEXT {
+            get {
+                return ResourceManager.GetString("DLG_UC_CONFIG_MSG_ERROR_STORED_NAME_CONFLICT_TEXT", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Sie haben ein gesamtes Laufwerk als Quellverzeichnis ausgewählt. Backup Service Home 3 unterstützt nur die Sicherung von Verzeichnissen, weshalb Dateien im Stammverzeichnis des Laufwerkes nicht gesichert werden. Verzeichnisse auf dem Laufwerk werden dagegen gesichert. ähnelt.
         /// </summary>
         public static string DLG_UC_CONFIG_MSG_INFO_DRIVE_SELECTED_TEXT {

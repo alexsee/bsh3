@@ -813,7 +813,7 @@ Möchten Sie fortfahren (ALLE SICHERUNGEN WERDEN GELÖSCHT)?</value>
     <value>Verzeichnis</value>
   </data>
   <data name="Settings_Sources_DriveRootRisky" xml:space="preserve">
-    <value>Die Auswahl eines Laufwerksstamms ist riskant. Wählen Sie stattdessen einen bestimmten Ordner.</value>
+    <value>Ein ganzes Laufwerk kann nicht gesichert werden. Wählen Sie einen Ordner auf dem Laufwerk aus.</value>
   </data>
   <data name="Settings_Sources_ExcludeDescription" xml:space="preserve">
     <value>Schließen Sie einzelne Dateien und Ordner aus oder definieren Sie eigene Ausschlussregeln.</value>
@@ -830,6 +830,12 @@ Möchten Sie fortfahren (ALLE SICHERUNGEN WERDEN GELÖSCHT)?</value>
   <data name="Settings_Sources_SameName" xml:space="preserve">
     <value>Ein Quellordner mit demselben Namen ist bereits konfiguriert.</value>
   </data>
+  <data name="Settings_Sources_StoredNameConflict" xml:space="preserve">
+    <value>Ein Ordner mit diesem Namen wird bereits gesichert:
+{0}
+
+Zwei Ordner mit demselben Namen können nicht zusammen gesichert werden, weil sich ihre Dateien in der Sicherung überschreiben würden. Benennen Sie einen der Ordner um oder entfernen Sie den anderen aus der Liste.</value>
+  </data>
   <data name="Settings_Target_BackupStorage" xml:space="preserve">
     <value>Sicherungsspeicher:</value>
   </data>
@@ -837,7 +843,7 @@ Möchten Sie fortfahren (ALLE SICHERUNGEN WERDEN GELÖSCHT)?</value>
     <value>Ändern</value>
   </data>
   <data name="Settings_Target_DriveRootNotSupported" xml:space="preserve">
-    <value>Die Auswahl eines Laufwerksstamms als Sicherungsziel wird nicht unterstützt. Wählen Sie stattdessen einen bestimmten Ordner.</value>
+    <value>Sicherungen können nicht direkt im Hauptverzeichnis eines Laufwerks gespeichert werden. Wählen Sie einen Ordner auf dem Laufwerk aus.</value>
   </data>
   <data name="Settings_Target_Encoding" xml:space="preserve">
     <value>Kodierung:</value>
