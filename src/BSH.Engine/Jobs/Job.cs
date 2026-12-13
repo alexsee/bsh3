@@ -232,7 +232,6 @@ public abstract class Job : IDisposable
     {
         var kind = fileType.ToFileTypeKind();
 
-        // determine remote file name
         string remoteFile;
         if (kind.UsesLongFileNameStorage() && !string.IsNullOrEmpty(longFileName))
         {
@@ -243,7 +242,6 @@ public abstract class Job : IDisposable
             remoteFile = Path.Combine(versionDate + filePath, fileName);
         }
 
-        // delete file
         try
         {
             StoragePath.DeleteFromStorageByType(storage, kind, remoteFile);
@@ -297,7 +295,6 @@ public abstract class Job : IDisposable
         }
         catch (Exception ex)
         {
-            // not important
             _logger.Warning(ex, "Could not update free space variable due to exception.");
         }
     }
