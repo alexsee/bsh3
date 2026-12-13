@@ -114,9 +114,9 @@ public partial class ucOverview : IMainTabs, IStatusReport
                         getDaysToOldestBackup = (DateTime.Now.Subtract(oldestBackup).Days + 1) * tmp;
                         lblBdOldestBackup.Text = DateTime.Now.Add(new TimeSpan((int)Math.Round(getDaysToOldestBackup), 0, 0, 0)).ToLongDateString();
                     }
-                    catch
+                    catch (Exception ex)
                     {
-                        // ignore error
+                        Log.Warning(ex, "ucOverview.RefreshInfo ignored an exception.");
                     }
                 }
             }
@@ -143,9 +143,9 @@ public partial class ucOverview : IMainTabs, IStatusReport
                 lblNextBackup.Text = Resources.DLG_UC_OVERVIEW_LBL_NEXT_BACKUP_NOT_PLANED_TEXT;
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            Log.Warning(ex, "ucOverview.RefreshInfo ignored an exception.");
         }
 
         // refresh status

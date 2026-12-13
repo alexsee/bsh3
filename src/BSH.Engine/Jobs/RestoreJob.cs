@@ -298,9 +298,10 @@ public class RestoreJob : Job
         {
             Directory.CreateDirectory(path);
         }
-        catch
+        catch (Exception ex)
         {
             // ignore; the copy reports a missing destination
+            _logger.Warning(ex, "RestoreJob.CreateDirectoryBestEffort ignored an exception.");
         }
     }
 
@@ -361,9 +362,9 @@ public class RestoreJob : Job
             System.IO.File.SetCreationTime(localFilePath, reader.GetDateTime("fileDateCreated"));
             System.IO.File.SetLastWriteTime(localFilePath, reader.GetDateTime("fileDateModified"));
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore this exception
+            _logger.Warning(ex, "Timestamps of restored file {File} could not be set.", localFilePath);
         }
     }
 

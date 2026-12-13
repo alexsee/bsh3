@@ -7,6 +7,7 @@ using System.Data;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Contracts.Database;
+using Serilog;
 
 namespace Brightbits.BSH.Engine.Database;
 
@@ -141,9 +142,10 @@ public class DbMigrationService : IDbMigrationService
             using var dbClient = dbClientFactory.CreateDbClient();
             await dbClient.ExecuteNonQueryAsync("PRAGMA wal_checkpoint(TRUNCATE);");
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // The file copy still runs, including any WAL sidecar.
+            Log.Warning(ex, "DbMigrationService.CheckpointAsync ignored an exception.");
         }
     }
 }

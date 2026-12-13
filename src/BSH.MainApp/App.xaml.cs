@@ -135,9 +135,10 @@ public partial class App : Application
         {
             GetService<IOrchestrationService>().StopAsync().GetAwaiter().GetResult();
         }
-        catch
+        catch (Exception ex)
         {
             // Best-effort shutdown before forced exit.
+            Log.Warning(ex, "App.ExitAfterUnhandledException ignored an exception.");
         }
 
         ExitApplication();
@@ -226,9 +227,10 @@ public partial class App : Application
         {
             App.GetService<IOrchestrationService>().StopAsync().GetAwaiter().GetResult();
         }
-        catch
+        catch (Exception ex)
         {
             // Best-effort shutdown before updater exit.
+            Log.Warning(ex, "App.OnAutoUpdaterApplicationExit ignored an exception.");
         }
 
         ExitApplication();
@@ -291,9 +293,10 @@ public partial class App : Application
         {
             Log.CloseAndFlush();
         }
-        catch
+        catch (Exception ex)
         {
             // Best-effort flush so the dated event log is complete on exit.
+            Log.Warning(ex, "App.ExitApplication ignored an exception.");
         }
 
         if (Current is App app)
@@ -310,9 +313,10 @@ public partial class App : Application
         {
             previewInstance?.Dispose();
         }
-        catch
+        catch (Exception ex)
         {
             // Releasing the instance mutexes must not block process exit.
+            Log.Warning(ex, "App.ExitApplication ignored an exception.");
         }
 
         previewInstance = null;

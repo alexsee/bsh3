@@ -209,9 +209,9 @@ public partial class frmMain
             BetaversionenÜberAktualiserungenHerunterladenToolStripMenuItem.Checked = Settings.Default.DownloadBeta;
             AutomatischNachAktualisierungenSuchenToolStripMenuItem.Checked = Settings.Default.AutoSearchUpdates;
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            _logger.Warning(ex, "frmMain.frmMain_Load ignored an exception.");
         }
     }
 
@@ -298,9 +298,9 @@ public partial class frmMain
             var url = "https://www.brightbits.de/?pk_campaign=software_link&pk_kwd=menu_help&pk_source=bsh-3";
             Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            _logger.Warning(ex, "frmMain.HilfeUndSupportToolStripMenuItem_Click ignored an exception.");
         }
     }
 
@@ -336,9 +336,9 @@ public partial class frmMain
             var logFile = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) + @"\\Alexosoft\\Backup Service Home 3\\log" + d + ".txt";
             Process.Start(new ProcessStartInfo(logFile) { UseShellExecute = true });
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            _logger.Warning(ex, "frmMain.EreignisprotokollAnzeigenToolStripMenuItem_Click ignored an exception.");
         }
     }
 

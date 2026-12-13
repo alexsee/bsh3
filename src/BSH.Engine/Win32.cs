@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
 using Brightbits.BSH.Engine.Models;
+using Serilog;
 
 namespace Brightbits.BSH.Engine;
 
@@ -229,9 +230,9 @@ public class Win32Stuff
                     _awakeTimer?.Stop();
                     _awakeTimer?.Dispose();
                 }
-                catch
+                catch (Exception ex)
                 {
-                    // ignore
+                    Log.Warning(ex, "Win32.AllowSystemSleep ignored an exception.");
                 }
                 finally
                 {

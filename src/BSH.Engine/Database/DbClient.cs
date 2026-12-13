@@ -7,6 +7,7 @@ using System.Data;
 using System.Data.Common;
 using System.Data.SQLite;
 using System.Threading.Tasks;
+using Serilog;
 
 namespace Brightbits.BSH.Engine.Database;
 
@@ -143,9 +144,10 @@ public class DbClient : IDisposable
             {
                 _transaction.Rollback();
             }
-            catch
+            catch (Exception ex)
             {
                 // rollback best-effort during dispose; connection teardown rolls back anyway
+                Log.Warning(ex, "DbClient.Dispose ignored an exception.");
             }
 
             _transaction.Dispose();

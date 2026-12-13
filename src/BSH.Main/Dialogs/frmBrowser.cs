@@ -421,9 +421,9 @@ public partial class frmBrowser : IStatusReport
                 listViewItem.ImageKey = fileInfo.Extension.ToUpper();
                 System.IO.File.Delete(tmpFilePath);
             }
-            catch
+            catch (Exception ex)
             {
-                // ignore error
+                _logger.Warning(ex, "frmBrowser.GetImageKey ignored an exception.");
             }
         }
     }
@@ -490,9 +490,9 @@ public partial class frmBrowser : IStatusReport
         {
             SetColumnSizes();
         }
-        catch
+        catch (Exception ex)
         {
-            // do nothing
+            _logger.Warning(ex, "frmBrowser.frmBrowser_Load ignored an exception.");
         }
 
         // get dpi setting and adjust the icons
@@ -616,9 +616,9 @@ public partial class frmBrowser : IStatusReport
             // reload window
             await GetExplorerFoldersAsync(versionChanged);
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            _logger.Warning(ex, "frmBrowser.ReadFavoritsAsync ignored an exception.");
         }
 
         // set favorites list height
@@ -634,9 +634,9 @@ public partial class frmBrowser : IStatusReport
                 plFavorites.Height = lvFavorite.Top + lvFavorite.Items[0].Bounds.Height * lvFavorite.Items.Count + 5;
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            _logger.Warning(ex, "frmBrowser.ReadFavoritsAsync ignored an exception.");
         }
 
         lvFavorite.EndUpdate();
@@ -691,9 +691,9 @@ public partial class frmBrowser : IStatusReport
 
                     result.Add(new ExplorerWindow(entry.Path.Replace(parent, ""), entry.WindowTitle));
                 }
-                catch
+                catch (Exception ex)
                 {
-                    // ignore error
+                    _logger.Warning(ex, "frmBrowser.GetExplorerFoldersAsync ignored an exception.");
                 }
             }
         }
@@ -834,9 +834,9 @@ public partial class frmBrowser : IStatusReport
                 lblIntegrityCheck.Text = withBlock.ToolTipText;
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            _logger.Warning(ex, "frmBrowser.lvFiles_SelectedIndexChanged ignored an exception.");
         }
         finally
         {
@@ -878,9 +878,9 @@ public partial class frmBrowser : IStatusReport
                 }
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            _logger.Warning(ex, "frmBrowser.lvFavorite_AfterLabelEdit ignored an exception.");
         }
     }
 
@@ -895,9 +895,9 @@ public partial class frmBrowser : IStatusReport
                 e.CancelEdit = true;
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            _logger.Warning(ex, "frmBrowser.lvFavorite_BeforeLabelEdit ignored an exception.");
         }
     }
 
@@ -915,9 +915,9 @@ public partial class frmBrowser : IStatusReport
                 await OpenFolderAsync(lvFavorite.SelectedItems[0].Tag.ToString());
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            _logger.Warning(ex, "frmBrowser.lvFavorite_Click ignored an exception.");
         }
     }
 
@@ -1472,9 +1472,9 @@ public partial class frmBrowser : IStatusReport
                 lvFavorite.SelectedItems[0].BeginEdit();
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            _logger.Warning(ex, "frmBrowser.UmbenennenToolStripMenuItem_Click ignored an exception.");
         }
     }
 
@@ -1669,9 +1669,9 @@ public partial class frmBrowser : IStatusReport
             // Perform the sort with these New sort options.
             lvFiles.Sort();
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            _logger.Warning(ex, "frmBrowser.lvFiles_ColumnClick ignored an exception.");
         }
     }
 

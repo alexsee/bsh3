@@ -5,6 +5,7 @@ using System;
 using System.Windows.Forms;
 using Brightbits.BSH.Engine.Models;
 using BSH.Main.Utils;
+using Serilog;
 using Resources = BSH.Main.Properties.Resources;
 
 namespace Brightbits.BSH.Main;
@@ -63,9 +64,9 @@ public partial class frmEditScheduler
                 newEntry.Tag = parsedDate;
                 lwTimeSchedule.Items.Add(newEntry);
             }
-            catch
+            catch (Exception ex)
             {
-                // ignore error
+                Log.Warning(ex, "frmEditScheduler.frmEditScheduler_Load ignored an exception.");
             }
         }
 

@@ -98,9 +98,9 @@ public abstract class Job : IDisposable
             {
                 report(observer);
             }
-            catch
+            catch (Exception ex)
             {
-                // ignore exception
+                _logger.Warning(ex, "Job.ForEachObserver ignored an exception.");
             }
         }
     }
@@ -113,9 +113,9 @@ public abstract class Job : IDisposable
             {
                 await report(observer);
             }
-            catch
+            catch (Exception ex)
             {
-                // ignore exception
+                _logger.Warning(ex, "Job.ForEachObserverAsync ignored an exception.");
             }
         }
     }
