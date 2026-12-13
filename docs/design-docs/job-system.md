@@ -99,6 +99,18 @@ Primary tables touched by jobs:
 
 Restore/delete/edit jobs must preserve this mapping.
 
+### Stored root invariant
+Stored paths (`filetable.filePath`, `<version date>\<root>\...` on the medium) begin with
+only the last folder name of the source (`Path.GetFileName`). A whole-drive source such as
+`B:\` is expanded into its top-level folders, and each one becomes its own root. Drive
+letters and parent paths are not stored, so:
+- `BackupJob` refuses to start when two expanded sources share a root
+  (`SourceRoot.FindCollisions`). Otherwise their files would get the same `fileID` and
+  overwrite each other on encrypted and FTP storage (#787).
+- Restore to the original location maps a stored root back with
+  `SourceRoot.GetOriginalFolderCandidates`. A whole-drive source keeps the top-level folder.
+  When several sources match, the file is skipped and reported instead of guessed.
+
 ## End-to-end flows
 
 ### A) Manual backup flow

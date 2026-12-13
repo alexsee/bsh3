@@ -3,6 +3,7 @@
 
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine;
@@ -441,6 +442,38 @@ public class RestoreTests
 
         Assert.That(storage.CopyFileFromStorageCalls, Is.EqualTo(1));
         Assert.That(storage.CopiedFromStorageRemoteFiles[0], Is.EqualTo(versionDate + "\\_LONGFILES_\\stored-long-id"));
+    }
+
+    [Test]
+    public async Task Restore_ToOriginalLocationSkipsFilesOfSameNamedSources()
+    {
+        // #787: two sources named "Photos" share the stored root \Photos\, so the
+        // original location of their files can't be told apart.
+        const string versionDate = "01-01-2021 00-00-00";
+        var firstPhotos = Path.Combine(defaultDestination, "a", "Photos");
+        var secondPhotos = Path.Combine(defaultDestination, "b", "Photos");
+        var documents = Path.Combine(defaultDestination, "c", "Docs");
+        await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate, $"{firstPhotos}|{secondPhotos}|{documents}");
+        await SeedFileForVersionAsync(1, 1, 1, "photo.jpg", @"\Photos\RAW\", 1, "");
+        await SeedFileForVersionAsync(2, 2, 1, "letter.txt", @"\Docs\", 1, "");
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 1, @"\Photos\Empty\");
+
+        var storage = new StorageMock();
+        using var restoreJob = CreateRestoreJob(storage, file: @"\");
+        restoreJob.Destination = "";
+        var observer = new JobReportStub();
+        restoreJob.AddObserver(observer);
+
+        await restoreJob.RestoreAsync(CancellationToken.None);
+
+        Assert.That(storage.CopiedFromStorageRemoteFiles, Is.EqualTo(new[] { versionDate + @"\Docs\letter.txt" }));
+        Assert.That(restoreJob.FileErrorList.Select(entry => entry.File.FilePath + entry.File.FileName),
+            Is.EqualTo(new[] { @"\Photos\RAW\photo.jpg", @"\Photos\Empty\" }));
+        Assert.That(restoreJob.FileErrorList.Select(entry => entry.Exception), Is.All.TypeOf<AmbiguousRestoreLocationException>());
+        Assert.That(Directory.Exists(Path.Combine(firstPhotos, "RAW")), Is.False);
+        Assert.That(Directory.Exists(Path.Combine(secondPhotos, "RAW")), Is.False);
+        Assert.That(Directory.Exists(Path.Combine(firstPhotos, "Empty")), Is.False);
+        Assert.That(observer.ReportedStates, Does.Contain(JobState.ERROR));
     }
 
     private RestoreJob CreateRestoreJob(

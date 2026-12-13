@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine;
@@ -105,6 +106,30 @@ public class BackupTests
         // start backup
         var token = new CancellationTokenSource().Token;
         Assert.ThrowsAsync<DeviceNotReadyException>(async () => await backupJob.BackupAsync(token));
+    }
+
+    [Test]
+    public async Task TestSourcesWithSameFolderNameDoNotStartBackup()
+    {
+        // #787: both sources would be stored below \Eigene Bilder\ and overwrite each other.
+        var fs = new StorageMock();
+        using var backupJob = new BackupJob(fs, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository);
+        backupJob.SourceFolder = "B:\\Eigene Bilder|D:\\Meine Dokumente|E:\\Eigene Bilder";
+        backupJob.Title = "Blub";
+        backupJob.Description = "";
+        var observer = new JobReportStub();
+        backupJob.AddObserver(observer);
+
+        await backupJob.BackupAsync(CancellationToken.None);
+
+        Assert.That(fs.CopyFileToStorageCalls, Is.EqualTo(0));
+        Assert.That(await queryManager.GetLastBackupAsync(), Is.Null);
+        Assert.That(configurationManager.LastVersionDate, Is.Null.Or.Empty);
+        Assert.That(backupJob.FileErrorList.Select(entry => entry.File.FileRoot),
+            Is.EqualTo(new[] { "B:\\Eigene Bilder", "E:\\Eigene Bilder" }));
+        Assert.That(backupJob.FileErrorList.Select(entry => entry.Exception), Is.All.TypeOf<SourceRootCollisionException>());
+        Assert.That(observer.ReportedStates, Does.Contain(JobState.ERROR));
+        Assert.That(observer.ReportedStates, Does.Not.Contain(JobState.FINISHED));
     }
 
     [Test]
@@ -632,7 +657,7 @@ public class BackupTests
         Assert.That(observer.InsufficientDiskSpaceCalls, Is.EqualTo(1));
         Assert.That(storage.CopyFileToStorageCalls, Is.EqualTo(0));
         Assert.That(storage.DeletedDirectories, Is.Empty);
-        Assert.That(configurationManager.LastVersionDate, Is.Empty);
+        Assert.That(configurationManager.LastVersionDate, Is.Null.Or.Empty);
         Assert.That(await queryManager.GetLastBackupAsync(), Is.Null);
     }
 

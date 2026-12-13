@@ -514,6 +514,17 @@ public class QueryManagerTests
     }
 
     [Test]
+    public async Task GetFullRestoreFolderAsyncKeepsTopLevelFolderOfWholeDriveSource()
+    {
+        // #787: each top-level folder of a whole-drive source is its own stored root.
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO versiontable (versionID, versionDate, versionTitle, versionDescription, versionStable, versionSources, versionStatus, versionType) VALUES (9, '09-01-2021 00-00-00', '9.0.0', 'Whole drive', 1, 'B:\\', 0, 2)");
+
+        var result = await queryManager.GetFullRestoreFolderAsync("\\Eigene Bilder\\RAW\\", "9");
+
+        Assert.That(result, Is.EqualTo("B:\\Eigene Bilder\\RAW"));
+    }
+
+    [Test]
     public async Task GetLocalizedPathAsyncTest()
     {
         var result = await queryManager.GetLocalizedPathAsync("\\source_1\\");

@@ -61,6 +61,24 @@ namespace Brightbits.BSH.Engine.Properties {
         }
         
         /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Der ursprüngliche Speicherort kann nicht eindeutig bestimmt werden, weil mehrere Sicherungsquellen denselben Ordnernamen haben. ähnelt.
+        /// </summary>
+        internal static string ERROR_RESTORE_LOCATION_AMBIGUOUS {
+            get {
+                return ResourceManager.GetString("ERROR_RESTORE_LOCATION_AMBIGUOUS", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Die Sicherung wurde nicht gestartet, weil mehrere Quellordner den Namen „{0}“ haben. ähnelt.
+        /// </summary>
+        internal static string ERROR_SOURCE_ROOT_COLLISION {
+            get {
+                return ResourceManager.GetString("ERROR_SOURCE_ROOT_COLLISION", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Datenbankversion ist neuer als die installierte Backup Service Home Version. Installieren Sie eine neuere Version von Backup Service Home. ähnelt.
         /// </summary>
         internal static string EXCEPTION_NEWER_DATABASE {
