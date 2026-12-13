@@ -11,3 +11,4 @@ BSH0004 | Correctness | Error | Use GetLocalizedOrKey or GetLocalizedOr instead 
 BSH0005 | Architecture | Error | Do not execute SQL directly from UI shells
 BSH0006 | Maintainability | Error | Centralize long-files storage path construction in StoragePath
 BSH0007 | Correctness | Error | Use exact '=' instead of SQL LIKE for literal file lookups
+BSH0008 | Correctness | Error | Open URLs and documents through the Windows shell
