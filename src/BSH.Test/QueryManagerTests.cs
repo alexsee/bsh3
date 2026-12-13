@@ -415,6 +415,86 @@ public class QueryManagerTests
     }
 
     [Test]
+    public async Task FileStoredByBackupIsChangedOnlyInThatBackup()
+    {
+        // Example data: backup 1 stored file1.txt and backup 2 links the same file version.
+        var storedBy1 = await queryManager.GetFilesByVersionAsync("1", "\\source_1\\");
+        var reusedBy2 = await queryManager.GetFilesByVersionAsync("2", "\\source_1\\");
+
+        Assert.That(storedBy1.Single().IsStoredBy("1"), Is.True);
+        Assert.That(reusedBy2.Single().IsStoredBy("2"), Is.False);
+    }
+
+    [Test]
+    public async Task FolderIsChangedWhenOnlyADeepFileChanged()
+    {
+        await InsertStoredFileAsync(10, "deep.txt", "\\source_1\\a\\b\\c\\", versionId: 2);
+
+        Assert.That(await queryManager.HasChangesOrNewAsync("\\source_1\\a\\", "2"), Is.True);
+        Assert.That(await queryManager.HasChangesOrNewAsync("\\source_1\\subfolder\\", "2"), Is.False);
+        Assert.That(await queryManager.GetChangedChildFoldersAsync("2", "source_1"), Is.EquivalentTo(new[] { "a" }));
+        Assert.That(await queryManager.GetChangedChildFoldersAsync("2", "source_2"), Is.Empty);
+    }
+
+    [Test]
+    public async Task GetChangedChildFoldersAsyncReturnsChangedChildrenOfListing()
+    {
+        await InsertStoredFileAsync(10, "direct.txt", "\\docs\\", versionId: 2);
+        await InsertStoredFileAsync(11, "a.txt", "\\docs\\alpha\\", versionId: 2);
+        await InsertStoredFileAsync(12, "b.txt", "\\docs\\beta\\nested\\", versionId: 2);
+        await InsertStoredFileAsync(13, "c.txt", "\\docs\\beta\\", versionId: 2);
+        await InsertStoredFileAsync(14, "old.txt", "\\docs\\gamma\\", versionId: 1);
+        await InsertStoredFileAsync(15, "other.txt", "\\docsarchive\\delta\\", versionId: 2);
+
+        var changed = await queryManager.GetChangedChildFoldersAsync("2", "docs");
+
+        Assert.That(changed, Is.EquivalentTo(new[] { "alpha", "beta" }));
+        Assert.That(await queryManager.GetChangedChildFoldersAsync("2", "\\docs\\beta\\"), Is.EquivalentTo(new[] { "nested" }));
+    }
+
+    [TestCase("a_b", "axb")]
+    [TestCase("a%b", "axyzb")]
+    [TestCase("a!b", "ab")]
+    public async Task ChangedFolderLookupsMatchPathsLiterally(string folder, string decoy)
+    {
+        await InsertStoredFileAsync(10, "decoy.txt", "\\root\\" + decoy + "\\child\\", versionId: 2);
+
+        Assert.That(await queryManager.HasChangesOrNewAsync("\\root\\" + folder + "\\", "2"), Is.False);
+        Assert.That(await queryManager.GetChangedChildFoldersAsync("2", "root\\" + folder), Is.Empty);
+
+        await InsertStoredFileAsync(11, "real.txt", "\\root\\" + folder + "\\child\\", versionId: 2);
+
+        Assert.That(await queryManager.HasChangesOrNewAsync("\\root\\" + folder + "\\", "2"), Is.True);
+        Assert.That(await queryManager.GetChangedChildFoldersAsync("2", "root\\" + folder), Is.EquivalentTo(new[] { "child" }));
+    }
+
+    [Test]
+    public async Task ChangedFolderLookupsStayCaseInsensitive()
+    {
+        Assert.That(await queryManager.HasChangesOrNewAsync("\\SOURCE_1\\SubFolder\\", "1"), Is.True);
+        Assert.That(await queryManager.GetChangedChildFoldersAsync("1", "SOURCE_1"), Is.EquivalentTo(new[] { "subfolder" }));
+        Assert.That((await queryManager.GetChangedChildFoldersAsync("1", "source_1")).Contains("SUBFOLDER"), Is.True);
+    }
+
+    private async Task InsertStoredFileAsync(int id, string fileName, string filePath, int versionId)
+    {
+        using var dbClient = dbClientFactory.CreateDbClient();
+        await dbClient.ExecuteNonQueryAsync(
+            CommandType.Text,
+            "INSERT INTO filetable (fileID, fileName, filePath) VALUES (@id, @name, @path)",
+            new (string, object)[] { ("id", id), ("name", fileName), ("path", filePath) });
+        await dbClient.ExecuteNonQueryAsync(
+            CommandType.Text,
+            "INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID) " +
+            "VALUES (@id, 0, 1, 'hash', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, @version, @fileId)",
+            new (string, object)[] { ("id", id), ("version", versionId), ("fileId", id.ToString()) });
+        await dbClient.ExecuteNonQueryAsync(
+            CommandType.Text,
+            "INSERT INTO filelink (fileversionID, versionID) VALUES (@id, @version)",
+            new (string, object)[] { ("id", id), ("version", versionId) });
+    }
+
+    [Test]
     public async Task GetFullRestoreFolderAsyncTest()
     {
         var result = await queryManager.GetFullRestoreFolderAsync("\\source_1\\", "1");

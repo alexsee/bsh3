@@ -44,6 +44,33 @@ public class FileOrFolderItem : INotifyPropertyChanged
         get; set;
     }
 
+    /// <summary>
+    /// True when the listed backup stored a new or modified copy of this file. Not set for folders;
+    /// the browser content service resolves folder changes while highlighting is on.
+    /// </summary>
+    public bool IsChangedInBackup
+    {
+        get; set;
+    }
+
+    /// <summary>
+    /// True when "highlight changes in this backup" is on and this item was not changed in the backup.
+    /// </summary>
+    public bool IsDimmed
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            field = value;
+            OnPropertyChanged();
+        }
+    }
+
     public BitmapSource? Icon16
     {
         get;

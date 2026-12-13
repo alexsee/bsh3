@@ -35,4 +35,5 @@ public interface IQueryManager
     Task<List<FileTableRow>> GetVersionsByFileAsync(string fileName, string filePath);
     Task<List<FileTableRow>> SearchFilesByVersionAsync(string version, string searchTerm, int limit = 500);
     Task<bool> HasChangesOrNewAsync(string path, string versionId);
+    Task<IReadOnlySet<string>> GetChangedChildFoldersAsync(string versionId, string path);
 }

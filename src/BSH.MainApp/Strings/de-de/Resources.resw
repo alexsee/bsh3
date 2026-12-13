@@ -202,6 +202,9 @@ Diese Funktion ist derzeit nicht verfügbar, weil die Schnellvorschau nicht gefu
   <data name="Browser_PreviewPane" xml:space="preserve">
     <value>Vorschaufenster</value>
   </data>
+  <data name="Browser_HighlightChanges" xml:space="preserve">
+    <value>Änderungen dieser Sicherung hervorheben</value>
+  </data>
   <data name="Browser_MultiSelect" xml:space="preserve">
     <value>Auswählen</value>
   </data>
