@@ -59,6 +59,21 @@ public class SourceFoldersTests
     }
 
     [Test]
+    public void BareDriveExpandsToTopLevelFoldersNotCurrentDirectory()
+    {
+        // "C:" saved by older WinUI builds is drive-relative; it must not expand to the
+        // subfolders of the current directory on that drive.
+        var currentDirectory = Directory.GetCurrentDirectory();
+        var driveRoot = Path.GetPathRoot(currentDirectory)!;
+        Assume.That(driveRoot, Has.Length.EqualTo(3), "The current directory is not on a lettered drive.");
+        Assume.That(currentDirectory.TrimEnd('\\'), Is.Not.EqualTo(driveRoot.TrimEnd('\\')), "The current directory is the drive root.");
+
+        var expanded = SourceFolders.Expand([driveRoot.TrimEnd('\\')], configuration);
+
+        Assert.That(expanded, Is.EqualTo(SourceFolders.Expand([driveRoot], configuration)));
+    }
+
+    [Test]
     public void UnavailableWholeDriveIsSkipped()
     {
         var missingDrive = Enumerable.Range('D', 23)

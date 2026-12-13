@@ -36,16 +36,17 @@ public static class SourceFolders
             new TemporaryFolderExclusion()
         ];
 
-        foreach (var folder in sources)
+        foreach (var source in sources)
         {
-            if (!SourceRoot.IsDriveRoot(folder))
+            if (!SourceRoot.IsDriveRoot(source))
             {
                 // single folder
-                folderList.Add(folder);
+                folderList.Add(source);
                 continue;
             }
 
-            // entire drive
+            // entire drive; "B:" alone would mean the current directory on B:
+            var folder = source.TrimEnd('\\') + "\\";
             foreach (var subFolder in Directory.GetDirectories(folder))
             {
                 try
@@ -98,11 +99,9 @@ public static class SourceFolders
         var folders = new List<string>();
         foreach (var source in sources.Where(source => !string.IsNullOrWhiteSpace(source)))
         {
-            // "B:" alone means the current directory on B:, so enumerate the drive root instead.
-            var folder = SourceRoot.IsDriveRoot(source) ? source.TrimEnd('\\') + "\\" : source;
             try
             {
-                folders.AddRange(Expand([folder], configurationManager));
+                folders.AddRange(Expand([source], configurationManager));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
