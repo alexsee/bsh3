@@ -586,7 +586,7 @@ public class BackupJob : Job
             _logger.Warning("File {FileName} could not be copied via Volume Shadow Copy Service.", localFileName);
             throw new FileNotProcessedException();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not FileNotProcessedException)
         {
             throw new FileNotProcessedException(ex);
         }

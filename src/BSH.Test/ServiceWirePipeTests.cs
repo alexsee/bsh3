@@ -7,6 +7,8 @@ using System.IO.Pipes;
 using System.Linq;
 using System.Security.AccessControl;
 using System.Security.Principal;
+using System.Threading;
+using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Services;
 using BSH.Service;
 using BSH.Service.Shared;
@@ -102,6 +104,67 @@ public class ServiceWirePipeTests
         {
             SetFileDeny(deniedRead, FileSystemRights.ReadData, deny: false);
             SetFileDeny(deniedWrite, FileSystemRights.WriteData, deny: false);
+            root.Delete(recursive: true);
+        }
+    }
+
+    [Test]
+    public void OverlappingVssPipeCopiesRunOneSnapshotAtATime()
+    {
+        var pipeName = "bsh-rpc-" + Guid.NewGuid().ToString("N");
+        var root = Directory.CreateTempSubdirectory("bsh-vss-serial-");
+        var active = 0;
+        var overlaps = 0;
+        var snapshots = 0;
+        using var secondCallArrived = new ManualResetEventSlim();
+        try
+        {
+            var logger = new ServiceWireLogger(NullLogger<WindowsBackgroundService>.Instance);
+            using var host = new CallerImpersonatingNpHost(pipeName, logger, new CustomNamedPipeServerStreamFactory());
+            host.AddService<IVSSRemoteObject>(new VSSService((source, copy) =>
+            {
+                try
+                {
+                    Interlocked.Increment(ref snapshots);
+                    if (Interlocked.Increment(ref active) > 1)
+                    {
+                        Interlocked.Increment(ref overlaps);
+                        secondCallArrived.Set();
+                    }
+                    else
+                    {
+                        // Give an unserialized service time to enter a second snapshot.
+                        secondCallArrived.Wait(TimeSpan.FromMilliseconds(500));
+                    }
+
+                    copy(source);
+                }
+                finally
+                {
+                    Interlocked.Decrement(ref active);
+                }
+            }));
+            host.Open();
+
+            var copies = Enumerable.Range(0, 4).Select(index =>
+            {
+                var source = Path.Combine(root.FullName, $"source-{index}.txt");
+                File.WriteAllText(source, $"content {index}");
+                var destination = Path.Combine(root.FullName, $"destination-{index}.txt");
+                return Task.Run(() => new VolumeShadowCopyClient(pipeName).CopyFile(source, destination));
+            }).ToArray();
+
+            Assert.That(Task.WaitAll(copies, TimeSpan.FromSeconds(30)), Is.True);
+            Assert.That(copies.Select(copy => copy.Result), Is.All.True);
+            Assert.That(snapshots, Is.EqualTo(4));
+            Assert.That(overlaps, Is.Zero);
+            for (var index = 0; index < copies.Length; index++)
+            {
+                Assert.That(File.ReadAllText(Path.Combine(root.FullName, $"destination-{index}.txt")), Is.EqualTo($"content {index}"));
+            }
+        }
+        finally
+        {
             root.Delete(recursive: true);
         }
     }

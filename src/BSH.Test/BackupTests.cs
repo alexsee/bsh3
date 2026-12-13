@@ -342,6 +342,22 @@ public class BackupTests
         Assert.That(backupJob.FileErrorList, Is.Empty);
     }
 
+    [Test]
+    public async Task VssRetry_ShadowCopyFailure_ReportsUnwrappedFileNotProcessedException()
+    {
+        var vss = new VssClientMock(shouldCopy: false);
+        var fs = new StorageMock(throwIoOnFirstRegularCopy: true, requireSourceExists: true);
+        using var backupJob = CreateBackupJobForSingleTempFile(fs, vss, ".txt");
+
+        await backupJob.BackupAsync(CancellationToken.None);
+
+        Assert.That(vss.CopyCalls, Is.EqualTo(1));
+        Assert.That(backupJob.FileErrorList, Has.Count.EqualTo(1));
+        var error = backupJob.FileErrorList[0].Exception;
+        Assert.That(error, Is.TypeOf<FileNotProcessedException>());
+        Assert.That(error.InnerException, Is.Null);
+    }
+
     [TestCase(StorageProviderKind.LocalFileSystem, false, true, FileTypeKind.Compressed, false)]
     [TestCase(StorageProviderKind.Ftp, false, true, FileTypeKind.StoredCompressed, false)]
     [TestCase(StorageProviderKind.LocalFileSystem, true, false, FileTypeKind.Encrypted, false)]
