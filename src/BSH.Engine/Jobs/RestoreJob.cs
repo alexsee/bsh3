@@ -78,14 +78,12 @@ public class RestoreJob : Job
     {
         ApplyJobCulture();
 
-        // report status
         _logger.Information("Begin restore", new { Version, File, Destination });
 
         ReportState(JobState.RUNNING);
         ReportStatus(Resources.STATUS_PREPARE, Resources.STATUS_RESTORE_PREPARE);
         ReportProgress(0, 0);
 
-        // check medium
         if (!await storage.CheckMedium())
         {
             _logger.Error("Storage device is not ready. Restore will be cancelled.");
@@ -97,14 +95,11 @@ public class RestoreJob : Job
         storage.Open();
         try
         {
-            // connect to database
             using var dbClient = dbClientFactory.CreateDbClient();
 
-            // obtain files that need to be restored
             var countFiles = 0;
             System.Data.Common.DbDataReader reader;
 
-            // single file or path?
             // A null source means "restore everything below the root".
             File ??= "\\";
             var sourceFileName = Path.GetFileName(File);
@@ -127,7 +122,6 @@ public class RestoreJob : Job
             }
             else
             {
-                // correct path
                 if (!File.EndsWith('\\'))
                 {
                     File += "\\";
@@ -137,7 +131,6 @@ public class RestoreJob : Job
                 reader = await versionQueryRepository.GetRestoreFilesByPathAsync(dbClient, Version, File);
             }
 
-            // determine target folder
             var destFolders = new List<string>();
             var toOriginalLocation = string.IsNullOrEmpty(Destination);
 
@@ -160,12 +153,10 @@ public class RestoreJob : Job
                 destFolders.Add(Destination);
             }
 
-            // refresh status
             _logger.Information("{CountFiles} files will be restored.", countFiles);
             ReportStatus(Resources.STATUS_RESTORE_COPY_SHORT, Resources.STATUS_RESTORE_COPY_TEXT);
             ReportProgress(countFiles, 0);
 
-            // restore files
             using (reader)
             {
                 var i = 0;
@@ -174,7 +165,6 @@ public class RestoreJob : Job
                     var filePath = reader.GetString("filePath");
                     var fileName = reader.GetString("fileName");
 
-                    // report status
                     ReportProgress(countFiles, i);
                     ReportFileProgress(filePath + fileName);
                     i++;
@@ -192,14 +182,11 @@ public class RestoreJob : Job
                     {
                         var fileExceptionEntry = AddFileErrorToList(new FileTableRow() { FilePath = filePath, FileName = fileName }, ex);
 
-                        // file could not be not restored
                         _logger.Error(ex.InnerException, "File {FileName} could not be restored due to exception. {Exception}", filePath + fileName, fileExceptionEntry);
                     }
 
-                    // cancellation token requested?
                     if (token.IsCancellationRequested || overwritePromptCanceled)
                     {
-                        // report progress
                         _logger.Information("User requested cancellation of restore job.");
 
                         ReportStatus(Resources.STATUS_CANCELLED_SHORT, Resources.STATUS_CANCELLED_TEXT);
@@ -212,7 +199,6 @@ public class RestoreJob : Job
                 await reader.CloseAsync();
             }
 
-            // restore folders
             using (var folderReader = await versionQueryRepository.GetRestoreFoldersByPathAsync(dbClient, Version, File))
             {
                 while (await folderReader.ReadAsync(token))
@@ -232,7 +218,6 @@ public class RestoreJob : Job
                 await folderReader.CloseAsync();
             }
 
-            // report file errors
             ReportExceptions(FileErrorList);
             ReportState(FileErrorList.Count > 0 ? JobState.ERROR : JobState.FINISHED);
 
@@ -283,7 +268,6 @@ public class RestoreJob : Job
             destination = destFolders[0] + separator + remainder;
         }
 
-        // correct path
         if (!destination.EndsWith(separator))
         {
             destination += separator;
@@ -356,7 +340,6 @@ public class RestoreJob : Job
             throw new FileNotProcessedException(ex);
         }
 
-        // set creation and last write tme
         try
         {
             System.IO.File.SetCreationTime(localFilePath, reader.GetDateTime("fileDateCreated"));

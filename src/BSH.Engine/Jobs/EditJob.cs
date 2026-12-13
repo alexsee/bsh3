@@ -56,7 +56,6 @@ public class EditJob : Job
     {
         ApplyJobCulture();
 
-        // report status
         _logger.Information("Begin edit backup.");
 
         ReportState(JobState.RUNNING);
@@ -65,7 +64,6 @@ public class EditJob : Job
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        // check medium
         if (!await storage.CheckMedium())
         {
             _logger.Error("Backup storage is not ready. Edit will be cancelled.");
@@ -76,13 +74,10 @@ public class EditJob : Job
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        // connect to database
         using (var dbClient = dbClientFactory.CreateDbClient())
         {
-            // begin with transaction
             dbClient.BeginTransaction();
 
-            // open storage
             storage.Open();
 
             var numFiles = await versionQueryRepository.CountEditableFilesAsync(dbClient);
@@ -145,10 +140,8 @@ public class EditJob : Job
             configurationManager.EncryptPassMD5 = "";
         }
 
-        // close all database connections
         DbClientFactory.ClosePool();
 
-        // store database
         UpdateDatabaseOnStorage();
 
         ReportExceptions(FileErrorList);
