@@ -813,7 +813,7 @@ Do you want to contine (ALL BACKUPS WILL BE DELETED)?</value>
     <value>Directory</value>
   </data>
   <data name="Settings_Sources_DriveRootRisky" xml:space="preserve">
-    <value>Selecting a drive root is risky. Choose a specific folder instead.</value>
+    <value>You can't back up a whole drive. Choose a folder on the drive instead.</value>
   </data>
   <data name="Settings_Sources_ExcludeDescription" xml:space="preserve">
     <value>Exclude single files and folder, or define custom rules for exclusion.</value>
@@ -831,9 +831,10 @@ Do you want to contine (ALL BACKUPS WILL BE DELETED)?</value>
     <value>A source folder with the same name is already configured.</value>
   </data>
   <data name="Settings_Sources_StoredNameConflict" xml:space="preserve">
-    <value>This folder would be stored in the backup under the same name as:
+    <value>A folder with this name is already backed up:
 {0}
-Their files would overwrite each other. Rename one of the folders or remove the other source.</value>
+
+Two folders with the same name can't be backed up together, because their files would overwrite each other in the backup. Rename one of the folders, or remove the other one from the list.</value>
   </data>
   <data name="Settings_Target_BackupStorage" xml:space="preserve">
     <value>Backup storage:</value>
@@ -842,7 +843,7 @@ Their files would overwrite each other. Rename one of the folders or remove the 
     <value>Change</value>
   </data>
   <data name="Settings_Target_DriveRootNotSupported" xml:space="preserve">
-    <value>Selecting a drive root as backup target is not supported. Choose a specific folder instead.</value>
+    <value>Backups can't be stored at the top level of a drive. Choose a folder on the drive instead.</value>
   </data>
   <data name="Settings_Target_Encoding" xml:space="preserve">
     <value>Encoding:</value>

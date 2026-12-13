@@ -407,12 +407,10 @@ A directory with the same name is already being backed up. Backup Service Home c
     <value>Same directory name</value>
   </data>
   <data name="DLG_UC_CONFIG_MSG_ERROR_STORED_NAME_CONFLICT_TEXT" xml:space="preserve">
-    <value>Same directory name.
-
-This folder would be stored in the backup under the same name as:
+    <value>A folder with this name is already backed up:
 {0}
 
-Their files would overwrite each other. Rename one of the folders or remove the other source.</value>
+Two folders with the same name can't be backed up together, because their files would overwrite each other in the backup. Rename one of the folders, or remove the other one from the list.</value>
   </data>
   <data name="DLG_UC_CONFIG_MSG_INFO_DRIVE_SELECTED_TEXT" xml:space="preserve">
     <value>You have selected an entire drive as the source directory. Backup Service Home 3 only supports backing up directories, which means that files in the root directory of the drive will not be backed up. However, directories on the drive will be backed up.</value>

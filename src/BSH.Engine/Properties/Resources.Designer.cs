@@ -61,7 +61,7 @@ namespace Brightbits.BSH.Engine.Properties {
         }
         
         /// <summary>
-        ///   Sucht eine lokalisierte Zeichenfolge, die Der ursprüngliche Speicherort kann nicht eindeutig bestimmt werden, weil mehrere Sicherungsquellen denselben Ordnernamen haben. ähnelt.
+        ///   Sucht eine lokalisierte Zeichenfolge, die Der ursprüngliche Ort ist nicht eindeutig, weil mehrere gesicherte Ordner denselben Namen haben. ähnelt.
         /// </summary>
         internal static string ERROR_RESTORE_LOCATION_AMBIGUOUS {
             get {
@@ -70,7 +70,7 @@ namespace Brightbits.BSH.Engine.Properties {
         }
         
         /// <summary>
-        ///   Sucht eine lokalisierte Zeichenfolge, die Die Sicherung wurde nicht gestartet, weil mehrere Quellordner den Namen „{0}“ haben. ähnelt.
+        ///   Sucht eine lokalisierte Zeichenfolge, die Die Sicherung wurde nicht gestartet. Diese Ordner heißen alle „{0}“: {1} ähnelt.
         /// </summary>
         internal static string ERROR_SOURCE_ROOT_COLLISION {
             get {

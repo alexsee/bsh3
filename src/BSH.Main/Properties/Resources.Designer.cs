@@ -984,7 +984,7 @@ namespace BSH.Main.Properties {
         }
         
         /// <summary>
-        ///   Sucht eine lokalisierte Zeichenfolge, die Gleicher Verzeichnisname. Dieser Ordner würde in der Sicherung unter demselben Namen gespeichert wie: {0} ähnelt.
+        ///   Sucht eine lokalisierte Zeichenfolge, die Ein Ordner mit diesem Namen wird bereits gesichert: {0} ähnelt.
         /// </summary>
         public static string DLG_UC_CONFIG_MSG_ERROR_STORED_NAME_CONFLICT_TEXT {
             get {

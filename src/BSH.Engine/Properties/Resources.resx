@@ -118,16 +118,16 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="ERROR_RESTORE_LOCATION_AMBIGUOUS" xml:space="preserve">
-    <value>Der ursprüngliche Speicherort kann nicht eindeutig bestimmt werden, weil mehrere Sicherungsquellen denselben Ordnernamen haben. Mögliche Speicherorte:
+    <value>Der ursprüngliche Ort ist nicht eindeutig, weil mehrere gesicherte Ordner denselben Namen haben. Das Element kann zu jedem dieser Ordner gehören:
 {0}
 
-Stellen Sie die Datei in einen ausgewählten Ordner wieder her.</value>
+Stellen Sie es stattdessen in einem Ordner Ihrer Wahl wieder her.</value>
   </data>
   <data name="ERROR_SOURCE_ROOT_COLLISION" xml:space="preserve">
-    <value>Die Sicherung wurde nicht gestartet, weil mehrere Quellordner den Namen „{0}“ haben. Ihre Dateien würden in der Sicherung denselben Ordner verwenden und sich gegenseitig überschreiben:
+    <value>Die Sicherung wurde nicht gestartet. Diese Ordner heißen alle „{0}“:
 {1}
 
-Entfernen Sie einen dieser Ordner aus den Sicherungsquellen oder benennen Sie ihn um. Bei ganzen Laufwerken gilt das für gleichnamige Ordner direkt im Laufwerk.</value>
+Zwei Ordner mit demselben Namen können nicht zusammen gesichert werden, weil sich ihre Dateien in der Sicherung überschreiben würden. Benennen Sie einen der Ordner um oder entfernen Sie ihn in den Einstellungen aus der Sicherung.</value>
   </data>
   <data name="EXCEPTION_NEWER_DATABASE" xml:space="preserve">
     <value>Datenbankversion ist neuer als die installierte Backup Service Home Version. Installieren Sie eine neuere Version von Backup Service Home.</value>

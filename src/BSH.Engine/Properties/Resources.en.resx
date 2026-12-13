@@ -118,15 +118,15 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="ERROR_RESTORE_LOCATION_AMBIGUOUS" xml:space="preserve">
-    <value>The original location can't be determined because several backup sources share the same folder name. Possible locations:
+    <value>The original location isn't clear, because several backed-up folders have the same name. This item could belong to any of these folders:
 {0}
 
-Restore the file to a folder you choose.</value>
+Restore it to a folder you choose instead.</value>
   </data>
   <data name="ERROR_SOURCE_ROOT_COLLISION" xml:space="preserve">
-    <value>The backup didn't start because several source folders are named "{0}". Their files would share one folder in the backup and overwrite each other:
+    <value>The backup didn't start. These folders are all named "{0}":
 {1}
 
-Remove one of these folders from the backup sources or rename it. For whole drives, this applies to folders with the same name directly on the drives.</value>
+Two folders with the same name can't be backed up together, because their files would overwrite each other in the backup. Rename one of the folders, or remove it from the backup in the settings.</value>
   </data>
 </root>
