@@ -780,6 +780,12 @@ Doppelklicken Sie hier, um die Konfiguration zu starten.</value>
   <data name="MSG_NO_UPDATE_FOUND_TITLE" xml:space="preserve">
     <value>Keine Aktualisierungen gefunden</value>
   </data>
+  <data name="MSG_PASSWORD_REQUIRED_TEXT" xml:space="preserve">
+    <value>Zum Zugriff auf diese Sicherung ist ein Kennwort erforderlich.</value>
+  </data>
+  <data name="MSG_PASSWORD_REQUIRED_TITLE" xml:space="preserve">
+    <value>Kennwort erforderlich</value>
+  </data>
   <data name="MSG_PASSWORD_WRONG_TEXT" xml:space="preserve">
     <value>Das angegebene Kennwort ist falsch.</value>
   </data>

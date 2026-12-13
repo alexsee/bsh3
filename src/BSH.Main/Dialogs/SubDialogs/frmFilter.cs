@@ -274,7 +274,7 @@ public partial class frmFilter
     {
         try
         {
-            Process.Start(Resources.DLG_FILTER_REGEX_LINK);
+            Process.Start(new ProcessStartInfo(Resources.DLG_FILTER_REGEX_LINK) { UseShellExecute = true });
         }
         catch
         {
