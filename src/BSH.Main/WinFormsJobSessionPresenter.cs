@@ -5,6 +5,7 @@ using Resources = BSH.Main.Properties.Resources;
 
 using System;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -25,8 +26,22 @@ public class WinFormsJobSessionPresenter : IJobSessionPresenter
 {
     private readonly ILogger _logger = Log.ForContext<WinFormsJobSessionPresenter>();
 
+    private readonly Func<ISynchronizeInvoke> getUiInvoker;
+    private readonly Action showErrorInsufficientDiskSpace;
+
     private CancellationToken cancellationToken;
     private bool statusWindowShown;
+
+    public WinFormsJobSessionPresenter()
+        : this(() => NotificationController.Current.UiInvoker, PresentationController.ShowErrorInsufficientDiskSpace)
+    {
+    }
+
+    internal WinFormsJobSessionPresenter(Func<ISynchronizeInvoke> getUiInvoker, Action showErrorInsufficientDiskSpace)
+    {
+        this.getUiInvoker = getUiInvoker;
+        this.showErrorInsufficientDiskSpace = showErrorInsufficientDiskSpace;
+    }
 
     public Task ShowStatusWindowAsync()
     {
@@ -76,6 +91,7 @@ public class WinFormsJobSessionPresenter : IJobSessionPresenter
 
     public Task ShowErrorPasswordRequiredAsync()
     {
+        MessageBox.Show(Resources.MSG_PASSWORD_REQUIRED_TEXT, Resources.MSG_PASSWORD_REQUIRED_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
         return Task.CompletedTask;
     }
 
@@ -152,8 +168,25 @@ public class WinFormsJobSessionPresenter : IJobSessionPresenter
         return StatusController.Current.RequestOverwrite(localFile, remoteFile);
     }
 
-    public async Task RequestShowErrorInsufficientDiskSpaceAsync()
+    public Task RequestShowErrorInsufficientDiskSpaceAsync()
     {
-        await Task.Run(() => PresentationController.ShowErrorInsufficientDiskSpace());
+        // Backup jobs run on thread-pool (MTA) threads; WinForms dialogs need the STA UI thread.
+        // Invoke blocks the job until the user closes the dialog.
+        var uiInvoker = getUiInvoker();
+        if (uiInvoker is { InvokeRequired: true })
+        {
+            uiInvoker.Invoke(showErrorInsufficientDiskSpace, null);
+        }
+        else
+        {
+            if (uiInvoker == null)
+            {
+                _logger.Warning("No UI invoker available; showing insufficient disk space dialog on the calling thread.");
+            }
+
+            showErrorInsufficientDiskSpace();
+        }
+
+        return Task.CompletedTask;
     }
 }

@@ -725,6 +725,12 @@ Double-click here to start configuring.</value>
   <data name="MSG_NO_UPDATE_FOUND_TITLE" xml:space="preserve">
     <value>No updates found</value>
   </data>
+  <data name="MSG_PASSWORD_REQUIRED_TEXT" xml:space="preserve">
+    <value>A password is required to access this backup.</value>
+  </data>
+  <data name="MSG_PASSWORD_REQUIRED_TITLE" xml:space="preserve">
+    <value>Password required</value>
+  </data>
   <data name="MSG_PASSWORD_WRONG_TEXT" xml:space="preserve">
     <value>The given password is wrong.</value>
   </data>

@@ -23,7 +23,7 @@ public partial class frmAbout
     {
         try
         {
-            Process.Start("https://www.brightbits.de/?pk_campaign=software_link&pk_kwd=about&pk_source=bsh-3");
+            Process.Start(new ProcessStartInfo("https://www.brightbits.de/?pk_campaign=software_link&pk_kwd=about&pk_source=bsh-3") { UseShellExecute = true });
         }
         catch
         {

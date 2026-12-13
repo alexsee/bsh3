@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
+using System.ComponentModel;
 using System.Drawing;
 using System.Threading;
 using System.Windows.Forms;
@@ -35,6 +36,12 @@ public class NotificationController : IStatusReport
             return _notificationService;
         }
     }
+
+    /// <summary>
+    /// Marshals calls onto the UI thread that owns the tray icon. Null until
+    /// <see cref="InitializeSystemTrayIcon"/> has run.
+    /// </summary>
+    public ISynchronizeInvoke UiInvoker => systemTrayIconContextMenu;
 
     private NotificationController()
     {

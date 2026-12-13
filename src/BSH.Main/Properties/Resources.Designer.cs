@@ -1958,6 +1958,24 @@ namespace BSH.Main.Properties {
         }
         
         /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Zum Zugriff auf diese Sicherung ist ein Kennwort erforderlich. ähnelt.
+        /// </summary>
+        public static string MSG_PASSWORD_REQUIRED_TEXT {
+            get {
+                return ResourceManager.GetString("MSG_PASSWORD_REQUIRED_TEXT", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Kennwort erforderlich ähnelt.
+        /// </summary>
+        public static string MSG_PASSWORD_REQUIRED_TITLE {
+            get {
+                return ResourceManager.GetString("MSG_PASSWORD_REQUIRED_TITLE", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Das angegebene Kennwort ist falsch. ähnelt.
         /// </summary>
         public static string MSG_PASSWORD_WRONG_TEXT {
