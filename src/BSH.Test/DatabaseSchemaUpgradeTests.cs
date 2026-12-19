@@ -2,7 +2,9 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
+using System.Data;
 using System.IO;
+using System.Text;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Contracts.Database;
@@ -19,6 +21,7 @@ public class DatabaseSchemaUpgradeTests
 {
     [TestCase("1")]
     [TestCase("8")]
+    [TestCase("9")]
     public async Task InitializeAsync_UpgradesPriorSchemaAndKeepsEngineReadable(string schemaVersion)
     {
         await using var fixture = await SchemaUpgradeFixture.CreateAsync(schemaVersion);
@@ -43,6 +46,60 @@ public class DatabaseSchemaUpgradeTests
         Assert.That(versions[0].Title, Is.EqualTo(LegacyBackupDatabaseBuilder.VersionTitle));
         Assert.That(versions[0].Description, Is.EqualTo(LegacyBackupDatabaseBuilder.VersionDescription));
         Assert.That(versions[0].CreationDate, Is.EqualTo(new DateTime(2021, 1, 1)));
+        await AssertLookupIndexesExistAsync(fixture.DbFactory);
+    }
+
+    [Test]
+    public async Task InitializeAsync_AddsLookupIndexesWhenUpgradingFromSchema9()
+    {
+        await using var fixture = await SchemaUpgradeFixture.CreateAsync("9");
+
+        var migration = new DbMigrationService(fixture.DbFactory, fixture.ConfigurationManager);
+        await migration.InitializeAsync();
+
+        await AssertLookupIndexesExistAsync(fixture.DbFactory);
+
+        using var dbClient = fixture.DbFactory.CreateDbClient();
+        dbClient.BeginTransaction();
+        for (var fileId = 2; fileId <= 250; fileId++)
+        {
+            await dbClient.ExecuteNonQueryAsync(
+                CommandType.Text,
+                "INSERT INTO filetable (fileID, fileName, filePath) VALUES (@fileID, @fileName, @filePath)",
+                [("fileID", fileId), ("fileName", $"file{fileId}.txt"), ("filePath", "\\Documents\\")]);
+            await dbClient.ExecuteNonQueryAsync(
+                CommandType.Text,
+                "INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, longfilename) VALUES (@fileversionID, 1, 1, '', '2021-01-01 00:00:00', '2021-01-01 00:00:00', @fileSize, 1, @fileID, NULL)",
+                [("fileversionID", fileId), ("fileSize", 100d + fileId), ("fileID", fileId)]);
+        }
+
+        dbClient.CommitTransaction();
+
+        using var reader = await dbClient.ExecuteDataReaderAsync(
+            CommandType.Text,
+            "EXPLAIN QUERY PLAN SELECT fileversionID FROM fileversiontable WHERE fileID = @fileID AND fileStatus = 1 AND fileSize = @fileSize AND datetime(fileDateModified) = datetime(@fileDateModified) ORDER BY fileversionID DESC LIMIT 1",
+            [("fileID", 42L), ("fileSize", 142d), ("fileDateModified", new DateTime(2021, 1, 1))]);
+
+        var plan = new StringBuilder();
+        while (await reader.ReadAsync())
+        {
+            plan.Append(reader["detail"]).Append(' ');
+        }
+
+        Assert.That(plan.ToString(), Does.Contain("fileIdIndex"));
+    }
+
+    private static async Task AssertLookupIndexesExistAsync(IDbClientFactory dbFactory)
+    {
+        using var dbClient = dbFactory.CreateDbClient();
+        foreach (var indexName in new[] { "fileIdIndex", "filelinkVersionIndex", "filelinkFileVersionIndex" })
+        {
+            var count = await dbClient.ExecuteScalarAsync(
+                CommandType.Text,
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = @name",
+                [("name", indexName)]);
+            Assert.That(Convert.ToInt32(count), Is.EqualTo(1), indexName);
+        }
     }
 
     [Test]
