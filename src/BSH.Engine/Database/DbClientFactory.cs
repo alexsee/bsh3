@@ -72,8 +72,11 @@ public class DbClientFactory : IDbClientFactory
         await dbClient.ExecuteNonQueryAsync("CREATE UNIQUE INDEX folderTableIndex ON foldertable (folder ASC)");
 
         await dbClient.ExecuteNonQueryAsync("CREATE INDEX filePackageIndex ON fileversiontable (filePackage)");
+        await dbClient.ExecuteNonQueryAsync("CREATE INDEX fileIdIndex ON fileversiontable (fileID)");
+        await dbClient.ExecuteNonQueryAsync("CREATE INDEX filelinkVersionIndex ON filelink (versionID)");
+        await dbClient.ExecuteNonQueryAsync("CREATE INDEX filelinkFileVersionIndex ON filelink (fileversionID)");
 
-        await dbClient.ExecuteNonQueryAsync("INSERT INTO configuration VALUES (\"dbversion\", \"9\")");
+        await dbClient.ExecuteNonQueryAsync("INSERT INTO configuration VALUES (\"dbversion\", \"10\")");
     }
 
     public async Task ExecuteNonQueryAsync(string query)

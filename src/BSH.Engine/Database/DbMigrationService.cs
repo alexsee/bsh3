@@ -133,6 +133,15 @@ public class DbMigrationService : IDbMigrationService
             await dbClient.ExecuteNonQueryAsync("PRAGMA journal_mode=WAL;");
             configurationManager.DBVersion = "9";
         }
+
+        // Version 9 auf 10 aktualisieren
+        if (configurationManager.DBVersion == "9")
+        {
+            await dbClient.ExecuteNonQueryAsync("CREATE INDEX IF NOT EXISTS fileIdIndex ON fileversiontable (fileID)");
+            await dbClient.ExecuteNonQueryAsync("CREATE INDEX IF NOT EXISTS filelinkVersionIndex ON filelink (versionID)");
+            await dbClient.ExecuteNonQueryAsync("CREATE INDEX IF NOT EXISTS filelinkFileVersionIndex ON filelink (fileversionID)");
+            configurationManager.DBVersion = "10";
+        }
     }
 
     private async Task CheckpointAsync()
