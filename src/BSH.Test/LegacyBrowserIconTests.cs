@@ -33,12 +33,14 @@ public class LegacyBrowserIconTests
     }
 
     [Test]
-    public void GetTypeName_WithoutExtension_ReturnsEmptyAndSkipsTheShell()
+    public void GetTypeName_WithoutExtension_ReturnsGenericTypeNameOnce()
     {
-        Assert.That(BrowserFileIcons.GetTypeName("README"), Is.Empty);
-        Assert.That(BrowserFileIcons.GetTypeName("README."), Is.Empty);
-        Assert.That(BrowserFileIcons.GetTypeName(string.Empty), Is.Empty);
-        Assert.That(BrowserFileIcons.TypeNameLookupCount, Is.Zero);
+        var first = BrowserFileIcons.GetTypeName("README");
+        var second = BrowserFileIcons.GetTypeName("LICENSE");
+
+        Assert.That(first, Is.Not.Empty);
+        Assert.That(second, Is.EqualTo(first));
+        Assert.That(BrowserFileIcons.TypeNameLookupCount, Is.EqualTo(1));
     }
 
     [Test]
