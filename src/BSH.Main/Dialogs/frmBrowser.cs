@@ -354,6 +354,18 @@ public partial class frmBrowser : IStatusReport
     /// <param name="listViewItem"></param>
     private void GetImageKey(FileTableRow file, ListViewItem listViewItem)
     {
+        var extensionKey = System.IO.Path.GetExtension(file.FileName).ToUpper();
+        var isExe = extensionKey.Equals(".EXE", StringComparison.OrdinalIgnoreCase);
+
+        // Ordinary files share one icon and type name per extension. Looking up the
+        // shell for every listed file dominates folder open time when the medium is online.
+        if (!isExe && !string.IsNullOrEmpty(extensionKey) && ilBigIcons.Images.ContainsKey(extensionKey))
+        {
+            listViewItem.ImageKey = extensionKey;
+            listViewItem.SubItems[2].Text = BrowserFileIcons.GetTypeName(file.FileName);
+            return;
+        }
+
         // is file directly accessible?
         if (isMedium && file.FileType == "1")
         {
@@ -365,7 +377,7 @@ public partial class frmBrowser : IStatusReport
                 var fileInfo = new System.IO.FileInfo(fileName);
                 var fiIcon = Icon.ExtractAssociatedIcon(fileInfo.FullName);
 
-                if (fileInfo.Extension.Equals(".EXE", StringComparison.OrdinalIgnoreCase))
+                if (isExe)
                 {
                     ilBigIcons.Images.Add(fileInfo.Name, fiIcon);
                     ilSmallIcons.Images.Add(fileInfo.Name, fiIcon);
@@ -376,21 +388,20 @@ public partial class frmBrowser : IStatusReport
                     ilSmallIcons.Images.Add(fileInfo.Extension.ToUpper(), fiIcon);
                 }
 
-                // determine file details
-                SHGetFileInfo(fileInfo.FullName, 0U, out SHFILEINFO shFi, (uint)System.Runtime.InteropServices.Marshal.SizeOf(typeof(SHFILEINFO)), (uint)SHGFI.SHGFI_TYPENAME);
-                listViewItem.SubItems[2].Text = shFi.szTypeName;
+                listViewItem.SubItems[2].Text = BrowserFileIcons.GetTypeName(file.FileName);
 
                 // set icon to ListViewItem
-                listViewItem.ImageKey = fileInfo.Extension.Equals(".EXE", StringComparison.OrdinalIgnoreCase) ? fileInfo.Name : fileInfo.Extension.ToUpper();
+                listViewItem.ImageKey = isExe ? fileInfo.Name : fileInfo.Extension.ToUpper();
                 return;
             }
         }
 
         // file not directly accessible, so generate temporary file
-        if (ilBigIcons.Images.ContainsKey(System.IO.Path.GetExtension(file.FileName).ToUpper()))
+        if (ilBigIcons.Images.ContainsKey(extensionKey))
         {
             // we already have retrieved file icon
-            listViewItem.ImageKey = System.IO.Path.GetExtension(file.FileName).ToUpper().ToString();
+            listViewItem.ImageKey = extensionKey;
+            listViewItem.SubItems[2].Text = BrowserFileIcons.GetTypeName(file.FileName);
         }
         else
         {
@@ -419,6 +430,7 @@ public partial class frmBrowser : IStatusReport
 
                 // set icon to ListViewItem
                 listViewItem.ImageKey = fileInfo.Extension.ToUpper();
+                listViewItem.SubItems[2].Text = BrowserFileIcons.GetTypeName(file.FileName);
                 System.IO.File.Delete(tmpFilePath);
             }
             catch (Exception ex)
