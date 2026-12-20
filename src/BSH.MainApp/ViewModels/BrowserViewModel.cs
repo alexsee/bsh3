@@ -13,6 +13,7 @@ using BSH.MainApp.Models;
 using BSH.MainApp.ViewModels.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Serilog;
 
 namespace BSH.MainApp.ViewModels;
 
@@ -29,6 +30,9 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
     private readonly Dictionary<string, Task<VersionChangeStatistics>> versionStatisticsCache = [];
     private long contentRequestId;
     private long fileDetailsRequestId;
+    private long changeHighlightRequestId;
+    private string? itemsVersionId;
+    private string? itemsFolderPath;
     private bool suppressSearchTermsChanged;
     private bool suppressInfoPaneChanged;
     private bool suppressFavoriteChanged;
@@ -93,6 +97,12 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
     [ObservableProperty]
     public partial bool HasVersions { get; set; } = false;
 
+    /// <summary>
+    /// Dims listed items that the selected backup did not change. Session-only; starts off.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool HighlightChanges { get; set; }
+
     public ObservableCollection<FileOrFolderItem> CurrentFolderPath { get; set; } = [];
 
     public ObservableCollection<BrowserFavoriteItem> Favorites { get; set; } = [];
@@ -146,9 +156,10 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
         {
             ToggleInfoPane = await viewPreferencesService.GetInfoPaneVisibleAsync();
         }
-        catch
+        catch (Exception ex)
         {
             // Preference restore must not disrupt browsing; keep the default pane state.
+            Log.Warning(ex, "BrowserViewModel.LoadViewPreferencesAsync ignored an exception.");
         }
         finally
         {
@@ -162,9 +173,52 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
         {
             await viewPreferencesService.SetInfoPaneVisibleAsync(value);
         }
-        catch
+        catch (Exception ex)
         {
             // Preference persistence must not disrupt browsing.
+            Log.Warning(ex, "BrowserViewModel.PersistInfoPaneVisibleAsync ignored an exception.");
+        }
+    }
+
+    // Fire-and-forget on the UI thread: GetDimmedItemsAsync catches and logs lookup failures,
+    // and a newer toggle or listing supersedes this update through changeHighlightRequestId.
+    partial void OnHighlightChangesChanged(bool value) => _ = ApplyChangeHighlightAsync();
+
+    private async Task ApplyChangeHighlightAsync()
+    {
+        var requestId = Interlocked.Increment(ref changeHighlightRequestId);
+        var items = Items.ToList();
+        var dimmedItems = await GetDimmedItemsAsync(itemsVersionId, itemsFolderPath, items);
+        if (requestId != Interlocked.Read(ref changeHighlightRequestId))
+        {
+            return;
+        }
+
+        foreach (var item in items)
+        {
+            item.IsDimmed = dimmedItems.Contains(item);
+        }
+    }
+
+    private async Task<IReadOnlySet<FileOrFolderItem>> GetDimmedItemsAsync(
+        string? version,
+        string? folderPath,
+        IReadOnlyCollection<FileOrFolderItem> items)
+    {
+        if (!HighlightChanges || version == null || items.Count == 0)
+        {
+            return new HashSet<FileOrFolderItem>();
+        }
+
+        try
+        {
+            return await browserContentService.GetUnchangedItemsAsync(version, folderPath, items);
+        }
+        catch (Exception ex)
+        {
+            // Highlighting is a visual aid; a failed lookup must not block browsing.
+            Serilog.Log.Error(ex, "Failed to highlight changes in the backup browser");
+            return new HashSet<FileOrFolderItem>();
         }
     }
 
@@ -933,7 +987,13 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
     private async Task LoadFolderAsync(string version, string path, long requestId)
     {
         var snapshot = await browserContentService.LoadFolderAsync(version, path);
+        if (!IsCurrentContentRequest(requestId))
+        {
+            return;
+        }
 
+        var highlightChanges = HighlightChanges;
+        var dimmedItems = await GetDimmedItemsAsync(version, path, snapshot.Items);
         if (!IsCurrentContentRequest(requestId))
         {
             return;
@@ -946,14 +1006,21 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
         {
             CurrentFolderPath.Add(folder);
         }
-        ReplaceItems(snapshot.Items);
+        ReplaceItems(snapshot.Items, dimmedItems, version, path);
         NotifyContentCommandsChanged();
+        ReapplyChangeHighlightIfToggled(highlightChanges);
     }
 
     private async Task LoadSearchResultsAsync(string version, string searchTerms, long requestId)
     {
         var fileList = await browserContentService.SearchFilesAsync(version, searchTerms);
+        if (!IsCurrentContentRequest(requestId))
+        {
+            return;
+        }
 
+        var highlightChanges = HighlightChanges;
+        var dimmedItems = await GetDimmedItemsAsync(version, folderPath: null, fileList);
         if (!IsCurrentContentRequest(requestId))
         {
             return;
@@ -964,8 +1031,9 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
         SearchPathLabel = FormatSearchPathLabel(searchTerms);
         ShowSearchEmptyState = fileList.Count == 0;
         CurrentItem = null;
-        ReplaceItems(fileList);
+        ReplaceItems(fileList, dimmedItems, version, folderPath: null);
         NotifyContentCommandsChanged();
+        ReapplyChangeHighlightIfToggled(highlightChanges);
     }
 
     private static string FormatSearchPathLabel(string searchTerms)
@@ -1003,13 +1071,34 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
         suppressSearchTermsChanged = false;
     }
 
-    private void ReplaceItems(IEnumerable<FileOrFolderItem> items)
+    private void ReplaceItems(
+        IEnumerable<FileOrFolderItem> items,
+        IReadOnlySet<FileOrFolderItem> dimmedItems,
+        string version,
+        string? folderPath)
     {
+        // A pending highlight update targets the previous listing.
+        Interlocked.Increment(ref changeHighlightRequestId);
+        itemsVersionId = version;
+        itemsFolderPath = folderPath;
         SelectedItems.Clear();
         Items.Clear();
         foreach (var item in items)
         {
+            item.IsDimmed = dimmedItems.Contains(item);
             Items.Add(item);
+        }
+    }
+
+    /// <summary>
+    /// Recomputes dimming when the toggle changed while the listing was loading.
+    /// </summary>
+    private void ReapplyChangeHighlightIfToggled(bool highlightChangesWhenLoaded)
+    {
+        if (HighlightChanges != highlightChangesWhenLoaded)
+        {
+            // Same ownership as OnHighlightChangesChanged.
+            _ = ApplyChangeHighlightAsync();
         }
     }
 

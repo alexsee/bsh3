@@ -24,7 +24,7 @@ public static class LegacyBackupDatabaseBuilder
 
     public const string VersionDescription = "Schema upgrade fixture";
 
-    public const string CurrentSchemaVersion = "9";
+    public const string CurrentSchemaVersion = "10";
 
     public static async Task CreateAsync(string databaseFile, string schemaVersion)
     {
@@ -87,6 +87,13 @@ public static class LegacyBackupDatabaseBuilder
         await dbClientFactory.ExecuteNonQueryAsync("CREATE TABLE folderlink (folderid NUMERIC, versionid NUMERIC)");
         await dbClientFactory.ExecuteNonQueryAsync("CREATE UNIQUE INDEX folderTableIndex ON foldertable (folder ASC)");
         await dbClientFactory.ExecuteNonQueryAsync("CREATE INDEX filePackageIndex ON fileversiontable (filePackage)");
+
+        if (schemaVersion == CurrentSchemaVersion)
+        {
+            await dbClientFactory.ExecuteNonQueryAsync("CREATE INDEX fileIdIndex ON fileversiontable (fileID)");
+            await dbClientFactory.ExecuteNonQueryAsync("CREATE INDEX filelinkVersionIndex ON filelink (versionID)");
+            await dbClientFactory.ExecuteNonQueryAsync("CREATE INDEX filelinkFileVersionIndex ON filelink (fileversionID)");
+        }
 
         await SeedConfigurationAsync(dbClientFactory, schemaVersion);
         await SeedVersion8ContentsAsync(dbClientFactory);

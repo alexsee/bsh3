@@ -7,6 +7,7 @@ using System.Data;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Contracts.Database;
+using Serilog;
 
 namespace Brightbits.BSH.Engine.Database;
 
@@ -132,6 +133,15 @@ public class DbMigrationService : IDbMigrationService
             await dbClient.ExecuteNonQueryAsync("PRAGMA journal_mode=WAL;");
             configurationManager.DBVersion = "9";
         }
+
+        // Version 9 auf 10 aktualisieren
+        if (configurationManager.DBVersion == "9")
+        {
+            await dbClient.ExecuteNonQueryAsync("CREATE INDEX IF NOT EXISTS fileIdIndex ON fileversiontable (fileID)");
+            await dbClient.ExecuteNonQueryAsync("CREATE INDEX IF NOT EXISTS filelinkVersionIndex ON filelink (versionID)");
+            await dbClient.ExecuteNonQueryAsync("CREATE INDEX IF NOT EXISTS filelinkFileVersionIndex ON filelink (fileversionID)");
+            configurationManager.DBVersion = "10";
+        }
     }
 
     private async Task CheckpointAsync()
@@ -141,9 +151,10 @@ public class DbMigrationService : IDbMigrationService
             using var dbClient = dbClientFactory.CreateDbClient();
             await dbClient.ExecuteNonQueryAsync("PRAGMA wal_checkpoint(TRUNCATE);");
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // The file copy still runs, including any WAL sidecar.
+            Log.Warning(ex, "DbMigrationService.CheckpointAsync ignored an exception.");
         }
     }
 }

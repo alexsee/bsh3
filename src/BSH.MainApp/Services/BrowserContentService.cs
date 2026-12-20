@@ -59,7 +59,7 @@ public class BrowserContentService : IBrowserContentService
     {
         var rootSplit = path.Split("\\", StringSplitOptions.RemoveEmptyEntries);
         var folderPath = BuildFolderPath(rootSplit);
-        var folderList = await LoadChildFoldersAsync(version, path, rootSplit.Length);
+        var folderList = await LoadChildFoldersAsync(version, string.Join("\\", rootSplit));
         var fileList = await LoadFilesAsync(version, path);
 
         return new BrowserContentSnapshot
@@ -78,6 +78,7 @@ public class BrowserContentService : IBrowserContentService
                 DisplayName = $"{x.FileName} - {x.FilePath.Trim('\\')}",
                 FullPath = x.FilePath,
                 IsFile = true,
+                IsChangedInBackup = x.IsStoredBy(version),
                 FileDateModified = x.FileDateModified,
                 FileDateCreated = x.FileDateCreated,
                 FileSize = x.FileSize
@@ -86,6 +87,22 @@ public class BrowserContentService : IBrowserContentService
 
         await LoadIconsAsync(fileList);
         return fileList;
+    }
+
+    public async Task<IReadOnlySet<FileOrFolderItem>> GetUnchangedItemsAsync(
+        string version,
+        string? folderPath,
+        IReadOnlyCollection<FileOrFolderItem> items)
+    {
+        IReadOnlySet<string> changedFolders = new HashSet<string>();
+        if (folderPath != null && items.Any(x => !x.IsFile))
+        {
+            changedFolders = await queryManager.GetChangedChildFoldersAsync(version, folderPath);
+        }
+
+        return items
+            .Where(x => x.IsFile ? !x.IsChangedInBackup : !changedFolders.Contains(x.Name))
+            .ToHashSet();
     }
 
     public async Task AddFavoriteAsync(FileOrFolderItem folder)
@@ -128,17 +145,40 @@ public class BrowserContentService : IBrowserContentService
         return NormalizeBrowserPath(left).Equals(NormalizeBrowserPath(right), StringComparison.OrdinalIgnoreCase);
     }
 
-    private async Task<IReadOnlyList<FileOrFolderItem>> LoadChildFoldersAsync(string version, string path, int rootDepth)
+    /// <summary>
+    /// Lists every direct child folder that has content anywhere below it, including children
+    /// that only contain subfolders. The query matches with <c>LIKE</c>, so <c>%</c> or <c>_</c>
+    /// in folder names can return paths outside the current folder; only paths that really
+    /// start with the current folder contribute a child.
+    /// </summary>
+    private async Task<IReadOnlyList<FileOrFolderItem>> LoadChildFoldersAsync(string version, string currentPath)
     {
-        return (await queryManager.GetFolderListAsync(version, '\\' + path + @"\%"))
-            .Where(x => x.Split("\\", StringSplitOptions.RemoveEmptyEntries).Length == rootDepth + 1)
-            .Select(x => new FileOrFolderItem()
+        var prefix = currentPath.Length == 0 ? string.Empty : currentPath + "\\";
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var folderList = new List<FileOrFolderItem>();
+
+        foreach (var storedPath in await queryManager.GetFolderListAsync(version, '\\' + currentPath + @"\%"))
+        {
+            if (!storedPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             {
-                Name = x[(x.LastIndexOf("\\") + 1)..],
-                DisplayName = x[(x.LastIndexOf("\\") + 1)..],
-                FullPath = x
-            })
-            .ToList();
+                continue;
+            }
+
+            var childName = storedPath[prefix.Length..].Split('\\')[0];
+            if (childName.Length == 0 || !seen.Add(childName))
+            {
+                continue;
+            }
+
+            folderList.Add(new FileOrFolderItem()
+            {
+                Name = childName,
+                DisplayName = childName,
+                FullPath = prefix + childName
+            });
+        }
+
+        return folderList;
     }
 
     private async Task<IReadOnlyList<FileOrFolderItem>> LoadFilesAsync(string version, string path)
@@ -150,6 +190,7 @@ public class BrowserContentService : IBrowserContentService
                 DisplayName = x.FileName,
                 FullPath = x.FilePath,
                 IsFile = true,
+                IsChangedInBackup = x.IsStoredBy(version),
                 FileDateModified = x.FileDateModified,
                 FileDateCreated = x.FileDateCreated,
                 FileSize = x.FileSize

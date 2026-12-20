@@ -101,14 +101,12 @@ public class BackupJob : Job
     {
         ApplyJobCulture();
 
-        // report status
         _logger.Information("Begin backup", new { Title, FullBackup, Sources, SourceFolder });
 
         ReportState(JobState.RUNNING);
         ReportStatus(Resources.STATUS_PREPARE, Resources.STATUS_BACKUP_PREPARE);
         ReportProgress(0, 0);
 
-        // check medium
         if (!await storage.CheckMedium())
         {
             _logger.Error("Backup storage is not ready. Backup will be cancelled.");
@@ -117,7 +115,6 @@ public class BackupJob : Job
             throw new DeviceNotReadyException();
         }
 
-        // check source
         if (string.IsNullOrEmpty(SourceFolder))
         {
             _logger.Error("Source folder is empty so no files can be backuped.");
@@ -126,37 +123,36 @@ public class BackupJob : Job
             throw new NoSourceFolderSelectedException();
         }
 
-        // connect to database
+        var selectedFolders = string.IsNullOrEmpty(Sources) ? SourceFolder.Split('|') : Sources.Split('|');
+        var folderList = SourceFolders.Expand(selectedFolders, configurationManager);
+
+        // Files are stored below the last folder name of their source, so sources
+        // sharing that name would overwrite each other (#787).
+        if (ReportSourceRootCollisions(folderList))
+        {
+            return;
+        }
+
         using (var dbClient = dbClientFactory.CreateDbClient())
         {
             ///
             /// PHASE 1 : Initialization
             ///
 
-            // get last version
             var lastVersionDate = await versionQueryRepository.GetLastVersionDateAsync(dbClient);
 
-            // full backup?
             var fullBackup = string.IsNullOrEmpty(lastVersionDate) || FullBackup;
 
-            // open storage
             storage.Open();
 
-            // get backup version date
             var newVersionDate = FormatVersionDate(DateTime.Now);
 
             // Persist a marker so the next startup can report an interrupted backup.
             configurationManager.LastVersionDate = newVersionDate;
 
-            // begin with transaction
             dbClient.BeginTransaction();
 
-            // variable for new files
             var newFiles = false;
-
-            // store all folders or just the selection
-            var selectedFolders = string.IsNullOrEmpty(Sources) ? SourceFolder.Split('|') : Sources.Split('|');
-            var folderList = GetSourceFolders(selectedFolders);
 
             var folderListString = string.Join("|", folderList);
 
@@ -166,7 +162,6 @@ public class BackupJob : Job
             /// PHASE 2 : Obtain new files and backup them
             /// 
 
-            // obtain all files
             var files = new List<FileTableRow>();
             var emptyFolder = new List<FolderTableRow>();
 
@@ -180,7 +175,6 @@ public class BackupJob : Job
                 files.AddRange(filesList);
             }
 
-            // report progress
             _logger.Information("{NumFiles} files and {NumFolders} folders are collected for backup.", files.Count, emptyFolder.Count);
 
             var freeSpaceBytes = storage.GetFreeSpace();
@@ -194,13 +188,10 @@ public class BackupJob : Job
             ReportStatus(Resources.STATUS_BACKUP_COPY_SHORT, Resources.STATUS_BACKUP_COPY_TEXT);
             ReportProgress(files.Count, 0);
 
-            // keep system running
             KeepSystemAwake();
 
-            // process empty folders
             await ProcessEmptyFolders(dbClient, newVersionId, emptyFolder);
 
-            // process all files
             var cancel = false;
             for (var i = 0; i < files.Count; i++)
             {
@@ -211,23 +202,19 @@ public class BackupJob : Job
 
                 try
                 {
-                    // refresh status
                     ReportFileProgress(file.FileNamePath());
 
-                    // search for database entry
                     var filePath = ToDatabaseFilePath(Path.GetFileName(file.FileRoot), file.FilePath);
                     var fileId = await backupMutationRepository.GetFileIdAsync(dbClient, file.FileName, filePath);
                     file.FileId = fileId?.ToString();
 
                     if (!fileId.HasValue)
                     {
-                        // file does not have an entry
                         fileId = await backupMutationRepository.CreateFileAsync(dbClient, file.FileName, filePath);
                         file.FileId = fileId.ToString();
                     }
                     else
                     {
-                        // file was found, so we already have a version of the file
                         if (!FullBackup)
                         {
                             var fileVersionId = await backupMutationRepository.GetMatchingFileVersionIdAsync(dbClient, fileId.Value, file.FileSize, file.FileDateModified);
@@ -235,20 +222,16 @@ public class BackupJob : Job
 
                             if (fileVersionId.HasValue)
                             {
-                                // file is the same, so only create a link
                                 await backupMutationRepository.AddFileLinkAsync(dbClient, fileVersionId.Value, newVersionId);
                                 isModifiedFile = false;
                             }
                         }
                     }
 
-                    // check if we need to backup the file
                     if (isModifiedFile)
                     {
-                        // store folder reparse point
                         await SaveJunctionAsync(file, dbClient);
 
-                        // backup file
                         _logger.Debug("Copy file {FileName} to backup device.", file.FileNamePath());
 
                         if (await CopyFileToDeviceAsync(storage, file, newVersionId, newVersionDate, dbClient))
@@ -278,7 +261,6 @@ public class BackupJob : Job
                     _logger.Error(ex.InnerException, "File {FileName} could not be backuped. {Exception}", file.FileNamePath(), fileExceptionEntry);
                 }
 
-                // cancellation token requested?
                 if (token.IsCancellationRequested || cancel)
                 {
                     _logger.Information("Cancellation of backup job requested. Rollback all transfers.");
@@ -289,12 +271,10 @@ public class BackupJob : Job
                 }
             }
 
-            // report exceptions during job
             if (FileErrorList.Count > 0)
             {
                 _logger.Error("{NumFiles} files could not be copied to device.", FileErrorList.Count);
 
-                // can we still write to device?
                 if (!storage.CanWriteToStorage())
                 {
                     _logger.Error("Cannot write to backup device. Rollback all transfers.");
@@ -306,7 +286,6 @@ public class BackupJob : Job
                 }
             }
 
-            // commit backup
             if (newFiles)
             {
                 dbClient.CommitTransaction();
@@ -327,28 +306,22 @@ public class BackupJob : Job
                 }
                 catch (Exception ex)
                 {
-                    // don't do anything
                     _logger.Error(ex, "Backup could not be refreshed. New backup will be ignored.");
                 }
             }
 
-            // save version infos
             configurationManager.LastBackupDone = newVersionDate;
             configurationManager.LastVersionDate = "";
 
             BumpStorageVersion();
         }
 
-        // refresh free diskspace
         await UpdateFreeDiskSpaceAsync();
 
-        // close all database connections
         DbClientFactory.ClosePool();
 
-        // store database
         UpdateDatabaseOnStorage();
 
-        // report exceptions during job
         if (FileErrorList.Count > 0)
         {
             ReportExceptions(FileErrorList);
@@ -358,6 +331,37 @@ public class BackupJob : Job
         ReportState(FileErrorList.Count > 0 ? JobState.ERROR : JobState.FINISHED);
 
         _logger.Information("Backup job finished.");
+    }
+
+    /// <summary>
+    /// Reports source folders that would share a stored root and stops the backup
+    /// before anything is written.
+    /// </summary>
+    /// <returns>True when the backup must not run.</returns>
+    private bool ReportSourceRootCollisions(List<string> folderList)
+    {
+        var collisions = SourceRoot.FindCollisions(folderList);
+        if (collisions.Count == 0)
+        {
+            return false;
+        }
+
+        foreach (var folders in collisions)
+        {
+            var storedRoot = SourceRoot.GetStoredRootName(folders[0]);
+            _logger.Error("Backup cancelled because the source folders {Folders} share the stored root {StoredRoot}.", folders, storedRoot);
+
+            var exception = new SourceRootCollisionException(storedRoot, folders);
+            foreach (var folder in folders)
+            {
+                AddFileErrorToList(new FileTableRow { FileRoot = folder, FilePath = "", FileName = "" }, exception);
+            }
+        }
+
+        ReportStatus(Resources.STATUS_CANCELLED_SHORT, Resources.STATUS_CANCELLED_ERROR);
+        ReportExceptions(FileErrorList);
+        ReportState(JobState.ERROR);
+        return true;
     }
 
     private async Task AbortForInsufficientDiskSpaceAsync(
@@ -424,7 +428,6 @@ public class BackupJob : Job
     {
         foreach (var folder in emptyFolder)
         {
-            // backup folder
             var folderPath = ToDatabaseFilePath(Path.GetFileName(folder.RootPath), IOUtils.GetRelativeFolder(folder.Folder, folder.RootPath));
             var folderId = await backupMutationRepository.AddOrGetFolderIdAsync(dbClient, folderPath);
             await backupMutationRepository.AddFolderLinkAsync(dbClient, folderId, newVersionId);
@@ -448,53 +451,6 @@ public class BackupJob : Job
     }
 
     /// <summary>
-    /// Retrieve all folders that should be backupped.
-    /// </summary>
-    /// <param name="selectedFolders">List of source folders.</param>
-    /// <returns></returns>
-    private List<string> GetSourceFolders(string[] selectedFolders)
-    {
-        var folderList = new List<string>();
-        IFolderExclusion[] driveRootExclusions =
-        [
-            new ReparsePointFolderExclusion(),
-            new SystemFolderExclusion(configurationManager),
-            new TemporaryFolderExclusion()
-        ];
-
-        foreach (var folder in selectedFolders)
-        {
-            if (folder.Length > 3)
-            {
-                // single folder
-                folderList.Add(folder);
-                continue;
-            }
-
-            // entire drive
-            foreach (var subFolder in Directory.GetDirectories(folder))
-            {
-                try
-                {
-                    var folderInfo = new DirectoryInfo(subFolder);
-                    if (driveRootExclusions.Any(exclusion => exclusion.IsFolderFiltered(folder, folderInfo)))
-                    {
-                        continue;
-                    }
-
-                    folderList.Add(subFolder);
-                }
-                catch (Exception ex)
-                {
-                    _logger.Error(ex, "Could not obtain directory information for {Dir}; directory will be ignored.", subFolder);
-                }
-            }
-        }
-
-        return folderList;
-    }
-
-    /// <summary>
     /// Stores the information that a folder junction is present for the
     /// backuped folder in the database.
     /// </summary>
@@ -508,7 +464,11 @@ public class BackupJob : Job
             return;
         }
 
-        // get display name
+        if (!Win32Stuff.DirectoryMayHaveAlternateDisplayName(path))
+        {
+            return;
+        }
+
         var displayName = Win32Stuff.GetDisplayName(path);
 
         if (!string.IsNullOrEmpty(displayName) && Path.GetFileName(path) != displayName)
@@ -557,7 +517,6 @@ public class BackupJob : Job
         {
             _logger.Warning(ex, "Could not copy file {LocalFileName} due to IO error.", localFileName);
 
-            // file does not exist anymore?
             if (ex is DirectoryNotFoundException or FileNotFoundException)
             {
                 throw new FileNotProcessedException(ex);
@@ -598,13 +557,11 @@ public class BackupJob : Job
             }
         }
 
-        // backup successful?
         if (!result)
         {
             throw new FileNotProcessedException();
         }
 
-        // add database entry
         await AddFileVersionDatabaseEntryAsync(dbClient, file, newVersionId, longFileName, compress, encrypt);
 
         return true;
@@ -634,7 +591,7 @@ public class BackupJob : Job
             _logger.Warning("File {FileName} could not be copied via Volume Shadow Copy Service.", localFileName);
             throw new FileNotProcessedException();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not FileNotProcessedException)
         {
             throw new FileNotProcessedException(ex);
         }
@@ -721,9 +678,9 @@ public class BackupJob : Job
         {
             File.Delete(fileName);
         }
-        catch
+        catch (Exception ex)
         {
-            // not critical
+            _logger.Warning(ex, "BackupJob.TryDeleteFile ignored an exception.");
         }
     }
 
@@ -747,7 +704,6 @@ public class BackupJob : Job
     /// <param name="encrypt"></param>
     private async Task AddFileVersionDatabaseEntryAsync(DbClient dbClient, FileTableRow file, long newVersionId, string longFileName, bool compress, bool encrypt)
     {
-        // correct path
         if (!file.FilePath.EndsWith("\\", StringComparison.OrdinalIgnoreCase))
         {
             file.FilePath += "\\";

@@ -19,6 +19,7 @@ using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Windows.UI.Popups;
+using Serilog;
 
 namespace BSH.MainApp.Services;
 
@@ -381,9 +382,10 @@ public class PresentationService : IPresentationService
         {
             Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
         }
-        catch
+        catch (Exception ex)
         {
             // Opening support/log targets is best-effort, matching legacy behavior.
+            Log.Warning(ex, "PresentationService.OpenShellTarget ignored an exception.");
         }
     }
 

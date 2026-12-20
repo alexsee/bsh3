@@ -16,6 +16,7 @@ using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Providers.Ports;
 using Brightbits.BSH.Engine.Properties;
 using Brightbits.BSH.Engine.Storage;
+using Brightbits.BSH.Engine.Utils;
 using Serilog;
 
 namespace Brightbits.BSH.Engine.Jobs;
@@ -77,14 +78,12 @@ public class RestoreJob : Job
     {
         ApplyJobCulture();
 
-        // report status
         _logger.Information("Begin restore", new { Version, File, Destination });
 
         ReportState(JobState.RUNNING);
         ReportStatus(Resources.STATUS_PREPARE, Resources.STATUS_RESTORE_PREPARE);
         ReportProgress(0, 0);
 
-        // check medium
         if (!await storage.CheckMedium())
         {
             _logger.Error("Storage device is not ready. Restore will be cancelled.");
@@ -96,14 +95,11 @@ public class RestoreJob : Job
         storage.Open();
         try
         {
-            // connect to database
             using var dbClient = dbClientFactory.CreateDbClient();
 
-            // obtain files that need to be restored
             var countFiles = 0;
             System.Data.Common.DbDataReader reader;
 
-            // single file or path?
             // A null source means "restore everything below the root".
             File ??= "\\";
             var sourceFileName = Path.GetFileName(File);
@@ -126,7 +122,6 @@ public class RestoreJob : Job
             }
             else
             {
-                // correct path
                 if (!File.EndsWith('\\'))
                 {
                     File += "\\";
@@ -136,10 +131,10 @@ public class RestoreJob : Job
                 reader = await versionQueryRepository.GetRestoreFilesByPathAsync(dbClient, Version, File);
             }
 
-            // determine target folder
             var destFolders = new List<string>();
+            var toOriginalLocation = string.IsNullOrEmpty(Destination);
 
-            if (string.IsNullOrEmpty(Destination))
+            if (toOriginalLocation)
             {
                 var sources = (await queryManager.GetVersionByIdAsync(Version.ToString())).Sources;
 
@@ -158,12 +153,10 @@ public class RestoreJob : Job
                 destFolders.Add(Destination);
             }
 
-            // refresh status
             _logger.Information("{CountFiles} files will be restored.", countFiles);
             ReportStatus(Resources.STATUS_RESTORE_COPY_SHORT, Resources.STATUS_RESTORE_COPY_TEXT);
             ReportProgress(countFiles, 0);
 
-            // restore files
             using (reader)
             {
                 var i = 0;
@@ -172,27 +165,16 @@ public class RestoreJob : Job
                     var filePath = reader.GetString("filePath");
                     var fileName = reader.GetString("fileName");
 
-                    // report status
                     ReportProgress(countFiles, i);
                     ReportFileProgress(filePath + fileName);
                     i++;
 
-                    // determine target folder
-                    var fileDest = GetFileDestination(destFolders, filePath);
-
-                    // create path
                     try
                     {
-                        Directory.CreateDirectory(fileDest);
-                    }
-                    catch
-                    {
-                        // ignore
-                    }
+                        // An ambiguous original location throws here, so the file is skipped and reported.
+                        var fileDest = GetFileDestination(destFolders, toOriginalLocation, filePath);
+                        CreateDirectoryBestEffort(fileDest);
 
-                    // copy path
-                    try
-                    {
                         await CopyFileFromDevice(storage, reader, fileDest);
                         _logger.Information("File {FileName} restored successfully.", filePath + fileName);
                     }
@@ -200,14 +182,11 @@ public class RestoreJob : Job
                     {
                         var fileExceptionEntry = AddFileErrorToList(new FileTableRow() { FilePath = filePath, FileName = fileName }, ex);
 
-                        // file could not be not restored
                         _logger.Error(ex.InnerException, "File {FileName} could not be restored due to exception. {Exception}", filePath + fileName, fileExceptionEntry);
                     }
 
-                    // cancellation token requested?
                     if (token.IsCancellationRequested || overwritePromptCanceled)
                     {
-                        // report progress
                         _logger.Information("User requested cancellation of restore job.");
 
                         ReportStatus(Resources.STATUS_CANCELLED_SHORT, Resources.STATUS_CANCELLED_TEXT);
@@ -220,28 +199,25 @@ public class RestoreJob : Job
                 await reader.CloseAsync();
             }
 
-            // restore folders
             using (var folderReader = await versionQueryRepository.GetRestoreFoldersByPathAsync(dbClient, Version, File))
             {
                 while (await folderReader.ReadAsync(token))
                 {
-                    var fileDest = GetFileDestination(destFolders, folderReader.GetString("folder"));
-
-                    // create path
+                    var folder = folderReader.GetString("folder");
                     try
                     {
-                        Directory.CreateDirectory(fileDest);
+                        CreateDirectoryBestEffort(GetFileDestination(destFolders, toOriginalLocation, folder));
                     }
-                    catch
+                    catch (AmbiguousRestoreLocationException ex)
                     {
-                        // ignore
+                        AddFileErrorToList(new FileTableRow() { FilePath = folder, FileName = "" }, ex);
+                        _logger.Warning("Empty folder {Folder} is not restored because its original location is ambiguous.", folder);
                     }
                 }
 
                 await folderReader.CloseAsync();
             }
 
-            // report file errors
             ReportExceptions(FileErrorList);
             ReportState(FileErrorList.Count > 0 ? JobState.ERROR : JobState.FINISHED);
 
@@ -254,48 +230,63 @@ public class RestoreJob : Job
     }
 
     /// <summary>
-    /// Retrieves the destination path for a file.
+    /// Retrieves the destination folder for a stored folder path.
     /// </summary>
-    /// <param name="destFolders"></param>
-    /// <param name="fileDest"></param>
-    /// <returns></returns>
-    private static string GetFileDestination(List<string> destFolders, string fileDest)
+    /// <param name="destFolders">The chosen destination, or the version's source folders.</param>
+    /// <param name="toOriginalLocation">True when <paramref name="destFolders"/> holds the source folders.</param>
+    /// <param name="storedFolder">Stored folder path, such as <c>\Eigene Bilder\RAW\</c>.</param>
+    /// <exception cref="AmbiguousRestoreLocationException">Several sources share the stored root.</exception>
+    private static string GetFileDestination(List<string> destFolders, bool toOriginalLocation, string storedFolder)
     {
         ArgumentNullException.ThrowIfNull(destFolders);
-        ArgumentNullException.ThrowIfNull(fileDest);
+        ArgumentNullException.ThrowIfNull(storedFolder);
 
         // Stored file paths use the Windows directory separator (this application is Windows-only).
         var separator = Path.DirectorySeparatorChar;
 
-        if (destFolders.Count > 1)
+        var candidates = toOriginalLocation ? SourceRoot.GetOriginalFolderCandidates(destFolders, storedFolder) : [];
+        if (candidates.Count > 1)
         {
-            var match = destFolders.Find(folder => fileDest.StartsWith(separator + Path.GetFileName(folder) + separator, StringComparison.OrdinalIgnoreCase));
-            if (match is null)
-            {
-                // stored path does not match any known source root; fall back to the first destination
-                fileDest = destFolders[0] + separator + fileDest.TrimStart(separator);
-            }
-            else
-            {
-                var sourcePrefix = separator + Path.GetFileName(match) + separator;
-                fileDest = match + separator + fileDest[sourcePrefix.Length..];
-            }
+            throw new AmbiguousRestoreLocationException(candidates);
+        }
+
+        var destination = storedFolder;
+        if (candidates.Count == 1)
+        {
+            destination = candidates[0];
+        }
+        else if (destFolders.Count > 1)
+        {
+            // stored path does not match any known source root; fall back to the first destination
+            destination = destFolders[0] + separator + storedFolder.TrimStart(separator);
         }
         else if (destFolders.Count == 1)
         {
-            // strip the stored drive/root prefix ("\\C\\...") and re-root at the destination
-            var separatorIndex = fileDest.IndexOf(separator, 2);
-            var remainder = separatorIndex >= 0 ? fileDest[(separatorIndex + 1)..] : fileDest.TrimStart(separator);
-            fileDest = destFolders[0] + separator + remainder;
+            // strip the stored root ("\Documents\...") and re-root at the destination
+            var separatorIndex = storedFolder.IndexOf(separator, 2);
+            var remainder = separatorIndex >= 0 ? storedFolder[(separatorIndex + 1)..] : storedFolder.TrimStart(separator);
+            destination = destFolders[0] + separator + remainder;
         }
 
-        // correct path
-        if (!fileDest.EndsWith(separator))
+        if (!destination.EndsWith(separator))
         {
-            fileDest += separator;
+            destination += separator;
         }
 
-        return fileDest;
+        return destination;
+    }
+
+    private static void CreateDirectoryBestEffort(string path)
+    {
+        try
+        {
+            Directory.CreateDirectory(path);
+        }
+        catch (Exception ex)
+        {
+            // ignore; the copy reports a missing destination
+            _logger.Warning(ex, "RestoreJob.CreateDirectoryBestEffort ignored an exception.");
+        }
     }
 
     /// <summary>
@@ -349,15 +340,14 @@ public class RestoreJob : Job
             throw new FileNotProcessedException(ex);
         }
 
-        // set creation and last write tme
         try
         {
             System.IO.File.SetCreationTime(localFilePath, reader.GetDateTime("fileDateCreated"));
             System.IO.File.SetLastWriteTime(localFilePath, reader.GetDateTime("fileDateModified"));
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore this exception
+            _logger.Warning(ex, "Timestamps of restored file {File} could not be set.", localFilePath);
         }
     }
 

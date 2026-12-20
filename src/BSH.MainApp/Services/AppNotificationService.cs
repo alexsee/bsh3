@@ -53,9 +53,10 @@ public class AppNotificationService : IAppNotificationService, IDisposable
             {
                 detachNotifications();
             }
-            catch (Exception)
+            catch (Exception detachException)
             {
                 // Register failed before the callback was attached.
+                Logger.Warning(detachException, "AppNotificationService.Initialize ignored an exception.");
             }
 
             Logger.Warning(ex, "App notifications could not be registered.");
@@ -124,9 +125,10 @@ public class AppNotificationService : IAppNotificationService, IDisposable
                 App.MainWindow.Activate();
                 App.MainWindow.AppWindow.MoveInZOrderAtTop();
             }
-            catch
+            catch (Exception ex)
             {
                 // Fail safe: never crash from toast activation.
+                Logger.Warning(ex, "AppNotificationService.Activate ignored an exception.");
             }
         });
     }

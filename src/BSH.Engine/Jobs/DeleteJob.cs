@@ -54,14 +54,12 @@ public class DeleteJob : Job
         cancellationToken.ThrowIfCancellationRequested();
         ApplyJobCulture();
 
-        // report status
         _logger.Information("Begin delete backup.");
 
         ReportState(JobState.RUNNING);
         ReportStatus(Resources.STATUS_PREPARE, Resources.STATUS_DELETE_PREPARE);
         ReportProgress(0, 0);
 
-        // check medium
         if (!await storage.CheckMedium())
         {
             _logger.Error("Backup storage is not ready. Delete will be cancelled.");
@@ -74,13 +72,10 @@ public class DeleteJob : Job
 
         bool canceledBeforeMetadataCleanup;
 
-        // connect to database
         using (var dbClient = dbClientFactory.CreateDbClient())
         {
-            // begin with transaction
             dbClient.BeginTransaction();
 
-            // open storage
             storage.Open();
 
             KeepSystemAwake();
@@ -89,11 +84,9 @@ public class DeleteJob : Job
                 ? parsedVersion
                 : throw new ArgumentException("Invalid version ID.");
 
-            // obtain files to delete
             using var files = versionQueryRepository.GetFilesToDeleteForVersion(dbClient, version);
             cancellationToken.ThrowIfCancellationRequested();
 
-            // report progress
             _logger.Information("{NumFiles} files determined for deletion.", files.Tables[0].Rows.Count);
 
             ReportProgress(files.Tables[0].Rows.Count, 0);
@@ -102,7 +95,6 @@ public class DeleteJob : Job
             var deletedFileVersionIds = new List<long>();
             var failedFileVersionIds = new List<long>();
 
-            // delete files
             for (var i = 0; i < files.Tables[0].Rows.Count; i++)
             {
                 if (cancellationToken.IsCancellationRequested)
@@ -122,7 +114,6 @@ public class DeleteJob : Job
 
                 try
                 {
-                    // delete file from storage device
                     DeleteFileFromDevice(
                         file["fileName"].ToString(),
                         file["filePath"].ToString(),
@@ -132,7 +123,6 @@ public class DeleteJob : Job
                 }
                 catch (Exception ex)
                 {
-                    // file not deleted
                     var fileExceptionEntry = AddFileErrorToList(new FileTableRow() { FileName = file["fileName"].ToString(), FilePath = file["filePath"].ToString() }, ex);
 
                     _logger.Error(ex.InnerException, "File {FileName} could not be deleted. {Exception}", file["fileName"].ToString(), fileExceptionEntry);
@@ -159,7 +149,6 @@ public class DeleteJob : Job
             dbClient.CommitTransaction();
         }
 
-        // report exceptions during job
         if (FileErrorList.Count > 0)
         {
             _logger.Error("{NumFiles} could not be deleted to device.", FileErrorList.Count);
@@ -170,19 +159,14 @@ public class DeleteJob : Job
             await DeleteOrphanedStorageFoldersAsync(cancellationToken);
         }
 
-        // store database version
         BumpStorageVersion();
 
-        // refresh free diskspace
         await UpdateFreeDiskSpaceAsync();
 
-        // close all database connections
         DbClientFactory.ClosePool();
 
-        // store database
         UpdateDatabaseOnStorage();
 
-        // report exceptions during job
         if (FileErrorList.Count > 0)
         {
             ReportExceptions(FileErrorList);
@@ -215,9 +199,10 @@ public class DeleteJob : Job
             {
                 storage.DeleteDirectory(reader.GetString("versiondate"));
             }
-            catch
+            catch (Exception ex)
             {
                 // Orphaned directories can be cleaned up by a later job.
+                _logger.Warning(ex, "DeleteJob.DeleteOrphanedStorageFoldersAsync ignored an exception.");
             }
         }
 

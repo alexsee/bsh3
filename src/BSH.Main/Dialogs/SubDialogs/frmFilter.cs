@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using BSH.Controls.UI;
+using Serilog;
 using Resources = BSH.Main.Properties.Resources;
 
 namespace Brightbits.BSH.Main;
@@ -68,9 +69,9 @@ public partial class frmFilter
                 txtRegEx.Text = BackupLogic.ConfigurationManager.ExcludeMask.Replace("|", "\r\n");
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            Log.Warning(ex, "frmFilter.frmFilter_Load ignored an exception.");
         }
     }
 
@@ -198,9 +199,9 @@ public partial class frmFilter
                 lstExcludeFolders.Items.Remove(lstExcludeFolders.SelectedItem);
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            Log.Warning(ex, "frmFilter.cmdDeleteFolders_Click ignored an exception.");
         }
     }
 
@@ -236,9 +237,9 @@ public partial class frmFilter
 
             lstExcludeFiles.Items.Add(sInput);
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            Log.Warning(ex, "frmFilter.cmdAddFile_Click ignored an exception.");
         }
     }
 
@@ -251,9 +252,9 @@ public partial class frmFilter
                 lstExcludeFiles.Items.Remove(lstExcludeFiles.SelectedItem);
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            Log.Warning(ex, "frmFilter.cmdDeleteFile_Click ignored an exception.");
         }
     }
 
@@ -274,11 +275,11 @@ public partial class frmFilter
     {
         try
         {
-            Process.Start(Resources.DLG_FILTER_REGEX_LINK);
+            Process.Start(new ProcessStartInfo(Resources.DLG_FILTER_REGEX_LINK) { UseShellExecute = true });
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            Log.Warning(ex, "frmFilter.LinkLabel1_LinkClicked ignored an exception.");
         }
     }
 
@@ -291,9 +292,9 @@ public partial class frmFilter
                 lstExcludeSingleFile.Items.Remove(lstExcludeSingleFile.SelectedItem);
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            Log.Warning(ex, "frmFilter.cmdDeleteSingleFile_Click ignored an exception.");
         }
     }
 

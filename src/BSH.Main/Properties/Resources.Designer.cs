@@ -984,6 +984,15 @@ namespace BSH.Main.Properties {
         }
         
         /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Ein Ordner mit diesem Namen wird bereits gesichert: {0} ähnelt.
+        /// </summary>
+        public static string DLG_UC_CONFIG_MSG_ERROR_STORED_NAME_CONFLICT_TEXT {
+            get {
+                return ResourceManager.GetString("DLG_UC_CONFIG_MSG_ERROR_STORED_NAME_CONFLICT_TEXT", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Sie haben ein gesamtes Laufwerk als Quellverzeichnis ausgewählt. Backup Service Home 3 unterstützt nur die Sicherung von Verzeichnissen, weshalb Dateien im Stammverzeichnis des Laufwerkes nicht gesichert werden. Verzeichnisse auf dem Laufwerk werden dagegen gesichert. ähnelt.
         /// </summary>
         public static string DLG_UC_CONFIG_MSG_INFO_DRIVE_SELECTED_TEXT {
@@ -1945,6 +1954,24 @@ namespace BSH.Main.Properties {
         public static string MSG_NO_UPDATE_FOUND_TITLE {
             get {
                 return ResourceManager.GetString("MSG_NO_UPDATE_FOUND_TITLE", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Zum Zugriff auf diese Sicherung ist ein Kennwort erforderlich. ähnelt.
+        /// </summary>
+        public static string MSG_PASSWORD_REQUIRED_TEXT {
+            get {
+                return ResourceManager.GetString("MSG_PASSWORD_REQUIRED_TEXT", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Kennwort erforderlich ähnelt.
+        /// </summary>
+        public static string MSG_PASSWORD_REQUIRED_TITLE {
+            get {
+                return ResourceManager.GetString("MSG_PASSWORD_REQUIRED_TITLE", resourceCulture);
             }
         }
         

@@ -39,9 +39,10 @@ public sealed class UnhandledExceptionHandler
                 .GetAwaiter()
                 .GetResult();
         }
-        catch
+        catch (Exception ex)
         {
             // Best-effort surface during process teardown.
+            Log.Warning(ex, "UnhandledExceptionHandler.HandleTerminating ignored an exception.");
         }
         finally
         {

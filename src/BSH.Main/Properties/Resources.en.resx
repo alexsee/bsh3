@@ -406,6 +406,12 @@ A directory with the same name is already being backed up. Backup Service Home c
   <data name="DLG_UC_CONFIG_MSG_ERROR_SAME_DIRECTORY_NAME_TITLE" xml:space="preserve">
     <value>Same directory name</value>
   </data>
+  <data name="DLG_UC_CONFIG_MSG_ERROR_STORED_NAME_CONFLICT_TEXT" xml:space="preserve">
+    <value>A folder with this name is already backed up:
+{0}
+
+Two folders with the same name can't be backed up together, because their files would overwrite each other in the backup. Rename one of the folders, or remove the other one from the list.</value>
+  </data>
   <data name="DLG_UC_CONFIG_MSG_INFO_DRIVE_SELECTED_TEXT" xml:space="preserve">
     <value>You have selected an entire drive as the source directory. Backup Service Home 3 only supports backing up directories, which means that files in the root directory of the drive will not be backed up. However, directories on the drive will be backed up.</value>
   </data>
@@ -718,6 +724,12 @@ Double-click here to start configuring.</value>
   </data>
   <data name="MSG_NO_UPDATE_FOUND_TITLE" xml:space="preserve">
     <value>No updates found</value>
+  </data>
+  <data name="MSG_PASSWORD_REQUIRED_TEXT" xml:space="preserve">
+    <value>A password is required to access this backup.</value>
+  </data>
+  <data name="MSG_PASSWORD_REQUIRED_TITLE" xml:space="preserve">
+    <value>Password required</value>
   </data>
   <data name="MSG_PASSWORD_WRONG_TEXT" xml:space="preserve">
     <value>The given password is wrong.</value>

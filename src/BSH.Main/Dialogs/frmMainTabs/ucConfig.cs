@@ -407,6 +407,11 @@ public partial class ucConfig : IMainTabs
             }
         }
 
+        if (SourceFolderConflictDialog.ShowIfConflicting(lvSource.Items.Cast<ListViewItem>().Select(x => x.Text), folderPath))
+        {
+            return;
+        }
+
         if (folderPath.Length <= 3)
         {
             MessageBox.Show(Resources.DLG_UC_CONFIG_MSG_INFO_DRIVE_SELECTED_TEXT, Resources.DLG_UC_CONFIG_MSG_INFO_DRIVE_SELECTED_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Information);

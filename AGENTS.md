@@ -44,7 +44,7 @@ Windows service handles Volume Shadow Copy (VSS).
   visible change, exercise the flow in the affected Windows shell when available.
   For WinUI localization, choose `GetLocalizedOrKey()` for display strings and
   `GetLocalizedOr(...)` with an English fallback for values that are stored (such as
-  backup titles); raw `GetLocalized()` is rejected by `BSH0004`.
+  backup titles).
 
 ## Regression traps
 
@@ -124,17 +124,13 @@ analyzers and CI's SonarCloud analysis as the lint checks.
 | `BSH0005` | Do not execute SQL directly from UI shells (`BSH.Main`, `BSH.MainApp`, `BSH.Controls`, `SmartPreview`); move queries and mutations into `BSH.Engine`. | Unparameterized SQL in WinForms import rewrote `versiontable` rows (`e55f22d`, #728/#743) and duplicated SQL across WinForms and WinUI. |
 | `BSH0006` | Centralize `_LONGFILES_` path construction in `StoragePath` instead of duplicating literals. | `DeleteSingleJob` misspelled `_LONGFILES_` as `_LONG_FILES` and failed to delete long-path backups (`585c57b`, #513). |
 | `BSH0007` | Use exact `=` instead of SQL `LIKE` for literal `fileName`/`filePath` lookups. | Single-file restore, preview, and version lookup matched the wrong file when names or paths contained `%` or `_` (`be3d721`, #514). |
+| `BSH0008` | Open URLs and documents with `ProcessStartInfo { UseShellExecute = true }`, not `Process.Start(string)`. | Menu, About, and Filter links silently did nothing because .NET does not use the shell by default (`ab1486c`, #298; `61b55a2`, #793). |
+| `BSH0009` | In `BSH.Engine`, `BSH.Main`, and `BSH.MainApp`, a `catch` that takes every exception must log it with Serilog or catch a specific type. | Empty `catch { // ignore error }` blocks hid the broken About and Filter links (`61b55a2`, #793). |
 
-These errors run in normal builds and CI. The analyzer's `Microsoft.CodeAnalysis.CSharp`
-version must not be newer than the Roslyn compiler in the SDK pinned by
-[global.json](src/global.json); otherwise the compiler skips the analyzer and reports
-`CS9057`, which the build treats as an error. Update both together. Use
-`dotnet test BSH.Test/BSH.Test.csproj -p:Platform=x64 --filter FullyQualifiedName~AsyncCompletionAnalyzerTests`
-to verify the analyzer behavior. For explicit discards and stored tasks, check who
-observes completion and failure. Explain the owner of a discard at the call site,
-or explain why the test expects synchronous rejection. Use the existing
-[`.editorconfig`](src/.editorconfig) and local diagnostic suppressions for specific
-exceptions, with the reason next to the exception.
+For explicit discards and stored tasks, check who observes completion and failure.
+Explain the owner of a discard at the call site, or explain why the test expects
+synchronous rejection. Use the existing [`.editorconfig`](src/.editorconfig) and local
+diagnostic suppressions for specific exceptions, with the reason next to the exception.
 
 ## Pull requests and documentation
 

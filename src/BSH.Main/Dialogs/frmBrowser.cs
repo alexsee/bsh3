@@ -354,6 +354,18 @@ public partial class frmBrowser : IStatusReport
     /// <param name="listViewItem"></param>
     private void GetImageKey(FileTableRow file, ListViewItem listViewItem)
     {
+        var extensionKey = System.IO.Path.GetExtension(file.FileName).ToUpper();
+        var isExe = extensionKey.Equals(".EXE", StringComparison.OrdinalIgnoreCase);
+
+        // Ordinary files share one icon and type name per extension. Looking up the
+        // shell for every listed file dominates folder open time when the medium is online.
+        if (!isExe && !string.IsNullOrEmpty(extensionKey) && ilBigIcons.Images.ContainsKey(extensionKey))
+        {
+            listViewItem.ImageKey = extensionKey;
+            listViewItem.SubItems[2].Text = BrowserFileIcons.GetTypeName(file.FileName);
+            return;
+        }
+
         // is file directly accessible?
         if (isMedium && file.FileType == "1")
         {
@@ -365,7 +377,7 @@ public partial class frmBrowser : IStatusReport
                 var fileInfo = new System.IO.FileInfo(fileName);
                 var fiIcon = Icon.ExtractAssociatedIcon(fileInfo.FullName);
 
-                if (fileInfo.Extension.Equals(".EXE", StringComparison.OrdinalIgnoreCase))
+                if (isExe)
                 {
                     ilBigIcons.Images.Add(fileInfo.Name, fiIcon);
                     ilSmallIcons.Images.Add(fileInfo.Name, fiIcon);
@@ -376,21 +388,20 @@ public partial class frmBrowser : IStatusReport
                     ilSmallIcons.Images.Add(fileInfo.Extension.ToUpper(), fiIcon);
                 }
 
-                // determine file details
-                SHGetFileInfo(fileInfo.FullName, 0U, out SHFILEINFO shFi, (uint)System.Runtime.InteropServices.Marshal.SizeOf(typeof(SHFILEINFO)), (uint)SHGFI.SHGFI_TYPENAME);
-                listViewItem.SubItems[2].Text = shFi.szTypeName;
+                listViewItem.SubItems[2].Text = BrowserFileIcons.GetTypeName(file.FileName);
 
                 // set icon to ListViewItem
-                listViewItem.ImageKey = fileInfo.Extension.Equals(".EXE", StringComparison.OrdinalIgnoreCase) ? fileInfo.Name : fileInfo.Extension.ToUpper();
+                listViewItem.ImageKey = isExe ? fileInfo.Name : fileInfo.Extension.ToUpper();
                 return;
             }
         }
 
         // file not directly accessible, so generate temporary file
-        if (ilBigIcons.Images.ContainsKey(System.IO.Path.GetExtension(file.FileName).ToUpper()))
+        if (ilBigIcons.Images.ContainsKey(extensionKey))
         {
             // we already have retrieved file icon
-            listViewItem.ImageKey = System.IO.Path.GetExtension(file.FileName).ToUpper().ToString();
+            listViewItem.ImageKey = extensionKey;
+            listViewItem.SubItems[2].Text = BrowserFileIcons.GetTypeName(file.FileName);
         }
         else
         {
@@ -419,11 +430,12 @@ public partial class frmBrowser : IStatusReport
 
                 // set icon to ListViewItem
                 listViewItem.ImageKey = fileInfo.Extension.ToUpper();
+                listViewItem.SubItems[2].Text = BrowserFileIcons.GetTypeName(file.FileName);
                 System.IO.File.Delete(tmpFilePath);
             }
-            catch
+            catch (Exception ex)
             {
-                // ignore error
+                _logger.Warning(ex, "frmBrowser.GetImageKey ignored an exception.");
             }
         }
     }
@@ -490,9 +502,9 @@ public partial class frmBrowser : IStatusReport
         {
             SetColumnSizes();
         }
-        catch
+        catch (Exception ex)
         {
-            // do nothing
+            _logger.Warning(ex, "frmBrowser.frmBrowser_Load ignored an exception.");
         }
 
         // get dpi setting and adjust the icons
@@ -616,9 +628,9 @@ public partial class frmBrowser : IStatusReport
             // reload window
             await GetExplorerFoldersAsync(versionChanged);
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            _logger.Warning(ex, "frmBrowser.ReadFavoritsAsync ignored an exception.");
         }
 
         // set favorites list height
@@ -634,9 +646,9 @@ public partial class frmBrowser : IStatusReport
                 plFavorites.Height = lvFavorite.Top + lvFavorite.Items[0].Bounds.Height * lvFavorite.Items.Count + 5;
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            _logger.Warning(ex, "frmBrowser.ReadFavoritsAsync ignored an exception.");
         }
 
         lvFavorite.EndUpdate();
@@ -691,9 +703,9 @@ public partial class frmBrowser : IStatusReport
 
                     result.Add(new ExplorerWindow(entry.Path.Replace(parent, ""), entry.WindowTitle));
                 }
-                catch
+                catch (Exception ex)
                 {
-                    // ignore error
+                    _logger.Warning(ex, "frmBrowser.GetExplorerFoldersAsync ignored an exception.");
                 }
             }
         }
@@ -834,9 +846,9 @@ public partial class frmBrowser : IStatusReport
                 lblIntegrityCheck.Text = withBlock.ToolTipText;
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            _logger.Warning(ex, "frmBrowser.lvFiles_SelectedIndexChanged ignored an exception.");
         }
         finally
         {
@@ -878,9 +890,9 @@ public partial class frmBrowser : IStatusReport
                 }
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            _logger.Warning(ex, "frmBrowser.lvFavorite_AfterLabelEdit ignored an exception.");
         }
     }
 
@@ -895,9 +907,9 @@ public partial class frmBrowser : IStatusReport
                 e.CancelEdit = true;
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            _logger.Warning(ex, "frmBrowser.lvFavorite_BeforeLabelEdit ignored an exception.");
         }
     }
 
@@ -915,9 +927,9 @@ public partial class frmBrowser : IStatusReport
                 await OpenFolderAsync(lvFavorite.SelectedItems[0].Tag.ToString());
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            _logger.Warning(ex, "frmBrowser.lvFavorite_Click ignored an exception.");
         }
     }
 
@@ -1472,9 +1484,9 @@ public partial class frmBrowser : IStatusReport
                 lvFavorite.SelectedItems[0].BeginEdit();
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            _logger.Warning(ex, "frmBrowser.UmbenennenToolStripMenuItem_Click ignored an exception.");
         }
     }
 
@@ -1669,9 +1681,9 @@ public partial class frmBrowser : IStatusReport
             // Perform the sort with these New sort options.
             lvFiles.Sort();
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            _logger.Warning(ex, "frmBrowser.lvFiles_ColumnClick ignored an exception.");
         }
     }
 

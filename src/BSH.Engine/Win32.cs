@@ -3,9 +3,11 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using Brightbits.BSH.Engine.Models;
+using Serilog;
 
 namespace Brightbits.BSH.Engine;
 
@@ -147,6 +149,30 @@ public class Win32Stuff
         return null;
     }
 
+    /// <summary>
+    /// Returns true when a folder can have a shell display name that differs from
+    /// its file-system name. Ordinary folders skip the slow SHGetFileInfo lookup.
+    /// </summary>
+    public static bool DirectoryMayHaveAlternateDisplayName(string path)
+    {
+        try
+        {
+            var attributes = File.GetAttributes(path);
+            if ((attributes & FileAttributes.ReparsePoint) != 0)
+            {
+                return true;
+            }
+
+            return File.Exists(Path.Combine(path, "desktop.ini"));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Fall back to the shell lookup so a transient attribute read cannot
+            // drop a localized or junction display name.
+            return true;
+        }
+    }
+
     public static string GetVolumeSerial(string pathName)
     {
         uint serial_number = 0;
@@ -229,9 +255,9 @@ public class Win32Stuff
                     _awakeTimer?.Stop();
                     _awakeTimer?.Dispose();
                 }
-                catch
+                catch (Exception ex)
                 {
-                    // ignore
+                    Log.Warning(ex, "Win32.AllowSystemSleep ignored an exception.");
                 }
                 finally
                 {

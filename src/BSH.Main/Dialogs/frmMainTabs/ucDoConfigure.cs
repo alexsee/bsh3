@@ -14,6 +14,7 @@ using Brightbits.BSH.Engine.Services;
 using Brightbits.BSH.Engine.Storage;
 using Brightbits.BSH.Engine.Providers.Ports;
 using BSH.Main.Properties;
+using Serilog;
 
 namespace Brightbits.BSH.Main;
 
@@ -351,9 +352,9 @@ public partial class ucDoConfigure : IMainTabs
                                 {
                                     lvBackups.Groups.Add(new ListViewGroup(computerName, Resources.DLG_UC_DO_CONFIGURE_COMPUTER + computerName));
                                 }
-                                catch
+                                catch (Exception ex)
                                 {
-                                    // ignore error
+                                    Log.Warning(ex, "ucDoConfigure.ShowWizardStepAsync ignored an exception.");
                                 }
 
                                 // add to list
@@ -587,17 +588,17 @@ public partial class ucDoConfigure : IMainTabs
         {
             File.Delete(BackupLogic.DatabaseFile + "-wal");
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore error
+            Log.Warning(ex, "ucDoConfigure.DeleteCurrentDatabaseFile ignored an exception.");
         }
         try
         {
             File.Delete(BackupLogic.DatabaseFile + "-shm");
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // ignore error
+            Log.Warning(ex, "ucDoConfigure.DeleteCurrentDatabaseFile ignored an exception.");
         }
     }
 
@@ -621,6 +622,11 @@ public partial class ucDoConfigure : IMainTabs
                 MessageBox.Show(Resources.DLG_UC_DO_CONFIGURE_MSG_SAME_SOURCE_SELECTED_TEXT, Resources.DLG_UC_DO_CONFIGURE_MSG_SAME_SOURCE_SELECTED_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
                 return;
             }
+        }
+
+        if (SourceFolderConflictDialog.ShowIfConflicting(lvSourceFolders.Items.Cast<ListViewItem>().Select(x => x.Text), dlgFolderBrowser.SelectedPath))
+        {
+            return;
         }
 
         lvSourceFolders.Items.Add(dlgFolderBrowser.SelectedPath, 0);

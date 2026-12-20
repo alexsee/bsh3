@@ -113,6 +113,13 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
             return false;
         }
 
+        var conflictMessage = SourceFolderRules.GetStoredNameConflictMessage(this.Sources, fullPath, this.configurationManager);
+        if (conflictMessage != null)
+        {
+            SourceValidationErrorMessage = conflictMessage;
+            return false;
+        }
+
         this.Sources.Add(fullPath);
         this.configurationManager.SourceFolder = string.Join("|", this.Sources);
         return true;
