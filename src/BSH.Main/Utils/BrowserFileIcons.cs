@@ -30,16 +30,11 @@ internal static class BrowserFileIcons
 
     /// <summary>
     /// Returns the shell type name for <paramref name="fileName"/>, caching by extension.
-    /// Files without an extension return an empty string.
+    /// Files without an extension share the shell's generic file type name.
     /// </summary>
     public static string GetTypeName(string fileName)
     {
-        var extension = Path.GetExtension(fileName);
-        if (string.IsNullOrEmpty(extension))
-        {
-            return string.Empty;
-        }
-
+        var extension = Path.GetExtension(fileName) ?? string.Empty;
         if (TypeNames.TryGetValue(extension, out var cached))
         {
             return cached;
@@ -53,8 +48,11 @@ internal static class BrowserFileIcons
 
     private static string QueryTypeName(string extension)
     {
+        // The shell needs a non-empty name. Any name without an extension yields the generic type.
+        var lookupName = extension.Length == 0 ? "file" : extension;
+
         if (SHGetFileInfo(
-                extension,
+                lookupName,
                 FILE_ATTRIBUTE_NORMAL,
                 out var info,
                 (uint)Marshal.SizeOf(typeof(SHFILEINFO)),
