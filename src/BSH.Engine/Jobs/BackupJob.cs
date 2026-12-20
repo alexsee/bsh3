@@ -464,6 +464,11 @@ public class BackupJob : Job
             return;
         }
 
+        if (!Win32Stuff.DirectoryMayHaveAlternateDisplayName(path))
+        {
+            return;
+        }
+
         var displayName = Win32Stuff.GetDisplayName(path);
 
         if (!string.IsNullOrEmpty(displayName) && Path.GetFileName(path) != displayName)
