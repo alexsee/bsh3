@@ -254,7 +254,9 @@ public partial class App : Application
         startManualBackupExtendedCommand.ExecuteRequested += startManualBackupExtendedCommand_ExecuteRequested;
 
         TrayIcon = (TaskbarIcon)Resources["TrayIcon"];
-        TrayIcon.ForceCreate(enablesEfficiencyMode: true);
+        // ForceCreate defaults to enabling Windows Efficiency Mode (EcoQoS + Idle priority)
+        // for the whole process, which can starve the WinUI UI thread and tray icon loop.
+        TrayIcon.ForceCreate(enablesEfficiencyMode: false);
     }
 
     private async void StartManualBackupCommand_ExecuteRequested(XamlUICommand sender, ExecuteRequestedEventArgs args)
