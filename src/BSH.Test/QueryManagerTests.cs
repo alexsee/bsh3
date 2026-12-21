@@ -213,6 +213,24 @@ public class QueryManagerTests
     }
 
     [Test]
+    public async Task VersionNavigationFindsClosestActiveVersionAcrossGaps()
+    {
+        // 3 has no files and 4 is not active; both must be skipped.
+        foreach (var (id, status) in new[] { (3, 0), (4, 1), (5, 0), (6, 0) })
+        {
+            await dbClientFactory.ExecuteNonQueryAsync($"INSERT INTO versiontable (versionID, versionDate, versionTitle, versionDescription, versionStable, versionSources, versionStatus, versionType) VALUES ({id}, '0{id}-01-2021 00-00-00', '{id}.0.0', '', 1, '', {status}, 1)");
+        }
+
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (1, 4), (1, 5), (1, 6)");
+
+        Assert.That(await queryManager.GetNextVersionWhereFileAsync("2", "file1.txt"), Is.EqualTo("5"));
+        Assert.That(await queryManager.GetNextVersionWhereFilesInFolderAsync("2", "source_1"), Is.EqualTo("5"));
+        Assert.That(await queryManager.GetNextVersionWhereFilesInFolderAsync("6", "source_1"), Is.Null);
+        Assert.That(await queryManager.GetBackVersionWhereFileAsync("5", "file1.txt"), Is.EqualTo("2"));
+        Assert.That(await queryManager.GetBackVersionWhereFilesInFolderAsync("5", "source_1"), Is.EqualTo("2"));
+    }
+
+    [Test]
     public async Task GetVersionsByFileAsyncTest()
     {
         var result = await queryManager.GetVersionsByFileAsync("file1.txt", "\\source_1\\");
