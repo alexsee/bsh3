@@ -7,7 +7,6 @@ using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Brightbits.BSH.Engine;
@@ -29,7 +28,6 @@ public class WinFormsJobSessionPresenter : IJobSessionPresenter
     private readonly Func<ISynchronizeInvoke> getUiInvoker;
     private readonly Action showErrorInsufficientDiskSpace;
 
-    private CancellationToken cancellationToken;
     private bool statusWindowShown;
 
     public WinFormsJobSessionPresenter()
@@ -50,7 +48,7 @@ public class WinFormsJobSessionPresenter : IJobSessionPresenter
         return Task.CompletedTask;
     }
 
-    public Task CompleteAsync(bool triggerShutdown = false, bool triggerHibernate = false, bool honorCompletionActions = true)
+    public Task CompleteAsync(bool triggerShutdown = false, bool honorCompletionActions = true)
     {
         if (statusWindowShown)
         {
@@ -67,11 +65,6 @@ public class WinFormsJobSessionPresenter : IJobSessionPresenter
         {
             _logger.Debug("Computer will be shutdown after task has finished.");
             Process.Start("shutdown.exe", "-s -t 60 -c \"" + Resources.TASK_BSH_SHUTDOWN_PC + "\"");
-        }
-        else if (triggerHibernate)
-        {
-            _logger.Debug("Computer will be hibernated after task has finished.");
-            Process.Start("rundll32.exe", "powrprof.dll,SetSuspendState");
         }
 
         return Task.CompletedTask;
@@ -105,22 +98,6 @@ public class WinFormsJobSessionPresenter : IJobSessionPresenter
     {
         MessageBox.Show(Resources.MSG_PASSWORD_WRONG_TEXT, Resources.MSG_PASSWORD_WRONG_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
         return Task.CompletedTask;
-    }
-
-    public Task CancelAsync()
-    {
-        BackupLogic.BackupController.Cancel();
-        return Task.CompletedTask;
-    }
-
-    public CancellationToken GetCancellationToken()
-    {
-        return cancellationToken;
-    }
-
-    public void SetCancellationToken(CancellationToken cancellationToken)
-    {
-        this.cancellationToken = cancellationToken;
     }
 
     public FileOverwrite ResolveBatchOverwriteChoice(FileOverwrite currentOverwrite)

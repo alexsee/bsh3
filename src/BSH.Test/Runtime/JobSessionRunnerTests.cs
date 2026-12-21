@@ -853,7 +853,7 @@ public class JobSessionRunnerTests
             return Task.CompletedTask;
         }
 
-        public Task CompleteAsync(bool triggerShutdown = false, bool triggerHibernate = false, bool honorCompletionActions = true) => Task.CompletedTask;
+        public Task CompleteAsync(bool triggerShutdown = false, bool honorCompletionActions = true) => Task.CompletedTask;
 
         public Task ShowErrorTaskRunningAsync()
         {
@@ -889,10 +889,6 @@ public class JobSessionRunnerTests
             ShowErrorPasswordWrongCalls++;
             return Task.CompletedTask;
         }
-
-        public Task CancelAsync() => Task.CompletedTask;
-        public CancellationToken GetCancellationToken() => CancellationToken.None;
-        public void SetCancellationToken(CancellationToken cancellationToken) { }
 
         public FileOverwrite ResolveBatchOverwriteChoice(FileOverwrite currentOverwrite)
         {

@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Contracts.Services;
@@ -305,7 +306,6 @@ public sealed class JobSessionRunner
 
             var cancellationToken = await jobRuntime.PrepareAsync(action, statusDialog);
             sessionPrepared = true;
-            presenter.SetCancellationToken(cancellationToken);
 
             if (requirePassword)
             {
@@ -386,7 +386,6 @@ public sealed class JobSessionRunner
 
             var cancellationToken = await jobRuntime.PrepareAsync(action, statusDialog);
             sessionPrepared = true;
-            presenter.SetCancellationToken(cancellationToken);
 
             if (requirePassword)
             {
@@ -410,8 +409,7 @@ public sealed class JobSessionRunner
                 try
                 {
                     presenter.ReportProgress(itemCount, i + 1);
-                    IJobReport activeReport = forwardJobReport;
-                    await runItemAsync(activeReport, cancellationToken, i);
+                    await runItemAsync(forwardJobReport, cancellationToken, i);
                 }
                 catch (OperationCanceledException)
                 {
@@ -497,7 +495,8 @@ public sealed class JobSessionRunner
             return new JobSessionResult() { Failure = JobSessionStartFailure.PasswordRequired };
         }
 
-        throw exception;
+        ExceptionDispatchInfo.Throw(exception);
+        return default; // Unreachable, but the compiler requires a return.
     }
 
     public async Task<bool> EnsurePasswordResolvedAsync(IJobSessionPresenter presenter)
