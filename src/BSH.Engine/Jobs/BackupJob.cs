@@ -18,7 +18,6 @@ using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Providers.Ports;
 using Brightbits.BSH.Engine.Properties;
-using Brightbits.BSH.Engine.Services;
 using Brightbits.BSH.Engine.Services.FileCollector;
 using Brightbits.BSH.Engine.Storage;
 using Brightbits.BSH.Engine.Utils;
@@ -26,9 +25,6 @@ using Serilog;
 
 namespace Brightbits.BSH.Engine.Jobs;
 
-/// <summary>
-/// Class for the backup task
-/// </summary>
 public class BackupJob : Job
 {
     private static readonly ILogger _logger = Log.ForContext<BackupJob>();
@@ -93,7 +89,6 @@ public class BackupJob : Job
     /// device. The method also executes database queries to update and retrieve
     /// details for incremental backups.
     /// </summary>
-    /// <param name="token"></param>
     /// <exception cref="DeviceNotReadyException"></exception>
     /// <exception cref="NoSourceFolderSelectedException"></exception>
     /// <exception cref="DatabaseFileNotUpdatedException"></exception>
@@ -101,7 +96,7 @@ public class BackupJob : Job
     {
         ApplyJobCulture();
 
-        _logger.Information("Begin backup", new { Title, FullBackup, Sources, SourceFolder });
+        _logger.Information("Begin backup. Full backup: {FullBackup}", FullBackup);
 
         ReportState(JobState.RUNNING);
         ReportStatus(Resources.STATUS_PREPARE, Resources.STATUS_BACKUP_PREPARE);
@@ -135,10 +130,6 @@ public class BackupJob : Job
 
         using (var dbClient = dbClientFactory.CreateDbClient())
         {
-            ///
-            /// PHASE 1 : Initialization
-            ///
-
             var lastVersionDate = await versionQueryRepository.GetLastVersionDateAsync(dbClient);
 
             var fullBackup = string.IsNullOrEmpty(lastVersionDate) || FullBackup;
@@ -157,10 +148,6 @@ public class BackupJob : Job
             var folderListString = string.Join("|", folderList);
 
             var newVersionId = await backupMutationRepository.CreateVersionAsync(dbClient, newVersionDate, Title, Description, fullBackup, folderListString);
-
-            ///
-            /// PHASE 2 : Obtain new files and backup them
-            /// 
 
             var files = new List<FileTableRow>();
             var emptyFolder = new List<FolderTableRow>();
@@ -218,7 +205,6 @@ public class BackupJob : Job
                         if (!FullBackup)
                         {
                             var fileVersionId = await backupMutationRepository.GetMatchingFileVersionIdAsync(dbClient, fileId.Value, file.FileSize, file.FileDateModified);
-                            file.FilePackage = fileVersionId?.ToString();
 
                             if (fileVersionId.HasValue)
                             {
@@ -234,12 +220,10 @@ public class BackupJob : Job
 
                         _logger.Debug("Copy file {FileName} to backup device.", file.FileNamePath());
 
-                        if (await CopyFileToDeviceAsync(storage, file, newVersionId, newVersionDate, dbClient))
-                        {
-                            _logger.Debug("{FileName} backed up successfully.", file.FileNamePath());
+                        await CopyFileToDeviceAsync(file, newVersionId, newVersionDate, dbClient);
+                        _logger.Debug("{FileName} backed up successfully.", file.FileNamePath());
 
-                            newFiles = true;
-                        }
+                        newFiles = true;
                     }
                 }
                 catch (FileNotProcessedException ex)
@@ -392,26 +376,22 @@ public class BackupJob : Job
             return DiskSpacePreflight.EstimateRequiredBytes(files.Select(file => file.FileSize));
         }
 
-        var copyCandidates = new List<(double FileSize, bool HasMatchingVersion)>(files.Count);
+        var sizesToCopy = new List<double>();
         foreach (var file in files)
         {
             var filePath = ToDatabaseFilePath(Path.GetFileName(file.FileRoot), file.FilePath);
             var fileId = await backupMutationRepository.GetFileIdAsync(dbClient, file.FileName, filePath);
-            if (!fileId.HasValue)
-            {
-                copyCandidates.Add((file.FileSize, HasMatchingVersion: false));
-                continue;
-            }
+            var fileVersionId = fileId.HasValue
+                ? await backupMutationRepository.GetMatchingFileVersionIdAsync(dbClient, fileId.Value, file.FileSize, file.FileDateModified)
+                : null;
 
-            var fileVersionId = await backupMutationRepository.GetMatchingFileVersionIdAsync(
-                dbClient,
-                fileId.Value,
-                file.FileSize,
-                file.FileDateModified);
-            copyCandidates.Add((file.FileSize, HasMatchingVersion: fileVersionId.HasValue));
+            if (!fileVersionId.HasValue)
+            {
+                sizesToCopy.Add(file.FileSize);
+            }
         }
 
-        return DiskSpacePreflight.EstimateRequiredCopyBytes(fullBackup: false, copyCandidates);
+        return DiskSpacePreflight.EstimateRequiredBytes(sizesToCopy);
     }
 
     private void RollbackIncompleteVersion(DbClient dbClient, string versionDate)
@@ -454,8 +434,6 @@ public class BackupJob : Job
     /// Stores the information that a folder junction is present for the
     /// backuped folder in the database.
     /// </summary>
-    /// <param name="file"></param>
-    /// <param name="dbClient"></param>
     private async Task SaveJunctionAsync(FileTableRow file, DbClient dbClient)
     {
         var path = Path.GetDirectoryName(file.FileNamePath());
@@ -483,20 +461,12 @@ public class BackupJob : Job
     /// StorageManager. A locked file is retried once from a volume shadow copy.
     /// The retry keeps the compression and encryption chosen for the backup.
     /// </summary>
-    /// <param name="storage"></param>
-    /// <param name="file"></param>
-    /// <param name="newVersionId"></param>
-    /// <param name="newVersionDate"></param>
-    /// <param name="dbClient"></param>
-    /// <param name="isRetry">True after the first attempt failed. A further failure is reported and not retried.</param>
-    /// <param name="useVss">True to read the file from a volume shadow copy.</param>
-    /// <returns></returns>
+    /// <param name="useVss">True for the retry, which reads from a volume shadow copy. A further failure is reported and not retried.</param>
     /// <exception cref="FileNotProcessedException"></exception>
-    private async Task<bool> CopyFileToDeviceAsync(IStorageProvider storage, FileTableRow file, long newVersionId, string newVersionDate, DbClient dbClient, bool isRetry = false, bool useVss = false)
+    private async Task CopyFileToDeviceAsync(FileTableRow file, long newVersionId, string newVersionDate, DbClient dbClient, bool useVss = false)
     {
         var localFileName = file.FileNamePath();
         var remoteFileName = Path.Combine(newVersionDate, Path.GetFileName(file.FileRoot), file.FilePath, file.FileName);
-        var longFileName = "";
 
         if (useVss)
         {
@@ -506,12 +476,12 @@ public class BackupJob : Job
         // Protection follows configuration on every attempt, including the shadow-copy retry.
         var compress = ShouldCompress(file);
         var encrypt = ShouldEncrypt(file);
-        remoteFileName = EnsureSupportedRemotePath(storage, remoteFileName, localFileName, file, newVersionDate, compress, encrypt, out longFileName);
+        remoteFileName = EnsureSupportedRemotePath(remoteFileName, localFileName, file, newVersionDate, compress, encrypt, out var longFileName);
 
         bool result;
         try
         {
-            result = CopyFileToStorage(storage, localFileName, remoteFileName, compress, encrypt);
+            result = CopyFileToStorage(localFileName, remoteFileName, compress, encrypt);
         }
         catch (IOException ex)
         {
@@ -522,8 +492,7 @@ public class BackupJob : Job
                 throw new FileNotProcessedException(ex);
             }
 
-            // second attempt? or via VSS
-            if (isRetry || useVss)
+            if (useVss)
             {
                 throw new FileNotProcessedException(ex);
             }
@@ -534,26 +503,27 @@ public class BackupJob : Job
                 throw new FileNotProcessedException(ex, true);
             }
 
-            return await RetryCopyFromShadowAsync(storage, file, newVersionId, newVersionDate, dbClient);
+            await CopyFileToDeviceAsync(file, newVersionId, newVersionDate, dbClient, useVss: true);
+            return;
         }
         catch (Exception ex)
         {
             _logger.Warning(ex, "Could not copy file {LocalFileName} via regular file copy.", localFileName);
 
-            // already second attempt or other non-fixable error
-            if (isRetry || useVss)
+            if (useVss)
             {
                 throw new FileNotProcessedException(ex);
             }
 
-            return await RetryCopyFromShadowAsync(storage, file, newVersionId, newVersionDate, dbClient);
+            await CopyFileToDeviceAsync(file, newVersionId, newVersionDate, dbClient, useVss: true);
+            return;
         }
         finally
         {
             // The shadow file is a plaintext copy. Remove it unless it aliases the source.
-            if (!string.Equals(localFileName, file.FileNamePath(), StringComparison.OrdinalIgnoreCase))
+            if (useVss && !string.Equals(localFileName, file.FileNamePath(), StringComparison.OrdinalIgnoreCase))
             {
-                DeleteVssTempFile(localFileName, useVss);
+                DeleteVssTempFile(localFileName);
             }
         }
 
@@ -563,16 +533,6 @@ public class BackupJob : Job
         }
 
         await AddFileVersionDatabaseEntryAsync(dbClient, file, newVersionId, longFileName, compress, encrypt);
-
-        return true;
-    }
-
-    /// <summary>
-    /// Retries the copy from a volume shadow copy without changing compression or encryption.
-    /// </summary>
-    private Task<bool> RetryCopyFromShadowAsync(IStorageProvider storage, FileTableRow file, long newVersionId, string newVersionDate, DbClient dbClient)
-    {
-        return CopyFileToDeviceAsync(storage, file, newVersionId, newVersionDate, dbClient, isRetry: true, useVss: true);
     }
 
     private string PrepareVssTempFile(string localFileName, FileTableRow file)
@@ -626,8 +586,7 @@ public class BackupJob : Job
         return configurationManager.Encrypt == 1 && file.FileSize > 0;
     }
 
-    private static string EnsureSupportedRemotePath(
-        IStorageProvider storage,
+    private string EnsureSupportedRemotePath(
         string remoteFileName,
         string localFileName,
         FileTableRow file,
@@ -647,7 +606,7 @@ public class BackupJob : Job
         return StoragePath.BuildLongFilePath(newVersionDate, longFileName);
     }
 
-    private bool CopyFileToStorage(IStorageProvider storage, string localFileName, string remoteFileName, bool compress, bool encrypt)
+    private bool CopyFileToStorage(string localFileName, string remoteFileName, bool compress, bool encrypt)
     {
         if (compress)
         {
@@ -662,9 +621,9 @@ public class BackupJob : Job
         return storage.CopyFileToStorage(localFileName, remoteFileName);
     }
 
-    private static void DeleteVssTempFile(string localFileName, bool useVss)
+    private static void DeleteVssTempFile(string localFileName)
     {
-        if (!useVss || !localFileName.StartsWith(Path.GetTempPath(), StringComparison.OrdinalIgnoreCase))
+        if (!localFileName.StartsWith(Path.GetTempPath(), StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
@@ -693,15 +652,6 @@ public class BackupJob : Job
         return "\\" + Path.Combine(rootName, relativePath) + "\\";
     }
 
-    /// <summary>
-    /// Adds a new file version to the database.
-    /// </summary>
-    /// <param name="dbClient"></param>
-    /// <param name="file"></param>
-    /// <param name="newVersionId"></param>
-    /// <param name="longFileName"></param>
-    /// <param name="compress"></param>
-    /// <param name="encrypt"></param>
     private async Task AddFileVersionDatabaseEntryAsync(DbClient dbClient, FileTableRow file, long newVersionId, string longFileName, bool compress, bool encrypt)
     {
         if (!file.FilePath.EndsWith("\\", StringComparison.OrdinalIgnoreCase))

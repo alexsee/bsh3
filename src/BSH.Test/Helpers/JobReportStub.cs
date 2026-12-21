@@ -26,6 +26,8 @@ public sealed class JobReportStub : IJobReport
 
     public List<JobState> ReportedStates { get; } = [];
 
+    public List<(int Total, int Current)> ReportedProgress { get; } = [];
+
     public List<(string Title, string Text)> ReportedStatuses { get; } = [];
 
     public void ReportAction(ActionType action, bool silent) => OnReportAction?.Invoke(action, silent);
@@ -34,7 +36,7 @@ public sealed class JobReportStub : IJobReport
 
     public void ReportStatus(string title, string text) => ReportedStatuses.Add((title, text));
 
-    public void ReportProgress(int total, int current) { }
+    public void ReportProgress(int total, int current) => ReportedProgress.Add((total, current));
 
     public void ReportFileProgress(string file) => OnReportFileProgress?.Invoke(file);
 

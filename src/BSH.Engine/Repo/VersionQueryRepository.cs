@@ -191,20 +191,6 @@ public class VersionQueryRepository : IVersionQueryRepository
             parameters);
     }
 
-    public async Task<int> CountEditableFilesAsync(DbClient dbClient)
-    {
-        var result = await dbClient.ExecuteScalarAsync(
-            CommandType.Text,
-            "SELECT COUNT(1) " +
-            "FROM fileversiontable AS fvt " +
-            "INNER JOIN filetable AS ft ON ft.fileID = fvt.fileID " +
-            "INNER JOIN versiontable AS vt ON vt.versionID = fvt.filePackage " +
-            "WHERE fvt.fileType IN (5, 6)",
-            null);
-
-        return Convert.ToInt32(result ?? 0);
-    }
-
     public async Task<DbDataReader> GetEditableFilesAsync(DbClient dbClient)
     {
         return await dbClient.ExecuteDataReaderAsync(

@@ -19,6 +19,7 @@ using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Providers.Ports;
 using Brightbits.BSH.Engine.Repo;
 using Brightbits.BSH.Engine.Storage;
+using Brightbits.BSH.Engine.Utils;
 using BSH.Test.Helpers;
 using BSH.Test.Mocks;
 using NUnit.Framework;
@@ -675,6 +676,48 @@ public class BackupTests
         Assert.That(storage.DeletedDirectories, Is.Empty);
         Assert.That(configurationManager.LastVersionDate, Is.Null.Or.Empty);
         Assert.That(await queryManager.GetLastBackupAsync(), Is.Null);
+    }
+
+    [TestCase(false, 5_000_000)]
+    [TestCase(true, 45_000_000)]
+    public async Task Backup_DiskSpaceEstimateCountsOnlyFilesToCopy(bool fullBackup, long bytesToCopy)
+    {
+        var modified = new DateTime(2024, 6, 1, 8, 0, 0, DateTimeKind.Local);
+        FileTableRow SourceFile(string name, double size) => new()
+        {
+            FileName = name,
+            FilePath = "",
+            FileRoot = @"D:\Meine Dokumente",
+            FileSize = size,
+            FileDateCreated = modified,
+            FileDateModified = modified,
+        };
+
+        async Task<JobReportStub> RunBackupAsync(long freeSpaceBytes, bool full, params FileTableRow[] files)
+        {
+            var observer = new JobReportStub();
+            using var job = new BackupJob(new StorageMock(freeSpaceBytes: freeSpaceBytes), dbClientFactory, queryManager, configurationManager, new FileCollectorServiceFactoryMock([], [.. files]), vssClient, versionQueryRepository, backupMutationRepository)
+            {
+                SourceFolder = @"D:\Meine Dokumente",
+                Title = "disk",
+                Description = "",
+                FullBackup = full,
+            };
+            job.AddObserver(observer);
+            await job.BackupAsync(CancellationToken.None);
+            return observer;
+        }
+
+        FileTableRow[] SecondRunFiles() => [SourceFile("unchanged.bin", 40_000_000), SourceFile("changed.bin", 2_000_000), SourceFile("new.bin", 3_000_000)];
+        await RunBackupAsync(0, false, SourceFile("unchanged.bin", 40_000_000), SourceFile("changed.bin", 1_000));
+
+        var requiredBytes = bytesToCopy + DiskSpacePreflight.DefaultSlackBytes;
+        var tooSmall = await RunBackupAsync(requiredBytes - 1, fullBackup, SecondRunFiles());
+        var largeEnough = await RunBackupAsync(requiredBytes, fullBackup, SecondRunFiles());
+
+        Assert.That(tooSmall.InsufficientDiskSpaceCalls, Is.EqualTo(1));
+        Assert.That(largeEnough.InsufficientDiskSpaceCalls, Is.EqualTo(0));
+        Assert.That(largeEnough.ReportedStates, Does.Contain(JobState.FINISHED));
     }
 
     [Test]

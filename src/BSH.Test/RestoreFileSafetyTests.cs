@@ -62,7 +62,7 @@ public class RestoreFileSafetyTests
         using var reader = table.CreateDataReader();
         Assert.That(await reader.ReadAsync(), Is.True);
 
-        Assert.ThrowsAsync<FileNotProcessedException>(async () => await job.CopyFileFromDevice(storage, reader, destination));
+        Assert.ThrowsAsync<FileNotProcessedException>(async () => await job.CopyFileFromDevice(reader, destination));
 
         if (remote)
         {
@@ -110,7 +110,7 @@ public class RestoreFileSafetyTests
         using var reader = table.CreateDataReader();
         Assert.That(await reader.ReadAsync(), Is.True);
 
-        await job.CopyFileFromDevice(storage, reader, destination);
+        await job.CopyFileFromDevice(reader, destination);
 
         Assert.That(await File.ReadAllTextAsync(target), Is.EqualTo("restored contents"));
         Assert.That(Directory.GetFileSystemEntries(destination), Is.EquivalentTo(new[] { target }));
@@ -134,7 +134,7 @@ public class RestoreFileSafetyTests
 
         using (var lockedFile = new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
-            Assert.ThrowsAsync<FileNotProcessedException>(async () => await job.CopyFileFromDevice(storage, reader, destination));
+            Assert.ThrowsAsync<FileNotProcessedException>(async () => await job.CopyFileFromDevice(reader, destination));
         }
 
         Assert.That(await File.ReadAllTextAsync(target), Is.EqualTo("original contents"));

@@ -19,9 +19,6 @@ using Serilog;
 
 namespace Brightbits.BSH.Engine.Jobs;
 
-/// <summary>
-/// Class for all job tasks
-/// </summary>
 public abstract class Job : IDisposable
 {
     private static readonly ILogger _logger = Log.ForContext<Job>();
@@ -77,7 +74,6 @@ public abstract class Job : IDisposable
     /// </summary>
     /// <param name="file">The file that could not be copied.</param>
     /// <param name="ex">The exception that occured.</param>
-    /// <returns></returns>
     protected FileExceptionEntry AddFileErrorToList(FileTableRow file, Exception ex)
     {
         var fileExceptionEntry = new FileExceptionEntry()
