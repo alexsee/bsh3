@@ -232,6 +232,10 @@ letters and parent paths are not stored, so:
 - The order is database, version marker (`backup.bshv`), then `StorageVersionOnMedium` in the local settings. `OldBackupPrevent` is raised before that.
 - The medium check accepts the current version and the last version that was written to the medium. A job that stops between these steps therefore does not lock the medium, while a marker written by another computer is still rejected.
 
+### Switching to a new medium
+- `BackupService.SwitchMediumAsync` prepares the new target and the empty history in a snapshot and uploads it to the new medium. The local target and history change only after that, in one transaction. A failed switch therefore never leaves the old medium with an empty history.
+- No job can start during the switch, and a switch cannot start during a job.
+
 ## Architectural invariants
 - Concrete jobs never directly call UI frameworks; all UI interaction is through `IJobReport` callbacks.
 - Storage-specific behavior is isolated to `IStorageProvider` implementations; job code selects by capability/type mapping, not by ad-hoc shell logic.

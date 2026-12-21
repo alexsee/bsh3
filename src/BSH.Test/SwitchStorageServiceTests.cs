@@ -61,9 +61,9 @@ public class SwitchStorageServiceTests
         configurationManager.FtpFolder = "/old";
         configurationManager.FtpCoding = "UTF8";
 
-        backupService = new RecordingBackupService();
+        backupService = new RecordingBackupService(configurationManager);
         setupService = new PathOnlySetupService();
-        switchStorageService = new SwitchStorageService(configurationManager, dbClientFactory, backupService, setupService);
+        switchStorageService = new SwitchStorageService(backupService, setupService);
     }
 
     [TearDown]
@@ -104,26 +104,18 @@ public class SwitchStorageServiceTests
     }
 
     [Test]
-    public async Task SwitchToLocalAsyncUpdatesConfigurationClearsHistoryAndSyncsDatabase()
+    public async Task SwitchToLocalAsyncSwitchesToTheGivenTarget()
     {
-        await SeedBackupHistoryAsync();
-
         var driveRoot = Path.Combine(tempRoot, "H") + Path.DirectorySeparatorChar;
         var expectedFolder = setupService.BuildLocalBackupFolder(driveRoot);
 
-        await switchStorageService.SwitchToLocalAsync(driveRoot, "NEVol", databasePath);
+        await switchStorageService.SwitchToLocalAsync(driveRoot, "NEVol");
 
         Assert.That(configurationManager.MediumType, Is.EqualTo(MediaType.LocalDevice));
         Assert.That(configurationManager.BackupFolder, Is.EqualTo(expectedFolder));
         Assert.That(configurationManager.MediaVolumeSerial, Is.EqualTo("NEVol"));
         Assert.That(configurationManager.UNCUsername, Is.EqualTo(""));
         Assert.That(configurationManager.UNCPassword, Is.EqualTo(""));
-
-        Assert.That(await CountAsync("versiontable"), Is.EqualTo(0));
-        Assert.That(await CountAsync("filelink"), Is.EqualTo(0));
-        Assert.That(await CountAsync("fileversiontable"), Is.EqualTo(0));
-
-        Assert.That(backupService.UpdatedDatabaseFiles, Is.EqualTo(new[] { databasePath }));
     }
 
     [Test]
@@ -131,16 +123,14 @@ public class SwitchStorageServiceTests
     {
         var driveRoot = Path.Combine(tempRoot, "I") + Path.DirectorySeparatorChar;
 
-        await switchStorageService.SwitchToLocalAsync(driveRoot, "0", databasePath);
+        await switchStorageService.SwitchToLocalAsync(driveRoot, "0");
 
         Assert.That(configurationManager.MediaVolumeSerial, Is.EqualTo(""));
     }
 
     [Test]
-    public async Task SwitchToUncAsyncUpdatesConfigurationClearsHistoryAndSyncsDatabase()
+    public async Task SwitchToUncAsyncSwitchesToTheGivenTarget()
     {
-        await SeedBackupHistoryAsync();
-
         configurationManager.MediaVolumeSerial = "OLDVOL";
         configurationManager.UNCUsername = "old-user";
         configurationManager.UNCPassword = "old-password";
@@ -151,7 +141,7 @@ public class SwitchStorageServiceTests
             Username: @"domain\backup",
             Password: "secret");
 
-        await switchStorageService.SwitchToUncAsync(unc, databasePath);
+        await switchStorageService.SwitchToUncAsync(unc);
 
         Assert.That(configurationManager.MediumType, Is.EqualTo(MediaType.LocalDevice));
         Assert.That(configurationManager.BackupFolder, Is.EqualTo(@"\\fileserver\backups"));
@@ -161,19 +151,11 @@ public class SwitchStorageServiceTests
             Crypto.DecryptString(configurationManager.UNCPassword, DataProtectionScope.LocalMachine),
             Is.EqualTo("secret"));
         Assert.That(configurationManager.FtpHost, Is.EqualTo(""));
-
-        Assert.That(await CountAsync("versiontable"), Is.EqualTo(0));
-        Assert.That(await CountAsync("filelink"), Is.EqualTo(0));
-        Assert.That(await CountAsync("fileversiontable"), Is.EqualTo(0));
-
-        Assert.That(backupService.UpdatedDatabaseFiles, Is.EqualTo(new[] { databasePath }));
     }
 
     [Test]
-    public async Task SwitchToFtpAsyncUpdatesConfigurationClearsHistoryAndSyncsDatabase()
+    public async Task SwitchToFtpAsyncSwitchesToTheGivenTarget()
     {
-        await SeedBackupHistoryAsync();
-
         var ftp = new SwitchStorageFtpTarget(
             Host: "ftp.example",
             Port: "2121",
@@ -183,7 +165,7 @@ public class SwitchStorageServiceTests
             Encoding: "ISO-8859-1",
             EnforceUnencrypted: true);
 
-        await switchStorageService.SwitchToFtpAsync(ftp, databasePath);
+        await switchStorageService.SwitchToFtpAsync(ftp);
 
         Assert.That(configurationManager.MediumType, Is.EqualTo(MediaType.FileTransferServer));
         Assert.That(configurationManager.BackupFolder, Is.EqualTo(""));
@@ -194,12 +176,6 @@ public class SwitchStorageServiceTests
         Assert.That(configurationManager.FtpFolder, Is.EqualTo("/backups"));
         Assert.That(configurationManager.FtpCoding, Is.EqualTo("ISO-8859-1"));
         Assert.That(configurationManager.FtpEncryptionMode, Is.EqualTo("0"));
-
-        Assert.That(await CountAsync("versiontable"), Is.EqualTo(0));
-        Assert.That(await CountAsync("filelink"), Is.EqualTo(0));
-        Assert.That(await CountAsync("fileversiontable"), Is.EqualTo(0));
-
-        Assert.That(backupService.UpdatedDatabaseFiles, Is.EqualTo(new[] { databasePath }));
     }
 
     [Test]
@@ -208,26 +184,6 @@ public class SwitchStorageServiceTests
         switchStorageService.SyncDatabaseToCurrentMedium(databasePath);
 
         Assert.That(backupService.UpdatedDatabaseFiles, Is.EqualTo(new[] { databasePath }));
-    }
-
-    private async Task SeedBackupHistoryAsync()
-    {
-        await dbClientFactory.ExecuteNonQueryAsync(
-            "INSERT INTO versiontable (versionID, versionDate, versionTitle, versionDescription, versionStable, versionSources, versionStatus, versionType) " +
-            "VALUES (1, '01-01-2021 00-00-00', '1.0.0', 'seed', 1, 'C:\\Source', 0, 2)");
-        await dbClientFactory.ExecuteNonQueryAsync(
-            "INSERT INTO filetable (fileID, fileName, filePath) VALUES (1, 'a.txt', 'C:\\Source\\')");
-        await dbClientFactory.ExecuteNonQueryAsync(
-            "INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID) " +
-            "VALUES (1, 0, 1, 'hash1', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '1')");
-        await dbClientFactory.ExecuteNonQueryAsync(
-            "INSERT INTO filelink (fileversionID, versionID) VALUES (1, 1)");
-    }
-
-    private async Task<int> CountAsync(string tableName)
-    {
-        using var dbClient = dbClientFactory.CreateDbClient();
-        return Convert.ToInt32(await dbClient.ExecuteScalarAsync($"SELECT COUNT(*) FROM {tableName}"));
     }
 
     /// <summary>
@@ -255,13 +211,19 @@ public class SwitchStorageServiceTests
         public Task ConvertFileTypesForFtpImportAsync() => throw new NotSupportedException();
     }
 
-    private sealed class RecordingBackupService : FakeBackupService
+    private sealed class RecordingBackupService(IConfigurationManager configurationManager) : FakeBackupService
     {
         public List<string> UpdatedDatabaseFiles { get; } = [];
 
         public override void UpdateDatabaseFile(string databaseFile)
         {
             UpdatedDatabaseFiles.Add(databaseFile);
+        }
+
+        public override Task SwitchMediumAsync(Action<IConfigurationManager> applyTarget)
+        {
+            applyTarget(configurationManager);
+            return Task.CompletedTask;
         }
     }
 }

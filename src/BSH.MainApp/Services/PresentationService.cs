@@ -432,7 +432,7 @@ public class PresentationService : IPresentationService
         return await App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
         {
             var dialog = new SwitchStorageWindow();
-            return await dialog.ShowDialogAsync(App.DatabaseFile);
+            return await dialog.ShowDialogAsync();
         });
     }
 }

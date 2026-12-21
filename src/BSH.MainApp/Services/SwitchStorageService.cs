@@ -1,10 +1,7 @@
 // Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
-using Brightbits.BSH.Engine.Contracts;
-using Brightbits.BSH.Engine.Contracts.Database;
 using Brightbits.BSH.Engine.Contracts.Services;
-using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Services;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Models;
@@ -13,19 +10,13 @@ namespace BSH.MainApp.Services;
 
 public sealed class SwitchStorageService : ISwitchStorageService
 {
-    private readonly IConfigurationManager configurationManager;
-    private readonly IDbClientFactory dbClientFactory;
     private readonly IBackupService backupService;
     private readonly ISetupService setupService;
 
     public SwitchStorageService(
-        IConfigurationManager configurationManager,
-        IDbClientFactory dbClientFactory,
         IBackupService backupService,
         ISetupService setupService)
     {
-        this.configurationManager = configurationManager;
-        this.dbClientFactory = dbClientFactory;
         this.backupService = backupService;
         this.setupService = setupService;
     }
@@ -42,51 +33,37 @@ public sealed class SwitchStorageService : ISwitchStorageService
         backupService.UpdateDatabaseFile(databaseFile);
     }
 
-    public async Task SwitchToLocalAsync(string driveRoot, string? mediaVolumeSerial, string databaseFile)
+    public Task SwitchToLocalAsync(string driveRoot, string? mediaVolumeSerial)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(driveRoot);
-        ArgumentException.ThrowIfNullOrWhiteSpace(databaseFile);
 
         var backupFolder = setupService.BuildLocalBackupFolder(driveRoot);
-        MediaTargetApplier.ApplyLocalTarget(configurationManager, backupFolder, mediaVolumeSerial);
-
-        await ClearBackupHistoryAsync();
-        SyncDatabaseToCurrentMedium(databaseFile);
+        return backupService.SwitchMediumAsync(configuration =>
+            MediaTargetApplier.ApplyLocalTarget(configuration, backupFolder, mediaVolumeSerial));
     }
 
-    public async Task SwitchToUncAsync(SwitchStorageUncTarget unc, string databaseFile)
+    public Task SwitchToUncAsync(SwitchStorageUncTarget unc)
     {
         ArgumentNullException.ThrowIfNull(unc);
-        ArgumentException.ThrowIfNullOrWhiteSpace(databaseFile);
 
-        MediaTargetApplier.ApplyUncTarget(configurationManager, unc.Path, unc.Username, unc.Password);
-
-        await ClearBackupHistoryAsync();
-        SyncDatabaseToCurrentMedium(databaseFile);
+        return backupService.SwitchMediumAsync(configuration =>
+            MediaTargetApplier.ApplyUncTarget(configuration, unc.Path, unc.Username, unc.Password));
     }
 
-    public async Task SwitchToFtpAsync(SwitchStorageFtpTarget ftp, string databaseFile)
+    public Task SwitchToFtpAsync(SwitchStorageFtpTarget ftp)
     {
         ArgumentNullException.ThrowIfNull(ftp);
-        ArgumentException.ThrowIfNullOrWhiteSpace(databaseFile);
 
-        MediaTargetApplier.ApplyFtpTarget(
-            configurationManager,
-            ftp.Host,
-            ftp.Port,
-            ftp.User,
-            ftp.Password,
-            ftp.Folder,
-            string.IsNullOrWhiteSpace(ftp.Encoding) ? "UTF8" : ftp.Encoding,
-            encryptionMode: ftp.EnforceUnencrypted ? "0" : "3",
-            allowUntrustedCertificate: ftp.AllowUntrustedCertificate);
-
-        await ClearBackupHistoryAsync();
-        SyncDatabaseToCurrentMedium(databaseFile);
-    }
-
-    private Task ClearBackupHistoryAsync()
-    {
-        return BackupDatabaseImport.ClearBackupHistoryAsync(dbClientFactory);
+        return backupService.SwitchMediumAsync(configuration =>
+            MediaTargetApplier.ApplyFtpTarget(
+                configuration,
+                ftp.Host,
+                ftp.Port,
+                ftp.User,
+                ftp.Password,
+                ftp.Folder,
+                string.IsNullOrWhiteSpace(ftp.Encoding) ? "UTF8" : ftp.Encoding,
+                encryptionMode: ftp.EnforceUnencrypted ? "0" : "3",
+                allowUntrustedCertificate: ftp.AllowUntrustedCertificate));
     }
 }

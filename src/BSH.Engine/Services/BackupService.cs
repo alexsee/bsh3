@@ -140,6 +140,38 @@ public class BackupService : IBackupService
         storage.UploadDatabaseFile(snapshot.FilePath);
     }
 
+    /// <inheritdoc />
+    public async Task SwitchMediumAsync(Action<IConfigurationManager> applyTarget)
+    {
+        ArgumentNullException.ThrowIfNull(applyTarget);
+
+        lock (currentTaskSync)
+        {
+            if (jobActive)
+            {
+                throw new TaskRunningException();
+            }
+
+            // A job started now would still write to the old medium.
+            jobActive = true;
+        }
+
+        try
+        {
+            await new MediumSwitch(configurationManager, dbClientFactory, storageFactory).RunAsync(applyTarget);
+
+            // The cached check belongs to the old medium.
+            lastMediaCheckResult = false;
+        }
+        finally
+        {
+            lock (currentTaskSync)
+            {
+                jobActive = false;
+            }
+        }
+    }
+
     /// <summary>
     /// Starts a backup job with the given parameters.
     /// </summary>

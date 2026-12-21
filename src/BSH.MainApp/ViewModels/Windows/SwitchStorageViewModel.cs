@@ -3,6 +3,7 @@
 
 using System.Collections.ObjectModel;
 using Brightbits.BSH.Engine;
+using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Services;
 using Brightbits.BSH.Engine.Storage;
 using BSH.MainApp.Contracts.Services;
@@ -10,13 +11,13 @@ using BSH.MainApp.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml;
+using Serilog;
 
 namespace BSH.MainApp.ViewModels.Windows;
 
 public partial class SwitchStorageViewModel : ObservableObject
 {
     private readonly ISwitchStorageService switchStorageService;
-    private string databaseFile = string.Empty;
 
     public TaskCompletionSource<bool> TaskCompletionSource { get; } = new();
 
@@ -94,9 +95,8 @@ public partial class SwitchStorageViewModel : ObservableObject
         this.switchStorageService = switchStorageService;
     }
 
-    public void Initialize(string databaseFilePath)
+    public void Initialize()
     {
-        databaseFile = databaseFilePath;
         RefreshDrives();
         SelectedMedium = MediumOptions[0];
         UpdateTargetVisibility();
@@ -143,11 +143,9 @@ public partial class SwitchStorageViewModel : ObservableObject
                     return;
                 }
 
-                await switchStorageService.SwitchToLocalAsync(
+                await SwitchAsync(() => switchStorageService.SwitchToLocalAsync(
                     SelectedDrive.RootPath,
-                    MediaTargetApplier.ResolveVolumeSerial(SelectedDrive.RootPath),
-                    databaseFile);
-                TaskCompletionSource.TrySetResult(true);
+                    MediaTargetApplier.ResolveVolumeSerial(SelectedDrive.RootPath)));
                 return;
 
             case MediaTargetKind.Unc:
@@ -157,8 +155,7 @@ public partial class SwitchStorageViewModel : ObservableObject
                     return;
                 }
 
-                await switchStorageService.SwitchToUncAsync(CreateUncTarget(), databaseFile);
-                TaskCompletionSource.TrySetResult(true);
+                await SwitchAsync(() => switchStorageService.SwitchToUncAsync(CreateUncTarget()));
                 return;
 
             case MediaTargetKind.Ftp:
@@ -168,14 +165,37 @@ public partial class SwitchStorageViewModel : ObservableObject
                     return;
                 }
 
-                await switchStorageService.SwitchToFtpAsync(CreateFtpTarget(), databaseFile);
-                TaskCompletionSource.TrySetResult(true);
+                await SwitchAsync(() => switchStorageService.SwitchToFtpAsync(CreateFtpTarget()));
                 return;
 
             default:
                 ValidationErrorMessage = "Setup_Validation_SelectBackupTarget".GetLocalizedOrKey();
                 return;
         }
+    }
+
+    /// <summary>
+    /// Closes the window only after a successful switch, so the user can read the error and try again.
+    /// </summary>
+    private async Task SwitchAsync(Func<Task> switchMedium)
+    {
+        try
+        {
+            await switchMedium();
+        }
+        catch (TaskRunningException)
+        {
+            ValidationErrorMessage = "SwitchStorage_JobRunning".GetLocalizedOrKey();
+            return;
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "The backup medium could not be switched.");
+            ValidationErrorMessage = string.Format("SwitchStorage_Failed".GetLocalizedOrKey(), ex.Message);
+            return;
+        }
+
+        TaskCompletionSource.TrySetResult(true);
     }
 
     [RelayCommand]

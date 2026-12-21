@@ -1233,6 +1233,14 @@ Version {0}</value>
   <data name="SwitchStorage_EnforceUnencrypted" xml:space="preserve">
     <value>Enforce unencrypted connection</value>
   </data>
+  <data name="SwitchStorage_Failed" xml:space="preserve">
+    <value>The backup medium could not be switched. The current medium and the backup history are unchanged. You can try again.
+
+{0}</value>
+  </data>
+  <data name="SwitchStorage_JobRunning" xml:space="preserve">
+    <value>A backup task is running. Switch the medium after it has finished.</value>
+  </data>
   <data name="SwitchStorage_FtpConnectionFailed" xml:space="preserve">
     <value>FTP connection failed: {0}</value>
   </data>

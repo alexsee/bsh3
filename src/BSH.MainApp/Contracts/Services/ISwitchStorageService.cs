@@ -11,9 +11,9 @@ public interface ISwitchStorageService
 
     void SyncDatabaseToCurrentMedium(string databaseFile);
 
-    Task SwitchToLocalAsync(string driveRoot, string? mediaVolumeSerial, string databaseFile);
+    Task SwitchToLocalAsync(string driveRoot, string? mediaVolumeSerial);
 
-    Task SwitchToUncAsync(SwitchStorageUncTarget unc, string databaseFile);
+    Task SwitchToUncAsync(SwitchStorageUncTarget unc);
 
-    Task SwitchToFtpAsync(SwitchStorageFtpTarget ftp, string databaseFile);
+    Task SwitchToFtpAsync(SwitchStorageFtpTarget ftp);
 }

@@ -993,6 +993,35 @@ namespace BSH.Main.Properties {
         }
         
         /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Es läuft gerade eine Sicherungsaufgabe. Wechseln Sie das Medium, sobald sie abgeschlossen ist. ähnelt.
+        /// </summary>
+        public static string DLG_UC_CONFIG_MSG_ERROR_SWITCH_MEDIUM_RUNNING_TEXT {
+            get {
+                return ResourceManager.GetString("DLG_UC_CONFIG_MSG_ERROR_SWITCH_MEDIUM_RUNNING_TEXT", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Der Wechsel des Sicherungsmediums ist fehlgeschlagen. Das bisherige Medium und der Sicherungsverlauf bleiben unverändert. Sie können es erneut versuchen.
+        ///
+        ///{0} ähnelt.
+        /// </summary>
+        public static string DLG_UC_CONFIG_MSG_ERROR_SWITCH_MEDIUM_TEXT {
+            get {
+                return ResourceManager.GetString("DLG_UC_CONFIG_MSG_ERROR_SWITCH_MEDIUM_TEXT", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Wechsel fehlgeschlagen ähnelt.
+        /// </summary>
+        public static string DLG_UC_CONFIG_MSG_ERROR_SWITCH_MEDIUM_TITLE {
+            get {
+                return ResourceManager.GetString("DLG_UC_CONFIG_MSG_ERROR_SWITCH_MEDIUM_TITLE", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Sie haben ein gesamtes Laufwerk als Quellverzeichnis ausgewählt. Backup Service Home 3 unterstützt nur die Sicherung von Verzeichnissen, weshalb Dateien im Stammverzeichnis des Laufwerkes nicht gesichert werden. Verzeichnisse auf dem Laufwerk werden dagegen gesichert. ähnelt.
         /// </summary>
         public static string DLG_UC_CONFIG_MSG_INFO_DRIVE_SELECTED_TEXT {
