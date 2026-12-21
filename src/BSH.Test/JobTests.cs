@@ -3,11 +3,14 @@
 
 using System;
 using System.Collections.ObjectModel;
+using System.Data;
+using System.IO;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Contracts.Database;
 using Brightbits.BSH.Engine.Contracts.Repo;
+using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
@@ -76,6 +79,67 @@ public class JobTests
         Assert.That(report.ReportedStates, Is.EqualTo(new[] { JobState.ERROR }));
     }
 
+    [Test]
+    public async Task UpdateDatabase_UploadsChangesThatAreStillInTheWriteAheadLog()
+    {
+        await using var context = await EngineJobTestContext.CreateAsync("job-database-wal");
+        using var storage = CreateFileSystemStorage(context, out var backupFolder);
+        using var job = CreateTestJob(context, storage);
+
+        // An open reader keeps SQLite from moving the log into the database file.
+        using var readingClient = context.DbFactory.CreateDbClient();
+        using var reader = await readingClient.ExecuteDataReaderAsync(CommandType.Text, "SELECT * FROM configuration", null);
+        await reader.ReadAsync();
+        await JobSeedHelper.SeedVersionAsync(context.DbFactory, 1, "01-01-2021 00-00-00");
+
+        job.UpdateDatabase();
+
+        var uploaded = new DbClientFactory();
+        await uploaded.InitializeAsync(Path.Combine(backupFolder, "backup.bshdb"));
+        using var uploadedClient = uploaded.CreateDbClient();
+        Assert.That(Convert.ToInt32(await uploadedClient.ExecuteScalarAsync("SELECT COUNT(*) FROM versiontable")), Is.EqualTo(1));
+        Assert.That(await uploadedClient.ExecuteScalarAsync("PRAGMA journal_mode"), Is.EqualTo("wal"), "An imported copy must keep the journal mode.");
+    }
+
+    [Test]
+    public async Task UpdateDatabase_WhenUploadFails_LeavesMediumUsableForTheNextRun()
+    {
+        await using var context = await EngineJobTestContext.CreateAsync("job-database-interrupted");
+        using (var storage = CreateFileSystemStorage(context, out _))
+        using (var job = CreateTestJob(context, storage))
+        {
+            job.UpdateDatabase();
+        }
+
+        // Two failed runs in a row: the local version moves on, the medium does not.
+        for (var i = 0; i < 2; i++)
+        {
+            using var storage = CreateFileSystemStorage(context, out var backupFolder);
+            Assert.That(await storage.CheckMedium(), Is.True);
+            var blocker = Directory.CreateDirectory(Path.Combine(backupFolder, "backup.bshdb.tmp"));
+            using var job = CreateTestJob(context, storage);
+            job.IncreaseVersion();
+            Assert.Throws<DatabaseFileNotUpdatedException>(job.UpdateDatabase);
+            blocker.Delete();
+        }
+
+        Assert.That(context.ConfigurationManager.OldBackupPrevent, Is.EqualTo("2"));
+        using (var storage = CreateFileSystemStorage(context, out var backupFolder))
+        using (var job = CreateTestJob(context, storage))
+        {
+            Assert.That(await storage.CheckMedium(), Is.True);
+            job.UpdateDatabase();
+            Assert.That(File.ReadAllText(Path.Combine(backupFolder, "backup.bshv")), Is.EqualTo("2"));
+        }
+    }
+
+    private static FileSystemStorage CreateFileSystemStorage(EngineJobTestContext context, out string backupFolder)
+    {
+        backupFolder = Directory.CreateDirectory(Path.Combine(context.RootDir, "backup")).FullName;
+        context.ConfigurationManager.BackupFolder = backupFolder;
+        return new FileSystemStorage(context.ConfigurationManager);
+    }
+
     private static TestJob CreateTestJob(EngineJobTestContext context, IStorageProvider? storage = null)
     {
         return new TestJob(
@@ -101,6 +165,8 @@ public class JobTests
         public Task RequestDiskSpaceErrorAsync() => RequestShowErrorInsufficientDiskSpaceAsync();
 
         public void UpdateDatabase() => UpdateDatabaseOnStorage();
+
+        public void IncreaseVersion() => BumpStorageVersion();
     }
 
     private sealed class ThrowingJobReport : IJobReport

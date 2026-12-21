@@ -187,6 +187,14 @@ public interface IConfigurationManager
         get;
         set;
     }
+    /// <summary>
+    /// The last version marker that was written to the backup medium. Empty until the first write.
+    /// </summary>
+    string StorageVersionOnMedium
+    {
+        get;
+        set;
+    }
     string RemindAfterDays
     {
         get;

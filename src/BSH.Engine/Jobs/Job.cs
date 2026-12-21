@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Contracts.Database;
 using Brightbits.BSH.Engine.Contracts.Repo;
+using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Providers.Ports;
@@ -256,16 +257,22 @@ public abstract class Job : IDisposable
     {
         try
         {
+            // The database goes first. If the marker is not updated afterwards, both databases
+            // still accept the previous marker.
+            using (var snapshot = DatabaseSnapshot.Create(dbClientFactory.DatabaseFile))
+            {
+                storage.UploadDatabaseFile(snapshot.FilePath);
+            }
+
             if (int.TryParse(configurationManager.OldBackupPrevent, out var storageVersion))
             {
                 storage.UpdateStorageVersion(storageVersion);
+                StorageVersion.SaveWritten(configurationManager, storageVersion);
             }
             else
             {
                 _logger.Warning("Stored backup version '{Version}' is not numeric; skipping storage version update.", configurationManager.OldBackupPrevent);
             }
-
-            storage.UploadDatabaseFile(dbClientFactory.DatabaseFile);
         }
         catch (Exception ex)
         {

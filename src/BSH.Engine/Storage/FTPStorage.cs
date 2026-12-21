@@ -14,6 +14,7 @@ using Brightbits.BSH.Engine.Providers.Ports;
 using Brightbits.BSH.Engine.Security;
 using FluentFTP;
 using FluentFTP.Client.BaseClient;
+using FluentFTP.Exceptions;
 using FluentFTP.Helpers;
 using FluentFTP.Logging;
 using Serilog;
@@ -25,7 +26,7 @@ public sealed class FtpStorage : Storage, IStorageProvider
 {
     private static readonly ILogger _logger = Log.ForContext<FtpStorage>();
 
-    private readonly int currentStorageVersion;
+    private readonly StorageVersion storageVersion;
 
     private readonly string serverAddress;
 
@@ -57,7 +58,7 @@ public sealed class FtpStorage : Storage, IStorageProvider
         this.encoding = configurationManager.FtpCoding;
         this.encryption = configurationManager.FtpEncryptionMode == "3";
         this.allowUntrustedCertificate = configurationManager.FtpAllowUntrustedCertificate;
-        this.currentStorageVersion = int.TryParse(configurationManager.OldBackupPrevent, out var storageVersion) ? storageVersion : 0;
+        this.storageVersion = StorageVersion.FromConfiguration(configurationManager);
     }
 
     public FtpStorage(
@@ -72,7 +73,7 @@ public sealed class FtpStorage : Storage, IStorageProvider
         this.encoding = encoding;
         this.encryption = encryption;
         this.allowUntrustedCertificate = allowUntrustedCertificate;
-        this.currentStorageVersion = currentStorageVersion;
+        this.storageVersion = new StorageVersion(currentStorageVersion, null);
     }
 
     public StorageProviderKind Kind => StorageProviderKind.Ftp;
@@ -232,7 +233,7 @@ public sealed class FtpStorage : Storage, IStorageProvider
 
                     if (!string.IsNullOrEmpty(versionId)
                         && (!int.TryParse(versionId, out var remoteVersion)
-                            || remoteVersion != currentStorageVersion))
+                            || !storageVersion.Accepts(remoteVersion)))
                     {
                         _logger.Warning("FTP server contains an inconsistent state. Version file is invalid or differs from the computer's backup version.");
                         throw new DeviceContainsWrongStateException();
@@ -369,10 +370,56 @@ public sealed class FtpStorage : Storage, IStorageProvider
 
     public void UploadDatabaseFile(string databaseFile)
     {
-        var result = ftpClient.UploadFile(databaseFile, GetFtpPath(Combine(folderPath, "backup.bshdb")));
+        var remoteFilePath = GetFtpPath(Combine(folderPath, "backup.bshdb"));
+        var temporaryRemoteFilePath = remoteFilePath + ".tmp";
+
+        // Upload next to the existing database, so an interrupted transfer leaves it intact.
+        var result = ftpClient.UploadFile(databaseFile, temporaryRemoteFilePath, FtpRemoteExists.Overwrite);
         if (result != FtpStatus.Success)
         {
             throw new IOException("The database file could not be uploaded to the FTP server.");
+        }
+
+        try
+        {
+            // Most servers replace the existing file in one step.
+            ftpClient.Rename(temporaryRemoteFilePath, remoteFilePath);
+        }
+        catch (FtpCommandException ex)
+        {
+            _logger.Information(ex, "The FTP server does not replace files on rename; moving the old database aside first.");
+            ReplaceRemoteFileInSteps(temporaryRemoteFilePath, remoteFilePath);
+        }
+    }
+
+    private void ReplaceRemoteFileInSteps(string newFilePath, string remoteFilePath)
+    {
+        var previousFilePath = remoteFilePath + ".old";
+        TryDeleteRemoteFile(previousFilePath);
+        ftpClient.Rename(remoteFilePath, previousFilePath);
+
+        try
+        {
+            ftpClient.Rename(newFilePath, remoteFilePath);
+        }
+        catch
+        {
+            ftpClient.Rename(previousFilePath, remoteFilePath);
+            throw;
+        }
+
+        TryDeleteRemoteFile(previousFilePath);
+    }
+
+    private void TryDeleteRemoteFile(string remoteFilePath)
+    {
+        try
+        {
+            ftpClient.DeleteFile(remoteFilePath);
+        }
+        catch (FtpException ex)
+        {
+            _logger.Debug(ex, "Could not delete {RemoteFile} on the FTP server.", remoteFilePath);
         }
     }
 

@@ -45,6 +45,7 @@ public sealed class FakeConfigurationManager : IConfigurationManager
     public string Medium { get; set; } = "";
     public MediaType MediumType { get; set; }
     public string OldBackupPrevent { get; set; } = "";
+    public string StorageVersionOnMedium { get; set; } = "";
     public string RemindAfterDays { get; set; } = "";
     public string RemindSpace { get; set; } = "";
     public string ScheduleFullBackup { get; set; } = "";

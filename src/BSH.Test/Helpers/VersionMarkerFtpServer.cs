@@ -2,7 +2,9 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
@@ -30,6 +32,8 @@ internal sealed class VersionMarkerFtpServer : IAsyncDisposable
     public bool MarkerDownloaded { get; private set; }
     public bool UploadReceived { get; private set; }
     public bool LoggedIn { get; private set; }
+    public List<string> FileChanges { get; } = [];
+    public Func<int, bool> RejectRename { get; init; } = _ => false;
     public string TlsUpgradeCommand { get; private set; }
 
     public VersionMarkerFtpServer(string marker, bool rejectUploads = false, X509Certificate2 certificate = null)
@@ -117,7 +121,17 @@ internal sealed class VersionMarkerFtpServer : IAsyncDisposable
                     case "PWD": await writer.WriteLineAsync("257 \"/\""); break;
                     case "CWD": await writer.WriteLineAsync("250 Directory changed"); break;
                     case "TYPE": await writer.WriteLineAsync("200 OK"); break;
-                    case "DELE": await writer.WriteLineAsync("250 File deleted"); break;
+                    case "DELE":
+                        FileChanges.Add(command);
+                        await writer.WriteLineAsync("250 File deleted");
+                        break;
+                    case "RNFR": await writer.WriteLineAsync("350 Ready for destination name"); break;
+                    case "RNTO":
+                        FileChanges.Add(command);
+                        await writer.WriteLineAsync(RejectRename(FileChanges.Count(change => change.StartsWith("RNTO", StringComparison.Ordinal)))
+                            ? "553 File exists"
+                            : "250 Renamed");
+                        break;
                     case "SIZE": await writer.WriteLineAsync($"213 {marker.Length}"); break;
                     case "MDTM": await writer.WriteLineAsync("213 20260101000000"); break;
                     case "EPSV":
@@ -131,6 +145,7 @@ internal sealed class VersionMarkerFtpServer : IAsyncDisposable
                             : $"227 Entering Passive Mode (127,0,0,1,{port / 256},{port % 256})");
                         break;
                     case "STOR":
+                        FileChanges.Add(command);
                         await writer.WriteLineAsync("150 Opening data connection");
                         using (var uploadClient = await dataListener.AcceptTcpClientAsync(cancellation.Token))
                         {

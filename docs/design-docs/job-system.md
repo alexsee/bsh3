@@ -227,6 +227,11 @@ letters and parent paths are not stored, so:
 - Write access is checked only for actions that change the medium (`ActionType.RequiresWriteAccess`). Restore and preview accept a write-protected medium. A cached result of a read-only check is never used for a writing action.
 - Optional wait-for-media loops exist in both shells (`WaitForMediaService`).
 
+### Updating the database on the medium
+- `Job.UpdateDatabaseOnStorage` uploads a `DatabaseSnapshot`, because recent changes can still be in the local write-ahead log. Storage providers write the new file next to the old one and swap it in when it is complete.
+- The order is database, version marker (`backup.bshv`), then `StorageVersionOnMedium` in the local settings. `OldBackupPrevent` is raised before that.
+- The medium check accepts the current version and the last version that was written to the medium. A job that stops between these steps therefore does not lock the medium, while a marker written by another computer is still rejected.
+
 ## Architectural invariants
 - Concrete jobs never directly call UI frameworks; all UI interaction is through `IJobReport` callbacks.
 - Storage-specific behavior is isolated to `IStorageProvider` implementations; job code selects by capability/type mapping, not by ad-hoc shell logic.

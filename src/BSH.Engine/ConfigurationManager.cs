@@ -123,6 +123,16 @@ public class ConfigurationManager : IConfigurationManager
         }
     }
 
+    public string StorageVersionOnMedium
+    {
+        get => settings.StorageVersionOnMedium;
+        set
+        {
+            settings.StorageVersionOnMedium = value;
+            SaveProperty(nameof(StorageVersionOnMedium), value);
+        }
+    }
+
     public int Compression
     {
         get => settings.Compression;
@@ -621,6 +631,7 @@ public class ConfigurationManager : IConfigurationManager
         public string LastBackupResult = "";
         public string LastVersionDate = "";
         public string OldBackupPrevent = "0";
+        public string StorageVersionOnMedium = "";
         public int Compression;
         public string ExcludeCompression = ".zip|.rar|.7zip";
         public int Encrypt;
