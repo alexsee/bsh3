@@ -147,8 +147,10 @@ public class QueryManager : IQueryManager
     }
 
     /// <summary>
-    /// Returns all folders in a backup, including empty ones.
+    /// Returns the given folder and all folders below it in a backup, including empty ones.
     /// </summary>
+    /// <param name="version">Backup to list.</param>
+    /// <param name="path">Folder path, matched literally and case-insensitively. <c>\</c> lists the whole backup.</param>
     public async Task<List<string>> GetFolderListAsync(string version, string path)
     {
         var result = new List<string>();
@@ -157,7 +159,7 @@ public class QueryManager : IQueryManager
         {
             var parameters = new (string, object)[]
             {
-                ("path", path),
+                ("folderPrefix", DeleteContentFilter.DirectoryPrefix(path)),
                 ("version", version)
             };
 
@@ -169,7 +171,7 @@ public class QueryManager : IQueryManager
                 "filelink.fileversionID = fileversiontable.fileversionID " +
                 "INNER JOIN filetable ON " +
                 "fileversiontable.fileID = filetable.fileID " +
-                "AND filetable.filePath LIKE @path " +
+                "AND " + DeleteContentFilter.MatchDirectoryPrefix("filetable.filePath") + " " +
                 "WHERE filelink.versionID = @version",
                 parameters))
             {
@@ -187,7 +189,7 @@ public class QueryManager : IQueryManager
                 "Select DISTINCT folder FROM foldertable, folderlink " +
                 "WHERE folderlink.versionID = @version " +
                 "AND folderlink.folderid = foldertable.id " +
-                "AND foldertable.folder LIKE @path",
+                "AND " + DeleteContentFilter.ForFolders,
                 parameters))
             {
                 while (await reader.ReadAsync())

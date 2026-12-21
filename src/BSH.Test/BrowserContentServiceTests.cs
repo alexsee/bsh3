@@ -10,7 +10,6 @@ using NUnit.Framework;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace BSH.Test;
@@ -205,8 +204,8 @@ public class BrowserContentServiceTests
     }
 
     /// <summary>
-    /// Stores folder paths as SQLite does (<c>\A\B\</c>) and answers folder lookups with SQLite's
-    /// case-insensitive <c>LIKE</c> semantics, so <c>_</c> in a pattern matches any character.
+    /// Stores folder paths as SQLite does (<c>\A\B\</c>) and answers folder lookups like
+    /// the engine: the path is a literal, case-insensitive prefix.
     /// </summary>
     private sealed class BrowseQueryManager(params string[] storedFolders) : FakeQueryManager
     {
@@ -214,12 +213,8 @@ public class BrowserContentServiceTests
 
         public override Task<List<string>> GetFolderListAsync(string version, string path)
         {
-            var likePattern = new Regex(
-                "^" + Regex.Escape(path).Replace("%", ".*").Replace("_", ".") + "$",
-                RegexOptions.IgnoreCase | RegexOptions.Singleline);
-
             return Task.FromResult(storedFolders
-                .Where(x => likePattern.IsMatch(x))
+                .Where(x => x.StartsWith(path, StringComparison.OrdinalIgnoreCase))
                 .Select(x => x.Trim('\\'))
                 .Distinct()
                 .ToList());

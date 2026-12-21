@@ -55,7 +55,7 @@ public class SqlLiteralLikeAnalyzerTests
         "var parameters = new (string, object)[] { (\"path\", filePath + \"%\") };",
         "\"SELECT * FROM filetable WHERE filetable.filePath LIKE @path\"",
         0)]
-    // Caller-supplied wildcard path pattern without fileName lookup (GetFolderListAsync).
+    // Caller-supplied wildcard path pattern without fileName lookup.
     [TestCase(
         "var parameters = new (string, object)[] { (\"path\", filePath) };",
         "\"SELECT DISTINCT filePath FROM filetable WHERE filetable.filePath LIKE @path\"",

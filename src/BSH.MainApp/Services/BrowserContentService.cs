@@ -147,9 +147,8 @@ public class BrowserContentService : IBrowserContentService
 
     /// <summary>
     /// Lists every direct child folder that has content anywhere below it, including children
-    /// that only contain subfolders. The query matches with <c>LIKE</c>, so <c>%</c> or <c>_</c>
-    /// in folder names can return paths outside the current folder; only paths that really
-    /// start with the current folder contribute a child.
+    /// that only contain subfolders. The query also returns the current folder itself, which is
+    /// not a child and is skipped.
     /// </summary>
     private async Task<IReadOnlyList<FileOrFolderItem>> LoadChildFoldersAsync(string version, string currentPath)
     {
@@ -157,7 +156,7 @@ public class BrowserContentService : IBrowserContentService
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var folderList = new List<FileOrFolderItem>();
 
-        foreach (var storedPath in await queryManager.GetFolderListAsync(version, '\\' + currentPath + @"\%"))
+        foreach (var storedPath in await queryManager.GetFolderListAsync(version, '\\' + currentPath + '\\'))
         {
             if (!storedPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             {

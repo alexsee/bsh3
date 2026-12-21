@@ -147,7 +147,7 @@ public class QueryManagerTests
     [Test]
     public async Task GetFolderListAsyncTest()
     {
-        var result = await queryManager.GetFolderListAsync("1", "%");
+        var result = await queryManager.GetFolderListAsync("1", "\\");
         Assert.That(result.Count, Is.EqualTo(6));
         Assert.That(result[0], Is.EqualTo("source_1"));
         Assert.That(result[1], Is.EqualTo("source_1\\subfolder"));
@@ -155,6 +155,21 @@ public class QueryManagerTests
         Assert.That(result[3], Is.EqualTo("source_3"));
         Assert.That(result[4], Is.EqualTo("source_3\\subfolder"));
         Assert.That(result[5], Is.EqualTo("source_4\\subfolder"));
+    }
+
+    [TestCase(@"\my_app\", @"\my-app\")]
+    [TestCase(@"\100%\", @"\100 photos\")]
+    public async Task GetFolderListAsync_MatchesWildcardCharactersLiterally(string selected, string sibling)
+    {
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 11, 11, 1, "in.txt", selected + @"src\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 12, 12, 1, "out.txt", sibling + @"src\", 1, "");
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 11, 1, selected + @"empty\");
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 12, 1, sibling + @"empty\");
+
+        var result = await queryManager.GetFolderListAsync("1", selected);
+
+        var root = selected.Trim('\\');
+        Assert.That(result, Is.EquivalentTo(new[] { root + @"\src", root + @"\empty" }));
     }
 
     [Test]
