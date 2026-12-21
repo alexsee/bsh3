@@ -270,7 +270,7 @@ public class EditTests
         public StorageProviderKind Kind => StorageProviderKind.LocalFileSystem;
         public List<string> DecryptedFiles { get; } = [];
 
-        public Task<bool> CheckMedium(bool quickCheck = false) => Task.FromResult(true);
+        public Task<bool> CheckMedium(bool quickCheck = false, bool requireWriteAccess = true) => Task.FromResult(true);
         public void Open() { }
         public bool CanWriteToStorage() => true;
         public bool CopyFileToStorage(string localFile, string remoteFile) => true;

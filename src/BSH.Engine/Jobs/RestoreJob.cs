@@ -80,7 +80,7 @@ public class RestoreJob : Job
         ReportStatus(Resources.STATUS_PREPARE, Resources.STATUS_RESTORE_PREPARE);
         ReportProgress(0, 0);
 
-        if (!await storage.CheckMedium())
+        if (!await storage.CheckMedium(requireWriteAccess: false))
         {
             _logger.Error("Storage device is not ready. Restore will be cancelled.");
 

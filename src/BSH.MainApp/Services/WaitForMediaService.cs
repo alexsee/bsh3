@@ -21,10 +21,10 @@ public class WaitForMediaService : IWaitForMediaService
         this.backupService = backupService;
     }
 
-    public async Task<bool> ExecuteAsync(CancellationTokenSource cancellationTokenSource)
+    public async Task<bool> ExecuteAsync(CancellationTokenSource cancellationTokenSource, bool requireWriteAccess)
     {
         await ShowWindowAsync(cancellationTokenSource);
-        var result = await WaitForMediaAvailabilityAsync(cancellationTokenSource);
+        var result = await WaitForMediaAvailabilityAsync(cancellationTokenSource, requireWriteAccess);
         await CloseWindowAsync(cancellationTokenSource);
         return result;
     }
@@ -40,7 +40,7 @@ public class WaitForMediaService : IWaitForMediaService
         });
     }
 
-    private async Task<bool> WaitForMediaAvailabilityAsync(CancellationTokenSource cancellationTokenSource)
+    private async Task<bool> WaitForMediaAvailabilityAsync(CancellationTokenSource cancellationTokenSource, bool requireWriteAccess)
     {
         return await Task.Run(async () =>
         {
@@ -50,7 +50,7 @@ public class WaitForMediaService : IWaitForMediaService
                 {
                     await Task.Delay(THREAD_SLEEP_SECONDS);
 
-                    if (await backupService.CheckMedia())
+                    if (await backupService.CheckMedia(requireWriteAccess: requireWriteAccess))
                     {
                         return true;
                     }

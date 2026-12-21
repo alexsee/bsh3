@@ -142,6 +142,26 @@ public class BackupServiceTests
     }
 
     [Test]
+    public async Task CheckMedia_DoesNotReuseReadOnlyResultForWriteAccess()
+    {
+        Assert.That(await backupService.CheckMedia(requireWriteAccess: false), Is.True);
+        storage.CheckMediumAsync = () => Task.FromResult(false);
+
+        Assert.That(await backupService.CheckMedia(requireWriteAccess: false), Is.True, "The cached result still covers reading.");
+        Assert.That(await backupService.CheckMedia(), Is.False);
+        Assert.That(storage.CheckMediumWriteAccess, Is.EqualTo(new[] { false, true }));
+    }
+
+    [Test]
+    public async Task CheckMedia_ReusesWritableResultForReading()
+    {
+        Assert.That(await backupService.CheckMedia(), Is.True);
+        Assert.That(await backupService.CheckMedia(requireWriteAccess: false), Is.True);
+
+        Assert.That(storage.CheckMediumWriteAccess, Is.EqualTo(new[] { true }));
+    }
+
+    [Test]
     public async Task StartDelete_DispatchesDeleteJob()
     {
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");

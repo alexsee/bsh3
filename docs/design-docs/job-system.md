@@ -223,6 +223,7 @@ letters and parent paths are not stored, so:
 
 ### Media availability gating
 - `CheckMedia` performs backend-specific checks and includes short caching for non-FTP checks.
+- Write access is checked only for actions that change the medium (`ActionType.RequiresWriteAccess`). Restore and preview accept a write-protected medium. A cached result of a read-only check is never used for a writing action.
 - Optional wait-for-media loops exist in both shells (`WaitForMediaService`).
 
 ## Architectural invariants

@@ -85,6 +85,7 @@ namespace BSH.Test.Mocks
         public int UploadDatabaseFileCalls { get; private set; }
         public long FreeSpaceBytes { get; set; }
         public bool CanWrite { get; set; }
+        public List<bool> CheckMediumWriteAccess { get; } = [];
         public Func<Task<bool>> CheckMediumAsync { get; set; }
 
         public bool CanWriteToStorage()
@@ -92,8 +93,10 @@ namespace BSH.Test.Mocks
             return CanWrite;
         }
 
-        public async Task<bool> CheckMedium(bool quickCheck = false)
+        public async Task<bool> CheckMedium(bool quickCheck = false, bool requireWriteAccess = true)
         {
+            CheckMediumWriteAccess.Add(requireWriteAccess);
+
             if (CheckMediumAsync != null)
             {
                 return await CheckMediumAsync();

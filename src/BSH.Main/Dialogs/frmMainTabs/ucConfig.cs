@@ -521,7 +521,7 @@ public partial class ucConfig : IMainTabs
 
     private async void cmdDeactivateEncrypt_Click(object sender, EventArgs e)
     {
-        if (!await BackupLogic.BackupController.CheckMediaAsync(ActionType.Restore))
+        if (!await BackupLogic.BackupController.CheckMediaAsync(ActionType.Modify))
         {
             return;
         }

@@ -197,7 +197,7 @@ public sealed class FtpStorage : Storage, IStorageProvider
         return true;
     }
 
-    public async Task<bool> CheckMedium(bool quickCheck = false)
+    public async Task<bool> CheckMedium(bool quickCheck = false, bool requireWriteAccess = true)
     {
         try
         {

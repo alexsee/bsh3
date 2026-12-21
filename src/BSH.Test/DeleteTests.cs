@@ -746,7 +746,7 @@ public class DeleteTests
         public Action OnPlainDelete { get; init; }
         public Action OnUploadDatabase { get; init; }
 
-        public Task<bool> CheckMedium(bool quickCheck = false) => Task.FromResult(!failCheckMedium);
+        public Task<bool> CheckMedium(bool quickCheck = false, bool requireWriteAccess = true) => Task.FromResult(!failCheckMedium);
         public void Open() { }
         public bool CanWriteToStorage() => true;
         public bool CopyFileToStorage(string localFile, string remoteFile) => true;

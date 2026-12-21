@@ -431,7 +431,7 @@ public class WinUiOrchestrationParityTests
             (action, cancellationTokenSource) =>
             {
                 promptedAction = action;
-                return waitForMediaService.ExecuteAsync(cancellationTokenSource);
+                return waitForMediaService.ExecuteAsync(cancellationTokenSource, action.RequiresWriteAccess());
             });
 
         var result = await backupController.CheckMediaAsync(ActionType.Restore, silent);
@@ -441,13 +441,44 @@ public class WinUiOrchestrationParityTests
         Assert.That(waitForMediaService.CancellationTokenSource is not null, Is.EqualTo(shouldPrompt));
     }
 
+    [TestCase(ActionType.Restore, false)]
+    [TestCase(ActionType.Backup, true)]
+    public async Task JobServiceWaitsForWritableMediaOnlyWhenTheActionWrites(ActionType action, bool expected)
+    {
+        var waitForMediaService = new TestWaitForMediaService { Result = true };
+        using var jobService = new JobService(
+            new TestBackupService(),
+            new FakeConfigurationManager { Medium = "1" },
+            new TestStatusService(),
+            new FakePresentationService(),
+            new CompletionActionService(),
+            new TestStoredPasswordAdapter(),
+            () => waitForMediaService);
+
+        await jobService.CheckMediaAsync(action);
+
+        Assert.That(waitForMediaService.RequireWriteAccess, Is.EqualTo(expected));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task WinFormsMediaPollingPassesTheRequiredAccess(bool requireWriteAccess)
+    {
+        using var cancellation = new CancellationTokenSource();
+        var backupService = new TestBackupService { OnCheckMedia = () => Task.FromResult(true) };
+        var waitForMedia = new WinFormsWaitForMediaService(backupService, cancellation, requireWriteAccess);
+
+        Assert.That(await waitForMedia.PollForMediaAsync(0), Is.True);
+        Assert.That(backupService.LastRequireWriteAccess, Is.EqualTo(requireWriteAccess));
+    }
+
     [Test]
     public async Task WinFormsMediaPollingRetriesUntilMediaIsAvailable()
     {
         using var cancellation = new CancellationTokenSource();
         var mediaChecks = new Queue<bool>([false, true]);
         var backupService = new TestBackupService { OnCheckMedia = () => Task.FromResult(mediaChecks.Dequeue()) };
-        var waitForMedia = new WinFormsWaitForMediaService(backupService, cancellation);
+        var waitForMedia = new WinFormsWaitForMediaService(backupService, cancellation, requireWriteAccess: true);
 
         Assert.That(await waitForMedia.PollForMediaAsync(0), Is.True);
         Assert.That(mediaChecks, Is.Empty);
@@ -461,7 +492,7 @@ public class WinUiOrchestrationParityTests
         {
             OnCheckMedia = () => Task.FromException<bool>(new InvalidOperationException())
         };
-        var waitForMedia = new WinFormsWaitForMediaService(backupService, cancellation);
+        var waitForMedia = new WinFormsWaitForMediaService(backupService, cancellation, requireWriteAccess: true);
 
         Assert.That(await waitForMedia.PollForMediaAsync(0), Is.False);
     }
@@ -478,7 +509,7 @@ public class WinUiOrchestrationParityTests
                 return Task.FromResult(true);
             }
         };
-        var waitForMedia = new WinFormsWaitForMediaService(backupService, cancellation);
+        var waitForMedia = new WinFormsWaitForMediaService(backupService, cancellation, requireWriteAccess: true);
 
         Assert.That(await waitForMedia.PollForMediaAsync(0), Is.False);
     }
@@ -489,7 +520,7 @@ public class WinUiOrchestrationParityTests
     {
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
-        var waitForMedia = new WinFormsWaitForMediaService(new TestBackupService(), cancellation);
+        var waitForMedia = new WinFormsWaitForMediaService(new TestBackupService(), cancellation, requireWriteAccess: true);
         var openForms = System.Windows.Forms.Application.OpenForms.Count;
 
         var result = waitForMedia.ExecuteAsync();
@@ -626,10 +657,12 @@ public class WinUiOrchestrationParityTests
     private sealed class TestWaitForMediaService : IWaitForMediaService
     {
         public CancellationTokenSource CancellationTokenSource { get; private set; }
+        public bool? RequireWriteAccess { get; private set; }
         public bool Result { get; init; }
 
-        public Task<bool> ExecuteAsync(CancellationTokenSource cancellationTokenSource)
+        public Task<bool> ExecuteAsync(CancellationTokenSource cancellationTokenSource, bool requireWriteAccess)
         {
+            RequireWriteAccess = requireWriteAccess;
             CancellationTokenSource = cancellationTokenSource;
             return Task.FromResult(Result);
         }
@@ -643,8 +676,13 @@ public class WinUiOrchestrationParityTests
 
     private sealed class TestBackupService : FakeBackupService
     {
+        public bool? LastRequireWriteAccess { get; private set; }
         public Func<Task<bool>> OnCheckMedia { get; init; } = () => Task.FromResult(false);
 
-        public override Task<bool> CheckMedia(bool quickCheck = false) => OnCheckMedia();
+        public override Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true)
+        {
+            LastRequireWriteAccess = requireWriteAccess;
+            return OnCheckMedia();
+        }
     }
 }

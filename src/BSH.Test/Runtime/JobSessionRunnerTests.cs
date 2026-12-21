@@ -20,6 +20,21 @@ namespace BSH.Test.Runtime;
 
 public class JobSessionRunnerTests
 {
+    [TestCase(ActionType.Restore, false)]
+    [TestCase(ActionType.Preview, false)]
+    [TestCase(ActionType.Backup, true)]
+    [TestCase(ActionType.Delete, true)]
+    [TestCase(ActionType.Modify, true)]
+    public async Task CheckMediaAsync_RequiresWriteAccessOnlyForActionsThatChangeTheMedium(ActionType action, bool expected)
+    {
+        var backupService = new BackupServiceStub();
+        using var jobRuntime = new JobRuntime(backupService, () => false, _ => false, (_, _) => Task.FromResult(false));
+
+        await jobRuntime.CheckMediaAsync(action);
+
+        Assert.That(backupService.LastCheckMediaRequiredWriteAccess, Is.EqualTo(expected));
+    }
+
     [Test]
     public async Task RunSingleBackupAsync_ReturnsTaskRunning_WhenAnotherTaskIsRunning()
     {
@@ -748,13 +763,19 @@ public class JobSessionRunnerTests
         public string LastSources { get; private set; }
         public bool LastSilent { get; private set; }
         public string LastPasswordSet { get; private set; }
+        public bool? LastCheckMediaRequiredWriteAccess { get; private set; }
         public FileOverwrite LastOverwrite { get; private set; }
         public System.Collections.Generic.List<FileOverwrite> RestoreOverwrites { get; } = new();
         public System.Collections.Generic.Queue<FileExceptionEntry> DeleteFailures { get; } = new();
         public Func<IJobReport, CancellationToken, Task> OnStartBackup { get; set; }
         public Func<IJobReport, CancellationToken, Task> OnStartDelete { get; set; }
 
-        public override Task<bool> CheckMedia(bool quickCheck = false) => Task.FromResult(CheckMediaResult);
+        public override Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true)
+        {
+            LastCheckMediaRequiredWriteAccess = requireWriteAccess;
+            return Task.FromResult(CheckMediaResult);
+        }
+
         public override bool HasPassword() => HasPasswordResult;
         public override void SetPassword(string password) => LastPasswordSet = password;
 

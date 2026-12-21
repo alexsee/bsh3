@@ -165,9 +165,9 @@ static class BackupLogic
             BackupService,
             ConfigurationManager,
             () => StatusController.Current.IsTaskRunning(),
-            async (_, cancellationTokenSource) =>
+            async (action, cancellationTokenSource) =>
             {
-                var waitForMediaService = new WaitForMediaService(BackupService, cancellationTokenSource);
+                var waitForMediaService = new WaitForMediaService(BackupService, cancellationTokenSource, action.RequiresWriteAccess());
                 return await waitForMediaService.ExecuteAsync();
             });
 

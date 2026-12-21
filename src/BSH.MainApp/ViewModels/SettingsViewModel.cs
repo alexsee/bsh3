@@ -744,7 +744,7 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
             return;
         }
 
-        if (!await this.jobService.CheckMediaAsync(ActionType.Restore))
+        if (!await this.jobService.CheckMediaAsync(ActionType.Modify))
         {
             return;
         }

@@ -13,6 +13,7 @@ using Brightbits.BSH.Engine.Contracts.Database;
 using Brightbits.BSH.Engine.Contracts.Repo;
 using Brightbits.BSH.Engine.Contracts.Services;
 using Brightbits.BSH.Engine.Database;
+using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Providers.Ports;
 using Brightbits.BSH.Engine.Repo;
@@ -102,6 +103,23 @@ public class FileSystemEngineLifecycleTests
         {
             // Best-effort cleanup on Windows file locks.
         }
+    }
+
+    [Test]
+    public async Task WriteProtectedMedium_CanBeRestoredButNotChanged()
+    {
+        WriteSourceFile("notes.txt", "content");
+        await RunBackupAsync();
+        var version = await queryManager.GetLastBackupAsync();
+
+        // A folder with the name of the write probe makes the probe fail like a write-protected medium.
+        Directory.CreateDirectory(Path.Combine(backupDir, "bsh.writetest"));
+
+        await RunRestoreAsync(int.Parse(version.Id), restoreDir);
+
+        Assert.That(File.ReadAllText(Path.Combine(restoreDir, "notes.txt")), Is.EqualTo("content"));
+        Assert.ThrowsAsync<DeviceNotReadyException>(async () => await RunDeleteAsync(version.Id));
+        Assert.ThrowsAsync<DeviceNotReadyException>(async () => await RunBackupAsync());
     }
 
     [Test]
