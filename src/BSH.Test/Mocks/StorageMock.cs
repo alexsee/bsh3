@@ -268,10 +268,9 @@ namespace BSH.Test.Mocks
         {
         }
 
-        public bool UploadDatabaseFile(string databaseFile)
+        public void UploadDatabaseFile(string databaseFile)
         {
             UploadDatabaseFileCalls++;
-            return true;
         }
 
         private bool RecordCopyFromStorage(List<string> remoteFiles, Action incrementCalls, string remoteFile, string localFile)

@@ -197,6 +197,27 @@ public class FtpStorageTests
         Assert.That(server.UploadReceived, Is.True, "The version marker must reach the FTP server.");
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task DatabaseUploadReportsTransferResult(bool rejectUpload)
+    {
+        var databaseFile = Path.Combine(temporaryDirectory, "backup.bshdb");
+        await File.WriteAllTextAsync(databaseFile, "database");
+        await using var server = new VersionMarkerFtpServer("7", rejectUploads: rejectUpload);
+        using var storage = new FtpStorage("127.0.0.1", server.Port, "user", "pass", "/backups", "UTF-8", false, 7);
+        storage.Open();
+
+        if (rejectUpload)
+        {
+            Assert.Throws<IOException>(() => storage.UploadDatabaseFile(databaseFile));
+        }
+        else
+        {
+            Assert.DoesNotThrow(() => storage.UploadDatabaseFile(databaseFile));
+        }
+        Assert.That(server.UploadReceived, Is.True, "The database must reach the FTP server.");
+    }
+
     [Test]
     public async Task EncryptedRestoreReplacesDestinationAfterSuccessfulDecryption()
     {

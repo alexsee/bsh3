@@ -790,10 +790,9 @@ public class DeleteTests
 
         public bool DeleteDirectory(string remoteDirectory) => true;
         public bool RenameDirectory(string remoteDirectorySource, string remoteDirectoryTarget) => true;
-        public bool UploadDatabaseFile(string databaseFile)
+        public void UploadDatabaseFile(string databaseFile)
         {
             OnUploadDatabase?.Invoke();
-            return true;
         }
         public void UpdateStorageVersion(int versionId) { }
         public bool IsPathTooLong(string path, bool compression, bool encryption) => false;
