@@ -36,6 +36,10 @@ public interface IStorageProvider : IDisposable
 
     bool CopyFileFromStorageEncrypted(string localFile, string remoteFile, string password);
 
+    /// <summary>
+    /// Writes a decrypted copy next to the encrypted file and keeps the encrypted file.
+    /// Returns true if only the decrypted file exists, because an earlier run already finished it.
+    /// </summary>
     bool DecryptOnStorage(string remoteFile, string password);
 
     void DeleteFileFromStorage(string remoteFile);

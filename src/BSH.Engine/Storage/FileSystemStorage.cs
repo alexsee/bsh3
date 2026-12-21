@@ -394,6 +394,12 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
         var remoteFilePath = Path.Combine(backupFolder, CleanRemoteFileName(remoteFile) + ".enc");
         var remoteFilePathDecrypted = Path.Combine(backupFolder, CleanRemoteFileName(remoteFile));
 
+        if (!File.Exists(remoteFilePath) && File.Exists(remoteFilePathDecrypted))
+        {
+            _logger.Information("File {File} was already decrypted by an earlier run.", remoteFilePathDecrypted);
+            return true;
+        }
+
         var temporaryFile = Path.Combine(Path.GetDirectoryName(remoteFilePathDecrypted), Path.GetRandomFileName() + ".tmp");
 
         try
@@ -405,7 +411,6 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
             }
 
             File.Move(temporaryFile, remoteFilePathDecrypted, true);
-            File.Delete(remoteFilePath);
             return true;
         }
         finally

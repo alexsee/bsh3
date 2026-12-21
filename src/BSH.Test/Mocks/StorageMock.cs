@@ -87,6 +87,7 @@ namespace BSH.Test.Mocks
         public bool CanWrite { get; set; }
         public List<bool> CheckMediumWriteAccess { get; } = [];
         public Func<Task<bool>> CheckMediumAsync { get; set; }
+        public Action<string> OnDeleteEncrypted { get; set; }
 
         public bool CanWriteToStorage()
         {
@@ -232,6 +233,8 @@ namespace BSH.Test.Mocks
 
         public void DeleteFileFromStorageEncrypted(string remoteFile)
         {
+            OnDeleteEncrypted?.Invoke(remoteFile);
+
             if (throwOnDelete)
             {
                 throw new IOException("Delete failed.");

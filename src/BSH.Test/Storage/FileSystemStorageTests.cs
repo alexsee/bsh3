@@ -70,7 +70,7 @@ public class FileSystemStorageTests
     }
 
     [Test]
-    public void DecryptOnStorage_WhenDecodeSucceeds_ReplacesPlaintextThenDeletesEncryptedFile()
+    public void DecryptOnStorage_WhenDecodeSucceeds_ReplacesPlaintextAndKeepsEncryptedFile()
     {
         const string remoteFile = "payload.bin";
         const string password = "password";
@@ -86,9 +86,22 @@ public class FileSystemStorageTests
         var result = storage.DecryptOnStorage(remoteFile, password);
 
         Assert.That(result, Is.True);
-        Assert.That(File.Exists(encryptedFile), Is.False);
+        Assert.That(File.Exists(encryptedFile), Is.True);
         Assert.That(File.ReadAllText(plaintextFile), Is.EqualTo("decrypted content"));
         Assert.That(Directory.EnumerateFiles(temporaryDirectory, "*.tmp"), Is.Empty);
+    }
+
+    [Test]
+    public void DecryptOnStorage_WhenOnlyPlaintextExists_AcceptsItAsAlreadyDecrypted()
+    {
+        const string remoteFile = "payload.bin";
+        var plaintextFile = Path.Combine(temporaryDirectory, remoteFile);
+        File.WriteAllText(plaintextFile, "content");
+        using var storage = CreateStorage();
+
+        Assert.That(storage.DecryptOnStorage(remoteFile, "password"), Is.True);
+        Assert.That(File.ReadAllText(plaintextFile), Is.EqualTo("content"));
+        Assert.That(storage.DecryptOnStorage("missing.bin", "password"), Is.False);
     }
 
     [Test]

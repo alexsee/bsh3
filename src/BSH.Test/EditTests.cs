@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Contracts;
@@ -148,6 +149,68 @@ public class EditTests
     }
 
     [Test]
+    public async Task Edit_WhenCanceled_KeepsFinishedFilesAndLeavesTheOthersEncrypted()
+    {
+        configurationManager.Encrypt = 1;
+        configurationManager.EncryptPassMD5 = "existing-hash";
+        await SeedVersionAsync(1, "01-01-2021 00-00-00");
+        await SeedEditableFileAsync(1, 1, 1, "first.txt", @"\docs\", 6, "");
+        await SeedEditableFileAsync(2, 2, 1, "second.txt", @"\docs\", 6, "");
+
+        using var cancellation = new CancellationTokenSource();
+        var storage = new StorageMock();
+        using var editJob = CreateEditJob(storage);
+        var observer = new JobReportStub { OnReportFileProgress = _ => cancellation.Cancel() };
+        editJob.AddObserver(observer);
+
+        await editJob.EditAsync(cancellation.Token);
+
+        Assert.That(storage.DecryptedFiles, Has.Count.EqualTo(1));
+        Assert.That(storage.DeletedEncrypted, Is.EqualTo(storage.DecryptedFiles));
+        Assert.That(await GetFileTypeAsync(1), Is.EqualTo(1));
+        Assert.That(await GetFileTypeAsync(2), Is.EqualTo(6));
+        Assert.That(configurationManager.Encrypt, Is.EqualTo(1));
+        Assert.That(configurationManager.EncryptPassMD5, Is.EqualTo("existing-hash"));
+        Assert.That(storage.UploadDatabaseFileCalls, Is.EqualTo(1), "The medium needs the new file types.");
+        Assert.That(observer.ReportedStates[^1], Is.EqualTo(JobState.CANCELED));
+    }
+
+    [Test]
+    public async Task Edit_CommitsFileTypeBeforeDeletingEncryptedFile()
+    {
+        await SeedVersionAsync(1, "01-01-2021 00-00-00");
+        await SeedEditableFileAsync(1, 1, 1, "secret.txt", @"\docs\", 6, "");
+
+        // A separate connection only sees committed data.
+        int? fileTypeDuringDelete = null;
+        var storage = new StorageMock
+        {
+            OnDeleteEncrypted = _ => fileTypeDuringDelete = GetFileTypeAsync(1).GetAwaiter().GetResult()
+        };
+        using var editJob = CreateEditJob(storage);
+
+        await editJob.EditAsync();
+
+        Assert.That(fileTypeDuringDelete, Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task Edit_WhenEncryptedCopyCannotBeDeleted_StillFinishes()
+    {
+        configurationManager.Encrypt = 1;
+        await SeedVersionAsync(1, "01-01-2021 00-00-00");
+        await SeedEditableFileAsync(1, 1, 1, "secret.txt", @"\docs\", 6, "");
+
+        using var editJob = CreateEditJob(new StorageMock(throwOnDelete: true));
+
+        await editJob.EditAsync();
+
+        Assert.That(editJob.FileErrorList, Is.Empty);
+        Assert.That(await GetFileTypeAsync(1), Is.EqualTo(1));
+        Assert.That(configurationManager.Encrypt, Is.EqualTo(0));
+    }
+
+    [Test]
     public async Task Edit_SkipsNonEncryptedFileTypes()
     {
         configurationManager.Encrypt = 1;
@@ -217,6 +280,12 @@ public class EditTests
 
         Assert.That(storage.DecryptedFiles, Has.Count.EqualTo(1));
         Assert.That(storage.DecryptedFiles[0], Is.EqualTo(versionDate + "\\_LONGFILES_\\stored-long-name"));
+    }
+
+    private async Task<int> GetFileTypeAsync(int fileVersionId)
+    {
+        using var dbClient = dbClientFactory.CreateDbClient();
+        return Convert.ToInt32(await dbClient.ExecuteScalarAsync($"SELECT fileType FROM fileversiontable WHERE fileversionID = {fileVersionId}"));
     }
 
     private EditJob CreateEditJob(IStorageProvider storage)

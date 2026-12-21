@@ -182,9 +182,10 @@ letters and parent paths are not stored, so:
 
 ### E) Modify/decrypt flow
 1. `JobService.ModifyBackupAsync` and `BackupController.ModifyBackupAsync` call `JobSessionRunner.RunSingleModifyAsync`, which resolves the password during preflight and then calls `StartEdit`.
-2. `EditJob` iterates all backup files and decrypts encrypted payloads in place (`storage.DecryptOnStorage`).
-3. It rewrites `fileType` values from encrypted variants to plain variants.
-4. Sets configuration encryption flags to disabled and uploads DB update.
+2. `EditJob` iterates all backup files and decrypts encrypted payloads next to the encrypted file (`storage.DecryptOnStorage`).
+3. For each file it commits the plain `fileType` first and deletes the encrypted file afterwards, so the metadata always points to a complete file.
+4. If every file succeeded, it disables the configuration encryption flags. After cancellation or file errors the flags stay set, and the backup holds plain and encrypted files that both restore. Running the job again continues with the remaining files.
+5. Uploads the DB update, also after cancellation.
 
 ## Scheduling and automatic triggers
 

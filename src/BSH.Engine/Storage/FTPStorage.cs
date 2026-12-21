@@ -489,6 +489,12 @@ public sealed class FtpStorage : Storage, IStorageProvider
         var remoteFilePath = GetFtpPath(Combine(folderPath, remoteFile + ".enc"));
         var remoteFilePathDecrypted = GetFtpPath(Combine(folderPath, remoteFile));
 
+        if (!ftpClient.FileExists(remoteFilePath) && ftpClient.FileExists(remoteFilePathDecrypted))
+        {
+            _logger.Information("File {File} was already decrypted by an earlier run.", remoteFilePathDecrypted);
+            return true;
+        }
+
         var encryptedTemporaryFile = CreateUniqueTempFile(".enc");
         var decryptedTemporaryFile = CreateUniqueTempFile(".tmp");
 
@@ -507,13 +513,7 @@ public sealed class FtpStorage : Storage, IStorageProvider
             }
 
             result = ftpClient.UploadFile(decryptedTemporaryFile, remoteFilePathDecrypted, FtpRemoteExists.Overwrite);
-            if (result != FtpStatus.Success)
-            {
-                return false;
-            }
-
-            ftpClient.DeleteFile(remoteFilePath);
-            return true;
+            return result == FtpStatus.Success;
         }
         finally
         {
