@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Contracts;
@@ -24,9 +25,28 @@ namespace Brightbits.BSH.Engine;
 public class QueryManager : IQueryManager
 {
     private static readonly ILogger Logger = Log.ForContext<QueryManager>();
-    private const string VersionNavigationFailureMessage = "Version navigation query failed.";
     private const string VersionsDescendingQuery = "SELECT v.*, (SELECT SUM(fileSize) FROM fileversiontable WHERE filepackage = v.versionid) AS versionSize FROM versiontable AS v WHERE v.versionStatus = 0 ORDER BY v.versionID DESC";
     private const string VersionsAscendingQuery = "SELECT v.*, (SELECT SUM(fileSize) FROM fileversiontable WHERE filepackage = v.versionid) AS versionSize FROM versiontable AS v WHERE v.versionStatus = 0 ORDER BY v.versionID ASC";
+    private const string FilesByVersionQuery =
+        "SELECT " +
+        "fileversiontable.fileStatus, " +
+        "fileversiontable.fileType, " +
+        "fileversiontable.fileDateModified, " +
+        "fileversiontable.fileDateCreated, " +
+        "fileversiontable.fileSize, " +
+        "fileversiontable.filePackage, " +
+        "fileversiontable.longfilename, " +
+        "filetable.fileName, " +
+        "filetable.filePath, " +
+        "versiontable.versionDate, " +
+        "filelink.versionID, " +
+        "filetable.fileID " +
+        "FROM " +
+        "filelink " +
+        "INNER JOIN fileversiontable On (filelink.fileversionID = fileversiontable.fileversionID) " +
+        "INNER JOIN filetable On (fileversiontable.fileID = filetable.fileID) " +
+        "INNER JOIN versiontable On (versiontable.versionID = fileversiontable.filePackage) " +
+        "WHERE filelink.versionID = @versionID ";
 
     private readonly IDbClientFactory dbClientFactory;
 
@@ -72,62 +92,19 @@ public class QueryManager : IQueryManager
         return new VersionChangeStatistics(reader.GetInt64(0), reader.GetInt64(1), reader.GetInt64(2));
     });
 
-    /// <summary>
-    /// Returns a the last version of the backup.
-    /// </summary>
-    /// <returns></returns>
-    public async Task<VersionDetails> GetLastBackupAsync()
-    {
-        VersionDetails result = null;
+    public Task<VersionDetails> GetLastBackupAsync() =>
+        ReadVersionAsync("SELECT * FROM versiontable WHERE versionStatus = 0 ORDER BY versionID DESC LIMIT 1");
 
-        // obtain lastest backup
-        using (var dbClient = dbClientFactory.CreateDbClient())
-        using (var reader = await dbClient.ExecuteDataReaderAsync(CommandType.Text, "SELECT * FROM versiontable WHERE versionStatus = 0 ORDER BY versionID DESC LIMIT 1", null))
-        {
-            if (await reader.ReadAsync())
-            {
-                result = VersionDetails.FromReader(reader);
-            }
-
-            await reader.CloseAsync();
-        }
-
-        return result;
-    }
+    public Task<VersionDetails> GetLastFullBackupAsync() =>
+        ReadVersionAsync("SELECT * FROM versiontable WHERE versionStatus = 0 AND versionType = 2 ORDER BY versionID DESC LIMIT 1");
 
     /// <summary>
-    /// Returns a the last version of the full backup.
+    /// Returns all active versions, newest first unless <paramref name="desc"/> is false.
     /// </summary>
-    /// <returns></returns>
-    public async Task<VersionDetails> GetLastFullBackupAsync()
-    {
-        VersionDetails result = null;
-
-        // obtain last full backup
-        using (var dbClient = dbClientFactory.CreateDbClient())
-        using (var reader = await dbClient.ExecuteDataReaderAsync(CommandType.Text, "SELECT * FROM versiontable WHERE versionStatus = 0 AND versionType = 2 ORDER BY versionID DESC LIMIT 1", null))
-        {
-            if (await reader.ReadAsync())
-            {
-                result = VersionDetails.FromReader(reader);
-            }
-
-            await reader.CloseAsync();
-        }
-
-        return result;
-    }
-
-    /// <summary>
-    /// Returns all versions, ordered by date ascending (except if specified otherwise).
-    /// </summary>
-    /// <param name="desc"></param>
-    /// <returns></returns>
     public List<VersionDetails> GetVersions(bool desc = true)
     {
         var result = new List<VersionDetails>();
 
-        // obtain all backups
         using (var dbClient = dbClientFactory.CreateDbClient())
         using (var reader = dbClient.ExecuteDataReader(
             CommandType.Text,
@@ -145,10 +122,6 @@ public class QueryManager : IQueryManager
         return result;
     }
 
-    /// <summary>
-    /// Returns the number of active backups.
-    /// </summary>
-    /// <returns></returns>
     public async Task<int> GetNumberOfVersionsAsync()
     {
         using var dbClient = dbClientFactory.CreateDbClient();
@@ -157,70 +130,31 @@ public class QueryManager : IQueryManager
         return Convert.ToInt32(result ?? 0);
     }
 
-    /// <summary>
-    /// Returns a the oldest version of the full backup.
-    /// </summary>
-    /// <returns></returns>
-    public async Task<VersionDetails> GetOldestBackupAsync()
+    public Task<VersionDetails> GetOldestBackupAsync() =>
+        ReadVersionAsync("SELECT * FROM versiontable WHERE versionStatus = 0 ORDER BY versionID ASC LIMIT 1");
+
+    public Task<VersionDetails> GetVersionByIdAsync(string id) =>
+        ReadVersionAsync("SELECT * FROM versiontable WHERE versionID = @id", ("id", id));
+
+    private async Task<VersionDetails> ReadVersionAsync(string query, params (string, object)[] parameters)
     {
-        VersionDetails result = null;
+        using var dbClient = dbClientFactory.CreateDbClient();
+        using var reader = await dbClient.ExecuteDataReaderAsync(CommandType.Text, query, parameters);
+        var result = await reader.ReadAsync() ? VersionDetails.FromReader(reader) : null;
 
-        // obtain oldest backup
-        using (var dbClient = dbClientFactory.CreateDbClient())
-        using (var reader = await dbClient.ExecuteDataReaderAsync(CommandType.Text, "SELECT * FROM versiontable WHERE versionStatus = 0 ORDER BY versionID ASC LIMIT 1", null))
-        {
-            if (await reader.ReadAsync())
-            {
-                result = VersionDetails.FromReader(reader);
-            }
-
-            await reader.CloseAsync();
-        }
-
+        await reader.CloseAsync();
         return result;
     }
 
     /// <summary>
-    /// Returns the version details for a given version id.
+    /// Returns all folders in a backup, including empty ones.
     /// </summary>
-    /// <param name="id"></param>
-    /// <returns></returns>
-    public async Task<VersionDetails> GetVersionByIdAsync(string id)
-    {
-        VersionDetails result = null;
-
-        // obtain lastest backup
-        var parameters = new (string, object)[]
-        {
-            ("id", id)
-        };
-
-        using (var dbClient = dbClientFactory.CreateDbClient())
-        using (var reader = await dbClient.ExecuteDataReaderAsync(CommandType.Text, "SELECT * FROM versiontable WHERE versionID = @id", parameters))
-        {
-            if (await reader.ReadAsync())
-            {
-                result = VersionDetails.FromReader(reader);
-            }
-
-            await reader.CloseAsync();
-        }
-
-        return result;
-    }
-
-    /// <summary>
-    /// Returns all folders in an backup.
-    /// </summary>
-    /// <param name="version"></param>
-    /// <returns></returns>
     public async Task<List<string>> GetFolderListAsync(string version, string path)
     {
         var result = new List<string>();
 
         using (var dbClient = dbClientFactory.CreateDbClient())
         {
-            // get folders from stored files
             var parameters = new (string, object)[]
             {
                 ("path", path),
@@ -268,170 +202,54 @@ public class QueryManager : IQueryManager
         return result;
     }
 
+    public Task<string> GetBackVersionWhereFileAsync(string startVersion, string searchString) =>
+        FindAdjacentVersionAsync(startVersion, searchString, next: false, inFolder: false);
+
+    public Task<string> GetBackVersionWhereFilesInFolderAsync(string startVersion, string path) =>
+        FindAdjacentVersionAsync(startVersion, path, next: false, inFolder: true);
+
+    public Task<string> GetNextVersionWhereFileAsync(string startVersion, string searchString) =>
+        FindAdjacentVersionAsync(startVersion, searchString, next: true, inFolder: false);
+
+    public Task<string> GetNextVersionWhereFilesInFolderAsync(string startVersion, string path) =>
+        FindAdjacentVersionAsync(startVersion, path, next: true, inFolder: true);
+
     /// <summary>
-    /// Returns the previous version where the corresponding search string matches.
+    /// Returns the closest active version before or after <paramref name="startVersion"/> that contains a
+    /// file whose name or path contains the search text, or a file directly inside the given folder.
     /// </summary>
-    /// <param name="startVersion"></param>
-    /// <param name="searchString"></param>
-    /// <returns></returns>
-    public async Task<string> GetBackVersionWhereFileAsync(string startVersion, string searchString)
+    private async Task<string> FindAdjacentVersionAsync(
+        string startVersion, string search, bool next, bool inFolder, [CallerMemberName] string caller = null)
     {
         try
         {
-            using var dbClient = dbClientFactory.CreateDbClient();
-            var parameters = new (string, object)[]
-            {
-                ("startVersion", int.Parse(startVersion)),
-                ("searchString", "%" + searchString + "%")
-            };
-
-            var result = await dbClient.ExecuteScalarAsync(CommandType.Text, "SELECT a.versionID FROM versiontable a " +
-                "WHERE a.versionID < @startVersion " +
-                "AND a.versionStatus = 0 " +
-                "AND EXISTS (Select 1 FROM fileversiontable, filelink, filetable " +
-                "WHERE fileversiontable.fileversionid = filelink.fileversionid " +
-                "AND filelink.versionID = a.versionID " +
-                "AND filetable.fileID = fileversiontable.fileID " +
-                "AND (filetable.filePath LIKE @searchString OR filetable.fileName LIKE @searchString)) " +
-                "ORDER BY versionID DESC LIMIT 1", parameters);
-
-            if (result != null)
-            {
-                return result.ToString();
-            }
-
-            return null;
-        }
-        catch (Exception ex)
-        {
-            Logger.Warning(ex, VersionNavigationFailureMessage);
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// Returns the previous version where the corresponding path.
-    /// </summary>
-    /// <param name="startVersion"></param>
-    /// <param name="searchString"></param>
-    /// <returns></returns>
-    public async Task<string> GetBackVersionWhereFilesInFolderAsync(string startVersion, string path)
-    {
-        try
-        {
-            path = GetPathWithSlashes(path);
+            var (comparison, order) = next ? (">", "ASC") : ("<", "DESC");
+            var (filter, value) = inFolder
+                ? ("filetable.filePath = @search", GetPathWithSlashes(search))
+                : ("(filetable.filePath LIKE @search OR filetable.fileName LIKE @search)", "%" + search + "%");
 
             using var dbClient = dbClientFactory.CreateDbClient();
             var parameters = new (string, object)[]
             {
                 ("startVersion", int.Parse(startVersion)),
-                ("path", path)
+                ("search", value)
             };
 
             var result = await dbClient.ExecuteScalarAsync(CommandType.Text, "SELECT a.versionID FROM versiontable a " +
-                "WHERE a.versionID < @startVersion " +
+                $"WHERE a.versionID {comparison} @startVersion " +
                 "AND a.versionStatus = 0 " +
                 "AND EXISTS (SELECT 1 FROM fileversiontable, filelink, filetable " +
                 "WHERE fileversiontable.fileversionID = filelink.fileversionID " +
                 "AND filelink.versionID = a.versionID " +
                 "AND filetable.fileID = fileversiontable.fileID " +
-                "AND filetable.filePath = @path) " +
-                "ORDER BY versionID DESC LIMIT 1", parameters);
+                $"AND {filter}) " +
+                $"ORDER BY versionID {order} LIMIT 1", parameters);
 
-            if (result != null)
-            {
-                return result.ToString();
-            }
-
-            return null;
+            return result?.ToString();
         }
         catch (Exception ex)
         {
-            Logger.Warning(ex, VersionNavigationFailureMessage);
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// Returns the succeeding version where the corresponding search string matches.
-    /// </summary>
-    /// <param name="startVersion"></param>
-    /// <param name="searchString"></param>
-    /// <returns></returns>
-    public async Task<string> GetNextVersionWhereFileAsync(string startVersion, string searchString)
-    {
-        try
-        {
-            using var dbClient = dbClientFactory.CreateDbClient();
-            var parameters = new (string, object)[]
-            {
-                ("startVersion", int.Parse(startVersion)),
-                ("searchString", "%" + searchString + "%")
-            };
-
-            var result = await dbClient.ExecuteScalarAsync(CommandType.Text, "SELECT a.versionID FROM versiontable a " +
-                "WHERE a.versionID > @startVersion " +
-                "AND a.versionStatus = 0 " +
-                "AND EXISTS (SELECT 1 FROM fileversiontable, filelink, filetable " +
-                "WHERE fileversiontable.fileversionid = filelink.fileversionid " +
-                "AND filelink.versionID = a.versionID " +
-                "AND filetable.fileID = fileversiontable.fileID " +
-                "AND (filetable.filePath LIKE @searchString OR filetable.fileName LIKE @searchString)) " +
-                "ORDER BY versionID ASC LIMIT 1", parameters);
-
-            if (result != null)
-            {
-                return result.ToString();
-            }
-
-            return null;
-        }
-        catch (Exception ex)
-        {
-            Logger.Warning(ex, VersionNavigationFailureMessage);
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// Returns the succeeding version where the corresponding path.
-    /// </summary>
-    /// <param name="startVersion"></param>
-    /// <param name="searchString"></param>
-    /// <returns></returns>
-    public async Task<string> GetNextVersionWhereFilesInFolderAsync(string startVersion, string path)
-    {
-        try
-        {
-            path = GetPathWithSlashes(path);
-
-            using var dbClient = dbClientFactory.CreateDbClient();
-            var parameters = new (string, object)[]
-            {
-                ("startVersion", int.Parse(startVersion)),
-                ("path", path)
-            };
-
-            var result = await dbClient.ExecuteScalarAsync(CommandType.Text, "SELECT a.versionID FROM versiontable a " +
-                "WHERE a.versionID > @startVersion " +
-                "AND a.versionStatus = 0 " +
-                "AND EXISTS (SELECT 1 FROM fileversiontable, filelink, filetable " +
-                "WHERE fileversiontable.fileversionid = filelink.fileversionid " +
-                "AND filelink.versionID = a.versionID " +
-                "AND filetable.fileID = fileversiontable.fileID " +
-                "AND filetable.filePath = @path) " +
-                "ORDER BY versionID ASC LIMIT 1", parameters);
-
-            if (result != null)
-            {
-                return result.ToString();
-            }
-
-            return null;
-        }
-        catch (Exception ex)
-        {
-            Logger.Warning(ex, VersionNavigationFailureMessage);
+            Logger.Warning(ex, "Version navigation query failed in {Method}.", caller);
             return null;
         }
     }
@@ -439,9 +257,6 @@ public class QueryManager : IQueryManager
     /// <summary>
     /// Returns a list of all versions for a given file.
     /// </summary>
-    /// <param name="fileName"></param>
-    /// <param name="filePath"></param>
-    /// <returns></returns>
     public async Task<List<FileTableRow>> GetVersionsByFileAsync(string fileName, string filePath)
     {
         var result = new List<FileTableRow>();
@@ -453,7 +268,6 @@ public class QueryManager : IQueryManager
                 ("filePath", filePath)
             };
 
-            // get folders from stored files
             using var reader = await dbClient.ExecuteDataReaderAsync(
                 CommandType.Text,
                 "SELECT filetable.fileID AS fileID, fileName, filePath, fileSize, fileDateCreated, fileDateModified, filePackage, fileType, fileStatus, versionDate, versionStatus " +
@@ -477,14 +291,10 @@ public class QueryManager : IQueryManager
     /// <summary>
     /// Returns a list of all files for the given version and path.
     /// </summary>
-    /// <param name="version"></param>
-    /// <param name="path"></param>
-    /// <returns></returns>
     public async Task<List<FileTableRow>> GetFilesByVersionAsync(string version, string path)
     {
         var result = new List<FileTableRow>();
 
-        // fix path
         path = GetPathWithSlashes(path);
 
         using (var dbClient = dbClientFactory.CreateDbClient())
@@ -494,28 +304,9 @@ public class QueryManager : IQueryManager
                 ("versionID", version)
             };
 
-            // get folders from stored files
             using var reader = await dbClient.ExecuteDataReaderAsync(
                 CommandType.Text,
-                "SELECT " +
-                "fileversiontable.fileStatus, " +
-                "fileversiontable.fileType, " +
-                "fileversiontable.fileDateModified, " +
-                "fileversiontable.fileDateCreated, " +
-                "fileversiontable.fileSize, " +
-                "fileversiontable.filePackage, " +
-                "fileversiontable.longfilename, " +
-                "filetable.fileName, " +
-                "filetable.filePath, " +
-                "versiontable.versionDate, " +
-                "filelink.versionID, " +
-                "filetable.fileID " +
-                "FROM " +
-                "filelink " +
-                "INNER JOIN fileversiontable On (filelink.fileversionID = fileversiontable.fileversionID) " +
-                "INNER JOIN filetable On (fileversiontable.fileID = filetable.fileID) " +
-                "INNER JOIN versiontable On (versiontable.versionID = fileversiontable.filePackage) " +
-                "WHERE filelink.versionID = @versionID " +
+                FilesByVersionQuery +
                 "And filePath = @filePath",
                 fileSelectParameters);
             while (await reader.ReadAsync())
@@ -548,25 +339,7 @@ public class QueryManager : IQueryManager
 
             using var reader = await dbClient.ExecuteDataReaderAsync(
                 CommandType.Text,
-                "SELECT " +
-                "fileversiontable.fileStatus, " +
-                "fileversiontable.fileType, " +
-                "fileversiontable.fileDateModified, " +
-                "fileversiontable.fileDateCreated, " +
-                "fileversiontable.fileSize, " +
-                "fileversiontable.filePackage, " +
-                "fileversiontable.longfilename, " +
-                "filetable.fileName, " +
-                "filetable.filePath, " +
-                "versiontable.versionDate, " +
-                "filelink.versionID, " +
-                "filetable.fileID " +
-                "FROM " +
-                "filelink " +
-                "INNER JOIN fileversiontable On (filelink.fileversionID = fileversiontable.fileversionID) " +
-                "INNER JOIN filetable On (fileversiontable.fileID = filetable.fileID) " +
-                "INNER JOIN versiontable On (versiontable.versionID = fileversiontable.filePackage) " +
-                "WHERE filelink.versionID = @versionID " +
+                FilesByVersionQuery +
                 "AND (filetable.fileName LIKE @searchTerm OR filetable.filePath LIKE @searchTerm) " +
                 "ORDER BY filetable.filePath, filetable.fileName " +
                 "LIMIT @limit",
@@ -688,13 +461,10 @@ public class QueryManager : IQueryManager
     }
 
     /// <summary>
-    /// Returns a local file path if the file is directly accessable, otherwise null.
+    /// Returns a local file path if the file is directly accessible, otherwise null.
     /// </summary>
-    /// <param name="file"></param>
-    /// <returns></returns>
     public string GetFileNameFromDrive(FileTableRow file)
     {
-        // check if we can directly read file?
         if (file.FileType.ToFileTypeKind() == FileTypeKind.RegularCopy)
         {
             var folderPath = configurationManager.BackupFolder;
@@ -721,14 +491,8 @@ public class QueryManager : IQueryManager
     }
 
     /// <summary>
-    /// Returns a local file path; the file will be temporarily copied to local device.
+    /// Returns the path of a stored file and whether that path is a temporary local copy.
     /// </summary>
-    /// <param name="versionId"></param>
-    /// <param name="fileName"></param>
-    /// <param name="filePath"></param>
-    /// <param name="password"></param>
-    /// <param name="temp"></param>
-    /// <returns></returns>
     public async Task<ValueTuple<string, bool>> GetFileNameFromDriveAsync(int versionId, string fileName, string filePath, string password)
     {
         using var dbClient = dbClientFactory.CreateDbClient();
@@ -791,9 +555,6 @@ public class QueryManager : IQueryManager
     /// Returns true if the given backup stored a new or modified file anywhere below the given path.
     /// The path is matched literally as a case-insensitive prefix.
     /// </summary>
-    /// <param name="path"></param>
-    /// <param name="versionId"></param>
-    /// <returns></returns>
     public async Task<bool> HasChangesOrNewAsync(string path, string versionId)
     {
         using var dbClient = dbClientFactory.CreateDbClient();
@@ -818,8 +579,6 @@ public class QueryManager : IQueryManager
     /// Returns the names of the direct child folders of <paramref name="path"/> that contain at least
     /// one file, at any depth, that the given backup stored as new or modified.
     /// </summary>
-    /// <param name="versionId"></param>
-    /// <param name="path"></param>
     /// <returns>Child folder names, compared case-insensitively.</returns>
     public async Task<IReadOnlySet<string>> GetChangedChildFoldersAsync(string versionId, string path)
     {
@@ -858,15 +617,10 @@ public class QueryManager : IQueryManager
     /// <summary>
     /// Returns the full restore folder name, given the folder and version.
     /// </summary>
-    /// <param name="folder"></param>
-    /// <param name="version"></param>
-    /// <returns></returns>
     public async Task<string> GetFullRestoreFolderAsync(string folder, string version)
     {
-        // correct path
         folder = GetPathWithSlashes(folder);
 
-        // obtain source folders
         var sourcesInVersion = (await GetVersionByIdAsync(version)).Sources;
         if (string.IsNullOrEmpty(sourcesInVersion))
         {
@@ -883,7 +637,6 @@ public class QueryManager : IQueryManager
     {
         try
         {
-            // correct path
             path = GetPathWithoutSlashes(path);
 
             if (configurationManager.ShowLocalizedPath != "1")
@@ -891,7 +644,6 @@ public class QueryManager : IQueryManager
                 return path;
             }
 
-            // search path in database
             using (var dbClient = dbClientFactory.CreateDbClient())
             {
                 var parameters = new (string, object)[]
@@ -918,8 +670,9 @@ public class QueryManager : IQueryManager
 
             return path;
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.Warning(ex, "Localized path lookup failed.");
             return path;
         }
     }
