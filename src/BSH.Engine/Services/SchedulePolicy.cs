@@ -95,8 +95,12 @@ public sealed class SchedulePolicy
             _ => TimeSpan.FromDays(retentionInterval),
         };
 
-        return versions
-            .Where(version => !version.Stable && now.Subtract(version.CreationDate) > retentionAge)
+        // Backups can fail for longer than the retention age, so the newest one always stays.
+        var versionList = versions.ToList();
+        var newestVersion = versionList.MaxBy(version => version.CreationDate);
+
+        return versionList
+            .Where(version => version != newestVersion && !version.Stable && now.Subtract(version.CreationDate) > retentionAge)
             .ToList();
     }
 }

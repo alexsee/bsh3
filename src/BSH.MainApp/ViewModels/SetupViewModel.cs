@@ -366,8 +366,8 @@ public partial class SetupViewModel : ObservableObject
             }
 
             await orchestrationService.StartAsync(true);
-            var backupStarted = await jobService.CreateBackupAsync(BackupTitles.First, "", statusDialog: false);
-            if (!backupStarted)
+            var firstBackup = await jobService.CreateBackupAsync(BackupTitles.First, "", statusDialog: false);
+            if (!firstBackup.Started || firstBackup.Canceled)
             {
                 ValidationErrorMessage = "Setup_Validation_FirstBackupFailed".GetLocalizedOrKey();
                 CurrentStep = SetupWizardStep.Mode;

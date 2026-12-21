@@ -100,7 +100,7 @@ public class BackupController : IDisposable
     /// <param name="shutdownApp">Specifies if the application should be closed after completion.</param>
     /// <param name="sourceFolders">Specifies the source folders to consider for the backup.</param>
     /// <returns></returns>
-    public async Task<bool> CreateBackupAsync(string title, string description, bool statusDialog = true, bool fullBackup = false, bool shutdownPC = false, bool shutdownApp = false, string sourceFolders = "")
+    public async Task<JobSessionResult> CreateBackupAsync(string title, string description, bool statusDialog = true, bool fullBackup = false, bool shutdownPC = false, bool shutdownApp = false, string sourceFolders = "")
     {
         _logger.Debug("Backup task is started with title: {Title}, description: {Description}, statusDialog: {StatusDialog}, fullBackup: {FullBackup}",
             title, description, statusDialog, fullBackup);
@@ -108,7 +108,7 @@ public class BackupController : IDisposable
         var result = await jobSessionRunner.RunSingleBackupAsync(title, description, presenter, statusDialog, fullBackup, sourceFolders);
         if (!await HandleSessionStartAsync(result, "backup", statusDialog))
         {
-            return false;
+            return result;
         }
 
         await presenter.CompleteAsync(triggerShutdown: shutdownPC, honorCompletionActions: !result.Canceled);
@@ -118,7 +118,7 @@ public class BackupController : IDisposable
             AppLifecycle.Exit(closeWindows: false);
         }
 
-        return !result.Canceled;
+        return result;
     }
 
     /// <summary>
