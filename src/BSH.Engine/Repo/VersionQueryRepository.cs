@@ -220,12 +220,7 @@ public class VersionQueryRepository : IVersionQueryRepository
 
     public async Task<double> GetTotalBackupFileSizeAsync(DbClient dbClient)
     {
-        var result = await dbClient.ExecuteScalarAsync("SELECT SUM(FileSize) FROM fileversiontable");
-        if (result == null)
-        {
-            return 0;
-        }
-
-        return double.TryParse(result.ToString(), out var parsed) ? parsed : 0;
+        var result = await dbClient.ExecuteScalarAsync("SELECT COALESCE(SUM(fileSize), 0) FROM fileversiontable");
+        return Convert.ToDouble(result);
     }
 }

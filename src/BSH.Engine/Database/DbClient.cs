@@ -18,33 +18,19 @@ public class DbClient : IDisposable
 {
     private const int DefaultCommandTimeout = 60000;
 
-    #region Fields
-
     SQLiteConnection _connection;
     SQLiteTransaction _transaction;
     readonly List<SQLiteCommand> _readerCommands = new();
     bool _disposed;
 
-    #endregion
-
-    #region Construction / Destruction
-
     /// <summary>
     /// Creates a SQLite client for the given connection string.
     /// </summary>
-    /// <param name="connectionString">the SQLite connection string</param>
     public DbClient(string connectionString)
     {
         _connection = new SQLiteConnection(connectionString);
     }
 
-    #endregion
-
-    #region Methods
-
-    /// <summary>
-    /// Method to open the connection
-    /// </summary>
     private void OpenConnection()
     {
         if (_connection.State != ConnectionState.Open)
@@ -53,9 +39,6 @@ public class DbClient : IDisposable
         }
     }
 
-    /// <summary>
-    /// Method to open the connection
-    /// </summary>
     private async Task OpenConnectionAsync()
     {
         if (_connection.State != ConnectionState.Open)
@@ -64,9 +47,6 @@ public class DbClient : IDisposable
         }
     }
 
-    /// <summary>
-    /// Method to close the connection
-    /// </summary>
     private void CloseConnection()
     {
         if (_connection.State != ConnectionState.Closed && _transaction == null)
@@ -161,10 +141,6 @@ public class DbClient : IDisposable
     /// <summary>
     /// Executes a query and returns the result as a <see cref="DataSet"/>.
     /// </summary>
-    /// <param name="commandType">the command type</param>
-    /// <param name="commandText">the command to execute</param>
-    /// <param name="parameters">parameters for the command</param>
-    /// <returns>the dataset with the execution results</returns>
     public DataSet ExecuteDataSet(CommandType commandType, string commandText, (string, object)[] parameters)
     {
         OpenConnection();
@@ -187,10 +163,6 @@ public class DbClient : IDisposable
     /// Executes a query and returns a data reader. The reader must be disposed
     /// before this client is disposed.
     /// </summary>
-    /// <param name="commandType">the command type</param>
-    /// <param name="commandText">the command text</param>
-    /// <param name="parameters">the parameters</param>
-    /// <returns>the data reader</returns>
     public IDataReader ExecuteDataReader(CommandType commandType, string commandText, (string, object)[] parameters)
     {
         OpenConnection();
@@ -213,10 +185,6 @@ public class DbClient : IDisposable
     /// Executes a query and returns a data reader. The reader must be disposed
     /// before this client is disposed.
     /// </summary>
-    /// <param name="commandType">the command type</param>
-    /// <param name="commandText">the command text</param>
-    /// <param name="parameters">the parameters</param>
-    /// <returns>the data reader</returns>
     public async Task<DbDataReader> ExecuteDataReaderAsync(CommandType commandType, string commandText, (string, object)[] parameters)
     {
         await OpenConnectionAsync();
@@ -293,10 +261,6 @@ public class DbClient : IDisposable
     /// <summary>
     /// Creates a new command bound to the current connection and transaction.
     /// </summary>
-    /// <param name="commandType">the command type</param>
-    /// <param name="commandText">the command text</param>
-    /// <param name="parameters">the parameters</param>
-    /// <returns>the command</returns>
     private SQLiteCommand CreateCommand(CommandType commandType, string commandText, (string, object)[] parameters)
     {
         var command = _connection.CreateCommand();
@@ -312,5 +276,4 @@ public class DbClient : IDisposable
 
         return command;
     }
-    #endregion
 }

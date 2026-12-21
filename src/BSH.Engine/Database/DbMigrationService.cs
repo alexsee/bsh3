@@ -39,7 +39,6 @@ public class DbMigrationService : IDbMigrationService
             configurationManager.DBVersion = "1";
         }
 
-        // Version 1 auf 2 aktualisieren
         if (configurationManager.DBVersion == "1")
         {
             await dbClient.ExecuteNonQueryAsync("ALTER TABLE versiontable ADD versionSources TEXT");
@@ -47,7 +46,6 @@ public class DbMigrationService : IDbMigrationService
             configurationManager.DBVersion = "2";
         }
 
-        // Version 2 auf 3 aktualisieren
         if (configurationManager.DBVersion == "2")
         {
             await dbClient.ExecuteNonQueryAsync("DROP INDEX IF EXISTS fileHash");
@@ -59,7 +57,6 @@ public class DbMigrationService : IDbMigrationService
             configurationManager.DBVersion = "3";
         }
 
-        // Version 3 auf 4 aktualisieren
         if (configurationManager.DBVersion == "3")
         {
             await dbClient.ExecuteNonQueryAsync("CREATE TABLE foldertable (id INTEGER PRIMARY KEY, folder TEXT)");
@@ -68,7 +65,6 @@ public class DbMigrationService : IDbMigrationService
             configurationManager.DBVersion = "4";
         }
 
-        // Version 4 auf 5 aktualisieren
         if (configurationManager.DBVersion == "4")
         {
             // materialize the rows first so the reader is closed before updating
@@ -105,21 +101,18 @@ public class DbMigrationService : IDbMigrationService
             configurationManager.DBVersion = "5";
         }
 
-        // Version 5 auf 6 aktualisieren
         if (configurationManager.DBVersion == "5")
         {
             await dbClient.ExecuteNonQueryAsync("ALTER TABLE fileversiontable ADD longfilename TEXT");
             configurationManager.DBVersion = "6";
         }
 
-        // Version 6 auf 7 aktualisieren
         if (configurationManager.DBVersion == "6")
         {
             await dbClient.ExecuteNonQueryAsync("CREATE INDEX filePackageIndex ON fileversiontable (filePackage)");
             configurationManager.DBVersion = "7";
         }
 
-        // Version 7 auf 8 aktualisieren
         if (configurationManager.DBVersion == "7")
         {
             // set timezone
@@ -127,14 +120,12 @@ public class DbMigrationService : IDbMigrationService
             configurationManager.DBVersion = "8";
         }
 
-        // Version 8 auf 9 aktualisieren
         if (configurationManager.DBVersion == "8")
         {
             await dbClient.ExecuteNonQueryAsync("PRAGMA journal_mode=WAL;");
             configurationManager.DBVersion = "9";
         }
 
-        // Version 9 auf 10 aktualisieren
         if (configurationManager.DBVersion == "9")
         {
             await dbClient.ExecuteNonQueryAsync("CREATE INDEX IF NOT EXISTS fileIdIndex ON fileversiontable (fileID)");
