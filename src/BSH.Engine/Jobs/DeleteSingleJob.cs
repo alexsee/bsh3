@@ -4,7 +4,6 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
-using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Contracts;
@@ -19,9 +18,6 @@ using Serilog;
 
 namespace Brightbits.BSH.Engine.Jobs;
 
-/// <summary>
-/// Class for single file deletion
-/// </summary>
 public class DeleteSingleJob : Job
 {
     private static readonly ILogger _logger = Log.ForContext<DeleteSingleJob>();
@@ -41,18 +37,6 @@ public class DeleteSingleJob : Job
 
     /// <summary>
     /// Starts the single file deletion from the backup device.
-    /// </summary>
-    /// <param name="fileFilter">The exact file name, or empty to delete a folder.</param>
-    /// <param name="pathFilter">The literal database path of the file parent or selected folder.</param>
-    /// <exception cref="DeviceNotReadyException"></exception>
-    /// <exception cref="DatabaseFileNotUpdatedException"></exception>
-    public Task DeleteSingleAsync(string fileFilter, string pathFilter)
-    {
-        return DeleteSingleAsync(fileFilter, pathFilter, null, CancellationToken.None);
-    }
-
-    /// <summary>
-    /// Starts the single file deletion from the backup device.
     /// When <paramref name="versionIds"/> is null or empty, the file is removed from all backups.
     /// Otherwise only the specified backup versions are unlinked (storage is deleted only when no
     /// remaining version still references the content).
@@ -65,7 +49,7 @@ public class DeleteSingleJob : Job
     public async Task DeleteSingleAsync(
         string fileFilter,
         string pathFilter,
-        IReadOnlyList<int> versionIds,
+        IReadOnlyList<int> versionIds = null,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();

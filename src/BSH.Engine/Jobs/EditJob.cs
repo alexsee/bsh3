@@ -4,7 +4,6 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
-using System.Globalization;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -21,9 +20,6 @@ using Serilog;
 
 namespace Brightbits.BSH.Engine.Jobs;
 
-/// <summary>
-/// Class for edit tasks
-/// </summary>
 public class EditJob : Job
 {
     private static readonly ILogger _logger = Log.ForContext<EditJob>();
@@ -49,7 +45,6 @@ public class EditJob : Job
     /// <summary>
     /// Starts the decryption task for all files of all backups that are encrypted.
     /// </summary>
-    /// <param name="cancellationToken"></param>
     /// <exception cref="DeviceNotReadyException"></exception>
     /// <exception cref="DatabaseFileNotUpdatedException"></exception>
     public async Task EditAsync(CancellationToken cancellationToken = default)
@@ -80,10 +75,7 @@ public class EditJob : Job
 
             storage.Open();
 
-            var numFiles = await versionQueryRepository.CountEditableFilesAsync(dbClient);
-            ReportProgress(numFiles, 0);
-
-            var editableFiles = new List<EditableFile>(numFiles);
+            var editableFiles = new List<EditableFile>();
             using (var reader = await versionQueryRepository.GetEditableFilesAsync(dbClient))
             {
                 while (await reader.ReadAsync())
@@ -102,6 +94,7 @@ public class EditJob : Job
                 await reader.CloseAsync();
             }
 
+            ReportProgress(editableFiles.Count, 0);
             cancellationToken.ThrowIfCancellationRequested();
 
             for (var i = 0; i < editableFiles.Count; i++)
@@ -112,7 +105,7 @@ public class EditJob : Job
                 var remoteFilePath = file.GetRemoteFilePath();
 
                 ReportFileProgress(remoteFilePath);
-                ReportProgress(numFiles, i);
+                ReportProgress(editableFiles.Count, i);
 
                 try
                 {
@@ -155,10 +148,6 @@ public class EditJob : Job
     /// <summary>
     /// Decrypts a single file from the backup device via the StorageManager.
     /// </summary>
-    /// <param name="dbClient"></param>
-    /// <param name="remoteFile"></param>
-    /// <param name="fileType"></param>
-    /// <param name="fileVersionId"></param>
     private async Task EditFileFromDeviceAsync(DbClient dbClient, string remoteFile, int fileType, long fileVersionId)
     {
         var decryptedFileType = fileType.ToFileTypeKind() switch

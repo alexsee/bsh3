@@ -68,10 +68,13 @@ public class EditTests
         var storage = new RecordingEditStorage();
         using var editJob = CreateEditJob(storage);
         editJob.Password = "test123";
+        var observer = new JobReportStub();
+        editJob.AddObserver(observer);
 
         await editJob.EditAsync();
 
         Assert.That(editJob.FileErrorList, Is.Empty);
+        Assert.That(observer.ReportedProgress, Is.EqualTo(new[] { (0, 0), (2, 0), (2, 0), (2, 1) }));
         Assert.That(configurationManager.Encrypt, Is.EqualTo(0));
         Assert.That(configurationManager.EncryptPassMD5, Is.Empty);
         Assert.That(storage.DecryptedFiles, Has.Count.EqualTo(2));

@@ -21,9 +21,6 @@ using Serilog;
 
 namespace Brightbits.BSH.Engine.Jobs;
 
-/// <summary>
-/// Class for the restore task
-/// </summary>
 public class RestoreJob : Job
 {
     private static readonly ILogger _logger = Log.ForContext<RestoreJob>();
@@ -72,13 +69,12 @@ public class RestoreJob : Job
     /// from the database to correctly restore the corresponding file
     /// versions.
     /// </summary>
-    /// <param name="token"></param>
     /// <exception cref="DeviceNotReadyException"></exception>
     public async Task RestoreAsync(CancellationToken token)
     {
         ApplyJobCulture();
 
-        _logger.Information("Begin restore", new { Version, File, Destination });
+        _logger.Information("Begin restore of version {Version}.", Version);
 
         ReportState(JobState.RUNNING);
         ReportStatus(Resources.STATUS_PREPARE, Resources.STATUS_RESTORE_PREPARE);
@@ -175,7 +171,7 @@ public class RestoreJob : Job
                         var fileDest = GetFileDestination(destFolders, toOriginalLocation, filePath);
                         CreateDirectoryBestEffort(fileDest);
 
-                        await CopyFileFromDevice(storage, reader, fileDest);
+                        await CopyFileFromDevice(reader, fileDest);
                         _logger.Information("File {FileName} restored successfully.", filePath + fileName);
                     }
                     catch (Exception ex)
@@ -250,7 +246,7 @@ public class RestoreJob : Job
             throw new AmbiguousRestoreLocationException(candidates);
         }
 
-        var destination = storedFolder;
+        string destination;
         if (candidates.Count == 1)
         {
             destination = candidates[0];
@@ -260,7 +256,7 @@ public class RestoreJob : Job
             // stored path does not match any known source root; fall back to the first destination
             destination = destFolders[0] + separator + storedFolder.TrimStart(separator);
         }
-        else if (destFolders.Count == 1)
+        else
         {
             // strip the stored root ("\Documents\...") and re-root at the destination
             var separatorIndex = storedFolder.IndexOf(separator, 2);
@@ -293,18 +289,12 @@ public class RestoreJob : Job
     /// Copies a single file from the backup device to the local file system
     /// using the StorageManager.
     /// </summary>
-    /// <param name="storage"></param>
-    /// <param name="reader"></param>
-    /// <param name="destination"></param>
-    /// <param name="warning"></param>
     /// <exception cref="FileNotProcessedException"></exception>
-    public async Task CopyFileFromDevice(IStorageProvider storage, IDataReader reader, string destination, bool warning = true)
+    public async Task CopyFileFromDevice(IDataReader reader, string destination)
     {
-        ArgumentNullException.ThrowIfNull(storage);
-
         var localFilePath = Path.Combine(destination, reader.GetString("fileName"));
 
-        if (await ShouldSkipOverwriteAsync(localFilePath, destination, reader, warning))
+        if (await ShouldSkipOverwriteAsync(localFilePath, destination, reader))
         {
             return;
         }
@@ -351,9 +341,9 @@ public class RestoreJob : Job
         }
     }
 
-    private async Task<bool> ShouldSkipOverwriteAsync(string localFilePath, string destination, IDataReader reader, bool warning)
+    private async Task<bool> ShouldSkipOverwriteAsync(string localFilePath, string destination, IDataReader reader)
     {
-        if (!warning || !System.IO.File.Exists(localFilePath))
+        if (!System.IO.File.Exists(localFilePath))
         {
             return false;
         }
