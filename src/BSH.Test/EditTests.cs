@@ -301,7 +301,7 @@ public class EditTests
         public void DeleteFileFromStorageEncrypted(string remoteFile) { }
         public bool DeleteDirectory(string remoteDirectory) => true;
         public bool RenameDirectory(string remoteDirectorySource, string remoteDirectoryTarget) => true;
-        public bool UploadDatabaseFile(string databaseFile) => true;
+        public void UploadDatabaseFile(string databaseFile) { }
         public void UpdateStorageVersion(int versionId) { }
         public bool IsPathTooLong(string path, bool compression, bool encryption) => false;
         public long GetFreeSpace() => 42;

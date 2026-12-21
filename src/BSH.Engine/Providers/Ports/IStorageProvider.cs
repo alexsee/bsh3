@@ -40,7 +40,7 @@ public interface IStorageProvider : IDisposable
 
     bool RenameDirectory(string remoteDirectorySource, string remoteDirectoryTarget);
 
-    bool UploadDatabaseFile(string databaseFile);
+    void UploadDatabaseFile(string databaseFile);
 
     void UpdateStorageVersion(int versionId);
 

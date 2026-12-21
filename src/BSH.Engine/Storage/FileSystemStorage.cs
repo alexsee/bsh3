@@ -243,10 +243,9 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
         }
     }
 
-    public bool UploadDatabaseFile(string databaseFile)
+    public void UploadDatabaseFile(string databaseFile)
     {
         File.Copy(databaseFile, Path.Combine(backupFolder, "backup.bshdb"), true);
-        return true;
     }
 
     public void UpdateStorageVersion(int versionId)

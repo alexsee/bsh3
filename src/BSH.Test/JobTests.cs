@@ -8,9 +8,11 @@ using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Contracts.Database;
 using Brightbits.BSH.Engine.Contracts.Repo;
+using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Providers.Ports;
+using Brightbits.BSH.Engine.Storage;
 using BSH.Test.Helpers;
 using BSH.Test.Mocks;
 using NUnit.Framework;
@@ -55,7 +57,26 @@ public class JobTests
         Assert.That(storage.UploadDatabaseFileCalls, Is.EqualTo(1));
     }
 
-    private static TestJob CreateTestJob(EngineJobTestContext context, StorageMock? storage = null)
+    [Test]
+    public async Task RejectedFtpDatabaseUploadEndsInErrorState()
+    {
+        await using var context = await EngineJobTestContext.CreateAsync("job-database-upload");
+        // Skip the version marker so that only the database upload can fail.
+        context.ConfigurationManager.OldBackupPrevent = "not-a-version";
+
+        await using var server = new VersionMarkerFtpServer("7", rejectUploads: true);
+        using var storage = new FtpStorage("127.0.0.1", server.Port, "user", "pass", "/backups", "UTF-8", false, 7);
+        storage.Open();
+        using var job = CreateTestJob(context, storage);
+        var report = new JobReportStub();
+        job.AddObserver(report);
+
+        Assert.Throws<DatabaseFileNotUpdatedException>(job.UpdateDatabase);
+        Assert.That(server.UploadReceived, Is.True, "The database must reach the FTP server.");
+        Assert.That(report.ReportedStates, Is.EqualTo(new[] { JobState.ERROR }));
+    }
+
+    private static TestJob CreateTestJob(EngineJobTestContext context, IStorageProvider? storage = null)
     {
         return new TestJob(
             storage ?? new StorageMock(),

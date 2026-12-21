@@ -367,10 +367,13 @@ public sealed class FtpStorage : Storage, IStorageProvider
         }
     }
 
-    public bool UploadDatabaseFile(string databaseFile)
+    public void UploadDatabaseFile(string databaseFile)
     {
         var result = ftpClient.UploadFile(databaseFile, GetFtpPath(Combine(folderPath, "backup.bshdb")));
-        return result == FtpStatus.Success;
+        if (result != FtpStatus.Success)
+        {
+            throw new IOException("The database file could not be uploaded to the FTP server.");
+        }
     }
 
     public bool CopyFileFromStorage(string localFile, string remoteFile)
