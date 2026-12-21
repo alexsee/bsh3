@@ -21,7 +21,6 @@ public sealed class WinUIJobSessionPresenter : IJobSessionPresenter
     private readonly ICompletionActionService completionActionService;
     private readonly IPresentationService presentationService;
     private readonly IStatusService statusService;
-    private CancellationToken cancellationToken;
     private bool statusWindowShown;
 
     public WinUIJobSessionPresenter(
@@ -47,7 +46,7 @@ public sealed class WinUIJobSessionPresenter : IJobSessionPresenter
         statusWindowShown = true;
     }
 
-    public async Task CompleteAsync(bool triggerShutdown = false, bool triggerHibernate = false, bool honorCompletionActions = true)
+    public async Task CompleteAsync(bool triggerShutdown = false, bool honorCompletionActions = true)
     {
         var action = TaskCompleteAction.NoAction;
         if (statusWindowShown)
@@ -56,7 +55,7 @@ public sealed class WinUIJobSessionPresenter : IJobSessionPresenter
             statusWindowShown = false;
         }
 
-        var completionAction = ResolveCompletionAction(triggerShutdown, triggerHibernate, honorCompletionActions, action);
+        var completionAction = ResolveCompletionAction(triggerShutdown, honorCompletionActions, action);
         if (completionAction != TaskCompleteAction.NoAction)
         {
             await completionActionService.ExecuteAsync(completionAction);
@@ -65,18 +64,12 @@ public sealed class WinUIJobSessionPresenter : IJobSessionPresenter
 
     private static TaskCompleteAction ResolveCompletionAction(
         bool triggerShutdown,
-        bool triggerHibernate,
         bool honorCompletionActions,
         TaskCompleteAction selectedAction)
     {
         if (triggerShutdown)
         {
             return TaskCompleteAction.ShutdownPC;
-        }
-
-        if (triggerHibernate)
-        {
-            return TaskCompleteAction.HibernatePC;
         }
 
         return honorCompletionActions ? selectedAction : TaskCompleteAction.NoAction;
@@ -120,19 +113,6 @@ public sealed class WinUIJobSessionPresenter : IJobSessionPresenter
             null);
     }
 
-    public Task CancelAsync()
-    {
-        cancelAction();
-        return Task.CompletedTask;
-    }
-
-    public CancellationToken GetCancellationToken() => cancellationToken;
-
-    public void SetCancellationToken(CancellationToken cancellationToken)
-    {
-        this.cancellationToken = cancellationToken;
-    }
-
     public FileOverwrite ResolveBatchOverwriteChoice(FileOverwrite currentOverwrite)
     {
         return statusService.LastFileOverwriteChoice switch
@@ -163,7 +143,7 @@ public sealed class WinUIJobSessionPresenter : IJobSessionPresenter
             return result;
         }
 
-        await CancelAsync();
+        cancelAction();
         return RequestOverwriteResult.NoOverwrite;
     }
 

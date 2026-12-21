@@ -2,7 +2,6 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
-using System.Threading;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Jobs;
 
@@ -23,7 +22,7 @@ public interface IJobSessionPresenter : IJobReport
     /// Handles completion of the job session, including optional shutdown/hibernate actions.
     /// Status-window completion actions should only be honored for a window opened by this session.
     /// </summary>
-    Task CompleteAsync(bool triggerShutdown = false, bool triggerHibernate = false, bool honorCompletionActions = true);
+    Task CompleteAsync(bool triggerShutdown = false, bool honorCompletionActions = true);
 
     /// <summary>
     /// Shows error dialog when another task is already running.
@@ -49,21 +48,6 @@ public interface IJobSessionPresenter : IJobReport
     /// Shows an error when the entered password is incorrect.
     /// </summary>
     Task ShowErrorPasswordWrongAsync();
-
-    /// <summary>
-    /// Cancels the running job session.
-    /// </summary>
-    Task CancelAsync();
-
-    /// <summary>
-    /// Gets the cancellation token for the current session.
-    /// </summary>
-    CancellationToken GetCancellationToken();
-
-    /// <summary>
-    /// Sets the cancellation token for the current session.
-    /// </summary>
-    void SetCancellationToken(CancellationToken cancellationToken);
 
     /// <summary>
     /// Resolves the overwrite mode that should be carried into the next batch restore item.

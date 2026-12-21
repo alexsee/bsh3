@@ -4,7 +4,6 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Contracts.Services;
 using Brightbits.BSH.Engine.Exceptions;
 using Serilog;
@@ -22,17 +21,6 @@ public sealed class JobRuntime : IDisposable
     private CancellationTokenSource cancellationTokenSource;
     private bool sessionActive;
     private bool disposed;
-
-    public bool IsCancellationRequested
-    {
-        get
-        {
-            lock (cancellationTokenSync)
-            {
-                return cancellationTokenSource?.IsCancellationRequested ?? false;
-            }
-        }
-    }
 
     public JobRuntime(
         IBackupService backupService,
@@ -150,8 +138,6 @@ public sealed class JobRuntime : IDisposable
             cancellationTokenSource?.Dispose();
             cancellationTokenSource = null;
         }
-
-        GC.SuppressFinalize(this);
     }
 
     private void ThrowIfDisposed()
