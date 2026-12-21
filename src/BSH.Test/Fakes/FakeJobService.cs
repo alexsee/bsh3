@@ -20,7 +20,7 @@ public class FakeJobService : IJobService
 
     public virtual Task<bool> CheckMediaAsync(ActionType action, bool silent = false) => Task.FromResult(true);
 
-    public virtual Task<bool> CreateBackupAsync(string title, string description, bool statusDialog = true, bool fullBackup = false, bool shutdownPC = false, string sourceFolders = "") => Task.FromResult(true);
+    public virtual Task<JobSessionResult> CreateBackupAsync(string title, string description, bool statusDialog = true, bool fullBackup = false, bool shutdownPC = false, string sourceFolders = "") => Task.FromResult(new JobSessionResult { Started = true });
 
     public virtual Task DeleteBackupAsync(string version, bool statusDialog = true) => Task.CompletedTask;
 

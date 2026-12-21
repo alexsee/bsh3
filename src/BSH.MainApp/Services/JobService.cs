@@ -107,7 +107,7 @@ public class JobService : IJobService, IDisposable
     /// <param name="shutdownPC">Specifies if the computer should be shut down after completion.</param>
     /// <param name="sourceFolders">Specifies the source folders to consider for the backup.</param>
     /// <returns></returns>
-    public async Task<bool> CreateBackupAsync(string title, string description, bool statusDialog = true, bool fullBackup = false, bool shutdownPC = false, string sourceFolders = "")
+    public async Task<JobSessionResult> CreateBackupAsync(string title, string description, bool statusDialog = true, bool fullBackup = false, bool shutdownPC = false, string sourceFolders = "")
     {
         _logger.Debug("Backup task is started with title: {Title}, description: {Description}, statusDialog: {StatusDialog}, fullBackup: {FullBackup}",
             title, description, statusDialog, fullBackup);
@@ -115,11 +115,11 @@ public class JobService : IJobService, IDisposable
         var result = await jobSessionRunner.RunSingleBackupAsync(title, description, presenter, statusDialog, fullBackup, sourceFolders);
         if (!await HandleSessionStartAsync(result, "backup", statusDialog))
         {
-            return false;
+            return result;
         }
 
         await presenter.CompleteAsync(triggerShutdown: shutdownPC && !result.Canceled, honorCompletionActions: !result.Canceled);
-        return !result.Canceled;
+        return result;
     }
 
     /// <summary>

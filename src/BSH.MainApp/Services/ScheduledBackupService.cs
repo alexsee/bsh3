@@ -108,7 +108,8 @@ public class ScheduledBackupService : IScheduledBackupService
 
         try
         {
-            if (await jobService.CreateBackupAsync("Automatisches Backup", "", false))
+            var result = await jobService.CreateBackupAsync("Automatisches Backup", "", false);
+            if (result.Succeeded)
             {
                 await RemoveOldBackups();
             }
@@ -181,7 +182,8 @@ public class ScheduledBackupService : IScheduledBackupService
                 : null;
             var fullBackupOption = schedulePolicy.ShouldPerformFullBackup(lastFullBackup?.CreationDate, DateTime.Now);
 
-            if (await jobService.CreateBackupAsync("Automatische Sicherung", "", false, fullBackupOption))
+            var result = await jobService.CreateBackupAsync("Automatische Sicherung", "", false, fullBackupOption);
+            if (result.Succeeded)
             {
                 await RemoveOldBackupsScheduled();
             }

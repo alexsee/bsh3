@@ -10,6 +10,7 @@ using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Contracts.Repo;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Providers.Ports;
+using Brightbits.BSH.Engine.Runtime;
 using Brightbits.BSH.Engine.Services;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Services;
@@ -585,16 +586,26 @@ public class ScheduledBackupServiceTests
     private sealed class RecordingJobService : FakeJobService
     {
         public bool MediaAvailable { get; set; } = true;
+        public JobSessionResult BackupResult { get; init; } = new() { Started = true };
+        public List<string> DeletedVersions { get; } = [];
         public int CreateBackupCalls { get; private set; }
         public string LastBackupTitle { get; private set; }
 
         public override Task<bool> CheckMediaAsync(ActionType action, bool silent = false) => Task.FromResult(MediaAvailable);
 
-        public override Task<bool> CreateBackupAsync(string title, string description, bool statusDialog = true, bool fullBackup = false, bool shutdownPC = false, string sourceFolders = "")
+        public override Task<JobSessionResult> CreateBackupAsync(string title, string description, bool statusDialog = true, bool fullBackup = false, bool shutdownPC = false, string sourceFolders = "")
         {
             CreateBackupCalls++;
             LastBackupTitle = title;
-            return Task.FromResult(MediaAvailable);
+            return Task.FromResult(MediaAvailable
+                ? BackupResult
+                : new JobSessionResult { Failure = JobSessionStartFailure.DeviceNotReady });
+        }
+
+        public override Task DeleteBackupAsync(string version, bool statusDialog = true)
+        {
+            DeletedVersions.Add(version);
+            return Task.CompletedTask;
         }
 
         public Task WaitForBackupAsync(int minimumCalls = 1)
@@ -616,6 +627,43 @@ public class ScheduledBackupServiceTests
         public override Task<string> GetNextVersionWhereFileAsync(string startVersion, string searchString) => Task.FromResult("");
         public override Task<string> GetNextVersionWhereFilesInFolderAsync(string startVersion, string path) => Task.FromResult("");
         public override List<VersionDetails> GetVersions(bool desc = true) => Versions;
+    }
+
+    [TestCase(TaskType.Auto, false, false, true)]
+    [TestCase(TaskType.Auto, true, false, false)]
+    [TestCase(TaskType.Auto, false, true, false)]
+    [TestCase(TaskType.Schedule, false, false, true)]
+    [TestCase(TaskType.Schedule, true, false, false)]
+    [TestCase(TaskType.Schedule, false, true, false)]
+    public async Task OldBackupsAreRemovedOnlyAfterSuccessfulBackup(TaskType taskType, bool hasErrors, bool canceled, bool expectRemoval)
+    {
+        var scheduler = new FakeSchedulerAdapter();
+        var configuration = new FakeConfigurationManager { TaskType = taskType, IntervallDelete = "auto" };
+        var repository = new FakeScheduleRepository([new ScheduleEntry { Type = 2, Date = DateTime.Now }]);
+        var jobs = new RecordingJobService
+        {
+            BackupResult = new JobSessionResult { Started = true, HasErrors = hasErrors, Canceled = canceled }
+        };
+        var day = DateTime.Now.Date.AddDays(-5);
+        var queryManager = new StubQueryManager
+        {
+            Versions =
+            [
+                new VersionDetails { Id = "superseded", CreationDate = day.AddHours(8) },
+                new VersionDetails { Id = "newest", CreationDate = day.AddHours(9) }
+            ]
+        };
+        var service = new ScheduledBackupService(
+            configuration, jobs, queryManager, repository,
+            new FakeSchedulerAdapterFactory(scheduler), new ScheduleSettingsService(configuration, repository),
+            new FakeMediaWatcherFactory());
+
+        await service.StartAsync();
+        await (taskType == TaskType.Auto ? scheduler.AutoBackup() : scheduler.HourlyBackup());
+        service.Stop();
+
+        Assert.That(jobs.CreateBackupCalls, Is.EqualTo(1));
+        Assert.That(jobs.DeletedVersions, Is.EqualTo(expectRemoval ? new[] { "superseded" } : Array.Empty<string>()));
     }
 
     [Test]

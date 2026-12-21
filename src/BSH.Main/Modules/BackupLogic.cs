@@ -446,8 +446,8 @@ static class BackupLogic
         try
         {
             // run backup
-            var succeeded = await BackupController.CreateBackupAsync("Automatisches Backup", "", false);
-            if (succeeded)
+            var result = await BackupController.CreateBackupAsync("Automatisches Backup", "", false);
+            if (result.Succeeded)
             {
                 await RemoveOldBackups();
             }
@@ -547,8 +547,8 @@ static class BackupLogic
             var FullBackup = schedulePolicy.ShouldPerformFullBackup(lastFullBackup?.CreationDate, DateTime.Now);
 
             // Backup durchführen
-            var succeeded = await BackupController.CreateBackupAsync(Resources.BACKUP_TITLE_AUTOMATIC, "", false, FullBackup);
-            if (succeeded)
+            var result = await BackupController.CreateBackupAsync(Resources.BACKUP_TITLE_AUTOMATIC, "", false, FullBackup);
+            if (result.Succeeded)
             {
                 await RemoveOldBackupsScheduled();
             }

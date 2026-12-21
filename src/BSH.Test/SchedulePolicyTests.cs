@@ -57,6 +57,26 @@ public class SchedulePolicyTests
     }
 
     [Test]
+    public void GetVersionsToDeleteKeepsNewestVersionWhenAllExceedInterval()
+    {
+        var versions = new[]
+        {
+            CreateVersion("oldest", Now.AddDays(-30)),
+            CreateVersion("newest", Now.AddDays(-8)),
+            CreateVersion("older", Now.AddDays(-9))
+        };
+        var policy = new SchedulePolicy(new ScheduleSettings
+        {
+            RetentionMode = ScheduleRetentionMode.Interval,
+            RetentionIntervalUnit = ScheduleRetentionIntervalUnit.Day,
+            RetentionInterval = 7
+        });
+
+        Assert.That(policy.GetVersionsToDelete(versions, Now).Select(x => x.Id), Is.EquivalentTo(new[] { "oldest", "older" }));
+        Assert.That(policy.GetVersionsToDelete([], Now), Is.Empty);
+    }
+
+    [Test]
     public void GetAutomaticVersionsToDeleteUsesTypedHourlyThreshold()
     {
         var supersededHourlyVersion = CreateVersion("old-hour", Now.AddHours(-37));

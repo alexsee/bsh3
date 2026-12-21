@@ -195,7 +195,7 @@ letters and parent paths are not stored, so:
 - `ScheduledBackupService.StartAsync` selects mode based on `TaskType`.
 - `Auto` mode schedules hourly backup (`ScheduleAutoBackup`) and runs cleanup policy.
 - `Schedule` mode loads DB schedule entries and registers Quartz triggers.
-- On trigger, service runs silent backup via `IJobService` and optional retention cleanup.
+- On trigger, service runs silent backup via `IJobService`. Both shells run retention cleanup only when that backup succeeded without errors. Interval retention always keeps the newest backup.
 
 ### WinForms (`BSH.Main`) additional trigger path
 - In addition to scheduler triggers, legacy shell can start backup when backup drive appears (`UsbWatchService`, `DoBackupWhenDriveIsAvailable`).
