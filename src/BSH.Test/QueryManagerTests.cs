@@ -12,6 +12,7 @@ using Brightbits.BSH.Engine.Contracts.Database;
 using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Repo;
+using Brightbits.BSH.Engine.Utils;
 using BSH.Test.Helpers;
 using BSH.Test.Mocks;
 using NUnit.Framework;
@@ -334,10 +335,49 @@ public class QueryManagerTests
         var storage = new StorageMock();
         queryManager = new QueryManager(dbClientFactory, configurationManager, new StorageFactoryMock(storage));
 
-        await queryManager.GetFileNameFromDriveAsync(1, "very-long-name.txt", "\\source_1\\", null);
+        var (path, _) = await queryManager.GetFileNameFromDriveAsync(1, "very-long-name.txt", "\\source_1\\", null);
+        TemporaryCopy.Delete(path);
 
         Assert.That(storage.CopiedFromStorageRemoteFiles, Has.Count.EqualTo(1));
         Assert.That(storage.CopiedFromStorageRemoteFiles[0], Is.EqualTo("01-01-2021 00-00-00\\_LONGFILES_\\stored-long-id"));
+    }
+
+    [Test]
+    public async Task GetFileNameFromDriveAsync_LeavesUnrelatedTempFileWithSameNameUnchanged([Values] bool copySucceeds)
+    {
+        var fileName = $"bsh-preview-{Guid.NewGuid():N}.txt";
+        await dbClientFactory.ExecuteNonQueryAsync($"INSERT INTO filetable (fileID, fileName, filePath) VALUES (4, '{fileName}', '\\source_1\\')");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (4, 1)");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, longfilename) VALUES (4, 0, 2, 'hash4', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '4', '')");
+        queryManager = new QueryManager(dbClientFactory, configurationManager, new StorageFactoryMock(new StorageMock(failAllCopies: !copySucceeds)));
+
+        var unrelatedFile = Path.Combine(Path.GetTempPath(), fileName);
+        await File.WriteAllTextAsync(unrelatedFile, "unrelated");
+        var foldersBefore = Directory.GetDirectories(Path.GetTempPath(), "bsh-temp-*");
+
+        try
+        {
+            if (copySucceeds)
+            {
+                var (path, isTemp) = await queryManager.GetFileNameFromDriveAsync(1, fileName, "\\source_1\\", null);
+
+                Assert.That(isTemp, Is.True);
+                Assert.That(File.Exists(path), Is.True);
+                Assert.That(Path.GetFileName(path), Is.EqualTo(fileName));
+                TemporaryCopy.Delete(path);
+            }
+            else
+            {
+                Assert.ThrowsAsync<IOException>(() => queryManager.GetFileNameFromDriveAsync(1, fileName, "\\source_1\\", null));
+            }
+
+            Assert.That(await File.ReadAllTextAsync(unrelatedFile), Is.EqualTo("unrelated"));
+            Assert.That(Directory.GetDirectories(Path.GetTempPath(), "bsh-temp-*"), Is.EquivalentTo(foldersBefore));
+        }
+        finally
+        {
+            File.Delete(unrelatedFile);
+        }
     }
 
     [Test]

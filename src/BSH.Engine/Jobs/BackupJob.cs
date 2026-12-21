@@ -520,10 +520,10 @@ public class BackupJob : Job
         }
         finally
         {
-            // The shadow file is a plaintext copy. Remove it unless it aliases the source.
-            if (useVss && !string.Equals(localFileName, file.FileNamePath(), StringComparison.OrdinalIgnoreCase))
+            // The shadow file is a plaintext copy.
+            if (useVss)
             {
-                DeleteVssTempFile(localFileName);
+                TemporaryCopy.TryDelete(localFileName);
             }
         }
 
@@ -537,22 +537,33 @@ public class BackupJob : Job
 
     private string PrepareVssTempFile(string localFileName, FileTableRow file)
     {
+        string vssTempFile = null;
         try
         {
             _logger.Information("File {FileName} will be attempted to backup via Volume Shadow Copy Service.", localFileName);
 
-            var vssTempFile = Path.Combine(Path.GetTempPath(), file.FileName);
+            // The service writes with this user's permissions, so the folder is created here.
+            vssTempFile = TemporaryCopy.CreatePath(file.FileName);
             if (vssClient.CopyFile(localFileName, vssTempFile) && File.Exists(vssTempFile))
             {
                 return vssTempFile;
             }
 
-            TryDeleteFile(vssTempFile);
             _logger.Warning("File {FileName} could not be copied via Volume Shadow Copy Service.", localFileName);
             throw new FileNotProcessedException();
         }
-        catch (Exception ex) when (ex is not FileNotProcessedException)
+        catch (Exception ex)
         {
+            if (vssTempFile != null)
+            {
+                TemporaryCopy.TryDelete(vssTempFile);
+            }
+
+            if (ex is FileNotProcessedException)
+            {
+                throw;
+            }
+
             throw new FileNotProcessedException(ex);
         }
     }
@@ -619,28 +630,6 @@ public class BackupJob : Job
         }
 
         return storage.CopyFileToStorage(localFileName, remoteFileName);
-    }
-
-    private static void DeleteVssTempFile(string localFileName)
-    {
-        if (!localFileName.StartsWith(Path.GetTempPath(), StringComparison.OrdinalIgnoreCase))
-        {
-            return;
-        }
-
-        TryDeleteFile(localFileName);
-    }
-
-    private static void TryDeleteFile(string fileName)
-    {
-        try
-        {
-            File.Delete(fileName);
-        }
-        catch (Exception ex)
-        {
-            _logger.Warning(ex, "BackupJob.TryDeleteFile ignored an exception.");
-        }
     }
 
     /// <summary>

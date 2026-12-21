@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Brightbits.BSH.Engine.Models;
+using Brightbits.BSH.Engine.Utils;
 using Brightbits.BSH.Main;
 using NUnit.Framework;
 
@@ -158,7 +159,8 @@ public class WinFormsPreviewServiceTests
     [Test]
     public async Task ExtractedFileRemainsUntilPreviewCompletes()
     {
-        var path = Path.GetTempFileName();
+        var path = TemporaryCopy.CreatePath("report.txt");
+        await File.WriteAllTextAsync(path, "content");
         var finished = new TaskCompletionSource();
         var service = new WinFormsPreviewService(() => Task.FromResult(true), () => true,
             (_, _, _) => Task.FromResult((path, true)), _ => finished.Task, () => Assert.Fail("Unexpected error."));
@@ -174,11 +176,11 @@ public class WinFormsPreviewServiceTests
             await preview;
             try
             {
-                Assert.That(File.Exists(path), Is.False);
+                Assert.That(Directory.Exists(Path.GetDirectoryName(path)), Is.False);
             }
             finally
             {
-                File.Delete(path);
+                TemporaryCopy.TryDelete(path);
             }
         }
     }

@@ -3,6 +3,7 @@
 
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Models;
+using Brightbits.BSH.Engine.Utils;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Services;
 using BSH.Test.Fakes;
@@ -53,7 +54,7 @@ public class BrowserPreviewServiceTests
     [Test]
     public async Task PreviewFileAsync_RetrievesFileLaunchesPreviewAndCleansTemporaryFile()
     {
-        var tempFile = Path.Combine(Path.GetTempPath(), "bsh-preview-" + Guid.NewGuid().ToString("N") + ".txt");
+        var tempFile = TemporaryCopy.CreatePath("report.txt");
         await File.WriteAllTextAsync(tempFile, "preview-content");
 
         var queryManager = new PreviewQueryManager
@@ -68,7 +69,7 @@ public class BrowserPreviewServiceTests
 
         Assert.That(queryManager.GetFileNameCalls.Single(), Is.EqualTo((2, "report.txt", @"\source\docs\", "secret")));
         Assert.That(host.ShownFiles.Single(), Is.EqualTo(tempFile));
-        Assert.That(File.Exists(tempFile), Is.False);
+        Assert.That(Directory.Exists(Path.GetDirectoryName(tempFile)), Is.False);
         Assert.That(presentation.MessageBoxes, Is.Empty);
     }
 
