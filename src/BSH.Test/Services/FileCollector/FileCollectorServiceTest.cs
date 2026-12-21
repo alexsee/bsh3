@@ -208,6 +208,10 @@ public class FileCollectorServiceTraversalTests
         var result = fileCollectorService.GetLocalFileList(root);
 
         Assert.That(result.Select(file => file.FileName), Is.EqualTo(["root.txt"]));
+        Assert.That(fileCollectorService.UnreadableFolders, Has.Count.EqualTo(1));
+        Assert.That(fileCollectorService.UnreadableFolders[0].File.FileNamePath(), Does.Contain("skipped"));
+        Assert.That(fileCollectorService.UnreadableFolders[0].File.FilePath, Is.Not.Empty);
+        Assert.That(fileCollectorService.UnreadableFolders[0].Exception, Is.TypeOf(failureType));
     }
 
     [Test]
@@ -220,6 +224,10 @@ public class FileCollectorServiceTraversalTests
         var result = fileCollectorService.GetLocalFileList(staleRoot);
 
         Assert.That(result, Is.Empty);
+        Assert.That(fileCollectorService.UnreadableFolders.Select(folder => folder.File.FilePath), Is.EqualTo([""]));
+
+        fileCollectorService.GetLocalFileList(root);
+        Assert.That(fileCollectorService.UnreadableFolders, Is.Empty);
     }
 
     [Test]
@@ -237,6 +245,7 @@ public class FileCollectorServiceTraversalTests
             var result = fileCollectorService.GetLocalFileList(locked.FullName);
 
             Assert.That(result, Is.Empty);
+            Assert.That(fileCollectorService.UnreadableFolders, Has.Count.EqualTo(1));
         }
         finally
         {

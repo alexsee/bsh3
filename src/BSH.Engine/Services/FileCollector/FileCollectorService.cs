@@ -14,8 +14,6 @@ namespace Brightbits.BSH.Engine.Services.FileCollector;
 
 public class FileCollectorService : IFileCollectorService
 {
-    private const string InaccessibleDirectoryMessage = "Directory {Directory} could not be accessed.";
-
     public List<IFileExclusion> FileExclusionHandlers
     {
         get;
@@ -33,10 +31,13 @@ public class FileCollectorService : IFileCollectorService
         get; set;
     }
 
+    public List<FileExceptionEntry> UnreadableFolders { get; } = [];
+
     public List<FileTableRow> GetLocalFileList(string root, bool subFolders = true)
     {
         var result = new List<FileTableRow>();
         EmptyFolders = new List<FolderTableRow>();
+        UnreadableFolders.Clear();
 
         SeekFiles(new DirectoryInfo(root), result, subFolders, root);
 
@@ -68,7 +69,7 @@ public class FileCollectorService : IFileCollectorService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Log.Warning(ex, InaccessibleDirectoryMessage, directory);
+            AddUnreadableFolder(directory, baseRoot, ex);
         }
     }
 
@@ -111,7 +112,23 @@ public class FileCollectorService : IFileCollectorService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Log.Warning(ex, InaccessibleDirectoryMessage, folder);
+            AddUnreadableFolder(folder, baseRoot, ex);
         }
+    }
+
+    private void AddUnreadableFolder(DirectoryInfo folder, string baseRoot, Exception ex)
+    {
+        Log.Warning(ex, "Directory {Directory} could not be accessed.", folder);
+
+        UnreadableFolders.Add(new FileExceptionEntry
+        {
+            File = new FileTableRow
+            {
+                FileRoot = baseRoot,
+                FilePath = IOUtils.GetRelativeFolder(folder.FullName, baseRoot),
+                FileName = ""
+            },
+            Exception = ex
+        });
     }
 }

@@ -130,6 +130,8 @@ letters and parent paths are not stored, so:
   - fallback path: retry with VSS for difficult I/O cases
   - persist `fileversiontable` + `filelink`
 - cancellation/error handling:
+  - a source folder or subfolder that cannot be read is reported as a file error
+  - if a source folder itself cannot be read and there are no new files: rollback, mark error, and leave the last backup and its date unchanged
   - on cancel: rollback DB + remove new version directory
   - if medium becomes unwritable: rollback and mark error
 - commit behavior:

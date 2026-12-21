@@ -390,6 +390,62 @@ public class FileSystemEngineLifecycleTests
         Assert.That(File.ReadAllText(Path.Combine(dest2, "stay.txt")), Is.EqualTo("stay"));
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task MissingSource_FailsAndKeepsPreviousBackupUnchanged(bool withReadableUnchangedSource)
+    {
+        var otherSource = Path.Combine(rootDir, "other");
+        Directory.CreateDirectory(otherSource);
+        File.WriteAllText(Path.Combine(otherSource, "other.txt"), "other");
+        var sources = withReadableUnchangedSource ? sourceDir + "|" + otherSource : sourceDir;
+        WriteSourceFile("keep.txt", "keep");
+        using (var firstJob = CreateBackupJob(CreateStorage()))
+        {
+            firstJob.SourceFolder = sources;
+            await firstJob.BackupAsync(CancellationToken.None);
+            Assert.That(firstJob.FileErrorList, Is.Empty);
+        }
+
+        var before = await queryManager.GetLastBackupAsync();
+        var lastBackupDone = configurationManager.LastBackupDone;
+
+        await Task.Delay(1100);
+        Directory.Move(sourceDir, sourceDir + "-unplugged");
+        using var backupJob = CreateBackupJob(CreateStorage());
+        backupJob.SourceFolder = sources;
+        var report = new JobReportStub();
+        backupJob.AddObserver(report);
+        await backupJob.BackupAsync(CancellationToken.None);
+
+        var after = await queryManager.GetLastBackupAsync();
+        Assert.That(report.ReportedStates[^1], Is.EqualTo(JobState.ERROR));
+        Assert.That(backupJob.FileErrorList.Select(entry => entry.File.FileRoot), Is.EqualTo(new[] { sourceDir }));
+        Assert.That(after.Id, Is.EqualTo(before.Id));
+        Assert.That(after.CreationDate, Is.EqualTo(before.CreationDate));
+        Assert.That(configurationManager.LastBackupDone, Is.EqualTo(lastBackupDone));
+        Assert.That(configurationManager.LastVersionDate, Is.Empty);
+        await RunRestoreAsync(int.Parse(after.Id), Path.Combine(restoreDir, "after"));
+    }
+
+    [Test]
+    public async Task MissingSource_StillBacksUpNewFilesOfOtherSources()
+    {
+        var otherSource = Path.Combine(rootDir, "other");
+        Directory.CreateDirectory(otherSource);
+        File.WriteAllText(Path.Combine(otherSource, "other.txt"), "other");
+        using var backupJob = CreateBackupJob(CreateStorage());
+        backupJob.SourceFolder = Path.Combine(rootDir, "missing") + "|" + otherSource;
+        var report = new JobReportStub();
+        backupJob.AddObserver(report);
+
+        await backupJob.BackupAsync(CancellationToken.None);
+
+        Assert.That(report.ReportedStates[^1], Is.EqualTo(JobState.ERROR));
+        Assert.That(backupJob.FileErrorList, Has.Count.EqualTo(1));
+        Assert.That(await queryManager.GetLastBackupAsync(), Is.Not.Null);
+        Assert.That(Directory.GetFiles(backupDir, "other.txt", SearchOption.AllDirectories), Has.Length.EqualTo(1));
+    }
+
     private async Task RunBackupAsync(string password = null)
     {
         using var backupJob = CreateBackupJob(CreateStorage());
