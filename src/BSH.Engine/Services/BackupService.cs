@@ -44,6 +44,8 @@ public class BackupService : IBackupService
 
     private bool lastMediaCheckResult;
 
+    private bool lastMediaCheckRequiredWriteAccess;
+
     public BackupService(
         IConfigurationManager configurationManager,
         IQueryManager queryManager,
@@ -73,16 +75,15 @@ public class BackupService : IBackupService
         this.backupMutationRepository = backupMutationRepository;
     }
 
-    /// <summary>
-    /// Checks if the current storage device/system is available.
-    /// </summary>
-    /// <returns></returns>
-    public async Task<bool> CheckMedia(bool quickCheck = false)
+    /// <inheritdoc />
+    public async Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true)
     {
         using (var storage = storageFactory.GetCurrentStorageProvider())
         {
             // have we checked before?
-            if (lastMediaCheckResult && storage.Kind != StorageProviderKind.Ftp && DateTime.Now.Subtract(lastMediaCheckDate).TotalSeconds < 30)
+            // A successful read-only check says nothing about write access.
+            var cachedResultApplies = lastMediaCheckResult && (lastMediaCheckRequiredWriteAccess || !requireWriteAccess);
+            if (cachedResultApplies && storage.Kind != StorageProviderKind.Ftp && DateTime.Now.Subtract(lastMediaCheckDate).TotalSeconds < 30)
             {
                 lastMediaCheckDate = DateTime.Now;
                 return lastMediaCheckResult;
@@ -90,7 +91,8 @@ public class BackupService : IBackupService
 
             // check
             lastMediaCheckDate = DateTime.Now;
-            lastMediaCheckResult = await storage.CheckMedium(quickCheck);
+            lastMediaCheckResult = await storage.CheckMedium(quickCheck, requireWriteAccess);
+            lastMediaCheckRequiredWriteAccess = requireWriteAccess;
         }
 
         return lastMediaCheckResult;

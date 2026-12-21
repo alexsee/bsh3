@@ -5,5 +5,5 @@ namespace BSH.MainApp.Contracts.Services;
 
 public interface IWaitForMediaService
 {
-    Task<bool> ExecuteAsync(CancellationTokenSource cancellationTokenSource);
+    Task<bool> ExecuteAsync(CancellationTokenSource cancellationTokenSource, bool requireWriteAccess);
 }

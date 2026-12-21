@@ -10,7 +10,15 @@ public interface IStorageProvider : IDisposable
 {
     StorageProviderKind Kind { get; }
 
-    Task<bool> CheckMedium(bool quickCheck = false);
+    /// <summary>
+    /// Checks if the backup medium is available and belongs to this configuration.
+    /// </summary>
+    /// <param name="quickCheck">Use shorter timeouts where the backend supports them.</param>
+    /// <param name="requireWriteAccess">
+    /// Pass <c>false</c> for actions that only read, so a write-protected medium is accepted.
+    /// Not every backend can test write access up front.
+    /// </param>
+    Task<bool> CheckMedium(bool quickCheck = false, bool requireWriteAccess = true);
 
     void Open();
 

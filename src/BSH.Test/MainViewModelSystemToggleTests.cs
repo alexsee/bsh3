@@ -217,7 +217,7 @@ public class MainViewModelSystemToggleTests
 
     private sealed class WrongStateBackupService : FakeBackupService
     {
-        public override Task<bool> CheckMedia(bool quickCheck = false) => throw new DeviceContainsWrongStateException();
+        public override Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true) => throw new DeviceContainsWrongStateException();
         public override string GetPassword() => throw new NotSupportedException();
         public override bool HasPassword() => throw new NotSupportedException();
         public override void SetPassword(string password) => throw new NotSupportedException();

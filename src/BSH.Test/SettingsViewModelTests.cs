@@ -192,7 +192,7 @@ public class SettingsViewModelTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(harness.JobService.CheckMediaCalls, Is.EqualTo(new[] { ActionType.Restore }));
+            Assert.That(harness.JobService.CheckMediaCalls, Is.EqualTo(new[] { ActionType.Modify }));
             Assert.That(harness.JobService.RequestPasswordCallCount, Is.EqualTo(1));
             Assert.That(harness.JobService.ModifyBackupCalls, Is.EqualTo(1));
             Assert.That(harness.JobService.DeleteBackupsCalls, Is.Empty);

@@ -66,7 +66,7 @@ public sealed class JobRuntime : IDisposable
             cts = cancellationTokenSource;
         }
 
-        if (await backupService.CheckMedia())
+        if (await backupService.CheckMedia(requireWriteAccess: action.RequiresWriteAccess()))
         {
             return true;
         }

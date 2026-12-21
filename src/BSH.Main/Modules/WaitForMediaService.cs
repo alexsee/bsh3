@@ -15,10 +15,13 @@ public class WaitForMediaService
 
     private readonly CancellationTokenSource cancellationTokenSource;
 
-    public WaitForMediaService(IBackupService backupService, CancellationTokenSource cancellationTokenSource)
+    private readonly bool requireWriteAccess;
+
+    public WaitForMediaService(IBackupService backupService, CancellationTokenSource cancellationTokenSource, bool requireWriteAccess)
     {
         this.backupService = backupService;
         this.cancellationTokenSource = cancellationTokenSource;
+        this.requireWriteAccess = requireWriteAccess;
     }
 
     public async Task<bool> ExecuteAsync()
@@ -40,7 +43,7 @@ public class WaitForMediaService
                 while (true)
                 {
                     await Task.Delay(pollIntervalMilliseconds, cancellationToken);
-                    var mediaAvailable = await backupService.CheckMedia();
+                    var mediaAvailable = await backupService.CheckMedia(requireWriteAccess: requireWriteAccess);
                     cancellationToken.ThrowIfCancellationRequested();
                     if (mediaAvailable)
                     {

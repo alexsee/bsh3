@@ -47,7 +47,7 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
 
     public StorageProviderKind Kind => StorageProviderKind.LocalFileSystem;
 
-    public async Task<bool> CheckMedium(bool quickCheck = false)
+    public async Task<bool> CheckMedium(bool quickCheck = false, bool requireWriteAccess = true)
     {
         try
         {
@@ -55,10 +55,10 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
 
             if (Directory.Exists(backupFolder))
             {
-                return await CheckExistingMediumAsync();
+                return await CheckExistingMediumAsync(requireWriteAccess);
             }
 
-            return await TryFindMovedMediumAsync();
+            return await TryFindMovedMediumAsync(requireWriteAccess);
         }
         catch (Win32Exception)
         {
@@ -66,9 +66,9 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
         }
     }
 
-    private async Task<bool> CheckExistingMediumAsync()
+    private async Task<bool> CheckExistingMediumAsync(bool requireWriteAccess)
     {
-        if (!CanWriteToStorage(backupFolder))
+        if (requireWriteAccess && !CanWriteToStorage(backupFolder))
         {
             return false;
         }
@@ -90,7 +90,7 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
         return await IsValidStorage();
     }
 
-    private async Task<bool> TryFindMovedMediumAsync()
+    private async Task<bool> TryFindMovedMediumAsync(bool requireWriteAccess)
     {
         _logger.Information("Medium directory {DirectoryName} not found; searching for device with corresponding serial number.", backupFolder);
 
@@ -106,7 +106,7 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
                 continue;
             }
 
-            if (await TrySwitchBackupFolderToDriveAsync(drive))
+            if (await TrySwitchBackupFolderToDriveAsync(drive, requireWriteAccess))
             {
                 return true;
             }
@@ -120,7 +120,7 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
         return drive.DriveType == DriveType.Fixed || drive.DriveType == DriveType.Removable;
     }
 
-    private async Task<bool> TrySwitchBackupFolderToDriveAsync(DriveInfo drive)
+    private async Task<bool> TrySwitchBackupFolderToDriveAsync(DriveInfo drive, bool requireWriteAccess)
     {
         try
         {
@@ -134,7 +134,7 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
                 volumeSerialNumber, drive.RootDirectory.FullName);
 
             var newBackupFolder = drive.RootDirectory.FullName[..1] + configurationManager.BackupFolder[1..];
-            if (!Directory.Exists(newBackupFolder) || !CanWriteToStorage(newBackupFolder))
+            if (!Directory.Exists(newBackupFolder) || (requireWriteAccess && !CanWriteToStorage(newBackupFolder)))
             {
                 return false;
             }

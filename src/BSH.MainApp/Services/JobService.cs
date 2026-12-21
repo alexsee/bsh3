@@ -56,10 +56,10 @@ public class JobService : IJobService, IDisposable
             backupService,
             () => this.statusService.IsTaskRunning(),
             this.ShouldPromptForMedia,
-            async (_, cancellationTokenSource) =>
+            async (action, cancellationTokenSource) =>
             {
                 var waitForMediaService = this.waitForMediaServiceFactory();
-                return await waitForMediaService.ExecuteAsync(cancellationTokenSource);
+                return await waitForMediaService.ExecuteAsync(cancellationTokenSource, action.RequiresWriteAccess());
             });
         this.presenter = new WinUIJobSessionPresenter(this.presentationService, this.statusService, this.Cancel, this.completionActionService);
         this.jobSessionRunner = new JobSessionRunner(
