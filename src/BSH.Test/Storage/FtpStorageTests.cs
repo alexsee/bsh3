@@ -290,16 +290,6 @@ public class FtpStorageTests
     }
 
     [Test]
-    public void DisposeWithFinalizerPathIsNoOp()
-    {
-        using var storage = CreateUnopenedStorage();
-        var dispose = typeof(FtpStorage).GetMethod("Dispose", BindingFlags.NonPublic | BindingFlags.Instance, null, [typeof(bool)], null);
-        Assert.That(dispose, Is.Not.Null);
-
-        Assert.DoesNotThrow(() => dispose.Invoke(storage, [false]));
-    }
-
-    [Test]
     public void CopyOperationsRequireAnOpenConnection()
     {
         var source = Path.Combine(temporaryDirectory, "source.bin");

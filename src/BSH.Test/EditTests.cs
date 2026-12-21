@@ -296,9 +296,9 @@ public class EditTests
             return true;
         }
 
-        public bool DeleteFileFromStorage(string remoteFile) => true;
-        public bool DeleteFileFromStorageCompressed(string remoteFile) => true;
-        public bool DeleteFileFromStorageEncrypted(string remoteFile) => true;
+        public void DeleteFileFromStorage(string remoteFile) { }
+        public void DeleteFileFromStorageCompressed(string remoteFile) { }
+        public void DeleteFileFromStorageEncrypted(string remoteFile) { }
         public bool DeleteDirectory(string remoteDirectory) => true;
         public bool RenameDirectory(string remoteDirectorySource, string remoteDirectoryTarget) => true;
         public bool UploadDatabaseFile(string databaseFile) => true;

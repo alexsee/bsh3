@@ -4,7 +4,6 @@
 using System;
 using System.IO;
 using System.IO.Compression;
-using System.Reflection;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Security;
 using Brightbits.BSH.Engine.Storage;
@@ -249,15 +248,5 @@ public class FileSystemStorageTests
         {
             Assert.That(Directory.EnumerateFileSystemEntries(restoreDirectory), Is.Empty);
         }
-    }
-
-    [Test]
-    public void DisposeWithFinalizerPathIsNoOp()
-    {
-        using var storage = CreateStorage();
-        var dispose = typeof(FileSystemStorage).GetMethod("Dispose", BindingFlags.NonPublic | BindingFlags.Instance, null, [typeof(bool)], null);
-        Assert.That(dispose, Is.Not.Null);
-
-        Assert.DoesNotThrow(() => dispose.Invoke(storage, [false]));
     }
 }

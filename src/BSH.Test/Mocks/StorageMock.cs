@@ -207,7 +207,7 @@ namespace BSH.Test.Mocks
             return !failAllCopies;
         }
 
-        public bool DeleteFileFromStorage(string remoteFile)
+        public void DeleteFileFromStorage(string remoteFile)
         {
             if (throwOnDelete)
             {
@@ -215,10 +215,9 @@ namespace BSH.Test.Mocks
             }
 
             DeletedPlain.Add(remoteFile);
-            return !failAllCopies;
         }
 
-        public bool DeleteFileFromStorageCompressed(string remoteFile)
+        public void DeleteFileFromStorageCompressed(string remoteFile)
         {
             if (throwOnDelete)
             {
@@ -226,10 +225,9 @@ namespace BSH.Test.Mocks
             }
 
             DeletedCompressed.Add(remoteFile);
-            return !failAllCopies;
         }
 
-        public bool DeleteFileFromStorageEncrypted(string remoteFile)
+        public void DeleteFileFromStorageEncrypted(string remoteFile)
         {
             if (throwOnDelete)
             {
@@ -237,7 +235,6 @@ namespace BSH.Test.Mocks
             }
 
             DeletedEncrypted.Add(remoteFile);
-            return !failAllCopies;
         }
 
         public int DisposeCalls { get; private set; }

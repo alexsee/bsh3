@@ -757,7 +757,7 @@ public class DeleteTests
         public bool CopyFileFromStorageEncrypted(string localFile, string remoteFile, string password) => true;
         public bool DecryptOnStorage(string remoteFile, string password) => true;
 
-        public bool DeleteFileFromStorage(string remoteFile)
+        public void DeleteFileFromStorage(string remoteFile)
         {
             OnPlainDelete?.Invoke();
             if (throwOnDelete)
@@ -766,10 +766,9 @@ public class DeleteTests
             }
 
             DeletedPlain.Add(remoteFile);
-            return true;
         }
 
-        public bool DeleteFileFromStorageCompressed(string remoteFile)
+        public void DeleteFileFromStorageCompressed(string remoteFile)
         {
             if (throwOnDelete)
             {
@@ -777,10 +776,9 @@ public class DeleteTests
             }
 
             DeletedCompressed.Add(remoteFile);
-            return true;
         }
 
-        public bool DeleteFileFromStorageEncrypted(string remoteFile)
+        public void DeleteFileFromStorageEncrypted(string remoteFile)
         {
             if (throwOnDelete)
             {
@@ -788,7 +786,6 @@ public class DeleteTests
             }
 
             DeletedEncrypted.Add(remoteFile);
-            return true;
         }
 
         public bool DeleteDirectory(string remoteDirectory) => true;

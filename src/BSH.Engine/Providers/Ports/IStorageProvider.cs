@@ -30,11 +30,11 @@ public interface IStorageProvider : IDisposable
 
     bool DecryptOnStorage(string remoteFile, string password);
 
-    bool DeleteFileFromStorage(string remoteFile);
+    void DeleteFileFromStorage(string remoteFile);
 
-    bool DeleteFileFromStorageCompressed(string remoteFile);
+    void DeleteFileFromStorageCompressed(string remoteFile);
 
-    bool DeleteFileFromStorageEncrypted(string remoteFile);
+    void DeleteFileFromStorageEncrypted(string remoteFile);
 
     bool DeleteDirectory(string remoteDirectory);
 

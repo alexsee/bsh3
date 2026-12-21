@@ -14,7 +14,6 @@ using Brightbits.BSH.Engine.Providers.Ports;
 using Brightbits.BSH.Engine.Security;
 using FluentFTP;
 using FluentFTP.Client.BaseClient;
-using FluentFTP.Exceptions;
 using FluentFTP.Helpers;
 using FluentFTP.Logging;
 using Serilog;
@@ -22,7 +21,7 @@ using Serilog.Extensions.Logging;
 
 namespace Brightbits.BSH.Engine.Storage;
 
-public class FtpStorage : Storage, IStorageProvider
+public sealed class FtpStorage : Storage, IStorageProvider
 {
     private static readonly ILogger _logger = Log.ForContext<FtpStorage>();
 
@@ -129,9 +128,9 @@ public class FtpStorage : Storage, IStorageProvider
         };
     }
 
-    private static void ConfigureClientLogger(BaseFtpClient client, ILogger logger)
+    private static void ConfigureClientLogger(BaseFtpClient client)
     {
-        var ftpLogger = new SerilogLoggerFactory(logger).CreateLogger("FtpClient");
+        var ftpLogger = new SerilogLoggerFactory(_logger).CreateLogger("FtpClient");
         client.Logger = new FtpLogAdapter(ftpLogger);
         client.Config.LogHost = false;
         client.Config.LogDurations = false;
@@ -181,7 +180,7 @@ public class FtpStorage : Storage, IStorageProvider
         var config = CreateConnectionConfig(port, encryption, allowUntrustedCertificate);
         using var client = new FtpClient(host, credentials, port, config);
         client.Encoding = GetEncoding(encoding);
-        ConfigureClientLogger(client, _logger);
+        ConfigureClientLogger(client);
         Connect(client);
 
         if (!client.IsConnected)
@@ -189,7 +188,6 @@ public class FtpStorage : Storage, IStorageProvider
             return false;
         }
 
-        // check if folder exists
         if (!client.DirectoryExists(GetFtpPath(folderPath)))
         {
             client.Disconnect();
@@ -207,7 +205,7 @@ public class FtpStorage : Storage, IStorageProvider
             var config = CreateConnectionConfig(serverPort, encryption, allowUntrustedCertificate, quickCheck);
             using var client = new AsyncFtpClient(serverAddress, credentials, serverPort, config);
             client.Encoding = GetEncoding(encoding);
-            ConfigureClientLogger(client, _logger);
+            ConfigureClientLogger(client);
             await ConnectAsync(client);
 
             if (!client.IsConnected)
@@ -215,14 +213,12 @@ public class FtpStorage : Storage, IStorageProvider
                 return false;
             }
 
-            // check if folder exists
             if (!await client.DirectoryExists(GetFtpPath(folderPath)))
             {
                 _logger.Warning("FTP server does not have the specified folder.");
                 return false;
             }
 
-            // check if backup.bshv file exists
             var remoteBackupVersionFile = GetFtpPath(Combine(folderPath, "backup.bshv"));
             var localBackupVersionFile = CreateUniqueTempFile(".bshv");
 
@@ -250,16 +246,7 @@ public class FtpStorage : Storage, IStorageProvider
 
             return true;
         }
-        catch (DeviceContainsWrongStateException)
-        {
-            throw;
-        }
-        catch (FtpException ex)
-        {
-            _logger.Error(ex, "FTP Client Exception");
-            return false;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not DeviceContainsWrongStateException)
         {
             _logger.Error(ex, "Exception during connecting to ftp server");
             return false;
@@ -278,7 +265,6 @@ public class FtpStorage : Storage, IStorageProvider
 
     public bool CopyFileToStorage(string localFile, string remoteFile)
     {
-        // create directory if not exists
         var remoteFilePath = GetFtpPath(Combine(folderPath, remoteFile));
         var result = ftpClient.UploadFile(GetLocalFileName(localFile), remoteFilePath, FtpRemoteExists.Overwrite, true);
         return result == FtpStatus.Success;
@@ -286,13 +272,11 @@ public class FtpStorage : Storage, IStorageProvider
 
     public bool CopyFileToStorageCompressed(string localFile, string remoteFile)
     {
-        // create directory if not exists
         var remoteFilePath = GetFtpPath(Combine(folderPath, remoteFile + ".zip"));
         var tmpFile = CreateUniqueTempFile(".zip");
 
         try
         {
-            // create zip file
             using (var zipFile = ZipFile.Open(tmpFile, ZipArchiveMode.Create))
             {
                 zipFile.CreateEntryFromFile(GetLocalFileName(localFile), Path.GetFileName(localFile), CompressionLevel.Optimal);
@@ -309,14 +293,12 @@ public class FtpStorage : Storage, IStorageProvider
 
     public bool CopyFileToStorageEncrypted(string localFile, string remoteFile, string password)
     {
-        // create directory if not exists
         var remoteFilePath = GetFtpPath(Combine(folderPath, remoteFile + ".enc"));
 
         var tmpFile = CreateUniqueTempFile(".enc");
 
         try
         {
-            // encrypt file
             if (!new Encryption().Encode(GetLocalFileName(localFile), tmpFile, password))
             {
                 return false;
@@ -339,17 +321,6 @@ public class FtpStorage : Storage, IStorageProvider
 
     public void Dispose()
     {
-        Dispose(true);
-        GC.SuppressFinalize(this);
-    }
-
-    protected virtual void Dispose(bool disposing)
-    {
-        if (!disposing)
-        {
-            return;
-        }
-
         if (ftpClient != null)
         {
             if (ftpClient.IsConnected)
@@ -364,14 +335,13 @@ public class FtpStorage : Storage, IStorageProvider
 
     public void Open()
     {
-        // create instance
         if (ftpClient == null)
         {
             var credentials = new NetworkCredential(userName, password);
             var config = CreateConnectionConfig(serverPort, encryption, allowUntrustedCertificate);
             ftpClient = new FtpClient(serverAddress, credentials, serverPort, config);
             ftpClient.Encoding = GetEncoding(encoding);
-            ConfigureClientLogger(ftpClient, _logger);
+            ConfigureClientLogger(ftpClient);
         }
 
         Connect(ftpClient);
@@ -407,7 +377,6 @@ public class FtpStorage : Storage, IStorageProvider
     {
         var remoteFilePath = GetFtpPath(Combine(folderPath, remoteFile));
 
-        // create directory if not exists
         Directory.CreateDirectory(Path.GetDirectoryName(localFile));
 
         var result = ftpClient.DownloadFile(GetLocalFileName(localFile), remoteFilePath, FtpLocalExists.Overwrite);
@@ -418,14 +387,12 @@ public class FtpStorage : Storage, IStorageProvider
     {
         var remoteFilePath = GetFtpPath(Combine(folderPath, remoteFile + ".zip"));
 
-        // create directory if not exists
         Directory.CreateDirectory(Path.GetDirectoryName(localFile));
 
         var tmpFile = CreateUniqueTempFile(".zip");
 
         try
         {
-            // download zip file
             var result = ftpClient.DownloadFile(tmpFile, remoteFilePath, FtpLocalExists.Overwrite);
 
             if (result != FtpStatus.Success)
@@ -457,7 +424,6 @@ public class FtpStorage : Storage, IStorageProvider
     {
         var remoteFilePath = GetFtpPath(Combine(folderPath, remoteFile + ".enc"));
 
-        // create directory if not exists
         Directory.CreateDirectory(Path.GetDirectoryName(localFile));
 
         var tmpFile = CreateUniqueTempFile(".enc");
@@ -465,7 +431,6 @@ public class FtpStorage : Storage, IStorageProvider
 
         try
         {
-            // download encrypted file
             var result = ftpClient.DownloadFile(tmpFile, remoteFilePath, FtpLocalExists.Overwrite);
 
             if (result != FtpStatus.Success)
@@ -488,22 +453,20 @@ public class FtpStorage : Storage, IStorageProvider
         }
     }
 
-    public bool DeleteFileFromStorage(string remoteFile)
+    public void DeleteFileFromStorage(string remoteFile)
     {
         var remoteFilePath = GetFtpPath(Combine(folderPath, remoteFile));
         ftpClient.DeleteFile(remoteFilePath);
-
-        return true;
     }
 
-    public bool DeleteFileFromStorageCompressed(string remoteFile)
+    public void DeleteFileFromStorageCompressed(string remoteFile)
     {
-        return DeleteFileFromStorage(remoteFile + ".zip");
+        DeleteFileFromStorage(remoteFile + ".zip");
     }
 
-    public bool DeleteFileFromStorageEncrypted(string remoteFile)
+    public void DeleteFileFromStorageEncrypted(string remoteFile)
     {
-        return DeleteFileFromStorage(remoteFile + ".enc");
+        DeleteFileFromStorage(remoteFile + ".enc");
     }
 
     public bool DeleteDirectory(string remoteDirectory)
@@ -523,11 +486,8 @@ public class FtpStorage : Storage, IStorageProvider
         var remoteFilePath = GetFtpPath(Combine(folderPath, remoteFile + ".enc"));
         var remoteFilePathDecrypted = GetFtpPath(Combine(folderPath, remoteFile));
 
-        var temporaryDirectory = Path.Combine(Path.GetTempPath(), "bsh-decrypt-" + Guid.NewGuid().ToString("N"));
-        var encryptedTemporaryFile = Path.Combine(temporaryDirectory, "payload.enc");
-        var decryptedTemporaryFile = Path.Combine(temporaryDirectory, "payload");
-
-        Directory.CreateDirectory(temporaryDirectory);
+        var encryptedTemporaryFile = CreateUniqueTempFile(".enc");
+        var decryptedTemporaryFile = CreateUniqueTempFile(".tmp");
 
         try
         {
@@ -554,19 +514,8 @@ public class FtpStorage : Storage, IStorageProvider
         }
         finally
         {
-            TryDeleteTemporaryDirectory(temporaryDirectory);
-        }
-    }
-
-    private static void TryDeleteTemporaryDirectory(string temporaryDirectory)
-    {
-        try
-        {
-            Directory.Delete(temporaryDirectory, true);
-        }
-        catch (Exception ex)
-        {
-            _logger.Warning(ex, "Could not delete temporary decryption directory {TemporaryDirectory}.", temporaryDirectory);
+            TryDeleteTempFile(encryptedTemporaryFile);
+            TryDeleteTempFile(decryptedTemporaryFile);
         }
     }
 
