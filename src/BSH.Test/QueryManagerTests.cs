@@ -108,6 +108,8 @@ public class QueryManagerTests
         var result = queryManager.GetVersions();
         Assert.That(result.Count, Is.EqualTo(2));
         Assert.That(result[0].Id, Is.EqualTo("2"));
+        Assert.That(result[0].Size, Is.Zero, "The second backup only links files stored by the first.");
+        Assert.That(result[1].Size, Is.EqualTo(300));
 
         result = queryManager.GetVersions(false);
         Assert.That(result.Count, Is.EqualTo(2));
