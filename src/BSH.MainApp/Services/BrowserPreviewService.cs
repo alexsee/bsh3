@@ -4,6 +4,7 @@
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Contracts.Services;
+using Brightbits.BSH.Engine.Utils;
 using BSH.MainApp.Contracts.Services;
 using Windows.UI.Popups;
 using Serilog;
@@ -89,7 +90,7 @@ public class BrowserPreviewService : IBrowserPreviewService
         {
             try
             {
-                File.Delete(filePath);
+                TemporaryCopy.Delete(filePath);
                 break;
             }
             catch (Exception ex)

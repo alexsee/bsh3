@@ -7,6 +7,7 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Brightbits.BSH.Engine;
+using Brightbits.BSH.Engine.Utils;
 using BSH.Main.Properties;
 using Serilog;
 
@@ -75,7 +76,7 @@ internal sealed class WinFormsPreviewService
                 {
                     try
                     {
-                        File.Delete(file.Path);
+                        TemporaryCopy.Delete(file.Path);
                         break;
                     }
                     catch (Exception ex)

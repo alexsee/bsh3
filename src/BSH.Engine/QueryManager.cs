@@ -492,6 +492,7 @@ public class QueryManager : IQueryManager
 
     /// <summary>
     /// Returns the path of a stored file and whether that path is a temporary local copy.
+    /// The caller removes a temporary copy with <see cref="TemporaryCopy.Delete"/>.
     /// </summary>
     public async Task<ValueTuple<string, bool>> GetFileNameFromDriveAsync(int versionId, string fileName, string filePath, string password)
     {
@@ -545,9 +546,18 @@ public class QueryManager : IQueryManager
             return (null, false);
         }
 
-        var localFilePath = Path.Combine(Path.GetTempPath(), reader.GetString("fileName"));
         var remoteFilePath = StoragePath.BuildRemoteFilePath(reader);
-        StoragePath.CopyFromStorageByType(storage, fileType, localFilePath, remoteFilePath, password);
+        var localFilePath = TemporaryCopy.CreatePath(reader.GetString("fileName"));
+        try
+        {
+            StoragePath.CopyFromStorageByType(storage, fileType, localFilePath, remoteFilePath, password);
+        }
+        catch
+        {
+            TemporaryCopy.TryDelete(localFilePath);
+            throw;
+        }
+
         return (localFilePath, true);
     }
 
