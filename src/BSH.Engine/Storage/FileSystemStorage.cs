@@ -15,7 +15,7 @@ using Serilog;
 
 namespace Brightbits.BSH.Engine.Storage;
 
-public class FileSystemStorage : Storage, IStorageProvider
+public sealed class FileSystemStorage : Storage, IStorageProvider
 {
     private static readonly ILogger _logger = Log.ForContext<FileSystemStorage>();
 
@@ -26,8 +26,6 @@ public class FileSystemStorage : Storage, IStorageProvider
     private readonly string volumeSerialNumber;
 
     private readonly int currentStorageVersion;
-
-    private readonly bool networkStorage;
 
     private readonly string networkUserName;
 
@@ -45,8 +43,6 @@ public class FileSystemStorage : Storage, IStorageProvider
         this.currentStorageVersion = int.TryParse(configurationManager.OldBackupPrevent, out var storageVersion) ? storageVersion : 0;
         this.networkUserName = configurationManager.UNCUsername;
         this.networkPassword = configurationManager.UNCPassword;
-
-        networkStorage = !string.IsNullOrEmpty(this.networkUserName);
     }
 
     public StorageProviderKind Kind => StorageProviderKind.LocalFileSystem;
@@ -55,7 +51,6 @@ public class FileSystemStorage : Storage, IStorageProvider
     {
         try
         {
-            // connect to network
             using var networkConn = new NetworkConnection(backupFolder, networkUserName, networkPassword);
 
             if (Directory.Exists(backupFolder))
@@ -148,13 +143,9 @@ public class FileSystemStorage : Storage, IStorageProvider
             backupFolder = newBackupFolder;
             return await IsValidStorage();
         }
-        catch (DeviceContainsWrongStateException)
+        catch (Exception ex) when (ex is not DeviceContainsWrongStateException)
         {
-            throw;
-        }
-        catch (Exception)
-        {
-            // could not access device, ignore that
+            _logger.Warning(ex, "Could not access drive {DriveLetter} while searching for the backup device.", drive.Name);
             return false;
         }
     }
@@ -174,19 +165,11 @@ public class FileSystemStorage : Storage, IStorageProvider
                volumeSerial != volumeSerialNumber;
     }
 
-    /// <summary>
-    /// Check if we can actually write to the storage
-    /// </summary>
-    /// <returns></returns>
     public bool CanWriteToStorage()
     {
         return CanWriteToStorage(backupFolder);
     }
 
-    /// <summary>
-    /// Check if we can actually write to the storage
-    /// </summary>
-    /// <returns></returns>
     private static bool CanWriteToStorage(string folder)
     {
         try
@@ -206,7 +189,6 @@ public class FileSystemStorage : Storage, IStorageProvider
 
     private async Task<bool> IsValidStorage()
     {
-        // check version file
         var file = Path.Combine(backupFolder, "backup.bshv");
 
         if (!File.Exists(file))
@@ -214,14 +196,12 @@ public class FileSystemStorage : Storage, IStorageProvider
             return true;
         }
 
-        // read version file
         var versionId = await File.ReadAllTextAsync(file);
         if (string.IsNullOrEmpty(versionId))
         {
             return true;
         }
 
-        // check version Id
         if (int.TryParse(versionId, out var versionIdInt) && versionIdInt != currentStorageVersion)
         {
             throw new DeviceContainsWrongStateException();
@@ -232,58 +212,35 @@ public class FileSystemStorage : Storage, IStorageProvider
 
     public void Dispose()
     {
-        Dispose(true);
-        GC.SuppressFinalize(this);
-    }
-
-    protected virtual void Dispose(bool disposing)
-    {
-        if (!disposing)
-        {
-            return;
-        }
-
-        // Cleanup
-
-        // are we connecting to a network share?
-        DisconnectToNetwork();
+        networkConnection?.Dispose();
+        networkConnection = null;
     }
 
     public void Open()
     {
-        // are we connecting to a network share?
         ConnectToNetwork();
 
-        // create folder etc.
         if (!Directory.Exists(backupFolder))
         {
             Directory.CreateDirectory(backupFolder);
         }
     }
 
-    private bool ConnectToNetwork()
+    private void ConnectToNetwork()
     {
-        if (networkConnection != null || !networkStorage)
+        if (networkConnection != null)
         {
-            return true;
+            return;
         }
 
         try
         {
             networkConnection = new NetworkConnection(backupFolder, networkUserName, networkPassword);
         }
-        catch
+        catch (Exception ex)
         {
-            return false;
+            _logger.Warning(ex, "Could not connect to network share {BackupFolder}.", backupFolder);
         }
-
-        return true;
-    }
-
-    private void DisconnectToNetwork()
-    {
-        networkConnection?.Dispose();
-        networkConnection = null;
     }
 
     public bool UploadDatabaseFile(string databaseFile)
@@ -299,7 +256,6 @@ public class FileSystemStorage : Storage, IStorageProvider
 
     public bool CopyFileToStorage(string localFile, string remoteFile)
     {
-        // create directory if not exists
         var remoteFilePath = Path.Combine(backupFolder, CleanRemoteFileName(remoteFile));
 
         Directory.CreateDirectory(Path.GetDirectoryName(remoteFilePath));
@@ -310,7 +266,6 @@ public class FileSystemStorage : Storage, IStorageProvider
 
     public bool CopyFileToStorageCompressed(string localFile, string remoteFile)
     {
-        // create directory if not exists
         var remoteFilePath = Path.Combine(backupFolder, CleanRemoteFileName(remoteFile));
         Directory.CreateDirectory(Path.GetDirectoryName(remoteFilePath));
 
@@ -321,7 +276,6 @@ public class FileSystemStorage : Storage, IStorageProvider
 
     public bool CopyFileToStorageEncrypted(string localFile, string remoteFile, string password)
     {
-        // create directory if not exists
         var remoteFilePath = Path.Combine(backupFolder, CleanRemoteFileName(remoteFile) + ".enc");
         Directory.CreateDirectory(Path.GetDirectoryName(remoteFilePath));
 
@@ -339,7 +293,6 @@ public class FileSystemStorage : Storage, IStorageProvider
     {
         var remoteFilePath = Path.Combine(backupFolder, CleanRemoteFileName(remoteFile));
 
-        // create directory if not exists
         Directory.CreateDirectory(Path.GetDirectoryName(localFile));
 
         File.Copy(remoteFilePath, GetLocalFileName(localFile), true);
@@ -351,7 +304,6 @@ public class FileSystemStorage : Storage, IStorageProvider
     {
         var remoteFilePath = Path.Combine(backupFolder, CleanRemoteFileName(remoteFile) + ".zip");
 
-        // create directory if not exists
         Directory.CreateDirectory(Path.GetDirectoryName(localFile));
 
         using var zipFile = ZipFile.OpenRead(remoteFilePath);
@@ -371,36 +323,33 @@ public class FileSystemStorage : Storage, IStorageProvider
     {
         var remoteFilePath = Path.Combine(backupFolder, CleanRemoteFileName(remoteFile) + ".enc");
 
-        // create directory if not exists
         Directory.CreateDirectory(Path.GetDirectoryName(localFile));
 
         var crypto = new Encryption();
         return crypto.Decode(remoteFilePath, GetLocalFileName(localFile), password);
     }
 
-    public bool DeleteFileFromStorage(string remoteFile)
+    public void DeleteFileFromStorage(string remoteFile)
     {
         var remoteFilePath = Path.Combine(backupFolder, CleanRemoteFileName(remoteFile));
 
         if (!File.Exists(remoteFilePath))
         {
-            return true;
+            return;
         }
 
         File.SetAttributes(remoteFilePath, FileAttributes.Normal);
         File.Delete(remoteFilePath);
-
-        return true;
     }
 
-    public bool DeleteFileFromStorageCompressed(string remoteFile)
+    public void DeleteFileFromStorageCompressed(string remoteFile)
     {
-        return DeleteFileFromStorage(remoteFile + ".zip");
+        DeleteFileFromStorage(remoteFile + ".zip");
     }
 
-    public bool DeleteFileFromStorageEncrypted(string remoteFile)
+    public void DeleteFileFromStorageEncrypted(string remoteFile)
     {
-        return DeleteFileFromStorage(remoteFile + ".enc");
+        DeleteFileFromStorage(remoteFile + ".enc");
     }
 
     public bool DeleteDirectory(string remoteDirectory)

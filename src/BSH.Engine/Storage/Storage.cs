@@ -11,21 +11,7 @@ public abstract class Storage
     {
         ArgumentNullException.ThrowIfNull(remoteFile);
 
-        var result = remoteFile;
-
-        if (remoteFile.StartsWith('\\'))
-        {
-            if (remoteFile.Length > 1)
-            {
-                result = remoteFile.Substring(1);
-            }
-            else
-            {
-                return "";
-            }
-        }
-
-        return result;
+        return remoteFile.StartsWith('\\') ? remoteFile[1..] : remoteFile;
     }
 
     protected static string GetLocalFileName(string localFile)
