@@ -379,6 +379,29 @@ public class RestoreTests
         Assert.That(storage.CopiedFromStorageRemoteFiles[0], Does.Not.Contain("out.txt"));
     }
 
+    [TestCase(@"\my_app\", @"\my-app\")]
+    [TestCase(@"\100%\", @"\100 photos\")]
+    public async Task Restore_FolderPathFilterMatchesWildcardCharactersLiterally(string selected, string sibling)
+    {
+        await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "in.txt", selected + @"sub\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "out.txt", sibling + @"sub\", 1, "");
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 1, selected + @"empty-in\");
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 2, 1, sibling + @"empty-out\");
+
+        var storage = new StorageMock();
+        // Folder names are matched without regard to case, as on Windows.
+        using var restoreJob = CreateRestoreJob(storage, file: selected.ToUpperInvariant());
+        await restoreJob.RestoreAsync(CancellationToken.None);
+
+        Assert.That(storage.CopiedFromStorageRemoteFiles, Has.Count.EqualTo(1));
+        Assert.That(storage.CopiedFromStorageRemoteFiles[0], Does.Contain("in.txt"));
+
+        var restoredFolders = Directory.GetDirectories(defaultDestination, "*", SearchOption.AllDirectories);
+        Assert.That(restoredFolders, Has.Some.EndsWith("empty-in"));
+        Assert.That(restoredFolders, Has.None.EndsWith("empty-out"));
+    }
+
     [Test]
     public async Task Restore_OverwriteAsk_OverwriteAllAppliesToSubsequentFiles()
     {

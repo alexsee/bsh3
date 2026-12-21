@@ -24,7 +24,7 @@ public class VersionQueryRepository : IVersionQueryRepository
         var parameters = new (string, object)[]
         {
             ("version", versionId),
-            ("path", filePath + "%")
+            ("folderPrefix", DeleteContentFilter.DirectoryPrefix(filePath))
         };
 
         var result = await dbClient.ExecuteScalarAsync(
@@ -33,7 +33,7 @@ public class VersionQueryRepository : IVersionQueryRepository
             "WHERE filelink.fileversionID = fileversiontable.fileversionID " +
             "AND fileversiontable.fileID = filetable.fileID " +
             "AND filelink.versionID = @version " +
-            "AND filetable.filePath LIKE @path",
+            "AND " + DeleteContentFilter.MatchDirectoryPrefix("filetable.filePath"),
             parameters);
 
         return Convert.ToInt32(result ?? 0);
@@ -67,7 +67,7 @@ public class VersionQueryRepository : IVersionQueryRepository
         var parameters = new (string, object)[]
         {
             ("version", versionId),
-            ("path", filePath + "%")
+            ("folderPrefix", DeleteContentFilter.DirectoryPrefix(filePath))
         };
 
         return await dbClient.ExecuteDataReaderAsync(
@@ -78,7 +78,7 @@ public class VersionQueryRepository : IVersionQueryRepository
             "AND fileversiontable.fileID = filetable.fileID " +
             "AND filePackage = versiontable.versionID " +
             "AND filelink.versionID = @version " +
-            "AND filePath LIKE @path",
+            "AND " + DeleteContentFilter.MatchDirectoryPrefix("filetable.filePath"),
             parameters);
     }
 
@@ -87,7 +87,7 @@ public class VersionQueryRepository : IVersionQueryRepository
         var parameters = new (string, object)[]
         {
             ("version", versionId),
-            ("path", filePath + "%")
+            ("folderPrefix", DeleteContentFilter.DirectoryPrefix(filePath))
         };
 
         return await dbClient.ExecuteDataReaderAsync(
@@ -95,7 +95,7 @@ public class VersionQueryRepository : IVersionQueryRepository
             "SELECT folder FROM foldertable, folderlink " +
             "WHERE foldertable.id = folderlink.folderid " +
             "AND folderlink.versionid = @version " +
-            "AND foldertable.folder LIKE @path",
+            "AND " + DeleteContentFilter.ForFolders,
             parameters);
     }
 
