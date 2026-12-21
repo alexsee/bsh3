@@ -15,6 +15,14 @@ public interface IFileCollectorService
         set;
     }
 
+    /// <summary>
+    /// Folders the last <see cref="GetLocalFileList"/> call could not read. The path is empty for the root itself.
+    /// </summary>
+    List<FileExceptionEntry> UnreadableFolders
+    {
+        get;
+    }
+
     List<IFileExclusion> FileExclusionHandlers
     {
         get; set;

@@ -151,6 +151,7 @@ public class BackupJob : Job
 
             var files = new List<FileTableRow>();
             var emptyFolder = new List<FolderTableRow>();
+            var sourceUnreadable = false;
 
             foreach (var folderEntry in folderList)
             {
@@ -160,6 +161,12 @@ public class BackupJob : Job
                 var filesList = fileCollector.GetLocalFileList(folderEntry, true);
                 emptyFolder.AddRange(fileCollector.EmptyFolders);
                 files.AddRange(filesList);
+
+                foreach (var unreadable in fileCollector.UnreadableFolders)
+                {
+                    AddFileErrorToList(unreadable.File, unreadable.Exception);
+                    sourceUnreadable |= string.IsNullOrEmpty(unreadable.File.FilePath);
+                }
             }
 
             _logger.Information("{NumFiles} files and {NumFolders} folders are collected for backup.", files.Count, emptyFolder.Count);
@@ -268,6 +275,18 @@ public class BackupJob : Job
                     ReportState(JobState.ERROR);
                     return;
                 }
+            }
+
+            if (sourceUnreadable && !newFiles)
+            {
+                // Refreshing the last backup would present it as current although a source was not checked.
+                _logger.Error("Backup failed because a source folder could not be read and there is nothing else to store.");
+                dbClient.RollbackTransaction();
+                configurationManager.LastVersionDate = "";
+                ReportStatus(Resources.STATUS_CANCELLED_SHORT, Resources.STATUS_CANCELLED_ERROR);
+                ReportExceptions(FileErrorList);
+                ReportState(JobState.ERROR);
+                return;
             }
 
             if (newFiles)

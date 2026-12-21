@@ -25,6 +25,8 @@ public class FileCollectorServiceMock : IFileCollectorService
         get; set;
     }
 
+    public List<FileExceptionEntry> UnreadableFolders { get; } = [];
+
     public List<IFileExclusion> FileExclusionHandlers
     {
         get; set;
