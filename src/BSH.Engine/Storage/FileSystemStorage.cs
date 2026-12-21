@@ -269,8 +269,22 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
         var remoteFilePath = Path.Combine(backupFolder, CleanRemoteFileName(remoteFile));
         Directory.CreateDirectory(Path.GetDirectoryName(remoteFilePath));
 
-        using var zipFile = ZipFile.Open(remoteFilePath + ".zip", ZipArchiveMode.Create);
-        zipFile.CreateEntryFromFile(GetLocalFileName(localFile), Path.GetFileName(localFile), CompressionLevel.Optimal);
+        var archivePath = remoteFilePath + ".zip";
+        var zipFile = ZipFile.Open(archivePath, ZipArchiveMode.Create);
+        try
+        {
+            using (zipFile)
+            {
+                zipFile.CreateEntryFromFile(GetLocalFileName(localFile), Path.GetFileName(localFile), CompressionLevel.Optimal);
+            }
+        }
+        catch
+        {
+            // Creating an archive fails if the file exists, so a leftover would block the shadow-copy retry.
+            TryDeleteTemporaryFile(archivePath);
+            throw;
+        }
+
         return true;
     }
 
@@ -409,7 +423,7 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
         }
         catch (Exception ex)
         {
-            _logger.Warning(ex, "Could not delete temporary decryption file {TemporaryFile}.", temporaryFile);
+            _logger.Warning(ex, "Could not delete temporary file {TemporaryFile}.", temporaryFile);
         }
     }
 

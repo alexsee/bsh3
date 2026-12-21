@@ -132,6 +132,22 @@ public class FileSystemRestoreIntegrationTests
 
     [Test]
     [Category("Smoke")]
+    public async Task BackupAndRestore_LockedCompressedFileKeepsNameAndContent()
+    {
+        configurationManager.Compression = 1;
+        var sourceFile = WriteSourceFile("locked.txt", SampleContent);
+        using var sourceLock = new FileStream(sourceFile, FileMode.Open, FileAccess.Read, FileShare.None);
+        vssClient = new VssClientMock(shouldCopy: true) { BeforeCopy = sourceLock.Dispose };
+
+        await RunBackupAsync();
+        await RunRestoreAsync(overwrite: FileOverwrite.Overwrite);
+
+        Assert.That(vssClient.CopyCalls, Is.EqualTo(1));
+        Assert.That(await File.ReadAllTextAsync(Path.Combine(restoreDir, "locked.txt")), Is.EqualTo(SampleContent));
+    }
+
+    [Test]
+    [Category("Smoke")]
     public async Task BackupAndRestore_EncryptedContentMatches()
     {
         configurationManager.Encrypt = 1;

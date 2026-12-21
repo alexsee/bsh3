@@ -359,6 +359,55 @@ public class BackupTests
         Assert.That(error.InnerException, Is.Null);
     }
 
+    [Test]
+    public async Task VssRetry_LeavesUnrelatedTempFileWithSameNameUnchanged([Values] bool shadowCopySucceeds)
+    {
+        var sourceFile = CreateTempFile(".txt");
+        var unrelatedFile = Path.Combine(Path.GetTempPath(), Path.GetFileName(sourceFile));
+        await File.WriteAllTextAsync(unrelatedFile, "unrelated");
+
+        try
+        {
+            var vss = new VssClientMock(shadowCopySucceeds);
+            var fs = new StorageMock(ioFailuresBeforeSuccess: 1, requireSourceExists: true);
+            using var backupJob = CreateBackupJobForFile(fs, vss, sourceFile);
+
+            await backupJob.BackupAsync(CancellationToken.None);
+
+            Assert.That(backupJob.FileErrorList, Has.Count.EqualTo(shadowCopySucceeds ? 0 : 1));
+            Assert.That(await File.ReadAllTextAsync(unrelatedFile), Is.EqualTo("unrelated"));
+            AssertShadowCopyFolderRemoved(vss, sourceFile);
+        }
+        finally
+        {
+            File.Delete(unrelatedFile);
+        }
+    }
+
+    [Test]
+    public async Task VssRetry_KeepsSourceFileLocatedInTempFolder([Values] bool shadowCopySucceeds)
+    {
+        var sourceFile = Path.Combine(Path.GetTempPath(), $"bsh-source-{Guid.NewGuid():N}.txt");
+        await File.WriteAllTextAsync(sourceFile, "source");
+
+        try
+        {
+            var vss = new VssClientMock(shadowCopySucceeds);
+            var fs = new StorageMock(ioFailuresBeforeSuccess: 1, requireSourceExists: true);
+            using var backupJob = CreateBackupJobForFile(fs, vss, sourceFile);
+
+            await backupJob.BackupAsync(CancellationToken.None);
+
+            Assert.That(backupJob.FileErrorList, Has.Count.EqualTo(shadowCopySucceeds ? 0 : 1));
+            Assert.That(await File.ReadAllTextAsync(sourceFile), Is.EqualTo("source"));
+            AssertShadowCopyFolderRemoved(vss, sourceFile);
+        }
+        finally
+        {
+            File.Delete(sourceFile);
+        }
+    }
+
     [TestCase(StorageProviderKind.LocalFileSystem, false, true, FileTypeKind.Compressed, false)]
     [TestCase(StorageProviderKind.Ftp, false, true, FileTypeKind.StoredCompressed, false)]
     [TestCase(StorageProviderKind.LocalFileSystem, true, false, FileTypeKind.Encrypted, false)]
@@ -796,9 +845,21 @@ public class BackupTests
         Assert.That(File.Exists(sourceFiles[1]), Is.False);
     }
 
+    private static void AssertShadowCopyFolderRemoved(VssClientMock vss, string sourceFile)
+    {
+        Assert.That(vss.DestinationFiles, Has.Count.EqualTo(1));
+        // Restore finds the entry in a compressed backup by the original file name.
+        Assert.That(Path.GetFileName(vss.DestinationFiles[0]), Is.EqualTo(Path.GetFileName(sourceFile)));
+        Assert.That(Directory.Exists(Path.GetDirectoryName(vss.DestinationFiles[0])), Is.False);
+    }
+
     private BackupJob CreateBackupJobForSingleTempFile(StorageMock storage, VssClientMock vss, string extension)
     {
-        var filePath = CreateTempFile(extension);
+        return CreateBackupJobForFile(storage, vss, CreateTempFile(extension));
+    }
+
+    private BackupJob CreateBackupJobForFile(StorageMock storage, VssClientMock vss, string filePath)
+    {
         var fileInfo = new FileInfo(filePath);
 
         fileCollectorServiceFactory = new FileCollectorServiceFactoryMock(
