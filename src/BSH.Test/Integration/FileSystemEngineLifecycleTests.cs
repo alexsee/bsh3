@@ -235,6 +235,54 @@ public class FileSystemEngineLifecycleTests
     }
 
     [Test]
+    public async Task EditDecrypt_WhenCanceled_AllFilesRestoreAndNextRunFinishes()
+    {
+        configurationManager.Encrypt = 1;
+        configurationManager.EncryptPassMD5 = Hash.GetMD5Hash(Password);
+        WriteSourceFile("first.txt", "first content");
+        WriteSourceFile("second.txt", "second content");
+        await RunBackupAsync(password: Password);
+
+        using (var cancellation = new CancellationTokenSource())
+        using (var canceledJob = CreateEditJob())
+        {
+            canceledJob.AddObserver(new JobReportStub { OnReportFileProgress = _ => cancellation.Cancel() });
+            await canceledJob.EditAsync(cancellation.Token);
+        }
+
+        Assert.That(Directory.GetFiles(backupDir, "*.enc", SearchOption.AllDirectories), Has.Length.EqualTo(1));
+        await AssertRestoreAsync("after-cancel", Password);
+
+        using (var secondJob = CreateEditJob())
+        {
+            await secondJob.EditAsync();
+            Assert.That(secondJob.FileErrorList, Is.Empty);
+        }
+
+        Assert.That(Directory.GetFiles(backupDir, "*.enc", SearchOption.AllDirectories), Is.Empty);
+        Assert.That(configurationManager.Encrypt, Is.EqualTo(0));
+        await AssertRestoreAsync("after-second-run", null);
+
+        EditJob CreateEditJob() => new(
+            CreateStorage(), dbClientFactory, queryManager, configurationManager, versionQueryRepository, backupMutationRepository)
+        {
+            Password = Password,
+        };
+
+        async Task AssertRestoreAsync(string folder, string password)
+        {
+            var destination = Path.Combine(restoreDir, folder);
+            Directory.CreateDirectory(destination);
+            using var restoreJob = CreateRestoreJob(CreateStorage(), version: 1, destination: destination, password: password);
+            await restoreJob.RestoreAsync(CancellationToken.None);
+
+            Assert.That(restoreJob.FileErrorList, Is.Empty);
+            Assert.That(File.ReadAllText(Path.Combine(destination, "first.txt")), Is.EqualTo("first content"));
+            Assert.That(File.ReadAllText(Path.Combine(destination, "second.txt")), Is.EqualTo("second content"));
+        }
+    }
+
+    [Test]
     public async Task EmptyFolder_IsRestored()
     {
         var emptyDir = Path.Combine(sourceDir, "hollow");
