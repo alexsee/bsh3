@@ -119,7 +119,7 @@ public partial class frmBrowser : IStatusReport
     /// <returns></returns>
     private async Task CreateFolderListAsync(string path)
     {
-        var folders = await BackupLogic.QueryManager.GetFolderListAsync(selectedVersion.Id, $"\\{path}\\%");
+        var folders = await BackupLogic.QueryManager.GetFolderListAsync(selectedVersion.Id, $"\\{path}\\");
 
         // determine the above folder
         if (!string.IsNullOrEmpty(selectedFolder))
