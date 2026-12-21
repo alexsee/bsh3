@@ -130,17 +130,30 @@ public class FileSystemRestoreIntegrationTests
         Assert.That(await File.ReadAllTextAsync(restoredFile), Is.EqualTo(SampleContent + "-compressed"));
     }
 
-    [Test]
+    [TestCase(false)]
+    [TestCase(true)]
     [Category("Smoke")]
-    public async Task BackupAndRestore_LockedCompressedFileKeepsNameAndContent()
+    public async Task BackupAndRestore_LockedFileKeepsNameAndContent(bool encrypt)
     {
-        configurationManager.Compression = 1;
+        if (encrypt)
+        {
+            configurationManager.Encrypt = 1;
+            configurationManager.EncryptPassMD5 = Hash.GetMD5Hash(Password);
+        }
+        else
+        {
+            configurationManager.Compression = 1;
+        }
+
         var sourceFile = WriteSourceFile("locked.txt", SampleContent);
         using var sourceLock = new FileStream(sourceFile, FileMode.Open, FileAccess.Read, FileShare.None);
         vssClient = new VssClientMock(shouldCopy: true) { BeforeCopy = sourceLock.Dispose };
 
-        await RunBackupAsync();
-        await RunRestoreAsync(overwrite: FileOverwrite.Overwrite);
+        await RunBackupAsync(encrypt ? Password : null);
+        using var restoreJob = CreateRestoreJob(CreateStorage(), password: encrypt ? Password : null);
+        await restoreJob.RestoreAsync(CancellationToken.None);
+
+        Assert.That(restoreJob.FileErrorList, Is.Empty);
 
         Assert.That(vssClient.CopyCalls, Is.EqualTo(1));
         Assert.That(await File.ReadAllTextAsync(Path.Combine(restoreDir, "locked.txt")), Is.EqualTo(SampleContent));

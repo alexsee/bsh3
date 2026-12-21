@@ -15,11 +15,18 @@ public class Encryption
     private readonly byte[] mKeySalt = [0xA1, 0x41, 0xC4, 0xF5, 0x23, 0x70, 0xBF, 0x52];
     private readonly byte[] mIVSalt = [0x47, 0x80, 0x22, 0xFF, 0x12, 0xE7, 0xF1, 0x39];
 
+    /// <summary>
+    /// Encrypts the file. Read and write errors are thrown, so that a backup can retry a locked file
+    /// from a shadow copy and stop when the disk is full.
+    /// </summary>
     public bool Encode(string sourceFile, string targetFile, string password, int bufferSize = 4096)
     {
         return CryptFile(sourceFile, targetFile, password, encrypt: true, bufferSize);
     }
 
+    /// <summary>
+    /// Decrypts the file. Returns false on any error, including a wrong password.
+    /// </summary>
     public bool Decode(string sourceFile, string targetFile, string password, int bufferSize = 4096)
     {
         return CryptFile(sourceFile, targetFile, password, encrypt: false, bufferSize);
@@ -49,6 +56,12 @@ public class Encryption
             {
                 TryDeletePartialFile(targetFile);
             }
+
+            if (encrypt)
+            {
+                throw;
+            }
+
             return false;
         }
     }

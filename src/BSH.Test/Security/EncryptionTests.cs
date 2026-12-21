@@ -72,10 +72,15 @@ public class EncryptionTests
 
         try
         {
-            var result = decrypt
-                ? encryption.Decode(missingSource, targetFile, "password")
-                : encryption.Encode(missingSource, targetFile, "password");
-            Assert.That(result, Is.False);
+            if (decrypt)
+            {
+                Assert.That(encryption.Decode(missingSource, targetFile, "password"), Is.False);
+            }
+            else
+            {
+                Assert.Throws<FileNotFoundException>(() => encryption.Encode(missingSource, targetFile, "password"));
+            }
+
             Assert.That(File.ReadAllText(targetFile), Is.EqualTo("existing content"));
         }
         finally
@@ -121,7 +126,7 @@ public class EncryptionTests
         {
             using (new FileStream(targetFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
             {
-                Assert.That(new Encryption().Encode(mTempFile, targetFile, "password"), Is.False);
+                Assert.Throws<IOException>(() => new Encryption().Encode(mTempFile, targetFile, "password"));
             }
             Assert.That(File.ReadAllText(targetFile), Is.EqualTo("stale target"));
         }
