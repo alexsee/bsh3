@@ -17,17 +17,5 @@ public class SourceRootCollisionException : Exception
     public SourceRootCollisionException(string storedRoot, IReadOnlyList<string> folders)
         : base(string.Format(CultureInfo.CurrentCulture, Resources.ERROR_SOURCE_ROOT_COLLISION, storedRoot, string.Join(Environment.NewLine, folders)))
     {
-        StoredRoot = storedRoot;
-        Folders = folders;
-    }
-
-    public string StoredRoot
-    {
-        get;
-    }
-
-    public IReadOnlyList<string> Folders
-    {
-        get;
     }
 }

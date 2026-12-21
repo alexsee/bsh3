@@ -248,7 +248,7 @@ public class BrowserViewModelTests
             NextFolderVersion = "3",
             Files =
             [
-                new FileTableRow { FileName = "report.txt", FilePath = @"\source\docs\", VersionId = "3" }
+                new FileTableRow { FileName = "report.txt", FilePath = @"\source\docs\" }
             ]
         };
         var viewModel = CreateViewModel(queryManager);
@@ -274,7 +274,7 @@ public class BrowserViewModelTests
             NextFileVersion = "3",
             SearchResults =
             [
-                new FileTableRow { FileName = "report.txt", FilePath = @"\source\docs\", VersionId = "3" }
+                new FileTableRow { FileName = "report.txt", FilePath = @"\source\docs\" }
             ]
         };
         var viewModel = CreateViewModel(queryManager);

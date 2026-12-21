@@ -36,8 +36,6 @@ public sealed class LastBackupResult
 {
     public const int MaxStoredFiles = 200;
 
-    private static readonly JsonSerializerOptions SerializerOptions = new();
-
     public DateTime CompletedAt { get; set; }
 
     public BackupOutcome Outcome { get; set; }
@@ -54,7 +52,7 @@ public sealed class LastBackupResult
 
     public List<LastBackupFailedFile> FailedFiles { get; set; } = [];
 
-    public string ToJson() => JsonSerializer.Serialize(this, SerializerOptions);
+    public string ToJson() => JsonSerializer.Serialize(this);
 
     public static LastBackupResult FromJson(string json)
     {
@@ -65,7 +63,7 @@ public sealed class LastBackupResult
 
         try
         {
-            return JsonSerializer.Deserialize<LastBackupResult>(json, SerializerOptions);
+            return JsonSerializer.Deserialize<LastBackupResult>(json);
         }
         catch (JsonException)
         {

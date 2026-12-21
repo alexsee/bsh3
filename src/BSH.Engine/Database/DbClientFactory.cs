@@ -8,9 +8,6 @@ using Brightbits.BSH.Engine.Contracts.Database;
 
 namespace Brightbits.BSH.Engine.Database;
 
-/// <summary>
-/// Class for creating DbClients
-/// </summary>
 public class DbClientFactory : IDbClientFactory
 {
     private string databaseFile;
@@ -21,17 +18,12 @@ public class DbClientFactory : IDbClientFactory
     {
         this.databaseFile = databaseFile;
 
-        // check database existence
         if (!File.Exists(databaseFile))
         {
             await CreateDatabaseAsync();
         }
     }
 
-    /// <summary>
-    /// Creates a new DbClient for database access.
-    /// </summary>
-    /// <returns>A new DbClient instance.</returns>
     public DbClient CreateDbClient()
     {
         return new DbClient($"Data Source={databaseFile};Mode=ReadWriteCreate;PRAGMA journal_mode=WAL;");
@@ -47,11 +39,9 @@ public class DbClientFactory : IDbClientFactory
 
     private async Task CreateDatabaseAsync()
     {
-        // generate database file
         Directory.CreateDirectory(Path.GetDirectoryName(databaseFile));
         SQLiteConnection.CreateFile(databaseFile);
 
-        // create tables
         using var dbClient = CreateDbClient();
         await dbClient.ExecuteNonQueryAsync("PRAGMA journal_mode=WAL;");
         await dbClient.ExecuteNonQueryAsync("PRAGMA page_size=4096;");

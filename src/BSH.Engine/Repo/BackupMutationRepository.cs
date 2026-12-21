@@ -47,17 +47,10 @@ public class BackupMutationRepository : IBackupMutationRepository
             ("filePath", filePath)
         };
 
-        var result = await dbClient.ExecuteScalarAsync(
+        return (long?)await dbClient.ExecuteScalarAsync(
             CommandType.Text,
             "SELECT fileID FROM filetable WHERE fileName = @fileName AND filePath = @filePath LIMIT 1",
             parameters);
-
-        if (result == null)
-        {
-            return null;
-        }
-
-        return long.TryParse(result.ToString(), out var fileId) ? fileId : null;
     }
 
     public async Task<long> CreateFileAsync(DbClient dbClient, string fileName, string filePath)
@@ -68,12 +61,10 @@ public class BackupMutationRepository : IBackupMutationRepository
             ("filePath", filePath)
         };
 
-        var result = await dbClient.ExecuteScalarAsync(
+        return (long)await dbClient.ExecuteScalarAsync(
             CommandType.Text,
             "INSERT INTO filetable ( fileName, filePath ) VALUES ( @fileName, @filePath ); SELECT last_insert_rowid()",
             parameters);
-
-        return long.Parse(result?.ToString() ?? "0");
     }
 
     public async Task<long?> GetMatchingFileVersionIdAsync(DbClient dbClient, long fileId, double fileSize, DateTime fileDateModified)
@@ -85,18 +76,11 @@ public class BackupMutationRepository : IBackupMutationRepository
             ("fileDateModified", fileDateModified)
         };
 
-        var result = await dbClient.ExecuteScalarAsync(
+        return (long?)await dbClient.ExecuteScalarAsync(
             CommandType.Text,
             "SELECT fileversionID FROM fileversiontable WHERE" +
             " fileID = @fileID AND fileStatus = 1 AND fileSize = @fileSize AND datetime(fileDateModified) = datetime(@fileDateModified) ORDER BY fileversionID DESC LIMIT 1",
             parameters);
-
-        if (result == null)
-        {
-            return null;
-        }
-
-        return long.TryParse(result.ToString(), out var fileVersionId) ? fileVersionId : null;
     }
 
     public async Task AddFileLinkAsync(DbClient dbClient, long fileVersionId, long versionId)
@@ -120,12 +104,10 @@ public class BackupMutationRepository : IBackupMutationRepository
             ("folder", folder)
         };
 
-        var result = await dbClient.ExecuteScalarAsync(
+        return (long)await dbClient.ExecuteScalarAsync(
             CommandType.Text,
             "INSERT OR IGNORE INTO foldertable ( folder ) VALUES ( @folder ); SELECT id FROM foldertable WHERE folder = @folder",
             parameters);
-
-        return long.Parse(result?.ToString() ?? "0");
     }
 
     public async Task AddFolderLinkAsync(DbClient dbClient, long folderId, long versionId)

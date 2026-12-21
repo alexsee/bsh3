@@ -80,9 +80,6 @@ public sealed class ScheduleSettings
         var date = startDate.Date;
         return kind switch
         {
-            ScheduleEntryKind.Once => date.Add(startTime),
-            ScheduleEntryKind.Hourly => date.Add(startTime),
-            ScheduleEntryKind.Daily => date.Add(startTime),
             ScheduleEntryKind.Weekly => GetWeeklyDate(date, startTime, weeklyDay),
             ScheduleEntryKind.Monthly => GetMonthlyDate(date, startTime, monthlyDay),
             _ => date.Add(startTime),

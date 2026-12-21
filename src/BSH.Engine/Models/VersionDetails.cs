@@ -61,24 +61,11 @@ public class VersionDetails
 
     public static VersionDetails FromReaderDetailed(IDataReader reader)
     {
-        var result = new VersionDetails
-        {
-            Id = reader.GetInt32("versionID").ToString(),
-            CreationDate = reader.GetDateTimeParsed("versionDate", "dd-MM-yyyy HH-mm-ss"),
-            Title = reader.GetString("versionTitle"),
-            Description = reader.GetString("versionDescription"),
-            Stable = reader.GetBoolean(reader.GetOrdinal("versionStable")),
-            Sources = reader.GetString("versionSources")
-        };
+        var result = FromReader(reader);
 
-        try
-        {
-            result.Size = (long)reader.GetDouble(reader.GetOrdinal("versionSize"));
-        }
-        catch
-        {
-            result.Size = 0;
-        }
+        // SUM(fileSize) is NULL when the backup stored no files of its own.
+        var sizeOrdinal = reader.GetOrdinal("versionSize");
+        result.Size = reader.IsDBNull(sizeOrdinal) ? 0 : (long)reader.GetDouble(sizeOrdinal);
 
         return result;
     }
