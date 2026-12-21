@@ -66,7 +66,7 @@ public class SetupViewModelTests
         var service = new FailingOnceSwitchStorageService();
         var viewModel = new SwitchStorageViewModel(service);
         viewModel.SelectedMedium = viewModel.MediumOptions[0];
-        viewModel.SelectedDrive = new SetupDriveItem { RootPath = Path.GetTempPath() };
+        viewModel.SelectedDrive = new SetupDriveItem { DisplayName = "Test", RootPath = Path.GetTempPath(), DriveType = DriveType.Fixed };
 
         await viewModel.ConfirmCommand.ExecuteAsync(null);
 
