@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Contracts;
@@ -74,8 +75,6 @@ public class DeleteJob : Job
 
         using (var dbClient = dbClientFactory.CreateDbClient())
         {
-            dbClient.BeginTransaction();
-
             storage.Open();
 
             KeepSystemAwake();
@@ -91,6 +90,14 @@ public class DeleteJob : Job
 
             ReportProgress(files.Tables[0].Rows.Count, 0);
             ReportStatus(Resources.STATUS_DELETE_REMOVE_SHORT, Resources.STATUS_DELETE_REMOVE_TEXT);
+
+            var usableFileVersionIds = files.Tables[0].Rows.Cast<DataRow>()
+                .Where(file => Convert.ToInt32(file["fileStatus"]) == 1)
+                .Select(file => Convert.ToInt64(file["fileversionid"]))
+                .ToList();
+
+            // Saved before the first file is gone. After a crash, no new backup reuses a deleted file.
+            await backupMutationRepository.SetFileVersionsUsableAsync(dbClient, usableFileVersionIds, usable: false);
 
             var deletedFileVersionIds = new List<long>();
             var failedFileVersionIds = new List<long>();
@@ -140,8 +147,13 @@ public class DeleteJob : Job
                 deletedFileVersionIds.AddRange(failedFileVersionIds);
             }
 
+            dbClient.BeginTransaction();
             await backupMutationRepository.DeleteFileVersionsAsync(dbClient, deletedFileVersionIds);
-            if (!canceledBeforeMetadataCleanup)
+            if (canceledBeforeMetadataCleanup)
+            {
+                await backupMutationRepository.SetFileVersionsUsableAsync(dbClient, usableFileVersionIds, usable: true);
+            }
+            else
             {
                 await backupMutationRepository.DeleteVersionMetadataAsync(dbClient, version);
             }

@@ -34,6 +34,7 @@ internal sealed class VersionMarkerFtpServer : IAsyncDisposable
     public bool LoggedIn { get; private set; }
     public List<string> FileChanges { get; } = [];
     public Func<int, bool> RejectRename { get; init; } = _ => false;
+    public bool RejectDelete { get; init; }
     public string TlsUpgradeCommand { get; private set; }
 
     public VersionMarkerFtpServer(string marker, bool rejectUploads = false, X509Certificate2 certificate = null)
@@ -123,7 +124,7 @@ internal sealed class VersionMarkerFtpServer : IAsyncDisposable
                     case "TYPE": await writer.WriteLineAsync("200 OK"); break;
                     case "DELE":
                         FileChanges.Add(command);
-                        await writer.WriteLineAsync("250 File deleted");
+                        await writer.WriteLineAsync(RejectDelete ? "550 File not found" : "250 File deleted");
                         break;
                     case "RNFR": await writer.WriteLineAsync("350 Ready for destination name"); break;
                     case "RNTO":

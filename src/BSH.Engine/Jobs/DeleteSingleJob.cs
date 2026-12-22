@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Contracts;
@@ -75,22 +76,28 @@ public class DeleteSingleJob : Job
         bool canceledBeforeMetadataCleanup;
         using (var dbClient = dbClientFactory.CreateDbClient())
         {
-            dbClient.BeginTransaction();
             storage.Open();
 
             var fileIds = await versionQueryRepository.GetFileIdsForDeleteSingleAsync(dbClient, fileFilter, pathFilter);
             cancellationToken.ThrowIfCancellationRequested();
-            _logger.Information("{NumFiles} files determined for deletion.", fileIds.Count);
-            ReportProgress(fileIds.Count, 0);
+            var storedFiles = await GetStoredFilesAsync(dbClient, fileIds, scopedVersions);
+            cancellationToken.ThrowIfCancellationRequested();
+            _logger.Information("{NumFiles} files determined for deletion.", storedFiles.Count);
+            ReportProgress(storedFiles.Count, 0);
 
-            var deletedFileVersionIds = new List<long>();
-            await DeletePhysicalVersionsAsync(dbClient, fileIds, scopedVersions, deletedFileVersionIds, cancellationToken);
+            // Saved before the first file is gone. After a crash, no new backup reuses a deleted file.
+            var usableFileVersionIds = storedFiles.Where(file => file.Usable).Select(file => file.FileVersionId).ToList();
+            await backupMutationRepository.SetFileVersionsUsableAsync(dbClient, usableFileVersionIds, usable: false);
+
+            var deletedFileVersionIds = DeleteStoredFiles(storedFiles, cancellationToken);
             // Once finalization starts, complete it and report the committed outcome.
             canceledBeforeMetadataCleanup = cancellationToken.IsCancellationRequested;
+            dbClient.BeginTransaction();
             if (canceledBeforeMetadataCleanup)
             {
                 // These payloads had no links outside the delete scope.
                 await backupMutationRepository.DeleteFileVersionsAsync(dbClient, deletedFileVersionIds);
+                await backupMutationRepository.SetFileVersionsUsableAsync(dbClient, usableFileVersionIds, usable: true);
             }
             else
             {
@@ -137,66 +144,75 @@ public class DeleteSingleJob : Job
         _logger.Information("Begin delete single file from {NumVersions} versions.", scopedVersions.Count);
     }
 
-    private async Task DeletePhysicalVersionsAsync(
+    private async Task<List<StoredFile>> GetStoredFilesAsync(
         DbClient dbClient,
         IReadOnlyList<int> fileIds,
-        IReadOnlyList<int> scopedVersions,
-        List<long> deletedFileVersionIds,
-        CancellationToken cancellationToken)
+        IReadOnlyList<int> scopedVersions)
     {
+        var storedFiles = new List<StoredFile>();
         foreach (var fileId in fileIds)
         {
+            using var reader = scopedVersions == null
+                ? await versionQueryRepository.GetFileVersionsForDeleteSingleAsync(dbClient, fileId)
+                : await versionQueryRepository.GetFileVersionsExclusiveToVersionsForDeleteSingleAsync(dbClient, fileId, scopedVersions);
+
+            while (await reader.ReadAsync())
+            {
+                storedFiles.Add(new StoredFile(
+                    reader.GetInt64(reader.GetOrdinal("fileversionid")),
+                    reader.GetInt32("fileStatus") == 1,
+                    reader.GetString("fileName"),
+                    reader.GetString("filePath"),
+                    reader.GetString("longfilename"),
+                    reader.GetString("versionDate"),
+                    reader.GetInt32("fileType").ToString()));
+            }
+
+            await reader.CloseAsync();
+        }
+
+        return storedFiles;
+    }
+
+    /// <summary>
+    /// Returns the file versions that were deleted. Returns normally on cancellation, so the caller
+    /// can commit the completed deletions.
+    /// </summary>
+    private List<long> DeleteStoredFiles(List<StoredFile> storedFiles, CancellationToken cancellationToken)
+    {
+        var deletedFileVersionIds = new List<long>();
+        for (var i = 0; i < storedFiles.Count && !cancellationToken.IsCancellationRequested; i++)
+        {
+            var file = storedFiles[i];
+            ReportFileProgress(file.FilePath + file.FileName);
+            ReportProgress(storedFiles.Count, i);
             if (cancellationToken.IsCancellationRequested)
             {
                 break;
             }
 
-            using var reader = scopedVersions == null
-                ? await versionQueryRepository.GetFileVersionsForDeleteSingleAsync(dbClient, fileId)
-                : await versionQueryRepository.GetFileVersionsExclusiveToVersionsForDeleteSingleAsync(dbClient, fileId, scopedVersions);
-
-            var i = 0;
-            // Return normally on cancellation so the caller can commit completed deletions.
-            while (!cancellationToken.IsCancellationRequested && await reader.ReadAsync(CancellationToken.None))
+            try
             {
-                if (cancellationToken.IsCancellationRequested)
-                {
-                    break;
-                }
-
-                var fileName = reader.GetString("filePath") + reader.GetString("fileName");
-                ReportFileProgress(fileName);
-                ReportProgress(fileIds.Count, i);
-                i++;
-                if (cancellationToken.IsCancellationRequested)
-                {
-                    break;
-                }
-
-                try
-                {
-                    DeleteFileFromDevice(
-                        reader.GetString("fileName"),
-                        reader.GetString("filePath"),
-                        reader.GetString("longfilename"),
-                        reader.GetString("versionDate"),
-                        reader.GetInt32("fileType").ToString());
-                    deletedFileVersionIds.Add(reader.GetInt64(reader.GetOrdinal("fileversionid")));
-                }
-                catch (FileNotProcessedException ex)
-                {
-                    var fileExceptionEntry = AddFileErrorToList(new FileTableRow()
-                    {
-                        FileName = reader.GetString("fileName"),
-                        FilePath = reader.GetString("filePath")
-                    },
-                        ex);
-
-                    _logger.Error(ex.InnerException, "File {FileName} could not be deleted. {Exception}", reader.GetString("fileName"), fileExceptionEntry);
-                }
+                DeleteFileFromDevice(file.FileName, file.FilePath, file.LongFileName, file.VersionDate, file.FileType);
+                deletedFileVersionIds.Add(file.FileVersionId);
             }
+            catch (FileNotProcessedException ex)
+            {
+                var fileExceptionEntry = AddFileErrorToList(new FileTableRow() { FileName = file.FileName, FilePath = file.FilePath }, ex);
 
-            await reader.CloseAsync();
+                _logger.Error(ex.InnerException, "File {FileName} could not be deleted. {Exception}", file.FileName, fileExceptionEntry);
+            }
         }
+
+        return deletedFileVersionIds;
     }
+
+    private sealed record StoredFile(
+        long FileVersionId,
+        bool Usable,
+        string FileName,
+        string FilePath,
+        string LongFileName,
+        string VersionDate,
+        string FileType);
 }

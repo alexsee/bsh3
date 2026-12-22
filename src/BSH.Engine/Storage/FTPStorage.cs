@@ -506,7 +506,15 @@ public sealed class FtpStorage : Storage, IStorageProvider
     public void DeleteFileFromStorage(string remoteFile)
     {
         var remoteFilePath = GetFtpPath(Combine(folderPath, remoteFile));
-        ftpClient.DeleteFile(remoteFilePath);
+        try
+        {
+            ftpClient.DeleteFile(remoteFilePath);
+        }
+        catch (FtpCommandException ex) when (!ftpClient.FileExists(remoteFilePath))
+        {
+            // An interrupted deletion can be repeated, like on a local medium.
+            _logger.Warning(ex, "File {RemoteFile} was already deleted from the FTP server.", remoteFilePath);
+        }
     }
 
     public void DeleteFileFromStorageCompressed(string remoteFile)
