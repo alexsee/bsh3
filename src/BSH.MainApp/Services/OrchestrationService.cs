@@ -86,8 +86,8 @@ public class OrchestrationService : IOrchestrationService
             configurationManager.DbStatus = "1";
         }
 
-        // cancel a running job first so it does not keep working while the system reports stopped
-        jobService.Cancel();
+        // interrupt a running job first so it does not keep working while the system reports stopped
+        jobService.Interrupt();
 
         // stop all services
         scheduledBackupService.Stop();

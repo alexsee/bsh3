@@ -14,6 +14,21 @@ public interface IVersionQueryRepository
     Task<string> GetLastVersionDateAsync(DbClient dbClient);
 
     /// <summary>
+    /// Returns the backups that were started but not finished, newest first. They are hidden from the user.
+    /// </summary>
+    Task<IReadOnlyList<(long VersionId, string VersionDate)>> GetUnfinishedVersionsAsync(DbClient dbClient);
+
+    /// <summary>
+    /// Returns whether a backup reuses files that an unfinished backup copied.
+    /// </summary>
+    Task<bool> UsesFilesOfUnfinishedVersionAsync(DbClient dbClient, long versionId);
+
+    /// <summary>
+    /// Returns whether other backups reuse files that were copied for this backup.
+    /// </summary>
+    Task<bool> HasFilesUsedByOtherVersionsAsync(DbClient dbClient, long versionId);
+
+    /// <summary>
     /// Returns whether two backups contain the same stored files and the same empty folders.
     /// </summary>
     Task<bool> HaveSameContentAsync(DbClient dbClient, long versionId, long otherVersionId);

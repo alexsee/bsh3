@@ -35,8 +35,16 @@ public class BackupMutationRepository : IBackupMutationRepository
         return (long)await dbClient.ExecuteScalarAsync(
             CommandType.Text,
             "INSERT INTO versiontable (versionDate, versionTitle, versionDescription, versionType, versionStatus, versionStable, versionSources) VALUES (" +
-            "@newVersionDate, @title, @description, @type, '0', '0', @sources); select last_insert_rowid()",
+            "@newVersionDate, @title, @description, @type, '2', '0', @sources); select last_insert_rowid()",
             backupParameters);
+    }
+
+    public async Task FinishVersionAsync(DbClient dbClient, long versionId)
+    {
+        await dbClient.ExecuteNonQueryAsync(
+            CommandType.Text,
+            "UPDATE versiontable SET versionStatus = 0 WHERE versionID = @version",
+            [("version", versionId)]);
     }
 
     public async Task<long?> GetFileIdAsync(DbClient dbClient, string fileName, string filePath)
@@ -67,7 +75,7 @@ public class BackupMutationRepository : IBackupMutationRepository
             parameters);
     }
 
-    public async Task<long?> GetMatchingFileVersionIdAsync(DbClient dbClient, long fileId, double fileSize, DateTime fileDateModified)
+    public async Task<long?> GetMatchingFileVersionIdAsync(DbClient dbClient, long fileId, double fileSize, DateTime fileDateModified, bool onlyUnfinished = false)
     {
         var parameters = new (string, object)[]
         {
@@ -79,7 +87,9 @@ public class BackupMutationRepository : IBackupMutationRepository
         return (long?)await dbClient.ExecuteScalarAsync(
             CommandType.Text,
             "SELECT fileversionID FROM fileversiontable WHERE" +
-            " fileID = @fileID AND fileStatus = 1 AND fileSize = @fileSize AND datetime(fileDateModified) = datetime(@fileDateModified) ORDER BY fileversionID DESC LIMIT 1",
+            " fileID = @fileID AND fileStatus = 1 AND fileSize = @fileSize AND datetime(fileDateModified) = datetime(@fileDateModified)" +
+            (onlyUnfinished ? " AND filePackage IN (SELECT versionID FROM versiontable WHERE versionStatus = 2)" : "") +
+            " ORDER BY fileversionID DESC LIMIT 1",
             parameters);
     }
 
@@ -219,6 +229,15 @@ public class BackupMutationRepository : IBackupMutationRepository
 
         await dbClient.ExecuteNonQueryAsync(CommandType.Text, "DELETE FROM folderlink WHERE versionID = @versionID", parameters);
         await dbClient.ExecuteNonQueryAsync("DELETE FROM foldertable WHERE id NOT IN (SELECT folderid FROM folderlink)");
+    }
+
+    public async Task DeleteVersionIfUnusedAsync(DbClient dbClient, long versionId)
+    {
+        await dbClient.ExecuteNonQueryAsync(
+            CommandType.Text,
+            "DELETE FROM versiontable WHERE versionID = @version " +
+            "AND NOT EXISTS (SELECT 1 FROM fileversiontable WHERE filePackage = @version)",
+            [("version", versionId)]);
     }
 
     public async Task DeleteSingleFileMetadataAsync(DbClient dbClient, string fileFilter, string pathFilter, IReadOnlyList<int> versionIds = null)

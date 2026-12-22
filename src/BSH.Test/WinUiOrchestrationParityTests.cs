@@ -356,7 +356,7 @@ public class WinUiOrchestrationParityTests
 
         await service.StopAsync();
 
-        Assert.That(jobService.CancelCalls, Is.EqualTo(1));
+        Assert.That(jobService.InterruptCalls, Is.EqualTo(1));
         Assert.That(scheduledBackupService.StopCalls, Is.EqualTo(1));
         Assert.That(statusService.SystemStatus, Is.EqualTo(SystemStatus.DEACTIVATED));
     }
@@ -584,9 +584,9 @@ public class WinUiOrchestrationParityTests
 
     private sealed class TestJobService : FakeJobService
     {
-        public int CancelCalls { get; private set; }
+        public int InterruptCalls { get; private set; }
 
-        public override void Cancel() => CancelCalls++;
+        public override void Interrupt() => InterruptCalls++;
     }
 
     private sealed class TestPowerStatusService : IPowerStatusService

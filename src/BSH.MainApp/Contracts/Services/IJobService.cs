@@ -10,6 +10,7 @@ namespace BSH.MainApp.Contracts.Services;
 public interface IJobService
 {
     void Cancel();
+    void Interrupt();
     Task<bool> CheckMediaAsync(ActionType action, bool silent = false);
     Task<JobSessionResult> CreateBackupAsync(string title, string description, bool statusDialog = true, bool fullBackup = false, bool shutdownPC = false, string sourceFolders = "");
     Task DeleteBackupAsync(string version, bool statusDialog = true);

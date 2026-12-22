@@ -30,7 +30,7 @@ It covers `BSH.Engine` job execution plus orchestration in both UI shells (`BSH.
 
 Responsibilities:
 - call `JobRuntime` and `JobSessionRunner` for preflight (one active task, media available, password available)
-- cancel through `JobRuntime.Cancel`; `JobRuntime.PrepareAsync` creates the `CancellationTokenSource`
+- cancel for the user through `JobRuntime.Cancel`, stop for the system through `JobRuntime.Interrupt`; `JobRuntime.PrepareAsync` creates the `CancellationTokenSource`
 - `JobSessionRunner` invokes `IBackupService`
 - coordinate UI affordances (status window, overwrite prompts, exception dialogs)
 
@@ -120,24 +120,26 @@ letters and parent paths are not stored, so:
 4. `BackupService` creates `BackupJob` and starts it with `Task.Run`.
 5. `BackupJob` executes phases:
 - check medium, validate source folder
-- begin DB transaction
-- create new version row
 - enumerate files with exclusion handlers (`FileCollectorService`)
-- process empty folders
+- estimate the needed space. If it is clearly missing, remove unfinished backups and check again
+- save the new version row with `versionStatus = 2` (unfinished, hidden in both shells) and the empty folders
 - process each file:
   - detect unchanged files for incremental linking
   - copy to storage (plain/compress/encrypt)
   - fallback path: retry with VSS for difficult I/O cases
-  - persist `fileversiontable` + `filelink`
+  - queue `fileversiontable` + `filelink` for the next save. `BackupProgress` saves in short transactions and only entries older than 30 seconds, because Windows can report a file as copied before it is on the disk. No transaction is open while files are copied
 - cancellation/error handling:
   - a source folder or subfolder that cannot be read is reported as a file error
-  - if a source folder itself cannot be read and there are no new files: rollback, mark error, and leave the last backup and its date unchanged
-  - on cancel: rollback DB + remove new version directory
-  - if medium becomes unwritable: rollback and mark error
+  - if a source folder itself cannot be read and there are no new files: remove the new version, mark error, and leave the last backup and its date unchanged
+  - on cancel by the user, or if the medium is full: remove the files and entries of all unfinished backups (`UnfinishedBackups`)
+  - on `JobRuntime.Interrupt` (application exit, shutdown, battery pause, backup system stopped): save the entries and keep the version unfinished
+  - if medium becomes unwritable: keep the version unfinished and mark error
 - commit behavior:
-  - if files were copied, or the stored files or empty folders differ from the last backup (for example after deletions): commit
-  - else: rollback and attempt “refresh” by directory rename + version date update. A backup that only links files of other backups has no directory, so only its date changes
+  - if files were copied, or the stored files or empty folders differ from the last backup (for example after deletions), or it reuses files of an unfinished backup: set `versionStatus = 0`
+  - else: remove the new version and attempt “refresh” by directory rename + version date update. A backup that only links files of other backups has no directory, so only its date changes
   - after file errors, or when the sources contain no files at all, missing files do not count as a difference. They may only be unreadable
+  - then remove older unfinished backups. Files that the new backup reuses stay in their directory. If a source folder could not be read, unfinished backups are kept
+- after an interruption or crash, the next backup treats files of the unfinished version like other stored files and does not copy them again. A full backup reuses only those
 - update configuration counters and free-space info
 - close DB pools and upload DB file to storage (`UpdateDatabaseOnStorage`)
 6. Observer receives final `JobState` and exception list.
@@ -211,7 +213,7 @@ letters and parent paths are not stored, so:
 ## Concurrency and cancellation model
 - One active engine task is enforced in `BackupService` via the `jobActive` flag (`currentTaskSync`).
 - `JobRuntime.PrepareAsync` also refuses a start when `StatusService.IsTaskRunning` / `StatusController.IsTaskRunning` is true, or when a session is already active.
-- `JobRuntime` creates a `CancellationTokenSource` for each prepared session. Shells cancel through `JobRuntime.Cancel`.
+- `JobRuntime` creates a `CancellationTokenSource` for each prepared session. Shells cancel through `JobRuntime.Cancel` or `JobRuntime.Interrupt`. Only `Cancel` removes the files that an unfinished backup has copied.
 - `BackupJob` and `RestoreJob` poll for cancellation during per-file loops.
 - Multi-item loops in `JobSessionRunner` (batch restore, batch delete) break when cancellation is signaled.
 
@@ -223,8 +225,9 @@ letters and parent paths are not stored, so:
 
 ### Recovery semantics
 - Backup path prioritizes consistency:
-- rollback DB transaction on cancel/critical failure
-- delete partially written version directory on rollback paths
+- a new version stays hidden (`versionStatus = 2`) until all its files and entries are saved. Setting `versionStatus = 0` is the last step
+- after a crash or power loss, the next backup reuses the saved files and removes the ones it does not need. Up to about a minute of copied files is copied again
+- a cancel by the user removes everything that unfinished backups copied
 - upload DB to storage only after local DB writes are finalized
 
 ### Media availability gating

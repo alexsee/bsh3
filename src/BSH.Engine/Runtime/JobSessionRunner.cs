@@ -108,7 +108,7 @@ public sealed class JobSessionRunner
             requirePassword: true,
             async (jobReport, cancellationToken) =>
             {
-                await backupService.StartBackup(title, description, jobReport, cancellationToken, fullBackup, sourceFolders, !statusDialog);
+                await backupService.StartBackup(title, description, jobReport, cancellationToken, fullBackup, sourceFolders, !statusDialog, jobRuntime.InterruptToken);
             },
             completed => observation = completed);
 

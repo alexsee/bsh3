@@ -15,8 +15,47 @@ public class VersionQueryRepository : IVersionQueryRepository
 {
     public async Task<string> GetLastVersionDateAsync(DbClient dbClient)
     {
-        var result = await dbClient.ExecuteScalarAsync("SELECT versionDate FROM versiontable ORDER BY versionID DESC LIMIT 1");
+        var result = await dbClient.ExecuteScalarAsync("SELECT versionDate FROM versiontable WHERE versionStatus <> 2 ORDER BY versionID DESC LIMIT 1");
         return result?.ToString();
+    }
+
+    public async Task<IReadOnlyList<(long VersionId, string VersionDate)>> GetUnfinishedVersionsAsync(DbClient dbClient)
+    {
+        var result = new List<(long, string)>();
+        using var reader = await dbClient.ExecuteDataReaderAsync(
+            CommandType.Text,
+            "SELECT versionID, versionDate FROM versiontable WHERE versionStatus = 2 ORDER BY versionID DESC",
+            null);
+        while (await reader.ReadAsync())
+        {
+            result.Add((reader.GetInt64(0), reader.GetString(1)));
+        }
+
+        await reader.CloseAsync();
+        return result;
+    }
+
+    public async Task<bool> UsesFilesOfUnfinishedVersionAsync(DbClient dbClient, long versionId)
+    {
+        var result = await dbClient.ExecuteScalarAsync(
+            CommandType.Text,
+            "SELECT EXISTS (SELECT 1 FROM versiontable v " +
+            "INNER JOIN fileversiontable f ON f.filePackage = v.versionID " +
+            "INNER JOIN filelink l ON l.fileversionID = f.fileversionID " +
+            "WHERE v.versionStatus = 2 AND v.versionID <> @version AND l.versionID = @version)",
+            [("version", versionId)]);
+        return Convert.ToInt32(result) == 1;
+    }
+
+    public async Task<bool> HasFilesUsedByOtherVersionsAsync(DbClient dbClient, long versionId)
+    {
+        var result = await dbClient.ExecuteScalarAsync(
+            CommandType.Text,
+            "SELECT EXISTS (SELECT 1 FROM fileversiontable f " +
+            "INNER JOIN filelink l ON l.fileversionID = f.fileversionID " +
+            "WHERE f.filePackage = @version AND l.versionID <> @version)",
+            [("version", versionId)]);
+        return Convert.ToInt32(result) == 1;
     }
 
     public async Task<bool> HaveSameContentAsync(DbClient dbClient, long versionId, long otherVersionId)
@@ -132,10 +171,10 @@ public class VersionQueryRepository : IVersionQueryRepository
 
         return dbClient.ExecuteDataSet(
             CommandType.Text,
-            "SELECT b.fileName, b.filePath, c.fileversionid, c.fileStatus, c.fileType, d.versionDate, c.longfilename " +
+            "SELECT b.fileName, b.filePath, c.fileversionid, c.fileStatus, c.fileType, c.filePackage, d.versionDate, c.longfilename " +
             "FROM filelink a, filetable b, fileversiontable c, versiontable d " +
-            "WHERE a.versionID = @version AND a.fileversionid NOT IN " +
-            "   (SELECT fileversionid FROM filelink WHERE (versionID <> @version)) " +
+            "WHERE a.versionID = @version AND NOT EXISTS " +
+            "   (SELECT 1 FROM filelink o WHERE o.fileversionID = a.fileversionID AND o.versionID <> @version) " +
             "AND a.fileversionid = c.fileversionid " +
             "AND c.fileid = b.fileid " +
             "AND d.versionid = c.filepackage",

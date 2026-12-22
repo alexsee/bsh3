@@ -529,7 +529,12 @@ public sealed class FtpStorage : Storage, IStorageProvider
 
     public bool DeleteDirectory(string remoteDirectory)
     {
-        ftpClient.DeleteDirectory(GetFtpPath(Combine(folderPath, remoteDirectory)));
+        var remotePath = GetFtpPath(Combine(folderPath, remoteDirectory));
+        if (ftpClient.DirectoryExists(remotePath))
+        {
+            ftpClient.DeleteDirectory(remotePath);
+        }
+
         return true;
     }
 

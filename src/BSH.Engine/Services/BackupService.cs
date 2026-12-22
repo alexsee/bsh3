@@ -182,7 +182,8 @@ public class BackupService : IBackupService
         CancellationToken cancellationToken,
         bool fullBackup = false,
         string sources = "",
-        bool silent = false)
+        bool silent = false,
+        CancellationToken interruptToken = default)
     {
         var backupJob = new BackupJob(storageFactory.GetCurrentStorageProvider(),
             dbClientFactory,
@@ -199,7 +200,8 @@ public class BackupService : IBackupService
             FullBackup = fullBackup,
             Sources = sources,
             SourceFolder = configurationManager.SourceFolder,
-            Password = password
+            Password = password,
+            InterruptToken = interruptToken
         };
 
         return StartJob(jobReport, ActionType.Backup, backupJob, () => backupJob.BackupAsync(cancellationToken), cancellationToken, silent, requirePassword: true);
