@@ -9,6 +9,10 @@ using Serilog;
 
 namespace Brightbits.BSH.Engine.Services.FileCollector;
 
+/// <summary>
+/// Implementations read their settings when they are created, so a change during a backup
+/// applies to the next one.
+/// </summary>
 public interface IFolderExclusion
 {
     bool IsFolderFiltered(string root, DirectoryInfo directory);
@@ -17,16 +21,10 @@ public interface IFolderExclusion
 public class PathFolderExclusion(IConfigurationManager configurationManager) : IFolderExclusion
 {
     private static readonly ILogger _logger = Log.ForContext<PathFolderExclusion>();
+    private readonly string[] excludeFolders = ExclusionSetting.Split(configurationManager.ExcludeFolder);
 
     public bool IsFolderFiltered(string root, DirectoryInfo directory)
     {
-        if (string.IsNullOrEmpty(configurationManager.ExcludeFolder))
-        {
-            return false;
-        }
-
-        var excludeFolders = configurationManager.ExcludeFolder.Split('|');
-
         foreach (var entry in excludeFolders)
         {
             // check if source folder (for drive backup)
@@ -50,11 +48,11 @@ public class PathFolderExclusion(IConfigurationManager configurationManager) : I
 public class MaskFolderExclusion(IConfigurationManager configurationManager) : IFolderExclusion
 {
     private static readonly ILogger _logger = Log.ForContext<MaskFolderExclusion>();
+    private readonly string pattern = configurationManager.ExcludeMask;
     private readonly ExclusionMask _mask = new();
 
     public bool IsFolderFiltered(string root, DirectoryInfo directory)
     {
-        var pattern = configurationManager.ExcludeMask;
         if (string.IsNullOrEmpty(pattern))
         {
             return false;
@@ -77,9 +75,11 @@ public class ReparsePointFolderExclusion() : IFolderExclusion
 
 public class SystemFolderExclusion(IConfigurationManager configurationManager) : IFolderExclusion
 {
+    private readonly bool includeSystemFolders = configurationManager.IncludeSystemFolders == "1";
+
     public bool IsFolderFiltered(string root, DirectoryInfo directory)
     {
-        if (configurationManager.IncludeSystemFolders == "1")
+        if (includeSystemFolders)
         {
             return false;
         }

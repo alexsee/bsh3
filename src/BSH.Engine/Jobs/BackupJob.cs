@@ -31,6 +31,11 @@ public class BackupJob : Job
 
     private readonly HashSet<string> junctionFolders = new();
 
+    // Read once at the start. A change during a backup applies to the next one.
+    private bool compressFiles;
+    private bool encryptFiles;
+    private HashSet<string> uncompressedExtensions = [];
+
     private readonly IFileCollectorServiceFactory fileCollectorServiceFactory;
     private readonly IVssClient vssClient;
     private readonly IBackupMutationRepository backupMutationRepository;
@@ -118,6 +123,8 @@ public class BackupJob : Job
             throw new NoSourceFolderSelectedException();
         }
 
+        ReadSettings();
+
         var selectedFolders = string.IsNullOrEmpty(Sources) ? SourceFolder.Split('|') : Sources.Split('|');
         var folderList = SourceFolders.Expand(selectedFolders, configurationManager);
 
@@ -152,11 +159,14 @@ public class BackupJob : Job
             var files = new List<FileTableRow>();
             var emptyFolder = new List<FolderTableRow>();
             var sourceUnreadable = false;
+            var fileExclusions = CreateFileExclusions();
+            var folderExclusions = CreateFolderExclusions();
 
             foreach (var folderEntry in folderList)
             {
                 var fileCollector = fileCollectorServiceFactory.Create();
-                AddExclusionHandlers(fileCollector);
+                fileCollector.FileExclusionHandlers.AddRange(fileExclusions);
+                fileCollector.FolderExclusionHandlers.AddRange(folderExclusions);
 
                 var filesList = fileCollector.GetLocalFileList(folderEntry, true);
                 emptyFolder.AddRange(fileCollector.EmptyFolders);
@@ -459,21 +469,33 @@ public class BackupJob : Job
         }
     }
 
-    private void AddExclusionHandlers(IFileCollectorService fileCollector)
+    private void ReadSettings()
     {
-        fileCollector.FileExclusionHandlers.Add(new DatabaseFileExclusion());
-        fileCollector.FileExclusionHandlers.Add(new PathFileExclusion(configurationManager));
-        fileCollector.FileExclusionHandlers.Add(new TypeFileExclusion(configurationManager));
-        fileCollector.FileExclusionHandlers.Add(new SizeFileExclusion(configurationManager));
-        fileCollector.FileExclusionHandlers.Add(new MaskFileExclusion(configurationManager));
-        fileCollector.FileExclusionHandlers.Add(new NameFileExclusion(configurationManager));
-
-        fileCollector.FolderExclusionHandlers.Add(new PathFolderExclusion(configurationManager));
-        fileCollector.FolderExclusionHandlers.Add(new MaskFolderExclusion(configurationManager));
-        fileCollector.FolderExclusionHandlers.Add(new ReparsePointFolderExclusion());
-        fileCollector.FolderExclusionHandlers.Add(new SystemFolderExclusion(configurationManager));
-        fileCollector.FolderExclusionHandlers.Add(new TemporaryFolderExclusion());
+        compressFiles = configurationManager.Compression == 1;
+        encryptFiles = configurationManager.Encrypt == 1;
+        uncompressedExtensions = new HashSet<string>(
+            ExclusionSetting.Split(configurationManager.ExcludeCompression),
+            StringComparer.OrdinalIgnoreCase);
     }
+
+    private List<IFileExclusion> CreateFileExclusions() =>
+    [
+        new DatabaseFileExclusion(),
+        new PathFileExclusion(configurationManager),
+        new TypeFileExclusion(configurationManager),
+        new SizeFileExclusion(configurationManager),
+        new MaskFileExclusion(configurationManager),
+        new NameFileExclusion(configurationManager)
+    ];
+
+    private List<IFolderExclusion> CreateFolderExclusions() =>
+    [
+        new PathFolderExclusion(configurationManager),
+        new MaskFolderExclusion(configurationManager),
+        new ReparsePointFolderExclusion(),
+        new SystemFolderExclusion(configurationManager),
+        new TemporaryFolderExclusion()
+    ];
 
     /// <summary>
     /// Stores the information that a folder junction is present for the
@@ -615,7 +637,7 @@ public class BackupJob : Job
 
     private bool ShouldCompress(FileTableRow file)
     {
-        if (configurationManager.Compression != 1)
+        if (!compressFiles)
         {
             return false;
         }
@@ -631,15 +653,12 @@ public class BackupJob : Job
             return true;
         }
 
-        var excludedExtensions = new HashSet<string>(
-            configurationManager.ExcludeCompression.Split('|', StringSplitOptions.RemoveEmptyEntries),
-            StringComparer.OrdinalIgnoreCase);
-        return !excludedExtensions.Contains(fileExt);
+        return !uncompressedExtensions.Contains(fileExt);
     }
 
     private bool ShouldEncrypt(FileTableRow file)
     {
-        return configurationManager.Encrypt == 1 && file.FileSize > 0;
+        return encryptFiles && file.FileSize > 0;
     }
 
     private string EnsureSupportedRemotePath(
