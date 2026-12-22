@@ -18,8 +18,13 @@ public class StorageFactory : IStorageFactory
 
     public IStorageProvider GetCurrentStorageProvider()
     {
-        return configurationManager.MediumType == MediaType.FileTransferServer
-            ? new FtpStorage(configurationManager)
-            : new FileSystemStorage(configurationManager);
+        return CreateStorageProvider(configurationManager);
+    }
+
+    public IStorageProvider CreateStorageProvider(IConfigurationManager configuration)
+    {
+        return configuration.MediumType == MediaType.FileTransferServer
+            ? new FtpStorage(configuration)
+            : new FileSystemStorage(configuration);
     }
 }

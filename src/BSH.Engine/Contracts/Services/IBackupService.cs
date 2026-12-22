@@ -1,6 +1,7 @@
 ﻿// Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -31,4 +32,11 @@ public interface IBackupService
     Task StartEdit(IJobReport jobReport, CancellationToken cancellationToken, bool silent = false);
     Task StartRestore(string version, string file, string destination, IJobReport jobReport, CancellationToken cancellationToken, FileOverwrite overwrite = FileOverwrite.Ask, bool silent = false);
     void UpdateDatabaseFile(string databaseFile);
+
+    /// <summary>
+    /// Switches to a new, empty backup medium and clears the backup history. If the database cannot be
+    /// uploaded there, the current target and the history stay unchanged.
+    /// </summary>
+    /// <param name="applyTarget">Writes the new target into the given configuration.</param>
+    Task SwitchMediumAsync(Action<IConfigurationManager> applyTarget);
 }

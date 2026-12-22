@@ -1233,6 +1233,14 @@ Version {0}</value>
   <data name="SwitchStorage_EnforceUnencrypted" xml:space="preserve">
     <value>Unverschlüsselte Verbindung erzwingen</value>
   </data>
+  <data name="SwitchStorage_Failed" xml:space="preserve">
+    <value>Der Wechsel des Sicherungsmediums ist fehlgeschlagen. Das bisherige Medium und der Sicherungsverlauf bleiben unverändert. Sie können es erneut versuchen.
+
+{0}</value>
+  </data>
+  <data name="SwitchStorage_JobRunning" xml:space="preserve">
+    <value>Es läuft gerade eine Sicherungsaufgabe. Wechseln Sie das Medium, sobald sie abgeschlossen ist.</value>
+  </data>
   <data name="SwitchStorage_FtpConnectionFailed" xml:space="preserve">
     <value>FTP-Verbindung fehlgeschlagen: {0}</value>
   </data>

@@ -88,6 +88,7 @@ namespace BSH.Test.Mocks
         public List<bool> CheckMediumWriteAccess { get; } = [];
         public Func<Task<bool>> CheckMediumAsync { get; set; }
         public Action<string> OnDeleteEncrypted { get; set; }
+        public Action OnUploadDatabaseFile { get; set; }
 
         public bool CanWriteToStorage()
         {
@@ -277,6 +278,7 @@ namespace BSH.Test.Mocks
         public void UploadDatabaseFile(string databaseFile)
         {
             UploadDatabaseFileCalls++;
+            OnUploadDatabaseFile?.Invoke();
         }
 
         private bool RecordCopyFromStorage(List<string> remoteFiles, Action incrementCalls, string remoteFile, string localFile)

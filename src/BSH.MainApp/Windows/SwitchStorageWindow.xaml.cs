@@ -20,9 +20,9 @@ public sealed partial class SwitchStorageWindow : WindowEx
         Closed += OnClosed;
     }
 
-    public async Task<bool> ShowDialogAsync(string databaseFile)
+    public async Task<bool> ShowDialogAsync()
     {
-        ViewModel.Initialize(databaseFile);
+        ViewModel.Initialize();
 
         Activate();
         this.CenterOnMainWindow();

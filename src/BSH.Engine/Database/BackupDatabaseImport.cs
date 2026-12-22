@@ -98,10 +98,18 @@ public static class BackupDatabaseImport
 
         using var dbClient = dbClientFactory.CreateDbClient();
         dbClient.BeginTransaction();
+        await ClearBackupHistoryAsync(dbClient);
+        dbClient.CommitTransaction();
+    }
+
+    /// <summary>
+    /// Clears the history inside the caller's transaction.
+    /// </summary>
+    internal static async Task ClearBackupHistoryAsync(DbClient dbClient)
+    {
         await dbClient.ExecuteNonQueryAsync("DELETE FROM versiontable");
         await dbClient.ExecuteNonQueryAsync("DELETE FROM filelink");
         await dbClient.ExecuteNonQueryAsync("DELETE FROM fileversiontable");
-        dbClient.CommitTransaction();
     }
 
     private static async Task RemapFileTypesAsync(

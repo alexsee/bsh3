@@ -1,9 +1,11 @@
 // Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Contracts.Services;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
@@ -39,4 +41,6 @@ public class FakeBackupService : IBackupService
     public virtual Task StartRestore(string version, string file, string destination, IJobReport jobReport, CancellationToken cancellationToken, FileOverwrite overwrite = FileOverwrite.Ask, bool silent = false) => Task.CompletedTask;
 
     public virtual void UpdateDatabaseFile(string databaseFile) { }
+
+    public virtual Task SwitchMediumAsync(Action<IConfigurationManager> applyTarget) => Task.CompletedTask;
 }

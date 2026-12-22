@@ -673,9 +673,9 @@ public class SettingsViewModelTests
     {
         public bool LocalTargetContainsBackupData(string driveRoot) => false;
         public void SyncDatabaseToCurrentMedium(string databaseFile) { }
-        public Task SwitchToLocalAsync(string driveRoot, string? mediaVolumeSerial, string databaseFile) => Task.CompletedTask;
-        public Task SwitchToUncAsync(SwitchStorageUncTarget unc, string databaseFile) => Task.CompletedTask;
-        public Task SwitchToFtpAsync(SwitchStorageFtpTarget ftp, string databaseFile) => Task.CompletedTask;
+        public Task SwitchToLocalAsync(string driveRoot, string? mediaVolumeSerial) => Task.CompletedTask;
+        public Task SwitchToUncAsync(SwitchStorageUncTarget unc) => Task.CompletedTask;
+        public Task SwitchToFtpAsync(SwitchStorageFtpTarget ftp) => Task.CompletedTask;
     }
 
     private sealed class SettingsOrchestrationService : IOrchestrationService

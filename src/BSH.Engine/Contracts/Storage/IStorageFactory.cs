@@ -8,4 +8,9 @@ namespace Brightbits.BSH.Engine.Contracts.Storage;
 public interface IStorageFactory
 {
     IStorageProvider GetCurrentStorageProvider();
+
+    /// <summary>
+    /// Creates a provider for the target in <paramref name="configuration"/>, which may not be the current one.
+    /// </summary>
+    IStorageProvider CreateStorageProvider(IConfigurationManager configuration);
 }

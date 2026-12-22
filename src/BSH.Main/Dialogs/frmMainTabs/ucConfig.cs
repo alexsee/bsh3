@@ -9,13 +9,15 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Brightbits.BSH.Engine;
-using Brightbits.BSH.Engine.Database;
+using Brightbits.BSH.Engine.Contracts;
+using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Security;
 using Brightbits.BSH.Engine.Services;
 using Brightbits.BSH.Engine.Storage;
 using BSH.Controls.UI;
 using BSH.Main.Properties;
+using Serilog;
 
 namespace Brightbits.BSH.Main;
 
@@ -673,46 +675,63 @@ public partial class ucConfig : IMainTabs
                 return;
             }
 
-            switch (media)
+            try
             {
-                case ChangeMediaLocalSelection local:
-                    MediaTargetApplier.ApplyLocalTarget(
-                        BackupLogic.ConfigurationManager,
-                        local.BackupFolder,
-                        MediaTargetApplier.ResolveVolumeSerial(local.BackupFolder));
-                    break;
-
-                case ChangeMediaUncSelection unc:
-                    MediaTargetApplier.ApplyUncTarget(
-                        BackupLogic.ConfigurationManager,
-                        unc.Path,
-                        unc.Username,
-                        unc.Password);
-                    break;
-
-                case ChangeMediaFtpSelection ftp:
-                    MediaTargetApplier.ApplyFtpTarget(
-                        BackupLogic.ConfigurationManager,
-                        ftp.Host,
-                        ftp.Port,
-                        ftp.Username,
-                        ftp.Password,
-                        ftp.Path,
-                        ftp.Encoding,
-                        encryptionMode: ftp.EnforceUnencrypted ? "0" : "3",
-                        allowUntrustedCertificate: ftp.AllowUntrustedCertificate);
-                    break;
+                await BackupLogic.BackupService.SwitchMediumAsync(configuration => ApplyTarget(configuration, media));
+            }
+            catch (TaskRunningException)
+            {
+                dlgStatus.Close();
+                MessageBox.Show(Resources.DLG_UC_CONFIG_MSG_ERROR_SWITCH_MEDIUM_RUNNING_TEXT, Resources.DLG_UC_CONFIG_MSG_ERROR_SWITCH_MEDIUM_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "The backup medium could not be switched.");
+                dlgStatus.Close();
+                MessageBox.Show(string.Format(Resources.DLG_UC_CONFIG_MSG_ERROR_SWITCH_MEDIUM_TEXT, ex.Message), Resources.DLG_UC_CONFIG_MSG_ERROR_SWITCH_MEDIUM_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
             }
         }
 
-        await BackupDatabaseImport.ClearBackupHistoryAsync(BackupLogic.DbClientFactory);
-
-        // update database file
-        BackupLogic.BackupService.UpdateDatabaseFile(BackupLogic.DatabaseFile);
         save = false;
         SuperBase.CurrentTab = frmMain.AvailableTabs.TabOverview;
 
         dlgStatus.Close();
+    }
+
+    private static void ApplyTarget(IConfigurationManager configuration, ChangeMediaSelection media)
+    {
+        switch (media)
+        {
+            case ChangeMediaLocalSelection local:
+                MediaTargetApplier.ApplyLocalTarget(
+                    configuration,
+                    local.BackupFolder,
+                    MediaTargetApplier.ResolveVolumeSerial(local.BackupFolder));
+                break;
+
+            case ChangeMediaUncSelection unc:
+                MediaTargetApplier.ApplyUncTarget(
+                    configuration,
+                    unc.Path,
+                    unc.Username,
+                    unc.Password);
+                break;
+
+            case ChangeMediaFtpSelection ftp:
+                MediaTargetApplier.ApplyFtpTarget(
+                    configuration,
+                    ftp.Host,
+                    ftp.Port,
+                    ftp.Username,
+                    ftp.Password,
+                    ftp.Path,
+                    ftp.Encoding,
+                    encryptionMode: ftp.EnforceUnencrypted ? "0" : "3",
+                    allowUntrustedCertificate: ftp.AllowUntrustedCertificate);
+                break;
+        }
     }
 
     private void lstExcludeCompress_SelectedIndexChanged(object sender, EventArgs e)
