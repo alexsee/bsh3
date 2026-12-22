@@ -196,7 +196,7 @@ namespace BSH.Test.Mocks
             }
         }
 
-        public bool DecryptOnStorage(string remoteFile, string password)
+        public bool DecryptOnStorage(string remoteFile, string password, Func<DecryptedFileSize, bool> verify)
         {
             if (decryptFailFiles.Contains(remoteFile))
             {
@@ -208,9 +208,17 @@ namespace BSH.Test.Mocks
                 throw new IOException("File already decrypted.");
             }
 
+            // Matches the size that the seed helpers record.
+            if (failAllCopies || !verify(new DecryptedFileSize(123, 128)))
+            {
+                return false;
+            }
+
             DecryptedFiles.Add(remoteFile);
-            return !failAllCopies;
+            return true;
         }
+
+        public long? GetFileSize(string remoteFile) => null;
 
         public bool DeleteDirectory(string remoteDirectory)
         {

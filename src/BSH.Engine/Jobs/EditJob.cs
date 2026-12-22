@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Contracts;
@@ -23,7 +24,22 @@ namespace Brightbits.BSH.Engine.Jobs;
 public class EditJob : Job
 {
     private static readonly ILogger _logger = Log.ForContext<EditJob>();
+
+    // A wrong password can still produce valid padding by chance, but only about once in 4 billion
+    // files with at least this many padding bytes.
+    private const int MinimumProvingPadding = 4;
+    private const int EncryptionBlockSize = 16;
+    private const string EncryptedExtension = ".enc";
+    private const string CompressedExtension = ".zip";
+
     private readonly IBackupMutationRepository backupMutationRepository;
+
+    // All files of one backup are encrypted with the same password, so one file can prove it for the others.
+    private readonly HashSet<string> versionsWithProvenPassword = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> versionsWithFailedDecryption = new(StringComparer.OrdinalIgnoreCase);
+
+    // Stored files that a decrypted file must not overwrite, because the backup still needs them.
+    private HashSet<string> requiredPaths = [];
 
     public string Password
     {
@@ -76,7 +92,9 @@ public class EditJob : Job
             storage.Open();
 
             var editableFiles = await GetEditableFilesAsync(dbClient);
-            ReportProgress(editableFiles.Count, 0);
+            requiredPaths = await GetRequiredPathsAsync(dbClient, editableFiles);
+            var fileCount = editableFiles.Count;
+            ReportProgress(fileCount, 0);
 
             for (var i = 0; i < editableFiles.Count; i++)
             {
@@ -86,15 +104,20 @@ public class EditJob : Job
                     break;
                 }
 
+                // Files that depend on the result of other files are appended and decided at the end.
+                var isLastAttempt = i >= fileCount;
                 var file = editableFiles[i];
                 var remoteFilePath = file.GetRemoteFilePath();
 
                 ReportFileProgress(remoteFilePath);
-                ReportProgress(editableFiles.Count, i);
+                ReportProgress(fileCount, Math.Min(i, fileCount - 1));
 
                 try
                 {
-                    await EditFileFromDeviceAsync(dbClient, remoteFilePath, file.FileType, file.FileVersionId);
+                    if (!await EditFileFromDeviceAsync(dbClient, file, isLastAttempt))
+                    {
+                        editableFiles.Add(file);
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -153,20 +176,73 @@ public class EditJob : Job
                 reader.GetString("versionDate"),
                 reader.GetString("longfilename"),
                 reader.GetInt32("fileType"),
-                Convert.ToInt64(reader["fileversionid"])));
+                Convert.ToInt64(reader["fileversionid"]),
+                reader["fileSize"] is DBNull ? null : Convert.ToDouble(reader["fileSize"])));
         }
 
         await reader.CloseAsync();
-        return editableFiles;
+
+        // "x" is stored as "x.enc", where the decrypted "x.enc" belongs. "x" must be finished first.
+        return editableFiles.OrderBy(file => CountEncryptedExtensions(file.GetRemoteFilePath())).ToList();
+    }
+
+    private static int CountEncryptedExtensions(string path)
+    {
+        var count = 0;
+        while (path.EndsWith(EncryptedExtension, StringComparison.OrdinalIgnoreCase))
+        {
+            path = path[..^EncryptedExtension.Length];
+            count++;
+        }
+
+        return count;
+    }
+
+    /// <summary>
+    /// Returns the stored files whose path is also the target of a file that will be decrypted.
+    /// Names are compared like on Windows, without regard to case.
+    /// </summary>
+    private async Task<HashSet<string>> GetRequiredPathsAsync(DbClient dbClient, List<EditableFile> editableFiles)
+    {
+        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var targets = editableFiles
+            .Select(file => file.GetRemoteFilePath())
+            .Where(path => path.EndsWith(EncryptedExtension, StringComparison.OrdinalIgnoreCase)
+                || path.EndsWith(CompressedExtension, StringComparison.OrdinalIgnoreCase))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        if (targets.Count == 0)
+        {
+            return result;
+        }
+
+        result.UnionWith(editableFiles
+            .Select(file => file.GetRemoteFilePath() + EncryptedExtension)
+            .Where(targets.Contains));
+
+        using var reader = await versionQueryRepository.GetCompressedFilesOfEncryptedVersionsAsync(dbClient);
+        while (await reader.ReadAsync())
+        {
+            var path = StoragePath.BuildRemoteFilePath(reader) + CompressedExtension;
+            if (targets.Contains(path))
+            {
+                result.Add(path);
+            }
+        }
+
+        await reader.CloseAsync();
+        return result;
     }
 
     /// <summary>
     /// Decrypts a single file on the backup device. The encrypted file is deleted only after the
     /// new file type is stored, so the metadata always points to a complete file.
     /// </summary>
-    private async Task EditFileFromDeviceAsync(DbClient dbClient, string remoteFile, int fileType, long fileVersionId)
+    /// <returns>False if the file must be tried again after all other files. Never on the last attempt.</returns>
+    private async Task<bool> EditFileFromDeviceAsync(DbClient dbClient, EditableFile file, bool isLastAttempt)
     {
-        var decryptedFileType = fileType.ToFileTypeKind() switch
+        var remoteFile = file.GetRemoteFilePath();
+        var decryptedFileType = file.FileType.ToFileTypeKind() switch
         {
             FileTypeKind.StoredEncrypted => FileTypeKind.StoredCopy,
             FileTypeKind.Encrypted => FileTypeKind.RegularCopy,
@@ -175,25 +251,121 @@ public class EditJob : Job
 
         if (decryptedFileType == null)
         {
-            return;
+            return true;
         }
 
-        if (!storage.DecryptOnStorage(remoteFile, Password))
+        if (requiredPaths.Contains(remoteFile))
         {
+            return isLastAttempt
+                ? throw new IOException(Resources.ERROR_DECRYPT_TARGET_IN_USE)
+                : false;
+        }
+
+        SizeCheck? check = null;
+        var isDecrypted = storage.DecryptOnStorage(remoteFile, Password, size =>
+        {
+            check = CheckSize(file, size);
+            return check == SizeCheck.Confirmed || (check == SizeCheck.Unconfirmed && isLastAttempt);
+        });
+
+        if (!isDecrypted)
+        {
+            if (check is SizeCheck.Unconfirmed or SizeCheck.Doubtful && !isLastAttempt)
+            {
+                return false;
+            }
+
+            if (check is SizeCheck.Doubtful or SizeCheck.Rejected)
+            {
+                throw new IOException(Resources.ERROR_DECRYPTED_SIZE_MISMATCH);
+            }
+
+            // With a size, the content was decrypted and only storing it failed.
+            if (check == null)
+            {
+                versionsWithFailedDecryption.Add(file.VersionDate);
+            }
+
             throw new IOException($"Storage failed to decrypt '{remoteFile}'.");
         }
 
-        await backupMutationRepository.UpdateFileVersionTypeAsync(dbClient, fileVersionId, (int)decryptedFileType.Value);
+        await backupMutationRepository.UpdateFileVersionTypeAsync(dbClient, file.FileVersionId, (int)decryptedFileType.Value);
+
+        if (check == SizeCheck.Unconfirmed)
+        {
+            _logger.Warning("The size of {FileName} differs from the recorded size. Its encrypted copy is kept.", remoteFile);
+            return true;
+        }
 
         try
         {
             storage.DeleteFileFromStorageEncrypted(remoteFile);
+            requiredPaths.Remove(remoteFile + EncryptedExtension);
         }
         catch (Exception ex)
         {
             // The decrypted file is already in use, so a leftover copy only takes up space.
             _logger.Warning(ex, "Encrypted copy of {FileName} could not be deleted.", remoteFile);
         }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Checks whether a decrypted file is complete. The recorded size alone is not enough, because a source
+    /// file can change its size between the file listing and the copy. The encrypted file tells the size of
+    /// its content up to the padding, and longer padding also proves the password.
+    /// </summary>
+    private SizeCheck CheckSize(EditableFile file, DecryptedFileSize size)
+    {
+        if (size.EncryptedSize is not { } encryptedSize)
+        {
+            // Without the encrypted file only the recorded size is left. A larger file is not cut off.
+            return file.FileSize is null || size.Size >= file.FileSize ? SizeCheck.Confirmed : SizeCheck.Rejected;
+        }
+
+        var padding = encryptedSize - size.Size;
+        if (padding is < 1 or > EncryptionBlockSize)
+        {
+            return SizeCheck.Rejected;
+        }
+
+        if (padding >= MinimumProvingPadding)
+        {
+            versionsWithProvenPassword.Add(file.VersionDate);
+        }
+
+        if (versionsWithProvenPassword.Contains(file.VersionDate))
+        {
+            return SizeCheck.Confirmed;
+        }
+
+        if (versionsWithFailedDecryption.Contains(file.VersionDate))
+        {
+            // Other files of this backup have another password, so this result can be a coincidence.
+            // The answer can still change while other files are left.
+            return SizeCheck.Doubtful;
+        }
+
+        return size.Size == file.FileSize ? SizeCheck.Confirmed : SizeCheck.Unconfirmed;
+    }
+
+    private enum SizeCheck
+    {
+        /// <summary>The decrypted file replaces the encrypted one.</summary>
+        Confirmed,
+
+        /// <summary>
+        /// Nothing speaks against the file except its recorded size. If no other file of the backup clears
+        /// this up, the decrypted file is used and the encrypted file is kept as well.
+        /// </summary>
+        Unconfirmed,
+
+        /// <summary>The password is probably wrong, unless another file of the backup proves it.</summary>
+        Doubtful,
+
+        /// <summary>The decrypted file is incomplete.</summary>
+        Rejected
     }
 
     private sealed record EditableFile(
@@ -202,7 +374,8 @@ public class EditJob : Job
         string VersionDate,
         string LongFileName,
         int FileType,
-        long FileVersionId)
+        long FileVersionId,
+        double? FileSize)
     {
         public string GetRemoteFilePath()
         {

@@ -349,7 +349,7 @@ public class EditTests
         public bool CopyFileFromStorageCompressed(string localFile, string remoteFile) => true;
         public bool CopyFileFromStorageEncrypted(string localFile, string remoteFile, string password) => true;
 
-        public bool DecryptOnStorage(string remoteFile, string password)
+        public bool DecryptOnStorage(string remoteFile, string password, Func<DecryptedFileSize, bool> verify)
         {
             if (filesToFail.Contains(remoteFile))
             {
@@ -368,6 +368,7 @@ public class EditTests
         public void DeleteFileFromStorage(string remoteFile) { }
         public void DeleteFileFromStorageCompressed(string remoteFile) { }
         public void DeleteFileFromStorageEncrypted(string remoteFile) { }
+        public long? GetFileSize(string remoteFile) => null;
         public bool DeleteDirectory(string remoteDirectory) => true;
         public bool RenameDirectory(string remoteDirectorySource, string remoteDirectoryTarget) => true;
         public void UploadDatabaseFile(string databaseFile) { }

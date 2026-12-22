@@ -258,12 +258,25 @@ public class VersionQueryRepository : IVersionQueryRepository
     {
         return await dbClient.ExecuteDataReaderAsync(
             CommandType.Text,
-            "SELECT ft.fileName, ft.filePath, fvt.fileversionid, fvt.fileType, vt.versionDate, fvt.longfilename " +
+            "SELECT ft.fileName, ft.filePath, fvt.fileversionid, fvt.fileType, vt.versionDate, fvt.longfilename, fvt.fileSize " +
             "FROM fileversiontable AS fvt " +
             "INNER JOIN filetable AS ft ON ft.fileID = fvt.fileID " +
             "INNER JOIN versiontable AS vt ON vt.versionID = fvt.filePackage " +
             "WHERE fvt.fileType IN (5, 6) " +
             "ORDER BY fvt.fileversionid",
+            null);
+    }
+
+    public async Task<DbDataReader> GetCompressedFilesOfEncryptedVersionsAsync(DbClient dbClient)
+    {
+        return await dbClient.ExecuteDataReaderAsync(
+            CommandType.Text,
+            "SELECT ft.fileName, ft.filePath, vt.versionDate, fvt.longfilename " +
+            "FROM fileversiontable AS fvt " +
+            "INNER JOIN filetable AS ft ON ft.fileID = fvt.fileID " +
+            "INNER JOIN versiontable AS vt ON vt.versionID = fvt.filePackage " +
+            "WHERE fvt.fileType IN (2, 4) " +
+            "AND fvt.filePackage IN (SELECT filePackage FROM fileversiontable WHERE fileType IN (5, 6))",
             null);
     }
 

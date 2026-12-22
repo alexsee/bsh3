@@ -10,6 +10,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Exceptions;
+using Brightbits.BSH.Engine.Properties;
 using Brightbits.BSH.Engine.Providers.Ports;
 using Brightbits.BSH.Engine.Security;
 using FluentFTP;
@@ -527,6 +528,12 @@ public sealed class FtpStorage : Storage, IStorageProvider
         DeleteFileFromStorage(remoteFile + ".enc");
     }
 
+    public long? GetFileSize(string remoteFile)
+    {
+        var size = ftpClient.GetFileSize(GetFtpPath(Combine(folderPath, remoteFile)), -1);
+        return size >= 0 ? size : null;
+    }
+
     public bool DeleteDirectory(string remoteDirectory)
     {
         var remotePath = GetFtpPath(Combine(folderPath, remoteDirectory));
@@ -544,15 +551,17 @@ public sealed class FtpStorage : Storage, IStorageProvider
             GetFtpPath(Combine(folderPath, remoteDirectoryTarget)));
     }
 
-    public bool DecryptOnStorage(string remoteFile, string password)
+    public bool DecryptOnStorage(string remoteFile, string password, Func<DecryptedFileSize, bool> verify)
     {
+        ArgumentNullException.ThrowIfNull(verify);
+
         var remoteFilePath = GetFtpPath(Combine(folderPath, remoteFile + ".enc"));
         var remoteFilePathDecrypted = GetFtpPath(Combine(folderPath, remoteFile));
 
         if (!ftpClient.FileExists(remoteFilePath) && ftpClient.FileExists(remoteFilePathDecrypted))
         {
             _logger.Information("File {File} was already decrypted by an earlier run.", remoteFilePathDecrypted);
-            return true;
+            return verify(new DecryptedFileSize(MeasureFile(remoteFile), null));
         }
 
         var encryptedTemporaryFile = CreateUniqueTempFile(".enc");
@@ -572,13 +581,54 @@ public sealed class FtpStorage : Storage, IStorageProvider
                 return false;
             }
 
+            var decryptedSize = new FileInfo(decryptedTemporaryFile).Length;
+            if (!verify(new DecryptedFileSize(decryptedSize, new FileInfo(encryptedTemporaryFile).Length)))
+            {
+                return false;
+            }
+
             result = ftpClient.UploadFile(decryptedTemporaryFile, remoteFilePathDecrypted, FtpRemoteExists.Overwrite);
-            return result == FtpStatus.Success;
+            if (result != FtpStatus.Success)
+            {
+                return false;
+            }
+
+            if (MeasureFile(remoteFile) != decryptedSize)
+            {
+                TryDeleteRemoteFile(remoteFilePathDecrypted);
+                throw new IOException(Resources.ERROR_DECRYPTED_SIZE_MISMATCH);
+            }
+
+            return true;
         }
         finally
         {
             TryDeleteTempFile(encryptedTemporaryFile);
             TryDeleteTempFile(decryptedTemporaryFile);
+        }
+    }
+
+    /// <summary>
+    /// Returns the size of an existing file. Downloads the file if the server does not report sizes.
+    /// </summary>
+    private long MeasureFile(string remoteFile)
+    {
+        if (GetFileSize(remoteFile) is { } size)
+        {
+            return size;
+        }
+
+        var temporaryFile = CreateUniqueTempFile(".tmp");
+        try
+        {
+            var result = ftpClient.DownloadFile(temporaryFile, GetFtpPath(Combine(folderPath, remoteFile)), FtpLocalExists.Overwrite);
+            return result == FtpStatus.Success
+                ? new FileInfo(temporaryFile).Length
+                : throw new IOException($"The size of '{remoteFile}' could not be checked on the FTP server.");
+        }
+        finally
+        {
+            TryDeleteTempFile(temporaryFile);
         }
     }
 
