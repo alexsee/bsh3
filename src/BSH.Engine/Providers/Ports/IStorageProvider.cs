@@ -48,6 +48,15 @@ public interface IStorageProvider : IDisposable
 
     void DeleteFileFromStorageEncrypted(string remoteFile);
 
+    /// <summary>
+    /// Returns the size of a stored file in bytes, or null if it does not exist or its size is unknown.
+    /// </summary>
+    long? GetFileSize(string remoteFile);
+
+    /// <summary>
+    /// Returns true if the directory no longer exists. Returns false if it could not be deleted or
+    /// the medium is not available.
+    /// </summary>
     bool DeleteDirectory(string remoteDirectory);
 
     bool RenameDirectory(string remoteDirectorySource, string remoteDirectoryTarget);

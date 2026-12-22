@@ -19,14 +19,18 @@ public interface IVersionQueryRepository
     Task<IReadOnlyList<(long VersionId, string VersionDate)>> GetUnfinishedVersionsAsync(DbClient dbClient);
 
     /// <summary>
-    /// Returns whether a backup reuses files that an unfinished backup copied.
+    /// Returns whether a backup contains stored files that another backup does not contain. Without
+    /// another backup, returns whether it contains any files.
     /// </summary>
-    Task<bool> UsesFilesOfUnfinishedVersionAsync(DbClient dbClient, long versionId);
+    Task<bool> HasFilesMissingInAsync(DbClient dbClient, long versionId, long? otherVersionId);
 
     /// <summary>
-    /// Returns whether other backups reuse files that were copied for this backup.
+    /// Returns whether the directory of this backup must be kept, because other backups reuse its files
+    /// or have the same date and therefore the same directory.
     /// </summary>
-    Task<bool> HasFilesUsedByOtherVersionsAsync(DbClient dbClient, long versionId);
+    Task<bool> IsDirectoryUsedByOtherVersionsAsync(DbClient dbClient, long versionId);
+
+    Task<bool> IsVersionDateUsedAsync(DbClient dbClient, string versionDate);
 
     /// <summary>
     /// Returns whether two backups contain the same stored files and the same empty folders.

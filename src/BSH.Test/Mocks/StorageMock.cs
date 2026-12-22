@@ -206,6 +206,8 @@ namespace BSH.Test.Mocks
             return !failAllCopies;
         }
 
+        public long? GetFileSize(string remoteFile) => null;
+
         public bool DeleteDirectory(string remoteDirectory)
         {
             DeletedDirectories.Add(remoteDirectory);

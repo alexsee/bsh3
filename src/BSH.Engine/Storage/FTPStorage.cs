@@ -527,6 +527,12 @@ public sealed class FtpStorage : Storage, IStorageProvider
         DeleteFileFromStorage(remoteFile + ".enc");
     }
 
+    public long? GetFileSize(string remoteFile)
+    {
+        var size = ftpClient.GetFileSize(GetFtpPath(Combine(folderPath, remoteFile)), -1);
+        return size >= 0 ? size : null;
+    }
+
     public bool DeleteDirectory(string remoteDirectory)
     {
         var remotePath = GetFtpPath(Combine(folderPath, remoteDirectory));

@@ -159,6 +159,13 @@ public class DeleteJob : Job
             }
 
             dbClient.CommitTransaction();
+
+            if (!canceledBeforeMetadataCleanup && await queryManager.GetNumberOfVersionsAsync() == 0)
+            {
+                // The user deleted every backup. Hidden files of unfinished backups must not stay behind.
+                await new UnfinishedBackups(dbClient, storage, versionQueryRepository, backupMutationRepository, DeleteFileFromDevice)
+                    .RemoveAllAsync();
+            }
         }
 
         if (FileErrorList.Count > 0)

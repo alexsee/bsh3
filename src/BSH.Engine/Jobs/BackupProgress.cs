@@ -35,6 +35,11 @@ internal sealed class BackupProgress(DbClient dbClient, TimeSpan delay)
         }
     }
 
+    /// <summary>
+    /// Saves the entries that waited long enough and leaves out the others.
+    /// </summary>
+    public Task SaveSettledAsync() => SaveAsync(delay);
+
     public Task SaveAllAsync() => SaveAsync(TimeSpan.Zero);
 
     private async Task SaveAsync(TimeSpan minimumAge)

@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Contracts.Database;
 using Brightbits.BSH.Engine.Contracts.Repo;
 using Brightbits.BSH.Engine.Database;
+using Brightbits.BSH.Engine.Models;
 
 namespace Brightbits.BSH.Engine.Repo;
 
@@ -43,6 +44,8 @@ public class BackupMutationRepository : IBackupMutationRepository
     {
         await dbClient.ExecuteNonQueryAsync(
             CommandType.Text,
+            "UPDATE fileversiontable SET fileStatus = 1, fileHash = '' WHERE fileStatus = 2 " +
+            "AND fileversionID IN (SELECT fileversionID FROM filelink WHERE versionID = @version); " +
             "UPDATE versiontable SET versionStatus = 0 WHERE versionID = @version",
             [("version", versionId)]);
     }
@@ -75,7 +78,7 @@ public class BackupMutationRepository : IBackupMutationRepository
             parameters);
     }
 
-    public async Task<long?> GetMatchingFileVersionIdAsync(DbClient dbClient, long fileId, double fileSize, DateTime fileDateModified, bool onlyUnfinished = false)
+    public async Task<long?> GetMatchingFileVersionIdAsync(DbClient dbClient, long fileId, double fileSize, DateTime fileDateModified)
     {
         var parameters = new (string, object)[]
         {
@@ -87,10 +90,40 @@ public class BackupMutationRepository : IBackupMutationRepository
         return (long?)await dbClient.ExecuteScalarAsync(
             CommandType.Text,
             "SELECT fileversionID FROM fileversiontable WHERE" +
-            " fileID = @fileID AND fileStatus = 1 AND fileSize = @fileSize AND datetime(fileDateModified) = datetime(@fileDateModified)" +
-            (onlyUnfinished ? " AND filePackage IN (SELECT versionID FROM versiontable WHERE versionStatus = 2)" : "") +
-            " ORDER BY fileversionID DESC LIMIT 1",
+            " fileID = @fileID AND fileStatus = 1 AND fileSize = @fileSize AND datetime(fileDateModified) = datetime(@fileDateModified) ORDER BY fileversionID DESC LIMIT 1",
             parameters);
+    }
+
+    public async Task<IReadOnlyList<UnfinishedFile>> GetMatchingUnfinishedFilesAsync(DbClient dbClient, long fileId, double fileSize, DateTime fileDateModified, string passwordHash)
+    {
+        var parameters = new (string, object)[]
+        {
+            ("fileID", fileId),
+            ("fileSize", fileSize),
+            ("fileDateModified", fileDateModified),
+            ("passwordHash", passwordHash)
+        };
+
+        var result = new List<UnfinishedFile>();
+        using var reader = await dbClient.ExecuteDataReaderAsync(
+            CommandType.Text,
+            "SELECT f.fileversionID, f.fileType, f.longfilename, v.versionDate " +
+            "FROM fileversiontable f INNER JOIN versiontable v ON v.versionID = f.filePackage " +
+            "WHERE f.fileID = @fileID AND f.fileStatus = 2 AND f.fileSize = @fileSize " +
+            "AND datetime(f.fileDateModified) = datetime(@fileDateModified) AND f.fileHash IN ('', @passwordHash) " +
+            "ORDER BY f.fileversionID DESC",
+            parameters);
+        while (await reader.ReadAsync())
+        {
+            result.Add(new UnfinishedFile(
+                reader.GetInt64(0),
+                reader.GetInt32("fileType").ToFileTypeKind(),
+                reader.GetString("longfilename"),
+                reader.GetString("versionDate")));
+        }
+
+        await reader.CloseAsync();
+        return result;
     }
 
     public async Task AddFileLinkAsync(DbClient dbClient, long fileVersionId, long versionId)
@@ -148,7 +181,7 @@ public class BackupMutationRepository : IBackupMutationRepository
             parameters);
     }
 
-    public async Task AddFileVersionWithLinkAsync(DbClient dbClient, long fileId, long newVersionId, double fileSize, DateTime fileDateCreated, DateTime fileDateModified, int fileType, string longFileName)
+    public async Task AddFileVersionWithLinkAsync(DbClient dbClient, long fileId, long newVersionId, double fileSize, DateTime fileDateCreated, DateTime fileDateModified, int fileType, string longFileName, string passwordHash)
     {
         var fileVersionParameters = new (string, object)[]
         {
@@ -157,9 +190,10 @@ public class BackupMutationRepository : IBackupMutationRepository
             ("fileSize", fileSize),
             ("fileDateCreated", fileDateCreated),
             ("fileDateModified", fileDateModified),
-            ("fileHash", string.Empty),
+            ("fileHash", passwordHash),
             ("fileType", fileType),
-            ("fileStatus", 1),
+            // Older releases only reuse files with status 1, so they ignore files of an unfinished backup.
+            ("fileStatus", 2),
             ("longfilename", longFileName)
         };
 
@@ -231,12 +265,14 @@ public class BackupMutationRepository : IBackupMutationRepository
         await dbClient.ExecuteNonQueryAsync("DELETE FROM foldertable WHERE id NOT IN (SELECT folderid FROM folderlink)");
     }
 
-    public async Task DeleteVersionIfUnusedAsync(DbClient dbClient, long versionId)
+    public async Task DeleteUnfinishedVersionAsync(DbClient dbClient, long versionId)
     {
+        await DeleteVersionMetadataAsync(dbClient, versionId);
         await dbClient.ExecuteNonQueryAsync(
             CommandType.Text,
             "DELETE FROM versiontable WHERE versionID = @version " +
-            "AND NOT EXISTS (SELECT 1 FROM fileversiontable WHERE filePackage = @version)",
+            "AND NOT EXISTS (SELECT 1 FROM fileversiontable WHERE filePackage = @version); " +
+            "UPDATE versiontable SET versionStatus = 3 WHERE versionID = @version",
             [("version", versionId)]);
     }
 
