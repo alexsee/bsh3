@@ -12,6 +12,17 @@ namespace Brightbits.BSH.Engine.Contracts.Repo;
 public interface IVersionQueryRepository
 {
     Task<string> GetLastVersionDateAsync(DbClient dbClient);
+
+    /// <summary>
+    /// Returns whether two backups contain the same stored files and the same empty folders.
+    /// </summary>
+    Task<bool> HaveSameContentAsync(DbClient dbClient, long versionId, long otherVersionId);
+
+    /// <summary>
+    /// Returns whether files were copied for this backup. Otherwise it only links files of
+    /// other backups and has no directory on the medium.
+    /// </summary>
+    Task<bool> HasOwnFilesAsync(DbClient dbClient, long versionId);
     Task<int> CountRestoreFilesByPathAsync(DbClient dbClient, int versionId, string filePath);
     Task<DbDataReader> GetRestoreSingleFileAsync(DbClient dbClient, int versionId, string fileName, string filePath);
     Task<DbDataReader> GetRestoreFilesByPathAsync(DbClient dbClient, int versionId, string filePath);

@@ -456,6 +456,100 @@ public class FileSystemEngineLifecycleTests
         Assert.That(File.ReadAllText(Path.Combine(dest2, "stay.txt")), Is.EqualTo("stay"));
     }
 
+    [Test]
+    [Category("Smoke")]
+    public async Task DeletedFile_CreatesABackupThatCanBeRefreshedAndRestored()
+    {
+        WriteSourceFile("stay.txt", "stay");
+        WriteSourceFile("leave.txt", "leave");
+        await RunBackupAsync();
+        var version1 = await queryManager.GetLastBackupAsync();
+
+        await Task.Delay(1100);
+        File.Delete(Path.Combine(sourceDir, "leave.txt"));
+        await RunBackupAsync();
+        var version2 = await queryManager.GetLastBackupAsync();
+
+        await Task.Delay(1100);
+        await RunBackupAsync();
+        var refreshed = await queryManager.GetLastBackupAsync();
+
+        Assert.That(version2.Id, Is.Not.EqualTo(version1.Id));
+        Assert.That(refreshed.Id, Is.EqualTo(version2.Id), "An unchanged source must not add another backup.");
+        Assert.That(refreshed.CreationDate, Is.GreaterThan(version2.CreationDate));
+        Assert.That((await queryManager.GetVersionByIdAsync(version1.Id)).CreationDate, Is.EqualTo(version1.CreationDate));
+
+        await RunRestoreAsync(int.Parse(version1.Id), Path.Combine(restoreDir, "v1"));
+        Assert.That(File.ReadAllText(Path.Combine(restoreDir, "v1", "leave.txt")), Is.EqualTo("leave"));
+
+        await RunDeleteAsync(version1.Id);
+        await RunRestoreAsync(int.Parse(version2.Id), Path.Combine(restoreDir, "v2"));
+        Assert.That(File.ReadAllText(Path.Combine(restoreDir, "v2", "stay.txt")), Is.EqualTo("stay"));
+        Assert.That(File.Exists(Path.Combine(restoreDir, "v2", "leave.txt")), Is.False);
+    }
+
+    [Test]
+    public async Task DeletedEmptyFolder_CreatesABackup()
+    {
+        WriteSourceFile("stay.txt", "stay");
+        var emptyFolder = Directory.CreateDirectory(Path.Combine(sourceDir, "empty"));
+        await RunBackupAsync();
+
+        await Task.Delay(1100);
+        emptyFolder.Delete();
+        await RunBackupAsync();
+
+        Assert.That(queryManager.GetVersions(), Has.Count.EqualTo(2));
+    }
+
+    [Test]
+    public async Task FilePutBackToAStoredState_CreatesABackupWithThatState()
+    {
+        var file = WriteSourceFile("report.txt", "old");
+        File.SetLastWriteTime(file, new DateTime(2024, 1, 1, 12, 0, 0));
+        await RunBackupAsync();
+
+        await Task.Delay(1100);
+        WriteSourceFile("report.txt", "changed");
+        await RunBackupAsync();
+
+        await Task.Delay(1100);
+        WriteSourceFile("report.txt", "old");
+        File.SetLastWriteTime(file, new DateTime(2024, 1, 1, 12, 0, 0));
+        await RunBackupAsync();
+
+        var last = await queryManager.GetLastBackupAsync();
+        await RunRestoreAsync(int.Parse(last.Id), Path.Combine(restoreDir, "last"));
+        Assert.That(File.ReadAllText(Path.Combine(restoreDir, "last", "report.txt")), Is.EqualTo("old"));
+        Assert.That(queryManager.GetVersions(), Has.Count.EqualTo(3));
+    }
+
+    [Test]
+    public async Task MissingFiles_CreateNoBackupWhenTheyMayOnlyBeUnreadable([Values] bool sourceIsEmpty)
+    {
+        WriteSourceFile("changed.txt", "first");
+        WriteSourceFile("missing.txt", "missing");
+        await RunBackupAsync();
+        var before = await queryManager.GetLastBackupAsync();
+
+        await Task.Delay(1100);
+        File.Delete(Path.Combine(sourceDir, "missing.txt"));
+        if (sourceIsEmpty)
+        {
+            File.Delete(Path.Combine(sourceDir, "changed.txt"));
+        }
+        else
+        {
+            WriteSourceFile("changed.txt", "cannot be copied");
+        }
+
+        using var backupJob = CreateBackupJob(new StorageMock(failAllCopies: true));
+        await backupJob.BackupAsync(CancellationToken.None);
+
+        Assert.That(backupJob.FileErrorList, Has.Count.EqualTo(sourceIsEmpty ? 0 : 1));
+        Assert.That(queryManager.GetVersions().Select(version => version.Id), Is.EqualTo(new[] { before.Id }));
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public async Task MissingSource_FailsAndKeepsPreviousBackupUnchanged(bool withReadableUnchangedSource)

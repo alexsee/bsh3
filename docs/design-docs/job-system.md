@@ -135,8 +135,9 @@ letters and parent paths are not stored, so:
   - on cancel: rollback DB + remove new version directory
   - if medium becomes unwritable: rollback and mark error
 - commit behavior:
-  - if new files exist: commit
-  - else: rollback and attempt “refresh” by directory rename + version date update
+  - if files were copied, or the stored files or empty folders differ from the last backup (for example after deletions): commit
+  - else: rollback and attempt “refresh” by directory rename + version date update. A backup that only links files of other backups has no directory, so only its date changes
+  - after file errors, or when the sources contain no files at all, missing files do not count as a difference. They may only be unreadable
 - update configuration counters and free-space info
 - close DB pools and upload DB file to storage (`UpdateDatabaseOnStorage`)
 6. Observer receives final `JobState` and exception list.
