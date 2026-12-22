@@ -127,7 +127,7 @@ public class FilterViewModelTests
     }
 
     [TestCase(@"C:\Data", @"C:\Data\Cache", @"\Data\Cache")]
-    [TestCase(@"C:\Data|D:\", @"D:\Locked", @"\Locked", Description = "Whole drive")]
+    [TestCase(@"C:\Data|D:\", @"D:\Locked", @"D:\Locked", Description = "Whole drive")]
     [TestCase(@"C:\Data|D:\Data", @"D:\Data\Cache", @"D:\Data\Cache", Description = "Shared folder name")]
     [TestCase("", @"C:\Data\Cache", @"C:\Data\Cache", Description = "No sources yet")]
     public void AddedFolder_IsStoredInTheFormatTheEngineMatches(string sources, string folder, string expected)

@@ -28,8 +28,8 @@ public static class ExclusionPath
 
     /// <summary>
     /// Returns the rule that excludes a folder or file. This is the source-relative format,
-    /// unless that would miss a second source that contains the path or also exclude a
-    /// folder of another source with the same folder name. Then the absolute path is returned.
+    /// unless that would miss a second source that contains the path or also exclude other
+    /// folders with the same name. Then the absolute path is returned.
     /// </summary>
     /// <returns>The rule, or null when the path is outside the sources or no rule can exclude it.</returns>
     public static string CreateRule(string path, IEnumerable<string> sources)
@@ -63,12 +63,13 @@ public static class ExclusionPath
         }
 
         var segments = rule.Trim(Separator).Split(Separator);
-        var isShared = allSources.Any(source => source != owner
-            && (SourceRoot.IsDriveRoot(source)
-                // Another drive can have a top-level folder with the same name.
-                ? segments.Length == 1
-                : string.Equals(GetFolderName(source), segments[0], StringComparison.OrdinalIgnoreCase)));
-        if (!isShared)
+
+        // The engine applies a rule with one segment, such as \Cache, to every folder with that name.
+        var isAmbiguous = segments.Length == 1
+            || allSources.Any(source => source != owner
+                && !SourceRoot.IsDriveRoot(source)
+                && string.Equals(GetFolderName(source), segments[0], StringComparison.OrdinalIgnoreCase));
+        if (!isAmbiguous)
         {
             return rule;
         }

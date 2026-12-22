@@ -14,13 +14,13 @@ public class ExclusionPathTests
     // One source
     [TestCase(@"C:\Data\Cache", @"C:\Data", @"\Data\Cache")]
     [TestCase(@"c:\data\Cache\", @"C:\Data", @"\data\Cache")]
-    [TestCase(@"C:\Data", @"C:\Data", @"\Data")]
+    [TestCase(@"C:\Data", @"C:\Data", null)]
     [TestCase(@"C:\Users\Me\Data\Cache", @"C:\Users\Me\Data", @"\Data\Cache")]
     [TestCase(@"\\server\share\Data\Cache", @"\\server\share\Data", @"\Data\Cache")]
-    // The engine uses an empty stored root for a source with a trailing backslash
-    [TestCase(@"C:\Data\Cache", @"C:\Data\", @"\Cache")]
+    // A rule with one segment would exclude every folder with that name
+    [TestCase(@"C:\Data\Cache", @"C:\Data\", @"C:\Data\Cache")]
+    [TestCase(@"D:\Locked", @"D:\", @"D:\Locked")]
     // Whole drives, including "D:" from older WinUI versions
-    [TestCase(@"D:\Locked", @"D:\", @"\Locked")]
     [TestCase(@"D:\Locked\Sub", @"D:", @"\Locked\Sub")]
     [TestCase(@"D:\", @"D:\", null)]
     // Several sources
