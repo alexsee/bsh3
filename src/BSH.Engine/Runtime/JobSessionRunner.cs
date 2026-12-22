@@ -203,7 +203,8 @@ public sealed class JobSessionRunner
 
     /// <summary>
     /// Runs a batch delete session with shared lifecycle orchestration, exception aggregation,
-    /// and final-state reporting.
+    /// and final-state reporting. Without versions, files of unfinished backups are removed if there is
+    /// no finished backup, because the user cannot see and select these backups.
     /// </summary>
     public async Task<JobSessionResult> RunBatchDeleteAsync(
         IReadOnlyList<string> versions,
@@ -211,6 +212,10 @@ public sealed class JobSessionRunner
         bool statusDialog = true)
     {
         ArgumentNullException.ThrowIfNull(versions);
+        if (versions.Count == 0)
+        {
+            versions = [null];
+        }
 
         return await RunBatchOperationAsync(
             ActionType.Delete,

@@ -42,10 +42,21 @@ public class BackupMutationRepository : IBackupMutationRepository
 
     public async Task FinishVersionAsync(DbClient dbClient, long versionId)
     {
+        const string linkedFiles = "(SELECT fileversionID FROM filelink WHERE versionID = @version)";
+        const string otherUnfinished = "(SELECT versionID FROM versiontable WHERE versionStatus = 2 AND versionID <> @version)";
+
+        // Reused files stay in the folder of the unfinished backup that copied them, but belong to this
+        // backup from now on. A row with the negated version ID as status holds the name of that folder.
         await dbClient.ExecuteNonQueryAsync(
             CommandType.Text,
-            "UPDATE fileversiontable SET fileStatus = 1, fileHash = '' WHERE fileStatus = 2 " +
-            "AND fileversionID IN (SELECT fileversionID FROM filelink WHERE versionID = @version); " +
+            "INSERT INTO versiontable (versionDate, versionTitle, versionDescription, versionType, versionStatus, versionStable, versionSources) " +
+            "SELECT versionDate, '', '', 1, -@version, 0, '' FROM versiontable WHERE versionID IN " + otherUnfinished +
+            " AND versionID IN (SELECT filePackage FROM fileversiontable WHERE fileversionID IN " + linkedFiles + "); " +
+            "DELETE FROM filelink WHERE versionID IN " + otherUnfinished + " AND fileversionID IN " + linkedFiles + "; " +
+            "UPDATE fileversiontable SET filePackage = (SELECT r.versionID FROM versiontable r " +
+            "INNER JOIN versiontable p ON p.versionDate = r.versionDate WHERE p.versionID = fileversiontable.filePackage AND r.versionStatus = -@version) " +
+            "WHERE fileversionID IN " + linkedFiles + " AND filePackage IN " + otherUnfinished + "; " +
+            "UPDATE fileversiontable SET fileStatus = 1, fileHash = '' WHERE fileStatus = 2 AND fileversionID IN " + linkedFiles + "; " +
             "UPDATE versiontable SET versionStatus = 0 WHERE versionID = @version",
             [("version", versionId)]);
     }
@@ -110,7 +121,7 @@ public class BackupMutationRepository : IBackupMutationRepository
             "SELECT f.fileversionID, f.fileType, f.longfilename, v.versionDate " +
             "FROM fileversiontable f INNER JOIN versiontable v ON v.versionID = f.filePackage " +
             "WHERE f.fileID = @fileID AND f.fileStatus = 2 AND f.fileSize = @fileSize " +
-            "AND datetime(f.fileDateModified) = datetime(@fileDateModified) AND f.fileHash IN ('', @passwordHash) " +
+            "AND datetime(f.fileDateModified) = datetime(@fileDateModified) AND f.fileHash = @passwordHash " +
             "ORDER BY f.fileversionID DESC",
             parameters);
         while (await reader.ReadAsync())
@@ -271,8 +282,7 @@ public class BackupMutationRepository : IBackupMutationRepository
         await dbClient.ExecuteNonQueryAsync(
             CommandType.Text,
             "DELETE FROM versiontable WHERE versionID = @version " +
-            "AND NOT EXISTS (SELECT 1 FROM fileversiontable WHERE filePackage = @version); " +
-            "UPDATE versiontable SET versionStatus = 3 WHERE versionID = @version",
+            "AND NOT EXISTS (SELECT 1 FROM fileversiontable WHERE filePackage = @version)",
             [("version", versionId)]);
     }
 

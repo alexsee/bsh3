@@ -27,14 +27,11 @@ public class QueryManager : IQueryManager
     private static readonly ILogger Logger = Log.ForContext<QueryManager>();
 
     /// <summary>
-    /// The backup that a row of fileversiontable is shown for. Usually this is the backup that copied the
-    /// file. If that backup was never finished, it is the first finished backup that reused the file, or null.
+    /// The backup that stored a file, for queries that join versiontable by filePackage. A negative status
+    /// marks a folder of an unfinished backup whose files the backup with that ID took over.
     /// </summary>
     private const string StoringVersion =
-        "(CASE WHEN EXISTS (SELECT 1 FROM versiontable AS p WHERE p.versionID = fileversiontable.filePackage AND p.versionStatus IN (2, 3)) " +
-        "THEN (SELECT MIN(l.versionID) FROM filelink AS l INNER JOIN versiontable AS r ON r.versionID = l.versionID " +
-        "WHERE l.fileversionID = fileversiontable.fileversionID AND r.versionStatus = 0) " +
-        "ELSE fileversiontable.filePackage END)";
+        "(CASE WHEN versiontable.versionStatus < 0 THEN -versiontable.versionStatus ELSE fileversiontable.filePackage END)";
 
     private static readonly string VersionsQuery =
         "SELECT v.*, (SELECT SUM(fileSize) FROM fileversiontable WHERE " + StoredBy("v.versionID") + ") AS versionSize " +
@@ -76,12 +73,11 @@ public class QueryManager : IQueryManager
     }
 
     /// <summary>
-    /// Condition for the rows of fileversiontable that are shown as stored by the given backup.
+    /// Condition for the rows of fileversiontable that the given backup stored.
     /// </summary>
     private static string StoredBy(string versionId) =>
-        "(fileversiontable.filePackage = " + versionId +
-        " OR (fileversiontable.filePackage IN (SELECT versionID FROM versiontable WHERE versionStatus IN (2, 3)) " +
-        "AND " + StoringVersion + " = CAST(" + versionId + " AS INTEGER)))";
+        "(fileversiontable.filePackage = " + versionId + " OR fileversiontable.filePackage IN " +
+        "(SELECT versionID FROM versiontable WHERE versionStatus = -CAST(" + versionId + " AS INTEGER)))";
 
     public Task<VersionChangeStatistics> GetVersionChangeStatisticsAsync(string versionId) => Task.Run(async () =>
     {
@@ -291,11 +287,12 @@ public class QueryManager : IQueryManager
 
             using var reader = await dbClient.ExecuteDataReaderAsync(
                 CommandType.Text,
-                "SELECT filetable.fileID AS fileID, fileName, filePath, fileSize, fileDateCreated, fileDateModified, " + StoringVersion + " AS filePackage, fileType, fileStatus, versionDate, versionStatus " +
+                "SELECT filetable.fileID AS fileID, fileName, filePath, fileSize, fileDateCreated, fileDateModified, " + StoringVersion + " AS filePackage, fileType, fileStatus, versionDate, " +
+                "CASE WHEN versionStatus < 0 THEN (SELECT s.versionStatus FROM versiontable AS s WHERE s.versionID = -versiontable.versionStatus) ELSE versionStatus END AS versionStatus " +
                 "FROM filetable, fileversiontable, versiontable " +
                 "WHERE versiontable.versionID = fileversiontable.filePackage " +
                 "AND filetable.fileID = fileversiontable.fileID " +
-                "AND " + StoringVersion + " IS NOT NULL " +
+                "AND versionStatus <> 2 " +
                 "AND fileName = @fileName " +
                 "AND filePath = @filePath",
                 fileSelectParameters);

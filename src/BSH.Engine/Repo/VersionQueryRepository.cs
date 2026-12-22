@@ -263,7 +263,8 @@ public class VersionQueryRepository : IVersionQueryRepository
             "FROM fileversiontable AS fvt " +
             "INNER JOIN filetable AS ft ON ft.fileID = fvt.fileID " +
             "INNER JOIN versiontable AS vt ON vt.versionID = fvt.filePackage " +
-            "WHERE fvt.fileType IN (5, 6) " +
+            // Backups after the decryption do not reuse encrypted files of unfinished backups.
+            "WHERE fvt.fileType IN (5, 6) AND vt.versionStatus <> 2 " +
             "ORDER BY fvt.fileversionid",
             null);
     }

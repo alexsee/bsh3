@@ -105,13 +105,11 @@ public class UnfinishedBackupSafetyTests
     }
 
     [Test]
-    public async Task NewPasswordAfterAllBackupsWereDeleted_NewBackupRestoresWithIt()
+    public async Task NewPasswordAfterInterruption_NewBackupRestoresWithIt()
     {
-        // SettingsViewModel.DisableEncryption on FTP: delete all visible backups, then clear the password.
         context.ConfigurationManager.Encrypt = 1;
         password = "old password";
         await InterruptAsync(2);
-        await DeleteAllVisibleAsync();
         password = "new password";
 
         var (state, _) = await BackupAsync();
@@ -380,6 +378,250 @@ public class UnfinishedBackupSafetyTests
         await AssertRestoreAsync();
     }
 
+    [Test]
+    public async Task EncryptionEnabledAfterInterruption_NewBackupHasNoReadableFiles([Values] bool fullBackupAfterPlainOne)
+    {
+        if (fullBackupAfterPlainOne)
+        {
+            await BackupAsync();
+            Write("a.txt", "changed secret of a");
+        }
+
+        await InterruptAsync(3);
+
+        // SettingsViewModel.ChangeModeTypeAsync / ucConfig.cmdEncrypt_Click: only the settings change.
+        context.ConfigurationManager.Encrypt = 1;
+        password = "password";
+        var (state, _) = await BackupAsync(fullBackup: fullBackupAfterPlainOne);
+
+        Assert.That(state, Is.EqualTo(JobState.FINISHED));
+        var version = (await context.QueryManager.GetLastBackupAsync()).Id;
+        var readable = await CountAsync("filelink l JOIN fileversiontable f ON f.fileversionID = l.fileversionID " +
+            $"WHERE l.versionID = {version} AND f.fileType <> 6");
+        Assert.That(readable, Is.Zero, "Files stored without encryption in a backup made with encryption. On the medium: " +
+            string.Join(", ", CopiedPaths().Select(path => Path.GetFileName(path) + " = '" + (path.EndsWith(".enc", StringComparison.Ordinal) ? "encrypted" : File.ReadAllText(path)) + "'")));
+    }
+
+    [Test]
+    public async Task DriveUnpluggedWhileCopying_IncompleteFilesAreNotReused([Values("compressed", "plain")] string kind)
+    {
+        Write("a.txt", string.Join(" ", Enumerable.Range(0, 5000)));
+        context.ConfigurationManager.Compression = kind == "compressed" ? 1 : 0;
+        File.Delete(Path.Combine(sourceDir, "b.txt"));
+        File.Delete(Path.Combine(sourceDir, "c.txt"));
+        var secondSource = Path.Combine(context.RootDir, "second");
+        Directory.CreateDirectory(secondSource);
+        for (var i = 0; i < 8; i++)
+        {
+            File.WriteAllText(Path.Combine(secondSource, $"d{i}.txt"), "more files " + new string('x', 50));
+        }
+
+        // a.txt is copied, then the drive is gone. The remaining files fail for longer than the delay.
+        var unplugged = false;
+        await Task.Delay(1100);
+        var storage = Storage((method, args) =>
+        {
+            if (method.StartsWith("CopyFileToStorage", StringComparison.Ordinal) && !((string)args[0]).EndsWith("a.txt", StringComparison.Ordinal))
+            {
+                unplugged = true;
+                Thread.Sleep(100);
+                throw new IOException("The device is not connected.");
+            }
+        });
+        ((StorageProxy)(object)storage).Override = method => unplugged && method == "CanWriteToStorage" ? false : null;
+        using (var job = Job(storage, delay: TimeSpan.FromMilliseconds(200)))
+        {
+            job.SourceFolder = sourceDir + "|" + secondSource;
+            await job.BackupAsync(CancellationToken.None);
+        }
+
+        // The write cache was lost with the drive: half of the data never arrived.
+        var stored = CopiedPaths().Single();
+        var data = File.ReadAllBytes(stored);
+        if (kind == "compressed")
+        {
+            File.WriteAllBytes(stored, data[..(data.Length / 2)]);
+        }
+        else
+        {
+            // CopyFile sets the final size before it writes the data.
+            Array.Clear(data, data.Length / 2, data.Length - (data.Length / 2));
+            File.WriteAllBytes(stored, data);
+        }
+
+        await TestContext.Out.WriteLineAsync("saved entries after unplugging: " + await CountAsync("fileversiontable"));
+        var (state, _) = await BackupAsync();
+
+        Assert.That(state, Is.EqualTo(JobState.FINISHED));
+        var restored = await RestoredFilesAsync((await context.QueryManager.GetLastBackupAsync()).Id);
+        Assert.That(restored.TryGetValue("a.txt", out var content) && content == File.ReadAllText(Path.Combine(sourceDir, "a.txt")), Is.True,
+            "The backup reported success, but a.txt cannot be restored from it. Restored length: " + (content?.Length.ToString() ?? "nothing"));
+    }
+
+    [Test]
+    public async Task DeletingTheBackupThatReusedFiles_RemovesThemFromTheMedium()
+    {
+        await PrepareReusedFileOfKeptUnfinishedBackupAsync();
+
+        Assert.That(CopiedFiles(), Does.Not.Contain("d.txt"),
+            "The only backup with d.txt was deleted, but the file stays on the medium. Usable entries without a finished backup: " +
+            await CountAsync("fileversiontable f WHERE fileStatus = 1 AND NOT EXISTS (SELECT 1 FROM filelink l JOIN versiontable v ON v.versionID = l.versionID WHERE l.fileversionID = f.fileversionID AND v.versionStatus = 0)"));
+    }
+
+    [Test]
+    public async Task LeftoverFolderDeletedAfterItsFilesWereReused_NextBackupIsComplete()
+    {
+        await PrepareReusedFileOfKeptUnfinishedBackupAsync();
+
+        // The app shows one backup. The user removes the other, unknown folder in Explorer.
+        var known = (await context.QueryManager.GetLastBackupAsync()).CreationDate.ToString("dd-MM-yyyy HH-mm-ss");
+        foreach (var folder in Directory.GetDirectories(backupDir).Where(folder => Path.GetFileName(folder) != known))
+        {
+            Directory.Delete(folder, true);
+        }
+
+        var (state, _) = await BackupAsync();
+
+        Assert.That(state, Is.EqualTo(JobState.FINISHED));
+        await AssertAllVersionsIntactAsync("after the next backup");
+        await AssertRestoreAsync();
+    }
+
+    /// <summary>
+    /// An unfinished backup copied d.txt. The next backup reuses it, but one source is missing, so the
+    /// unfinished backup is kept. Then the user deletes the newer backup. An older one still exists.
+    /// </summary>
+    private async Task PrepareReusedFileOfKeptUnfinishedBackupAsync()
+    {
+        await BackupAsync();
+        Write("d.txt", "new file d");
+        await InterruptAsync(4);
+        await Task.Delay(1100);
+        using (var job = Job(Storage()))
+        {
+            job.SourceFolder = sourceDir + "|" + Path.Combine(context.RootDir, "missing");
+            await job.BackupAsync(CancellationToken.None);
+        }
+
+        Assert.That(context.QueryManager.GetVersions(), Has.Count.EqualTo(2));
+        await DeleteAsync((await context.QueryManager.GetLastBackupAsync()).Id);
+        Assert.That(context.QueryManager.GetVersions(), Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public async Task DisablingEncryption_IsNotBlockedByHiddenFiles()
+    {
+        context.ConfigurationManager.Encrypt = 1;
+        password = "password";
+        await BackupAsync();
+        var known = Directory.GetDirectories(backupDir).Single();
+        Write("d.txt", "new file");
+        await InterruptAsync(4);
+        foreach (var folder in Directory.GetDirectories(backupDir).Where(folder => folder != known))
+        {
+            Directory.Delete(folder, true);
+        }
+
+        var report = new JobReportStub();
+        using (var job = new EditJob(Storage(), context.DbFactory, context.QueryManager, context.ConfigurationManager,
+            context.VersionQueryRepository, context.BackupMutationRepository) { Password = password })
+        {
+            job.AddObserver(report);
+            await job.EditAsync();
+            Assert.That(context.ConfigurationManager.Encrypt, Is.Zero,
+                $"All files of visible backups are decrypted, but the job reported {report.ReportedStates[^1]} for: " +
+                string.Join(", ", job.FileErrorList.Select(error => error.File.FileName)));
+        }
+    }
+
+    [Test]
+    public async Task FileHistoryOfReusedFile_RowIsMarkedAsVisibleBackup()
+    {
+        await InterruptAsync(3);
+        await BackupAsync();
+        var history = (await context.QueryManager.GetVersionsByFileAsync("a.txt", @"\source\")).Single();
+        var version = await context.QueryManager.GetLastBackupAsync();
+        Assert.That(history.FilePackage, Is.EqualTo(version.Id));
+        // frmFileProperties enables "Change" (open this backup) only for status 0.
+        Assert.That(history.VersionStatus, Is.EqualTo("0"), "The backup is visible, but its history entry says it is not.");
+    }
+
+    [Test]
+    public async Task ChangingTheTargetWithOnlyAnUnfinishedBackup_LeavesNothingOnTheOldTarget()
+    {
+        await InterruptAsync(3);
+        var oldTarget = backupDir;
+        await DeleteAllVisibleAsync();
+        backupDir = Path.Combine(context.RootDir, "other-medium");
+        Directory.CreateDirectory(backupDir);
+        context.ConfigurationManager.BackupFolder = backupDir;
+        await BackupAsync();
+        await AssertAllVersionsIntactAsync("on the new target");
+
+        Assert.That(Directory.GetFiles(oldTarget, "*.txt", SearchOption.AllDirectories), Is.Empty,
+            $"Files stay on the old target. Unfinished entries that could still remove them: {await CountAsync("versiontable WHERE versionStatus = 2")}");
+    }
+
+    [Test]
+    public async Task SeveralInterruptions_AllBackupsStayCompleteAndDeletable([Values] bool encrypt, [Values] bool cleanupFails)
+    {
+        context.ConfigurationManager.Encrypt = encrypt ? 1 : 0;
+        password = encrypt ? "password" : null;
+        await InterruptAsync(1);
+        await InterruptAsync(2);
+        Write("b.txt", "b changed between the interruptions");
+        await InterruptAsync(2);
+        IStorageProvider Failing() => cleanupFails ? Storage((method, _) =>
+        {
+            if (method.StartsWith("DeleteDirectory", StringComparison.Ordinal) || method.StartsWith("DeleteFile", StringComparison.Ordinal))
+            {
+                throw new IOException("cleanup fails");
+            }
+        }) : null;
+        var copies = await CountAsync("fileversiontable");
+        await BackupAsync(Failing());
+        await AssertRestoreAsync();
+        await BackupAsync(Failing());
+        await AssertRestoreAsync();
+        Write("c.txt", "c changed later");
+        await BackupAsync(Failing());
+        await AssertRestoreAsync();
+        var versions = context.QueryManager.GetVersions();
+        Assert.That(versions, Has.Count.EqualTo(2), $"copies before: {copies}");
+        await DeleteAsync(versions[1].Id);
+        await AssertRestoreAsync();
+        await BackupAsync();
+        await AssertRestoreAsync();
+        await DeleteAllVisibleAsync();
+        Assert.That(CopiedFiles(), Is.Empty);
+        await BackupAsync();
+        await AssertRestoreAsync();
+    }
+
+    [Test]
+    public async Task ImportedDatabaseWithEntriesOfRemovedUnfinishedFiles_NextBackupIsComplete()
+    {
+        await BackupAsync();
+        Write("a.txt", "second content of a");
+        await BackupAsync();
+        Write("d.txt", "file that only the interrupted backup copied");
+        await InterruptAsync(4);
+        await DeleteAsync(context.QueryManager.GetVersions(false)[0].Id);
+        await CancelAsync(1);
+        var staging = Path.Combine(context.RootDir, "import.db");
+        File.Copy(Path.Combine(backupDir, "backup.bshdb"), staging);
+        await ReplaceDatabaseAsync(staging);
+        Assert.That(await CountAsync("fileversiontable WHERE fileStatus = 2"), Is.EqualTo(1), "The import must contain the removed file.");
+        context.ConfigurationManager.SourceFolder = sourceDir;
+        context.ConfigurationManager.BackupFolder = backupDir;
+
+        var (state, _) = await BackupAsync();
+
+        Assert.That(state, Is.EqualTo(JobState.FINISHED));
+        await AssertAllVersionsIntactAsync("after import and backup");
+        await AssertRestoreAsync();
+    }
+
     private void Write(string name, string content) => File.WriteAllText(Path.Combine(sourceDir, name), content);
 
     private IStorageProvider Storage(Action<string, object[]> before = null)
@@ -462,6 +704,12 @@ public class UnfinishedBackupSafetyTests
 
     private async Task DeleteAllVisibleAsync()
     {
+        if (context.QueryManager.GetVersions().Count == 0)
+        {
+            // JobSessionRunner.RunBatchDeleteAsync without versions.
+            await DeleteAsync(null);
+        }
+
         foreach (var version in context.QueryManager.GetVersions())
         {
             await DeleteAsync(version.Id);
@@ -569,9 +817,17 @@ public class StorageProxy : DispatchProxy
     public object Target { get; set; }
     public Action<string, object[]> Before { get; set; }
 
+    /// <summary>Returns a result to use instead of calling the storage, or null.</summary>
+    public Func<string, object> Override { get; set; }
+
     protected override object Invoke(MethodInfo targetMethod, object[] args)
     {
         Before?.Invoke(targetMethod.Name, args);
+        if (Override?.Invoke(targetMethod.Name) is { } result)
+        {
+            return result;
+        }
+
         try
         {
             return targetMethod.Invoke(Target, args);

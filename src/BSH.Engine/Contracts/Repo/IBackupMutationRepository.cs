@@ -17,7 +17,8 @@ public interface IBackupMutationRepository
     Task<long> CreateVersionAsync(DbClient dbClient, string newVersionDate, string title, string description, bool fullBackup, string sources);
 
     /// <summary>
-    /// Makes a backup visible and its files usable for other backups.
+    /// Makes a backup visible and its files usable for other backups. Files that it reuses from
+    /// unfinished backups belong to it afterwards.
     /// </summary>
     Task FinishVersionAsync(DbClient dbClient, long versionId);
     Task<long?> GetFileIdAsync(DbClient dbClient, string fileName, string filePath);
@@ -29,9 +30,9 @@ public interface IBackupMutationRepository
     Task<long?> GetMatchingFileVersionIdAsync(DbClient dbClient, long fileId, double fileSize, DateTime fileDateModified);
 
     /// <summary>
-    /// Returns matching files that unfinished backups copied, newest first. Encrypted files are left out
-    /// if they were stored with another password.
+    /// Returns matching files that unfinished backups copied, newest first.
     /// </summary>
+    /// <param name="passwordHash">Only returns files encrypted with this password, or files without encryption if empty.</param>
     Task<IReadOnlyList<UnfinishedFile>> GetMatchingUnfinishedFilesAsync(DbClient dbClient, long fileId, double fileSize, DateTime fileDateModified, string passwordHash);
     Task AddFileLinkAsync(DbClient dbClient, long fileVersionId, long versionId);
     Task<long> AddOrGetFolderIdAsync(DbClient dbClient, string folder);
@@ -52,8 +53,7 @@ public interface IBackupMutationRepository
     Task DeleteVersionMetadataAsync(DbClient dbClient, long versionId);
 
     /// <summary>
-    /// Deletes the entries of an unfinished backup. If finished backups use its files, its row is kept
-    /// because it holds the name of the folder with these files.
+    /// Deletes the entries of an unfinished backup.
     /// </summary>
     Task DeleteUnfinishedVersionAsync(DbClient dbClient, long versionId);
     Task DeleteSingleFileMetadataAsync(DbClient dbClient, string fileFilter, string pathFilter, IReadOnlyList<int> versionIds = null);

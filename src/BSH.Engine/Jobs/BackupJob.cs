@@ -234,6 +234,8 @@ public class BackupJob : Job
             var reusedFileVersionIds = new List<long>();
 
             var cancel = false;
+            var mediumLost = false;
+            var checkedErrors = 0;
             for (var i = 0; i < files.Count; i++)
             {
                 var file = files[i];
@@ -310,6 +312,18 @@ public class BackupJob : Job
                     return;
                 }
 
+                if (FileErrorList.Count > checkedErrors)
+                {
+                    checkedErrors = FileErrorList.Count;
+                    if (storage.Kind == StorageProviderKind.LocalFileSystem && !storage.CanWriteToStorage())
+                    {
+                        // Windows may not have written the last files before the medium was removed, so
+                        // their entries must not be saved, even if the medium comes back.
+                        mediumLost = true;
+                        break;
+                    }
+                }
+
                 await progress.SaveDueAsync();
             }
 
@@ -317,7 +331,7 @@ public class BackupJob : Job
             {
                 _logger.Error("{NumFiles} files could not be copied to device.", FileErrorList.Count);
 
-                if (!storage.CanWriteToStorage())
+                if (mediumLost || !storage.CanWriteToStorage())
                 {
                     // The medium was probably removed. The next backup reuses the files that are saved so far.
                     _logger.Error("Cannot write to backup device. The backup is interrupted.");
@@ -525,7 +539,7 @@ public class BackupJob : Job
         }
 
         var candidates = await backupMutationRepository.GetMatchingUnfinishedFilesAsync(
-            dbClient, fileId.Value, file.FileSize, file.FileDateModified, GetPasswordHash());
+            dbClient, fileId.Value, file.FileSize, file.FileDateModified, GetPasswordHash(file));
         foreach (var candidate in candidates)
         {
             if (!checkMedium || IsCompleteOnMedium(candidate, file))
@@ -558,7 +572,10 @@ public class BackupJob : Job
         return false;
     }
 
-    private string GetPasswordHash() => string.IsNullOrEmpty(Password) ? "" : Hash.GetMD5Hash(Password);
+    /// <summary>
+    /// Returns the hash of the password that the file is encrypted with in this backup, or an empty string.
+    /// </summary>
+    private string GetPasswordHash(FileTableRow file) => ShouldEncrypt(file) ? Hash.GetMD5Hash(Password ?? "") : "";
 
     /// <summary>
     /// Returns the current time as version date. The date names the folder on the medium, so it is
@@ -859,6 +876,6 @@ public class BackupJob : Job
             file.FileDateModified,
             (int)fileType,
             longFileName,
-            encrypt ? GetPasswordHash() : "");
+            GetPasswordHash(file));
     }
 }
