@@ -177,7 +177,7 @@ public class EditJob : Job
                 reader.GetString("longfilename"),
                 reader.GetInt32("fileType"),
                 Convert.ToInt64(reader["fileversionid"]),
-                reader["fileSize"] is DBNull ? null : Convert.ToDouble(reader["fileSize"])));
+                reader["fileSize"] is DBNull ? null : Convert.ToInt64(reader["fileSize"])));
         }
 
         await reader.CloseAsync();
@@ -270,23 +270,12 @@ public class EditJob : Job
 
         if (!isDecrypted)
         {
-            if (check is SizeCheck.Unconfirmed or SizeCheck.Doubtful && !isLastAttempt)
+            if (!isLastAttempt && check is (SizeCheck.Unconfirmed or SizeCheck.Doubtful))
             {
                 return false;
             }
 
-            if (check is SizeCheck.Doubtful or SizeCheck.Rejected)
-            {
-                throw new IOException(Resources.ERROR_DECRYPTED_SIZE_MISMATCH);
-            }
-
-            // With a size, the content was decrypted and only storing it failed.
-            if (check == null)
-            {
-                versionsWithFailedDecryption.Add(file.VersionDate);
-            }
-
-            throw new IOException($"Storage failed to decrypt '{remoteFile}'.");
+            throw CreateDecryptionError(file, check);
         }
 
         await backupMutationRepository.UpdateFileVersionTypeAsync(dbClient, file.FileVersionId, (int)decryptedFileType.Value);
@@ -309,6 +298,22 @@ public class EditJob : Job
         }
 
         return true;
+    }
+
+    private IOException CreateDecryptionError(EditableFile file, SizeCheck? check)
+    {
+        if (check is SizeCheck.Doubtful or SizeCheck.Rejected)
+        {
+            return new IOException(Resources.ERROR_DECRYPTED_SIZE_MISMATCH);
+        }
+
+        // With a size, the content was decrypted and only storing it failed.
+        if (check == null)
+        {
+            versionsWithFailedDecryption.Add(file.VersionDate);
+        }
+
+        return new IOException($"Storage failed to decrypt '{file.GetRemoteFilePath()}'.");
     }
 
     /// <summary>
@@ -375,7 +380,7 @@ public class EditJob : Job
         string LongFileName,
         int FileType,
         long FileVersionId,
-        double? FileSize)
+        long? FileSize)
     {
         public string GetRemoteFilePath()
         {
