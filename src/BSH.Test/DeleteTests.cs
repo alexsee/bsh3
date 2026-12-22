@@ -435,6 +435,70 @@ public class DeleteTests
         });
     }
 
+    [Test]
+    [Category("Smoke")]
+    public async Task FilesBeingDeletedAreNotReusedByNewBackups([Values] bool entireBackup)
+    {
+        await SeedVersionAsync(1, "01-01-2021 00-00-00");
+        await SeedFileForVersionAsync(1, 1, 1, "a.txt", @"\docs\", 1, "");
+        await SeedFileForVersionAsync(2, 2, 1, "b.txt", @"\docs\", 1, "");
+        await SeedFileForVersionAsync(3, 3, 1, "c.txt", @"\docs\", 1, "");
+
+        // An earlier interrupted job already deleted this file.
+        await dbClientFactory.ExecuteNonQueryAsync("UPDATE fileversiontable SET fileStatus = 0 WHERE fileversionID = 3");
+
+        // Another connection sees what would remain after a crash at this point.
+        var reusableDuringDelete = new List<long>();
+        using var cancellation = new CancellationTokenSource();
+        var storage = new RecordingDeleteStorage
+        {
+            OnPlainDelete = () =>
+            {
+                reusableDuringDelete.AddRange(GetReusableFileVersionsAsync().GetAwaiter().GetResult());
+                cancellation.Cancel();
+            }
+        };
+
+        if (entireBackup)
+        {
+            using var job = CreateDeleteJob(storage, "1");
+            await job.DeleteAsync(cancellation.Token);
+        }
+        else
+        {
+            using var job = CreateDeleteSingleJob(storage);
+            await job.DeleteSingleAsync(string.Empty, @"\docs\", null, cancellation.Token);
+        }
+
+        Assert.That(storage.DeletedPlain, Has.Count.EqualTo(1));
+        Assert.That(reusableDuringDelete, Is.Empty);
+
+        // Files that a cancelled job did not touch can be reused again.
+        var deletedFileVersion = Path.GetFileName(storage.DeletedPlain[0].Replace('\\', '/')) switch
+        {
+            "a.txt" => 1L,
+            "b.txt" => 2L,
+            _ => 3L
+        };
+        Assert.That(await GetReusableFileVersionsAsync(), Is.EqualTo(new[] { 1L, 2L }.Where(id => id != deletedFileVersion)));
+    }
+
+    private async Task<List<long>> GetReusableFileVersionsAsync()
+    {
+        var reusable = new List<long>();
+        using var dbClient = dbClientFactory.CreateDbClient();
+        for (var fileId = 1; fileId <= 3; fileId++)
+        {
+            var match = await backupMutationRepository.GetMatchingFileVersionIdAsync(dbClient, fileId, 123, new DateTime(2021, 1, 1));
+            if (match is { } fileVersionId)
+            {
+                reusable.Add(fileVersionId);
+            }
+        }
+
+        return reusable;
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public async Task DeleteCancellationDuringDatabaseUploadKeepsCommittedOutcome(bool entireBackup)

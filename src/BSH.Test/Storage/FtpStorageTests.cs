@@ -14,6 +14,7 @@ using Brightbits.BSH.Engine.Storage;
 using BSH.Test.Fakes;
 using BSH.Test.Helpers;
 using FluentFTP;
+using FluentFTP.Exceptions;
 using NUnit.Framework;
 
 namespace BSH.Test.Storage;
@@ -51,6 +52,27 @@ public class FtpStorageTests
 
         Assert.That(await storage.CheckMedium(quickCheck: true), Is.False);
         Assert.That(server.LoggedIn, Is.False);
+    }
+
+    [TestCase("gone.txt", false)]
+    [TestCase("backup.bshv", true)]
+    public async Task DeleteOnlyFailsWhenTheFileIsStillThere(string fileName, bool fails)
+    {
+        await using var server = new VersionMarkerFtpServer("7") { RejectDelete = true };
+        using var storage = new FtpStorage("127.0.0.1", server.Port, "user", "pass", "/backups", "UTF-8",
+            encryption: false, currentStorageVersion: 7);
+        storage.Open();
+
+        if (fails)
+        {
+            Assert.Throws<FtpCommandException>(() => storage.DeleteFileFromStorage(fileName));
+        }
+        else
+        {
+            Assert.DoesNotThrow(() => storage.DeleteFileFromStorage(fileName));
+        }
+
+        Assert.That(server.FileChanges, Is.EqualTo(new[] { "DELE /backups/" + fileName }));
     }
 
     [TestCase("UTF8")]

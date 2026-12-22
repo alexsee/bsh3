@@ -108,7 +108,7 @@ public class VersionQueryRepository : IVersionQueryRepository
 
         return dbClient.ExecuteDataSet(
             CommandType.Text,
-            "SELECT b.fileName, b.filePath, c.fileversionid, c.fileType, d.versionDate, c.longfilename " +
+            "SELECT b.fileName, b.filePath, c.fileversionid, c.fileStatus, c.fileType, d.versionDate, c.longfilename " +
             "FROM filelink a, filetable b, fileversiontable c, versiontable d " +
             "WHERE a.versionID = @version AND a.fileversionid NOT IN " +
             "   (SELECT fileversionid FROM filelink WHERE (versionID <> @version)) " +
@@ -178,7 +178,7 @@ public class VersionQueryRepository : IVersionQueryRepository
         // Physical payloads that are linked only within the target version set (no remaining outside links).
         return await dbClient.ExecuteDataReaderAsync(
             CommandType.Text,
-            "SELECT DISTINCT ft.fileName, ft.filePath, fvt.fileversionid, fvt.fileType, vt.versionDate, fvt.longfilename " +
+            "SELECT DISTINCT ft.fileName, ft.filePath, fvt.fileversionid, fvt.fileStatus, fvt.fileType, vt.versionDate, fvt.longfilename " +
             "FROM filelink AS fl " +
             "INNER JOIN fileversiontable AS fvt ON fl.fileversionID = fvt.fileversionID " +
             "INNER JOIN filetable AS ft ON fvt.fileID = ft.fileID " +

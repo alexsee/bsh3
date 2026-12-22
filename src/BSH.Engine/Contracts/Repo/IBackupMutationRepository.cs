@@ -20,6 +20,10 @@ public interface IBackupMutationRepository
     Task AddFolderJunctionAsync(DbClient dbClient, string junctionPath, string displayName);
     Task AddFileVersionWithLinkAsync(DbClient dbClient, long fileId, long newVersionId, double fileSize, DateTime fileDateCreated, DateTime fileDateModified, int fileType, string longFileName);
     Task RenameVersionDateAsync(DbClient dbClient, long versionId, string newVersionDate);
+    /// <summary>
+    /// New backups only reuse a stored file that is marked as usable.
+    /// </summary>
+    Task SetFileVersionsUsableAsync(DbClient dbClient, IReadOnlyList<long> fileVersionIds, bool usable);
     Task DeleteFileVersionsAsync(DbClient dbClient, IReadOnlyList<long> fileVersionIds);
     Task DeleteVersionMetadataAsync(DbClient dbClient, long versionId);
     Task DeleteSingleFileMetadataAsync(DbClient dbClient, string fileFilter, string pathFilter, IReadOnlyList<int> versionIds = null);

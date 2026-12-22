@@ -160,11 +160,14 @@ letters and parent paths are not stored, so:
 ### C) Delete version flow
 1. `JobSessionRunner.RunSingleDeleteAsync` / `RunBatchDeleteAsync` calls `StartDelete` after `JobRuntime` preflight.
 2. `DeleteJob`:
-- medium check, open storage, begin DB transaction
+- medium check, open storage
 - query file versions unique to the target version
+- mark them as not usable (`fileStatus = 0`) and commit, so a new backup does not reuse a deleted file after a crash
 - delete physical files from storage
+- begin DB transaction
 - delete metadata rows (`fileversiontable`, `filelink`, orphan cleanup in `filetable`/folders)
 - mark `versionStatus = 1`
+- after cancellation, keep the version and mark the remaining files as usable again
 - commit
 - for file-system storage, attempt cleanup of unreferenced version directories
 - bump storage-generation marker (`OldBackupPrevent`)
@@ -175,7 +178,8 @@ letters and parent paths are not stored, so:
 1. `JobSessionRunner.RunSingleDeleteSingleAsync` calls `StartDeleteSingle` after `JobRuntime` preflight.
 2. `DeleteSingleJob`:
 - resolves `fileID` set by exact file or path filter
-- deletes all corresponding physical versions from storage
+- marks the corresponding physical versions as not usable, as in the delete version flow
+- deletes them from storage
 - removes linked DB metadata
 - commits and uploads DB file
 - emits aggregated errors

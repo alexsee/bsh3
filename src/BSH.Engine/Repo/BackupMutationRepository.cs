@@ -185,6 +185,14 @@ public class BackupMutationRepository : IBackupMutationRepository
             parameters);
     }
 
+    public async Task SetFileVersionsUsableAsync(DbClient dbClient, IReadOnlyList<long> fileVersionIds, bool usable)
+    {
+        await dbClient.ExecuteNonQueryAsync(
+            CommandType.Text,
+            "UPDATE fileversiontable SET fileStatus = @status WHERE fileversionid IN (SELECT value FROM json_each(@ids))",
+            [("status", usable ? 1 : 0), ("ids", JsonSerializer.Serialize(fileVersionIds))]);
+    }
+
     public async Task DeleteFileVersionsAsync(DbClient dbClient, IReadOnlyList<long> fileVersionIds)
     {
         if (fileVersionIds.Count == 0)
