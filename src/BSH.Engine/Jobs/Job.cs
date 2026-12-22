@@ -228,6 +228,14 @@ public abstract class Job : IDisposable
     {
         if (int.TryParse(configurationManager.OldBackupPrevent, out var databaseVersion))
         {
+            // The recorded version can be older than the medium, for example after an import or when a job
+            // stopped before recording it. If this job then fails to update the medium, the medium must
+            // still be accepted. Only a job may record this, because a background check can be outdated.
+            if (storage.AcceptedVersion is { } versionOnMedium)
+            {
+                StorageVersion.SaveWritten(configurationManager, versionOnMedium);
+            }
+
             configurationManager.OldBackupPrevent = (databaseVersion + 1).ToString();
         }
     }

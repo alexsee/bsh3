@@ -11,6 +11,7 @@ using Brightbits.BSH.Engine.Contracts.Database;
 using Brightbits.BSH.Engine.Contracts.Storage;
 using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Providers.Ports;
+using Brightbits.BSH.Engine.Storage;
 using Serilog;
 
 namespace Brightbits.BSH.Engine.Services;
@@ -99,7 +100,7 @@ internal sealed class MediumSwitch
     {
         try
         {
-            storage.DeleteFileFromStorage(UncTargetProbe.BackupDatabaseFileName);
+            storage.DeleteFileFromStorage(BackupDatabaseFile.Name);
         }
         catch (Exception ex)
         {

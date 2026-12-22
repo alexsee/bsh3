@@ -341,7 +341,7 @@ public partial class ucDoConfigure : IMainTabs
                             foreach (var userDirectory in Directory.GetDirectories(computerDirectory))
                             {
                                 // database file found?
-                                if (!File.Exists(userDirectory + @"\backup.bshdb"))
+                                if (BackupDatabaseFile.FindInFolder(userDirectory) == null)
                                 {
                                     continue;
                                 }
@@ -379,7 +379,7 @@ public partial class ucDoConfigure : IMainTabs
                     cmdNext.Enabled = true;
 
                     // local or network directory
-                    if (File.Exists(txtPath.Text + @"\backup.bshdb"))
+                    if (BackupDatabaseFile.FindInFolder(txtPath.Text) != null)
                     {
                         await ShowWizardStepAsync(7);
                     }
@@ -415,7 +415,7 @@ public partial class ucDoConfigure : IMainTabs
                             chkFtpAllowUntrustedCertificate2.Checked))
                         {
                             storage.Open();
-                            if (!storage.FileExists("backup.bshdb"))
+                            if (storage.FindDatabaseFile() == null)
                             {
                                 MessageBox.Show(Resources.DLG_UC_DO_CONFIGURE_MSG_ERROR_NO_BACKUP_FOUND_TEXT, Resources.DLG_UC_DO_CONFIGURE_MSG_ERROR_NO_BACKUP_FOUND_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Error);
                                 iWizardStep -= 1;
@@ -462,9 +462,19 @@ public partial class ucDoConfigure : IMainTabs
                         return;
                     }
 
+                    var databaseFile = BackupDatabaseFile.FindInFolder(lvBackups.SelectedItems[0].Tag.ToString());
+                    if (databaseFile == null)
+                    {
+                        // database does not exist anymore
+                        MessageBox.Show(Resources.DLG_UC_DO_CONFIGURE_MSG_ERROR_NO_BACKUP_FOUND_TEXT, Resources.DLG_UC_DO_CONFIGURE_MSG_ERROR_NO_BACKUP_FOUND_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+                        iWizardStep -= 1;
+                        await ShowWizardStepAsync(iWizardStep);
+                        return;
+                    }
+
                     // copy database from backup device
                     DeleteCurrentDatabaseFile();
-                    File.Copy(lvBackups.SelectedItems[0].Tag.ToString() + @"\backup.bshdb", BackupLogic.DatabaseFile, true);
+                    File.Copy(databaseFile, BackupLogic.DatabaseFile, true);
                 }
                 else if (tcStep5.SelectedIndex == 1)
                 {
@@ -496,7 +506,8 @@ public partial class ucDoConfigure : IMainTabs
                 }
                 else
                 {
-                    if (!File.Exists(txtPath.Text + @"\backup.bshdb"))
+                    var databaseFile = BackupDatabaseFile.FindInFolder(txtPath.Text);
+                    if (databaseFile == null)
                     {
                         // database does not exist
                         MessageBox.Show(Resources.DLG_UC_DO_CONFIGURE_MSG_ERROR_NO_BACKUP_FOUND_TEXT, Resources.DLG_UC_DO_CONFIGURE_MSG_ERROR_NO_BACKUP_FOUND_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
@@ -507,7 +518,7 @@ public partial class ucDoConfigure : IMainTabs
 
                     // copy database from backup device
                     DeleteCurrentDatabaseFile();
-                    File.Copy(txtPath.Text + @"\backup.bshdb", BackupLogic.DatabaseFile, true);
+                    File.Copy(databaseFile, BackupLogic.DatabaseFile, true);
                 }
 
                 // start backup logic

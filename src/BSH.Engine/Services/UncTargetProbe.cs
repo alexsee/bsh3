@@ -6,6 +6,7 @@
 using System;
 using System.IO;
 using Brightbits.BSH.Engine.Security;
+using Brightbits.BSH.Engine.Storage;
 
 namespace Brightbits.BSH.Engine.Services;
 
@@ -24,8 +25,6 @@ public readonly record struct UncProbeResult(UncProbeStatus Status, string Norma
 /// </summary>
 public static class UncTargetProbe
 {
-    public const string BackupDatabaseFileName = "backup.bshdb";
-
     public static UncProbeResult Probe(
         string? uncPath,
         string? username,
@@ -47,7 +46,7 @@ public static class UncTargetProbe
                 return new UncProbeResult(UncProbeStatus.Unreachable, path);
             }
 
-            if (requireEmptyTarget && File.Exists(Path.Combine(path, BackupDatabaseFileName)))
+            if (requireEmptyTarget && BackupDatabaseFile.FindInFolder(path) != null)
             {
                 return new UncProbeResult(UncProbeStatus.ContainsBackupData, path);
             }

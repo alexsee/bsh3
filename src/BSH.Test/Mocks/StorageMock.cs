@@ -283,6 +283,10 @@ namespace BSH.Test.Mocks
         {
         }
 
+        public int? AcceptedVersion { get; set; }
+
+        public string FindDatabaseFile() => "backup.bshdb";
+
         public void UploadDatabaseFile(string databaseFile)
         {
             UploadDatabaseFileCalls++;

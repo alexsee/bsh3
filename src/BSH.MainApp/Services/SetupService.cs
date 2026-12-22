@@ -6,6 +6,7 @@ using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Contracts.Database;
 using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Services;
+using Brightbits.BSH.Engine.Storage;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Models;
 
@@ -157,7 +158,7 @@ public class SetupService : ISetupService
             return false;
         }
 
-        return File.Exists(Path.Combine(folderPath, "backup.bshdb"));
+        return BackupDatabaseFile.FindInFolder(folderPath) != null;
     }
 
     public bool CanRemapSourcePath(string originalPath, string newPath, out string? error)

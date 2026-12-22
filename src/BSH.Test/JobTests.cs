@@ -133,6 +133,102 @@ public class JobTests
         }
     }
 
+    [Test]
+    public async Task UpdateDatabase_WhenItFailsAfterAnImport_LeavesMediumUsableForTheNextRun()
+    {
+        await using var original = await EngineJobTestContext.CreateAsync("job-before-import");
+        await RunUpdateAsync(original);
+        await RunUpdateAsync(original);
+
+        await using var imported = await EngineJobTestContext.CreateAsync("job-after-import");
+        await ImportAsync(original, imported);
+        await RunUpdateAsync(imported, failUpload: true);
+        await RunUpdateAsync(imported, failUpload: true);
+        await RunUpdateAsync(imported);
+
+        Assert.That(ReadMarker(imported), Is.EqualTo("5"));
+    }
+
+    [Test]
+    public async Task UpdateDatabase_WhenItFailsAfterAStopBehindTheMarker_LeavesMediumUsableForTheNextRun()
+    {
+        await using var context = await EngineJobTestContext.CreateAsync("job-stop-behind-marker");
+        await RunUpdateAsync(context);
+
+        // The process ends after the marker is written, so the local record still has version 1.
+        using (var storage = CreateFileSystemStorage(context, out _))
+        using (var job = CreateTestJob(context, storage))
+        {
+            Assert.That(await storage.CheckMedium(), Is.True);
+            job.IncreaseVersion();
+            storage.UpdateStorageVersion(2);
+        }
+
+        Assert.That(context.ConfigurationManager.StorageVersionOnMedium, Is.EqualTo("1"));
+        await RunUpdateAsync(context, failUpload: true);
+        await RunUpdateAsync(context);
+
+        Assert.That(ReadMarker(context), Is.EqualTo("4"));
+    }
+
+    [TestCase("1", TestName = "CheckMedium_AfterImport_RejectsAnOlderCopyOfTheMedium")]
+    [TestCase("4", TestName = "CheckMedium_AfterImport_RejectsAMediumChangedByAnotherComputer")]
+    public async Task CheckMediumAfterImportRejectsAnotherMarker(string marker)
+    {
+        await using var original = await EngineJobTestContext.CreateAsync("job-before-import");
+        await RunUpdateAsync(original);
+        await RunUpdateAsync(original);
+
+        await using var imported = await EngineJobTestContext.CreateAsync("job-after-import");
+        await ImportAsync(original, imported);
+        await RunUpdateAsync(imported, failUpload: true);
+        File.WriteAllText(MarkerFile(imported), marker);
+
+        Assert.ThrowsAsync<DeviceContainsWrongStateException>(async () => await RunUpdateAsync(imported));
+
+        Assert.That(imported.ConfigurationManager.OldBackupPrevent, Is.EqualTo("3"));
+        Assert.That(imported.ConfigurationManager.StorageVersionOnMedium, Is.EqualTo("2"), "A rejected marker must not be recorded.");
+    }
+
+    /// <summary>
+    /// Checks and updates the medium in the same order as a job.
+    /// </summary>
+    private static async Task RunUpdateAsync(EngineJobTestContext context, bool failUpload = false)
+    {
+        using var storage = CreateFileSystemStorage(context, out var backupFolder);
+        using var job = CreateTestJob(context, storage);
+        Assert.That(await storage.CheckMedium(), Is.True);
+        job.IncreaseVersion();
+
+        if (!failUpload)
+        {
+            job.UpdateDatabase();
+            return;
+        }
+
+        var blocker = Directory.CreateDirectory(Path.Combine(backupFolder, "backup.bshdb.tmp"));
+        Assert.Throws<DatabaseFileNotUpdatedException>(job.UpdateDatabase);
+        blocker.Delete();
+    }
+
+    /// <summary>
+    /// Moves the medium to another computer and imports its database there.
+    /// </summary>
+    private static async Task ImportAsync(EngineJobTestContext original, EngineJobTestContext imported)
+    {
+        Directory.Move(Path.Combine(original.RootDir, "backup"), Path.Combine(imported.RootDir, "backup"));
+        using (var storage = CreateFileSystemStorage(imported, out _))
+        {
+            BackupDatabaseImport.DownloadFromStorage(storage, imported.DbPath);
+        }
+
+        await imported.ConfigurationManager.InitializeAsync();
+    }
+
+    private static string MarkerFile(EngineJobTestContext context) => Path.Combine(context.RootDir, "backup", "backup.bshv");
+
+    private static string ReadMarker(EngineJobTestContext context) => File.ReadAllText(MarkerFile(context));
+
     private static FileSystemStorage CreateFileSystemStorage(EngineJobTestContext context, out string backupFolder)
     {
         backupFolder = Directory.CreateDirectory(Path.Combine(context.RootDir, "backup")).FullName;

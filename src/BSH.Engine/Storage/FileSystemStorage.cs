@@ -48,8 +48,12 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
 
     public StorageProviderKind Kind => StorageProviderKind.LocalFileSystem;
 
+    public int? AcceptedVersion { get; private set; }
+
     public async Task<bool> CheckMedium(bool quickCheck = false, bool requireWriteAccess = true)
     {
+        AcceptedVersion = null;
+
         try
         {
             using var networkConn = new NetworkConnection(backupFolder, networkUserName, networkPassword);
@@ -203,9 +207,14 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
             return true;
         }
 
-        if (int.TryParse(versionId, out var versionIdInt) && !storageVersion.Accepts(versionIdInt))
+        if (int.TryParse(versionId, out var versionIdInt))
         {
-            throw new DeviceContainsWrongStateException();
+            if (!storageVersion.Accepts(versionIdInt))
+            {
+                throw new DeviceContainsWrongStateException();
+            }
+
+            AcceptedVersion = versionIdInt;
         }
 
         return true;
@@ -244,9 +253,14 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
         }
     }
 
+    public string FindDatabaseFile()
+    {
+        return BackupDatabaseFile.FindName(name => File.Exists(Path.Combine(backupFolder, name)));
+    }
+
     public void UploadDatabaseFile(string databaseFile)
     {
-        ReplaceFile("backup.bshdb", target =>
+        ReplaceFile(BackupDatabaseFile.Name, target =>
         {
             using var source = File.OpenRead(databaseFile);
             source.CopyTo(target);
@@ -275,7 +289,9 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
                 stream.Flush(flushToDisk: true);
             }
 
-            File.Move(temporaryFile, targetFile, overwrite: true);
+            // The caller records the new version next. If a power loss could still undo the rename,
+            // the medium would keep an older version that is no longer accepted.
+            Win32Stuff.MoveFileWriteThrough(temporaryFile, targetFile);
         }
         finally
         {

@@ -860,6 +860,8 @@ public class DeleteTests
             OnUploadDatabase?.Invoke();
         }
         public void UpdateStorageVersion(int versionId) { }
+        public int? AcceptedVersion => null;
+        public string FindDatabaseFile() => "backup.bshdb";
         public bool IsPathTooLong(string path, bool compression, bool encryption) => false;
         public long GetFreeSpace() => 42;
         public void Dispose() { }

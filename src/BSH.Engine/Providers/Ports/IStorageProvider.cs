@@ -20,6 +20,11 @@ public interface IStorageProvider : IDisposable
     /// </param>
     Task<bool> CheckMedium(bool quickCheck = false, bool requireWriteAccess = true);
 
+    /// <summary>
+    /// The version marker that the last <see cref="CheckMedium"/> call found and accepted, or null.
+    /// </summary>
+    int? AcceptedVersion { get; }
+
     void Open();
 
     bool CanWriteToStorage();
@@ -60,6 +65,11 @@ public interface IStorageProvider : IDisposable
     bool DeleteDirectory(string remoteDirectory);
 
     bool RenameDirectory(string remoteDirectorySource, string remoteDirectoryTarget);
+
+    /// <summary>
+    /// Returns the name of the backup database on the medium, or null if there is none.
+    /// </summary>
+    string FindDatabaseFile();
 
     void UploadDatabaseFile(string databaseFile);
 

@@ -2,11 +2,13 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
+using System.Collections.Concurrent;
 using System.IO;
 using System.Reflection;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Security;
@@ -169,6 +171,7 @@ public class FtpStorageTests
             {
                 Assert.ThrowsAsync<DeviceContainsWrongStateException>(async () => await storage.CheckMedium(), marker);
             }
+            Assert.That(storage.AcceptedVersion, Is.EqualTo(marker == "7" ? 7 : null), marker);
             Assert.That(server.MarkerDownloaded, Is.True, "The check must reach the remote version marker.");
         }
     }
@@ -248,7 +251,7 @@ public class FtpStorageTests
     {
         var databaseFile = Path.Combine(temporaryDirectory, "backup.bshdb");
         await File.WriteAllTextAsync(databaseFile, "database");
-        await using var server = new VersionMarkerFtpServer("7") { RejectRename = number => number == 1 };
+        await using var server = new VersionMarkerFtpServer([7], remoteFileName: "backup.bshdb") { RejectRename = number => number == 1 };
         using var storage = new FtpStorage("127.0.0.1", server.Port, "user", "pass", "/backups", "UTF-8", false, 7);
         storage.Open();
 
@@ -278,6 +281,124 @@ public class FtpStorageTests
 
         Assert.That(server.FileChanges[^2..], Is.EqualTo(new[] { "RNTO /backups/backup.bshdb", "RNTO /backups/backup.bshdb" }));
         Assert.That(server.FileChanges, Has.None.EqualTo("DELE /backups/backup.bshdb"));
+    }
+
+    [Test]
+    public async Task InterruptedDatabaseUploadAlwaysLeavesACompleteDatabase([Range(1, 6)] int interruptedChange)
+    {
+        var databaseFile = Path.Combine(temporaryDirectory, "backup.bshdb");
+        var files = CreateRemoteFiles(("backup.bshdb", "previous"), ("backup.bshdb.old", "outdated"));
+
+        await File.WriteAllTextAsync(databaseFile, "new");
+        await using (var server = CreateServerThatDoesNotReplaceFiles(files, interruptedChange))
+        using (var storage = OpenStorage(server))
+        {
+            Assert.Catch(() => storage.UploadDatabaseFile(databaseFile));
+        }
+
+        // Only the last step, deleting the old database, comes after the new one is in place.
+        var databaseName = BackupDatabaseFile.FindName(name => files.ContainsKey("/backups/" + name));
+        Assert.That(databaseName, Is.Not.Null);
+        Assert.That(ReadRemoteFile(files, databaseName), Is.EqualTo(interruptedChange == 6 ? "new" : "previous"));
+
+        await File.WriteAllTextAsync(databaseFile, "newest");
+        await using (var server = CreateServerThatDoesNotReplaceFiles(files))
+        using (var storage = OpenStorage(server))
+        {
+            storage.UploadDatabaseFile(databaseFile);
+        }
+
+        Assert.That(files.Keys, Is.EqualTo(new[] { "/backups/backup.bshdb" }));
+        Assert.That(ReadRemoteFile(files, "backup.bshdb"), Is.EqualTo("newest"));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FailedDatabaseUploadRestoresThePreviousDatabase(bool rejectUpload)
+    {
+        var databaseFile = Path.Combine(temporaryDirectory, "backup.bshdb");
+        await File.WriteAllTextAsync(databaseFile, "new");
+        var files = CreateRemoteFiles(("backup.bshdb.old", "previous"), ("backup.bshdb.tmp", "incomplete"));
+        var renameSource = "";
+        await using var server = new VersionMarkerFtpServer("7", rejectUploads: rejectUpload)
+        {
+            Files = files,
+            Intercept = command =>
+            {
+                if (command.StartsWith("RNFR", StringComparison.Ordinal))
+                {
+                    renameSource = command[5..];
+                    return files.ContainsKey(renameSource) ? null : "550 File not found";
+                }
+
+                // The new database can never be put in place.
+                return command.StartsWith("RNTO", StringComparison.Ordinal) && renameSource.EndsWith(".tmp", StringComparison.Ordinal)
+                    ? "550 Permission denied"
+                    : null;
+            }
+        };
+        using var storage = OpenStorage(server);
+
+        Assert.Catch(() => storage.UploadDatabaseFile(databaseFile));
+
+        Assert.That(storage.FindDatabaseFile(), Is.EqualTo("backup.bshdb"));
+        Assert.That(ReadRemoteFile(files, "backup.bshdb"), Is.EqualTo("previous"));
+    }
+
+    private static FtpStorage OpenStorage(VersionMarkerFtpServer server)
+    {
+        var storage = new FtpStorage("127.0.0.1", server.Port, "user", "pass", "/backups", "UTF-8", false, 7);
+        storage.Open();
+
+        // A lost connection must not wait for the normal timeout of one minute.
+        var config = GetPrivateField<FtpClient>(storage, "ftpClient").Config;
+        config.ConnectTimeout = config.ReadTimeout = 1000;
+        config.DataConnectionConnectTimeout = config.DataConnectionReadTimeout = 1000;
+        return storage;
+    }
+
+    private static ConcurrentDictionary<string, byte[]> CreateRemoteFiles(params (string Name, string Content)[] files)
+    {
+        var result = new ConcurrentDictionary<string, byte[]>();
+        foreach (var (name, content) in files)
+        {
+            result["/backups/" + name] = Encoding.UTF8.GetBytes(content);
+        }
+
+        return result;
+    }
+
+    private static string ReadRemoteFile(ConcurrentDictionary<string, byte[]> files, string name)
+    {
+        return Encoding.UTF8.GetString(files["/backups/" + name]);
+    }
+
+    /// <summary>
+    /// Loses the connection before the given change (STOR, RNTO or DELE) is carried out.
+    /// </summary>
+    private static VersionMarkerFtpServer CreateServerThatDoesNotReplaceFiles(
+        ConcurrentDictionary<string, byte[]> files, int interruptedChange = 0)
+    {
+        var changes = 0;
+        return new VersionMarkerFtpServer("7")
+        {
+            Files = files,
+            Intercept = command =>
+            {
+                var argument = command[(command.IndexOf(' ') + 1)..];
+                switch (command.Split(' ')[0])
+                {
+                    case "RNFR":
+                        return files.ContainsKey(argument) ? null : "550 File not found";
+                    case "STOR" or "RNTO" or "DELE" when ++changes == interruptedChange:
+                        return VersionMarkerFtpServer.Disconnect;
+                    case "RNTO" when files.ContainsKey(argument):
+                        return "553 File exists";
+                    default:
+                        return null;
+                }
+            }
+        };
     }
 
     [Test]
