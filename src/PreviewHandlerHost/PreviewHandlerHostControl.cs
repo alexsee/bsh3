@@ -141,7 +141,7 @@ namespace C4F.DevKit.PreviewHandler.PreviewHandlerHost
                 {
                     if (File.Exists(_filePath))
                     {
-                        _previewStream = File.Open(_filePath, FileMode.Open);
+                        _previewStream = File.Open(_filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
                         streamInitializer.Initialize(new StreamWrapper(_previewStream), 0);
                     }
                     else
