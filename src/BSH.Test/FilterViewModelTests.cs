@@ -67,7 +67,7 @@ public class FilterViewModelTests
     {
         var configuration = new FakeConfigurationManager
         {
-            ExcludeFolder = @"C:\Data\Cache",
+            ExcludeFolder = @"\Data\Cache|C:\Data\Legacy",
             ExcludeFile = @"C:\Data\big.iso",
             ExcludeFileTypes = "tmp",
             ExcludeMask = @"\.bak$",
@@ -80,7 +80,8 @@ public class FilterViewModelTests
             viewModel.Rules.Select(rule => (rule.Kind, rule.DisplayValue)),
             Is.EqualTo(new[]
             {
-                (ExclusionRuleKind.Folder, @"C:\Data\Cache"),
+                (ExclusionRuleKind.Folder, @"\Data\Cache"),
+                (ExclusionRuleKind.Folder, @"C:\Data\Legacy"),
                 (ExclusionRuleKind.File, @"C:\Data\big.iso"),
                 (ExclusionRuleKind.FileType, ".tmp"),
                 (ExclusionRuleKind.Pattern, @"\.bak$"),
@@ -123,5 +124,94 @@ public class FilterViewModelTests
         Assert.That(viewModel.AddRegexCommand.CanExecute("(unclosed"), Is.False);
         Assert.That(viewModel.IsAddingPattern, Is.True);
         Assert.That(viewModel.HasNoRules, Is.True);
+    }
+
+    [TestCase(@"C:\Data", @"C:\Data\Cache", @"\Data\Cache")]
+    [TestCase(@"C:\Data|D:\", @"D:\Locked", @"\Locked", Description = "Whole drive")]
+    [TestCase(@"C:\Data|D:\Data", @"D:\Data\Cache", @"D:\Data\Cache", Description = "Shared folder name")]
+    [TestCase("", @"C:\Data\Cache", @"C:\Data\Cache", Description = "No sources yet")]
+    public void AddedFolder_IsStoredInTheFormatTheEngineMatches(string sources, string folder, string expected)
+    {
+        var configuration = new FakeConfigurationManager { SourceFolder = sources };
+        var viewModel = new FilterViewModel(configuration);
+
+        viewModel.AddFolder(folder);
+        viewModel.AddFolder(folder);
+        viewModel.SaveToConfiguration();
+
+        Assert.That(configuration.ExcludeFolder, Is.EqualTo(expected));
+    }
+
+    [TestCase(@"\data\cache")]
+    [TestCase(@"c:\data\cache")]
+    public void FolderExcludedInEitherFormat_IsNotAddedAgain(string existing)
+    {
+        var configuration = new FakeConfigurationManager { SourceFolder = @"C:\Data", ExcludeFolder = existing };
+        var viewModel = new FilterViewModel(configuration);
+
+        viewModel.AddFolder(@"C:\Data\Cache");
+
+        Assert.That(viewModel.ExcludeFolders, Is.EqualTo(new[] { existing }));
+    }
+
+    [Test]
+    public void PathOutsideTheSources_IsRejected()
+    {
+        var viewModel = new FilterViewModel(new FakeConfigurationManager { SourceFolder = @"C:\Data" });
+        var errors = 0;
+        viewModel.ValidationFailed += _ => errors++;
+
+        viewModel.AddFolder(@"C:\Data2\Cache");
+        viewModel.AddFile(@"C:\Data2\big.iso");
+
+        Assert.That(errors, Is.EqualTo(2));
+        Assert.That(viewModel.HasNoRules, Is.True);
+    }
+
+    [TestCase("", @"C:\Data\big.iso")]
+    [TestCase(@"\Data\big.iso", @"\Data\big.iso")]
+    [TestCase(@"C:\Data\big.iso", @"C:\Data\big.iso")]
+    public void AddedFile_IsStoredOnceWithItsFullPath(string existing, string expected)
+    {
+        var configuration = new FakeConfigurationManager { SourceFolder = @"C:\Data", ExcludeFile = existing };
+        var viewModel = new FilterViewModel(configuration);
+
+        viewModel.AddFile(@"C:\Data\big.iso");
+        viewModel.SaveToConfiguration();
+
+        Assert.That(configuration.ExcludeFile, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void OpeningAndSaving_KeepsAllRules()
+    {
+        const string folders = @"\Data\Cache|C:\Data\Legacy|\\server\share\Data\Temp";
+        const string files = @"\Data\big.iso|C:\Data\old.iso";
+        const string mask = @"(a|b)|(c|b)|(|x) | y$";
+        var configuration = new FakeConfigurationManager
+        {
+            SourceFolder = @"C:\Data",
+            ExcludeFolder = folders,
+            ExcludeFile = files,
+            ExcludeMask = mask,
+        };
+
+        new FilterViewModel(configuration).SaveToConfiguration();
+
+        Assert.That(configuration.ExcludeFolder, Is.EqualTo(folders));
+        Assert.That(configuration.ExcludeFile, Is.EqualTo(files));
+        Assert.That(configuration.ExcludeMask, Is.EqualTo(mask));
+    }
+
+    [Test]
+    public void RemovingAnAbsoluteRule_KeepsTheSourceRelativeRule()
+    {
+        var configuration = new FakeConfigurationManager { ExcludeFolder = @"\Data\Cache|C:\Data\Cache" };
+        var viewModel = new FilterViewModel(configuration);
+
+        viewModel.Rules.Single(rule => rule.Value == @"C:\Data\Cache").RemoveCommand.Execute(null);
+        viewModel.SaveToConfiguration();
+
+        Assert.That(configuration.ExcludeFolder, Is.EqualTo(@"\Data\Cache"));
     }
 }

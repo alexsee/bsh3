@@ -4,6 +4,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Brightbits.BSH.Engine.Services.FileCollector;
 using BSH.Test.Fakes;
 using NUnit.Framework;
@@ -82,6 +83,68 @@ public class SourceFoldersTests
         Assume.That(missingDrive, Is.Not.Null, "Every drive letter is in use.");
 
         Assert.That(SourceFolders.FindConflictsWithNewSource([missingDrive!], @"C:\Data\Docs", configuration), Is.Empty);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ExcludedTopLevelFolderOfWholeDriveSourceIsNotExpanded(bool absoluteRule)
+    {
+        var (driveRoot, topLevelFolder) = GetSystemDriveTopLevelFolder();
+        var expected = SourceFolders.Expand([driveRoot], configuration).Where(folder => folder != topLevelFolder);
+        var excluding = new FakeConfigurationManager
+        {
+            ExcludeFolder = absoluteRule ? topLevelFolder : @"\" + Path.GetFileName(topLevelFolder),
+        };
+
+        Assert.That(SourceFolders.Expand([driveRoot], excluding), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void MaskExcludesTopLevelFolderOfWholeDriveSource()
+    {
+        var (driveRoot, topLevelFolder) = GetSystemDriveTopLevelFolder();
+        var excluding = new FakeConfigurationManager { ExcludeMask = "^" + Regex.Escape(topLevelFolder) + "$" };
+
+        Assert.That(SourceFolders.Expand([driveRoot], excluding), Does.Not.Contain(topLevelFolder));
+    }
+
+    [TestCase(@"\Data", "")]
+    [TestCase(@"C:\Data", "")]
+    [TestCase("", @"^C:\\Data$")]
+    public void ExclusionsDoNotDropASelectedFolder(string excludeFolder, string excludeMask)
+    {
+        var excluding = new FakeConfigurationManager { ExcludeFolder = excludeFolder, ExcludeMask = excludeMask };
+
+        Assert.That(SourceFolders.Expand([@"C:\Data"], excluding), Is.EqualTo(new[] { @"C:\Data" }));
+    }
+
+    [Test]
+    public void SourceRelativeRuleDoesNotHideASharedRoot()
+    {
+        // The rule also empties the selected folder, so dropping the drive's folder would
+        // back up neither of them without an error.
+        var (driveRoot, topLevelFolder) = GetSystemDriveTopLevelFolder();
+        var selected = Path.Combine(@"Q:\Elsewhere", Path.GetFileName(topLevelFolder));
+
+        var relative = new FakeConfigurationManager { ExcludeFolder = @"\" + Path.GetFileName(topLevelFolder) };
+        Assert.That(SourceFolders.Expand([selected, driveRoot], relative), Does.Contain(topLevelFolder));
+
+        var absolute = new FakeConfigurationManager { ExcludeFolder = topLevelFolder };
+        Assert.That(SourceFolders.Expand([selected, driveRoot], absolute), Does.Contain(selected).And.Not.Contain(topLevelFolder));
+    }
+
+    [Test]
+    public void ExcludedTopLevelFolderStillConflictsWithNewSource()
+    {
+        var (driveRoot, topLevelFolder) = GetSystemDriveTopLevelFolder();
+        var excluding = new FakeConfigurationManager { ExcludeFolder = topLevelFolder };
+
+        var conflicts = SourceFolders.FindConflictsWithNewSource(
+            [driveRoot],
+            Path.Combine(@"Q:\Elsewhere", Path.GetFileName(topLevelFolder)),
+            excluding);
+
+        Assert.That(conflicts, Is.EqualTo(new[] { topLevelFolder }));
     }
 
     private (string DriveRoot, string TopLevelFolder) GetSystemDriveTopLevelFolder()

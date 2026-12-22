@@ -111,6 +111,16 @@ letters and parent paths are not stored, so:
   `SourceRoot.GetOriginalFolderCandidates`. A whole-drive source keeps the top-level folder.
   When several sources match, the file is skipped and reported instead of guessed.
 
+### Folder exclusion formats
+`ExcludeFolder` holds two formats, and both shells and the engine accept both
+(`ExclusionPath`):
+- `\Data\Cache` starts with the stored root. This is the default format.
+- `C:\Data\Cache` applies only to sources that contain the folder. Use it when several
+  sources contain the folder or share its stored root. It never excludes a source itself.
+
+Exclusions also remove top-level folders of a whole-drive source. The check for a new source
+ignores these exclusions, because removing one later would create a shared root.
+
 ## End-to-end flows
 
 ### A) Manual backup flow
