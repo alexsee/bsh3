@@ -19,6 +19,30 @@ public class VersionQueryRepository : IVersionQueryRepository
         return result?.ToString();
     }
 
+    public async Task<bool> HaveSameContentAsync(DbClient dbClient, long versionId, long otherVersionId)
+    {
+        const string files = "SELECT fileversionID FROM filelink WHERE versionID = ";
+        const string folders = "SELECT folderid FROM folderlink WHERE versionid = ";
+
+        var differs = await dbClient.ExecuteScalarAsync(
+            CommandType.Text,
+            "SELECT EXISTS (" + files + "@version EXCEPT " + files + "@other) " +
+            "OR EXISTS (" + files + "@other EXCEPT " + files + "@version) " +
+            "OR EXISTS (" + folders + "@version EXCEPT " + folders + "@other) " +
+            "OR EXISTS (" + folders + "@other EXCEPT " + folders + "@version)",
+            [("version", versionId), ("other", otherVersionId)]);
+        return Convert.ToInt32(differs) == 0;
+    }
+
+    public async Task<bool> HasOwnFilesAsync(DbClient dbClient, long versionId)
+    {
+        var result = await dbClient.ExecuteScalarAsync(
+            CommandType.Text,
+            "SELECT EXISTS (SELECT 1 FROM fileversiontable WHERE filePackage = @version)",
+            [("version", versionId)]);
+        return Convert.ToInt32(result) == 1;
+    }
+
     public async Task<int> CountRestoreFilesByPathAsync(DbClient dbClient, int versionId, string filePath)
     {
         var parameters = new (string, object)[]

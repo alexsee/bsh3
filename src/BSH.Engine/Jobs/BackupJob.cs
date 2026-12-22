@@ -289,28 +289,16 @@ public class BackupJob : Job
                 return;
             }
 
-            if (newFiles)
+            var lastVersion = newFiles ? null : await queryManager.GetLastBackupAsync();
+            if (newFiles || await IsContentChangedAsync(dbClient, newVersionId, lastVersion, files.Count))
             {
                 dbClient.CommitTransaction();
             }
             else
             {
-                // no new files, so optimize workload
+                // The last backup is still up to date, so only its date changes.
                 dbClient.RollbackTransaction();
-
-                try
-                {
-                    var lastVersion = await queryManager.GetLastBackupAsync();
-
-                    if (lastVersion != null && storage.RenameDirectory(FormatVersionDate(lastVersion.CreationDate), newVersionDate))
-                    {
-                        await backupMutationRepository.RenameVersionDateAsync(dbClient, long.Parse(lastVersion.Id), newVersionDate);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logger.Error(ex, "Backup could not be refreshed. New backup will be ignored.");
-                }
+                await RefreshVersionAsync(dbClient, lastVersion, newVersionDate);
             }
 
             configurationManager.LastBackupDone = newVersionDate;
@@ -334,6 +322,44 @@ public class BackupJob : Job
         ReportState(FileErrorList.Count > 0 ? JobState.ERROR : JobState.FINISHED);
 
         _logger.Information("Backup job finished.");
+    }
+
+    /// <summary>
+    /// Returns whether a backup without copied files still differs from the last one, for example
+    /// because files were deleted from the source.
+    /// </summary>
+    private async Task<bool> IsContentChangedAsync(DbClient dbClient, long newVersionId, VersionDetails lastVersion, int fileCount)
+    {
+        // A file that could not be read would look like a deleted one. A source without any files
+        // is more likely a missing drive, and retention would later remove the good backups.
+        if (lastVersion == null || fileCount == 0 || FileErrorList.Count > 0)
+        {
+            return false;
+        }
+
+        return !await versionQueryRepository.HaveSameContentAsync(dbClient, newVersionId, long.Parse(lastVersion.Id));
+    }
+
+    private async Task RefreshVersionAsync(DbClient dbClient, VersionDetails version, string newVersionDate)
+    {
+        if (version == null)
+        {
+            return;
+        }
+
+        try
+        {
+            var versionId = long.Parse(version.Id);
+            if (!await versionQueryRepository.HasOwnFilesAsync(dbClient, versionId)
+                || storage.RenameDirectory(FormatVersionDate(version.CreationDate), newVersionDate))
+            {
+                await backupMutationRepository.RenameVersionDateAsync(dbClient, versionId, newVersionDate);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Backup could not be refreshed. New backup will be ignored.");
+        }
     }
 
     /// <summary>
