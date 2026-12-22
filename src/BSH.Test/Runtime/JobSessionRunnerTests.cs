@@ -179,6 +179,22 @@ public class JobSessionRunnerTests
     }
 
     [Test]
+    public async Task RunSingleBackupAsync_PromptsForThePassword_WhenStoredPasswordIsStale()
+    {
+        var backupService = new BackupServiceStub { CheckMediaResult = true, HasPasswordResult = false };
+        using var jobRuntime = new JobRuntime(backupService, () => false, _ => false, (_, _) => Task.FromResult(false));
+        var presenter = new JobReportStub { NextPasswordRequest = new JobSessionPasswordRequest("new", false) };
+        var storedPasswordAdapter = new StoredPasswordAdapterStub { StoredPassword = "old" };
+        var runner = new JobSessionRunner(backupService, jobRuntime, () => true, () => Hash.GetMD5Hash("new"), storedPasswordAdapter);
+
+        var result = await runner.RunSingleBackupAsync("title", "description", presenter, statusDialog: true);
+
+        Assert.That(result.Started, Is.True);
+        Assert.That(presenter.RequestPasswordCalls, Is.EqualTo(1));
+        Assert.That(backupService.LastPasswordSet, Is.EqualTo("new"));
+    }
+
+    [Test]
     public async Task RunSingleBackupAsync_PromptsAndPersistsPassword_WhenStoredPasswordIsUnavailable()
     {
         var backupService = new BackupServiceStub { CheckMediaResult = true, HasPasswordResult = false };
