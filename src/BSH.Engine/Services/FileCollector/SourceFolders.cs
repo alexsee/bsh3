@@ -21,13 +21,45 @@ public static class SourceFolders
 
     /// <summary>
     /// Returns the folders that a backup stores as units. A whole-drive source is
-    /// replaced by its top-level folders, without system, temporary and junction folders.
+    /// replaced by its top-level folders, without system, temporary and junction folders
+    /// and without the folders the user excluded. Other sources are always returned.
     /// </summary>
     /// <exception cref="IOException">A whole-drive source can't be read.</exception>
     public static List<string> Expand(IEnumerable<string> sources, IConfigurationManager configurationManager)
     {
         ArgumentNullException.ThrowIfNull(sources);
 
+        var sourceList = sources.ToList();
+        var pathExclusion = new PathFolderExclusion(configurationManager);
+        var maskExclusion = new MaskFolderExclusion(configurationManager);
+        var namedRoots = sourceList
+            .Where(source => !SourceRoot.IsDriveRoot(source))
+            .Select(SourceRoot.GetStoredRootName)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        return Expand(sourceList, configurationManager, IsExcludedByUser);
+
+        bool IsExcludedByUser(string drive, DirectoryInfo folder)
+        {
+            if (maskExclusion.IsFolderFiltered(drive, folder))
+            {
+                return true;
+            }
+
+            // A source-relative rule also empties a selected source with the same folder name.
+            // Keep the folder so that the backup reports the shared root instead of
+            // silently skipping both.
+            return namedRoots.Contains(folder.Name)
+                ? pathExclusion.IsFilteredByAbsoluteRule(drive, folder)
+                : pathExclusion.IsFolderFiltered(drive, folder);
+        }
+    }
+
+    private static List<string> Expand(
+        IEnumerable<string> sources,
+        IConfigurationManager configurationManager,
+        Func<string, DirectoryInfo, bool> isExcludedByUser)
+    {
         var folderList = new List<string>();
         IFolderExclusion[] driveRootExclusions =
         [
@@ -52,7 +84,8 @@ public static class SourceFolders
                 try
                 {
                     var folderInfo = new DirectoryInfo(subFolder);
-                    if (driveRootExclusions.Any(exclusion => exclusion.IsFolderFiltered(folder, folderInfo)))
+                    if (driveRootExclusions.Any(exclusion => exclusion.IsFolderFiltered(folder, folderInfo))
+                        || isExcludedByUser(folder, folderInfo))
                     {
                         continue;
                     }
@@ -73,7 +106,8 @@ public static class SourceFolders
     /// Returns the folders that would share a stored root with <paramref name="newSource"/>
     /// if it were added to <paramref name="sources"/>. Collisions among the existing
     /// sources alone are ignored. Whole drives that can't be read are skipped, because the
-    /// backup checks again when it starts.
+    /// backup checks again when it starts. Top-level folders the user excluded still count,
+    /// because removing the exclusion later would make both folders share the stored root.
     /// </summary>
     /// <returns>The conflicting folders of the other sources; empty when the source can be added.</returns>
     public static IReadOnlyList<string> FindConflictsWithNewSource(
@@ -101,7 +135,7 @@ public static class SourceFolders
         {
             try
             {
-                folders.AddRange(Expand([source], configurationManager));
+                folders.AddRange(Expand([source], configurationManager, (_, _) => false));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

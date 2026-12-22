@@ -41,6 +41,17 @@ public class PathFolderExclusion(IConfigurationManager configurationManager) : I
             }
         }
 
+        return IsFilteredByAbsoluteRule(root, directory);
+    }
+
+    internal bool IsFilteredByAbsoluteRule(string root, DirectoryInfo directory)
+    {
+        if (Array.Exists(excludeFolders, entry => ExclusionPath.IsMatchedByAbsoluteRule(entry, root, directory.FullName)))
+        {
+            _logger.Debug("{FolderName} was ignored due to absolute folder path filter.", directory.FullName);
+            return true;
+        }
+
         return false;
     }
 }

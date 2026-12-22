@@ -5,6 +5,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 using Brightbits.BSH.Engine.Contracts;
+using Brightbits.BSH.Engine.Services.FileCollector;
 using BSH.MainApp.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -247,8 +248,8 @@ public partial class FilterViewModel : ObservableObject
         }
 
         RegexPatterns.Clear();
-        foreach (var entry in SplitExclusions(configurationManager.ExcludeMask)
-            .Distinct(StringComparer.Ordinal))
+        // Entries can be parts of one pattern, such as "(a|b)|(c|b)", so duplicates must stay.
+        foreach (var entry in SplitExclusions(configurationManager.ExcludeMask))
         {
             RegexPatterns.Add(entry);
         }
@@ -272,7 +273,12 @@ public partial class FilterViewModel : ObservableObject
         configurationManager.ExcludeFolder = string.Join("|", ExcludeFolders.Select(x => x.Trim()).Where(x => !string.IsNullOrEmpty(x)));
         configurationManager.ExcludeFile = string.Join("|", ExcludeFiles.Select(x => x.Trim()).Where(x => !string.IsNullOrEmpty(x)));
         configurationManager.ExcludeFileTypes = string.Join("|", ExcludeFileTypes.Select(x => x.Trim().TrimStart('*').TrimStart('.')).Where(x => !string.IsNullOrEmpty(x)));
-        configurationManager.ExcludeMask = string.Join("|", RegexPatterns.Select(x => x.Trim()).Where(x => !string.IsNullOrEmpty(x)));
+        // Splitting drops empty alternatives and outer spaces, so keep an unchanged mask as it is.
+        if (!SplitExclusions(configurationManager.ExcludeMask).SequenceEqual(RegexPatterns))
+        {
+            configurationManager.ExcludeMask = string.Join("|", RegexPatterns.Select(x => x.Trim()).Where(x => !string.IsNullOrEmpty(x)));
+        }
+
         var configuredMegabytes = (decimal)MaxFileSize * (MaxFileSizeUnit == FileSizeUnit.GB ? 1024 : 1);
         configurationManager.ExcludeFileBigger = ExcludeFilesBigger
             ? MaxFileSizeSetting.FromMegabytes(configuredMegabytes)
@@ -297,52 +303,7 @@ public partial class FilterViewModel : ObservableObject
             .ToArray();
     }
 
-    private static string NormalizeDirectoryPath(string path)
-    {
-        var full = Path.GetFullPath(path);
-        full = full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        return full + Path.DirectorySeparatorChar;
-    }
-
-    private bool IsPathUnderSources(string fullPath)
-    {
-        if (string.IsNullOrWhiteSpace(fullPath))
-        {
-            return false;
-        }
-
-        var sources = GetSourceFolders();
-        if (sources.Count == 0)
-        {
-            return true;
-        }
-
-        try
-        {
-            var candidate = NormalizeDirectoryPath(fullPath);
-            foreach (var source in sources)
-            {
-                if (string.IsNullOrWhiteSpace(source))
-                {
-                    continue;
-                }
-
-                var normalizedSource = NormalizeDirectoryPath(source);
-                if (candidate.StartsWith(normalizedSource, StringComparison.OrdinalIgnoreCase))
-                {
-                    return true;
-                }
-            }
-        }
-        catch
-        {
-            return false;
-        }
-
-        return false;
-    }
-
-    private void AddFolder(string? folder)
+    internal void AddFolder(string? folder)
     {
         var trimmed = folder?.Trim();
         if (string.IsNullOrEmpty(trimmed))
@@ -350,21 +311,27 @@ public partial class FilterViewModel : ObservableObject
             return;
         }
 
-        if (!IsPathUnderSources(trimmed))
+        var sources = GetSourceFolders();
+        var rule = sources.Count == 0 ? trimmed : ExclusionPath.CreateRule(trimmed, sources);
+        if (rule == null)
         {
             ReportValidationError("Filter_FolderNotInSources");
             return;
         }
 
-        if (ExcludeFolders.Contains(trimmed, StringComparer.OrdinalIgnoreCase))
+        if (ExclusionPath.ContainsRule(ExcludeFolders, trimmed, sources))
         {
             return;
         }
 
-        ExcludeFolders.Add(trimmed);
+        ExcludeFolders.Add(rule);
     }
 
-    private void AddFile(string? file)
+    /// <summary>
+    /// Stores the absolute path. File rules match the end of the full path, so it excludes
+    /// exactly this file, while the source-relative format can match files in other folders.
+    /// </summary>
+    internal void AddFile(string? file)
     {
         var trimmed = file?.Trim();
         if (string.IsNullOrEmpty(trimmed))
@@ -372,13 +339,15 @@ public partial class FilterViewModel : ObservableObject
             return;
         }
 
-        if (!IsPathUnderSources(trimmed))
+        var sources = GetSourceFolders();
+        if (sources.Count > 0 && !ExclusionPath.IsInSources(trimmed, sources))
         {
             ReportValidationError("Filter_FileNotInSources");
             return;
         }
 
-        if (ExcludeFiles.Contains(trimmed, StringComparer.OrdinalIgnoreCase))
+        // Older WinForms versions stored the source-relative format.
+        if (ExclusionPath.ContainsRule(ExcludeFiles, trimmed, sources))
         {
             return;
         }
