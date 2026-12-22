@@ -207,10 +207,12 @@ public class SetupService : ISetupService
 
     public async Task RemapSourcesAsync(IReadOnlyList<SourceRemap> remaps)
     {
-        await BackupDatabaseImport.RemapVersionSourcesAsync(
-            dbClientFactory, queryManager.GetVersions(), remaps.Select(remap => (remap.OriginalPath, remap.CurrentPath)));
+        await BackupDatabaseImport.RemapSourcesAsync(
+            dbClientFactory,
+            configurationManager,
+            queryManager.GetVersions(),
+            remaps.Select(remap => (remap.OriginalPath, remap.CurrentPath)).ToArray());
 
-        configurationManager.SourceFolder = string.Join("|", remaps.Select(remap => remap.CurrentPath));
         configurationManager.TaskType = TaskType.Manual;
     }
 

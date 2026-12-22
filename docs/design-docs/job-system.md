@@ -118,6 +118,7 @@ letters and parent paths are not stored, so:
 - `C:\Data\Cache` applies only to sources that contain the folder. Use it when several
   sources contain the folder or share its stored root, and for a top-level folder of a whole
   drive, because `\Cache` excludes every folder with that name. It never excludes a source itself.
+  Importing a backup moves these rules together with their source.
 
 Exclusions also remove top-level folders of a whole-drive source. The check for a new source
 ignores these exclusions, because removing one later would create a shared root.

@@ -563,10 +563,9 @@ public partial class ucDoConfigure : IMainTabs
                 var remaps = lvSourceDirs.Items.Cast<ListViewItem>()
                     .Select(item => (OriginalPath: item.SubItems[1].Text, NewPath: item.Text))
                     .ToArray();
-                await BackupDatabaseImport.RemapVersionSourcesAsync(
-                    BackupLogic.DbClientFactory, BackupLogic.QueryManager.GetVersions(), remaps);
+                await BackupDatabaseImport.RemapSourcesAsync(
+                    BackupLogic.DbClientFactory, BackupLogic.ConfigurationManager, BackupLogic.QueryManager.GetVersions(), remaps);
 
-                BackupLogic.ConfigurationManager.SourceFolder = string.Join("|", remaps.Select(remap => remap.NewPath));
                 BackupLogic.ConfigurationManager.TaskType = TaskType.Manual;
 
                 // show overview window

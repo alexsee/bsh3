@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System.IO;
+using System.Linq;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Services.FileCollector;
 using BSH.Test.Fakes;
@@ -38,6 +39,25 @@ public class ExclusionPathTests
     public void CreateRuleUsesTheSourceRelativeFormatWhenItIsUnambiguous(string path, string sources, string expected)
     {
         Assert.That(ExclusionPath.CreateRule(path, sources.Split('|')), Is.EqualTo(expected));
+    }
+
+    // Remaps are written as "original>new"
+    [TestCase(@"C:\Data\Cache", @"C:\Data>E:\Data", @"E:\Data\Cache")]
+    [TestCase(@"c:\data\big.iso", @"C:\Data>E:\Data", @"E:\Data\big.iso")]
+    [TestCase(@"D:\Cache|\Data\Temp", @"D:\>E:\|C:\Data>C:\New\Data", @"E:\Cache|\Data\Temp")]
+    [TestCase(@"C:\Data2\Cache", @"C:\Data>E:\Data", @"C:\Data2\Cache")]
+    [TestCase(@"\\old\share\Data\Cache", @"\\old\share\Data>C:\Data", @"C:\Data\Cache")]
+    // Sources that swap places
+    [TestCase(@"C:\Data\A|D:\Data\B", @"C:\Data>D:\Data|D:\Data>C:\Data", @"D:\Data\A|C:\Data\B")]
+    // Nested sources that are no longer nested
+    [TestCase(@"C:\Data\Sub\Cache", @"C:\Data>D:\Data|C:\Data\Sub>E:\Sub", @"D:\Data\Sub\Cache|E:\Sub\Cache")]
+    [TestCase(@"C:\Data\Sub", @"C:\Data>D:\Data|C:\Data\Sub>E:\Sub", @"D:\Data\Sub")]
+    [TestCase("", @"C:\Data>E:\Data", "")]
+    public void RemapRulesMovesAbsoluteRulesWithTheirSource(string rules, string remaps, string expected)
+    {
+        var mappings = remaps.Split('|').Select(remap => remap.Split('>')).Select(parts => (parts[0], parts[1])).ToArray();
+
+        Assert.That(ExclusionPath.RemapRules(rules, mappings), Is.EqualTo(expected));
     }
 
     // Source-relative rules apply to every source with that folder name

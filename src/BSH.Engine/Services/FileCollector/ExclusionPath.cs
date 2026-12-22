@@ -90,6 +90,33 @@ public static class ExclusionPath
     }
 
     /// <summary>
+    /// Moves absolute rules to the new location of their source. A rule inside nested sources
+    /// applied to each of them, so it can become several rules. Source-relative rules stay
+    /// valid, because a source keeps its folder name.
+    /// </summary>
+    /// <param name="rules">Rules of one setting, separated by <c>|</c>.</param>
+    public static string RemapRules(string rules, IReadOnlyCollection<(string OriginalPath, string NewPath)> remaps)
+    {
+        ArgumentNullException.ThrowIfNull(remaps);
+
+        return string.Join('|', (rules ?? "").Split('|')
+            .SelectMany(rule => RemapRule(rule, remaps))
+            .Distinct(StringComparer.OrdinalIgnoreCase));
+    }
+
+    private static List<string> RemapRule(string rule, IEnumerable<(string OriginalPath, string NewPath)> remaps)
+    {
+        // A rule never excludes a source itself, so only sources above the excluded path count.
+        var moved = remaps
+            .Where(remap => !string.IsNullOrWhiteSpace(remap.OriginalPath)
+                && IsSameOrBelow(rule, remap.OriginalPath)
+                && !IsSameOrBelow(remap.OriginalPath, rule))
+            .Select(remap => remap.NewPath.TrimEnd(Separator) + rule[remap.OriginalPath.TrimEnd(Separator).Length..])
+            .ToList();
+        return moved.Count > 0 ? moved : [rule];
+    }
+
+    /// <summary>
     /// Returns true when an absolute rule excludes the folder or file. The rule applies only to
     /// sources that contain the excluded path, and never to a source that is itself excluded
     /// or lies below the excluded path, because the user selected that source explicitly.
