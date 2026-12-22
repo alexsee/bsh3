@@ -464,6 +464,33 @@ public class JobSessionRunnerTests
         Assert.That(presenter.ProgressUpdates, Is.EqualTo(new[] { "3/1" }));
     }
 
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    public async Task Interrupt_KeepsBackupUnlessTheUserCanceledItBefore(bool canceledBefore, bool interrupted)
+    {
+        var backupService = new BackupServiceStub { CheckMediaResult = true };
+        using var jobRuntime = new JobRuntime(backupService, () => false, _ => false, (_, _) => Task.FromResult(false));
+        var runner = new JobSessionRunner(backupService, jobRuntime);
+        backupService.OnStartBackup = (_, _) =>
+        {
+            if (canceledBefore)
+            {
+                jobRuntime.Cancel();
+            }
+
+            jobRuntime.Interrupt();
+            Assert.That(backupService.LastInterruptToken.IsCancellationRequested, Is.EqualTo(interrupted));
+            return Task.CompletedTask;
+        };
+
+        var result = await runner.RunSingleBackupAsync("title", "", new JobReportStub(), statusDialog: false);
+        Assert.That(result.Canceled, Is.True);
+
+        backupService.OnStartBackup = null;
+        await runner.RunSingleBackupAsync("title", "", new JobReportStub(), statusDialog: false);
+        Assert.That(backupService.LastInterruptToken.IsCancellationRequested, Is.False);
+    }
+
     [Test]
     public async Task PrepareAsync_WhenTaskBecomesBusy_PreservesActiveCancellationToken()
     {
@@ -768,6 +795,7 @@ public class JobSessionRunnerTests
         public System.Collections.Generic.List<FileOverwrite> RestoreOverwrites { get; } = new();
         public System.Collections.Generic.Queue<FileExceptionEntry> DeleteFailures { get; } = new();
         public Func<IJobReport, CancellationToken, Task> OnStartBackup { get; set; }
+        public CancellationToken LastInterruptToken { get; private set; }
         public Func<IJobReport, CancellationToken, Task> OnStartDelete { get; set; }
 
         public override Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true)
@@ -779,8 +807,9 @@ public class JobSessionRunnerTests
         public override bool HasPassword() => HasPasswordResult;
         public override void SetPassword(string password) => LastPasswordSet = password;
 
-        public override Task StartBackup(string title, string description, IJobReport jobReport, CancellationToken cancellationToken, bool fullBackup = false, string sources = "", bool silent = false)
+        public override Task StartBackup(string title, string description, IJobReport jobReport, CancellationToken cancellationToken, bool fullBackup = false, string sources = "", bool silent = false, CancellationToken interruptToken = default)
         {
+            LastInterruptToken = interruptToken;
             StartBackupCalls++;
             LastTitle = title;
             LastDescription = description;

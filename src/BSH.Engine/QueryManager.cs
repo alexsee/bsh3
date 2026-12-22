@@ -276,6 +276,7 @@ public class QueryManager : IQueryManager
                 "FROM filetable, fileversiontable, versiontable " +
                 "WHERE versiontable.versionID = fileversiontable.filePackage " +
                 "AND filetable.fileID = fileversiontable.fileID " +
+                "AND versionStatus <> 2 " +
                 "AND fileName = @fileName " +
                 "AND filePath = @filePath",
                 fileSelectParameters);

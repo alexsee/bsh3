@@ -19,6 +19,7 @@ public sealed class JobRuntime : IDisposable
     private readonly Func<ActionType, CancellationTokenSource, Task<bool>> waitForMediaAsync;
     private readonly object cancellationTokenSync = new();
     private CancellationTokenSource cancellationTokenSource;
+    private CancellationTokenSource interruptTokenSource = new();
     private bool sessionActive;
     private bool disposed;
 
@@ -40,6 +41,41 @@ public sealed class JobRuntime : IDisposable
         cancellationTokenSource = new CancellationTokenSource();
     }
 
+    /// <summary>
+    /// Cancelled only by <see cref="Interrupt"/>, for the session that was prepared last.
+    /// </summary>
+    internal CancellationToken InterruptToken
+    {
+        get
+        {
+            lock (cancellationTokenSync)
+            {
+                ThrowIfDisposed();
+                return interruptTokenSource.Token;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Stops the current task because the application or the backup system stops. The next backup
+    /// continues with the files copied so far. After a cancellation by the user, they are still removed.
+    /// </summary>
+    public void Interrupt()
+    {
+        lock (cancellationTokenSync)
+        {
+            if (!disposed && !cancellationTokenSource.IsCancellationRequested)
+            {
+                interruptTokenSource.Cancel();
+            }
+        }
+
+        Cancel();
+    }
+
+    /// <summary>
+    /// Cancels the current task for the user. A backup removes the files copied so far.
+    /// </summary>
     public void Cancel()
     {
         _logger.Debug("Cancellation of current task requested by runtime.");
@@ -99,6 +135,8 @@ public sealed class JobRuntime : IDisposable
             cancellationTokenSource?.Dispose();
             cancellationTokenSource = new CancellationTokenSource();
             newCancellationToken = cancellationTokenSource.Token;
+            interruptTokenSource.Dispose();
+            interruptTokenSource = new CancellationTokenSource();
         }
 
         try
@@ -137,6 +175,7 @@ public sealed class JobRuntime : IDisposable
             disposed = true;
             cancellationTokenSource?.Dispose();
             cancellationTokenSource = null;
+            interruptTokenSource.Dispose();
         }
     }
 

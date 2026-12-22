@@ -17,6 +17,7 @@ namespace BSH.Test.Fakes;
 public class FakeJobService : IJobService
 {
     public virtual void Cancel() { }
+    public virtual void Interrupt() { }
 
     public virtual Task<bool> CheckMediaAsync(ActionType action, bool silent = false) => Task.FromResult(true);
 

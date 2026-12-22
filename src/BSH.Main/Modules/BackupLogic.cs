@@ -322,8 +322,8 @@ static class BackupLogic
 
     private static void StopSystem(SystemStatus status)
     {
-        // cancel a running job first so it does not keep working while the system reports stopped
-        BackupController?.Cancel();
+        // interrupt a running job first so it does not keep working while the system reports stopped
+        BackupController?.Interrupt();
 
         // stop all systems
         StopFullAutomatedSystem();

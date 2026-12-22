@@ -70,6 +70,23 @@ public class BackupJob : Job
         get; set;
     }
 
+    /// <summary>
+    /// How long a copied file waits before its database entry is saved.
+    /// </summary>
+    public TimeSpan ProgressDelay
+    {
+        get; set;
+    } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// Tells a stop of the application or the backup system from a cancellation by the user. The
+    /// copied files are kept for the next backup if this token is cancelled too.
+    /// </summary>
+    public CancellationToken InterruptToken
+    {
+        get; set;
+    }
+
     public BackupJob(IStorageProvider storage,
         IDbClientFactory dbClientFactory,
         IQueryManager queryManager,
@@ -137,6 +154,8 @@ public class BackupJob : Job
 
         using (var dbClient = dbClientFactory.CreateDbClient())
         {
+            dbClient.KeepConnectionOpen();
+
             var lastVersionDate = await versionQueryRepository.GetLastVersionDateAsync(dbClient);
 
             var fullBackup = string.IsNullOrEmpty(lastVersionDate) || FullBackup;
@@ -148,13 +167,9 @@ public class BackupJob : Job
             // Persist a marker so the next startup can report an interrupted backup.
             configurationManager.LastVersionDate = newVersionDate;
 
-            dbClient.BeginTransaction();
-
             var newFiles = false;
 
             var folderListString = string.Join("|", folderList);
-
-            var newVersionId = await backupMutationRepository.CreateVersionAsync(dbClient, newVersionDate, Title, Description, fullBackup, folderListString);
 
             var files = new List<FileTableRow>();
             var emptyFolder = new List<FolderTableRow>();
@@ -181,11 +196,23 @@ public class BackupJob : Job
 
             _logger.Information("{NumFiles} files and {NumFolders} folders are collected for backup.", files.Count, emptyFolder.Count);
 
+            var unfinishedBackups = new UnfinishedBackups(
+                dbClient, storage, versionQueryRepository, backupMutationRepository, DeleteFileFromDevice);
+
             var freeSpaceBytes = storage.GetFreeSpace();
             var estimatedBytes = await EstimateRequiredCopyBytesAsync(dbClient, files);
+            if (DiskSpacePreflight.IsClearlyInsufficient(freeSpaceBytes, estimatedBytes)
+                && (await versionQueryRepository.GetUnfinishedVersionsAsync(dbClient)).Count > 0)
+            {
+                // The user cannot see or delete these files, so they must not block new backups.
+                await unfinishedBackups.RemoveAllAsync();
+                freeSpaceBytes = storage.GetFreeSpace();
+                estimatedBytes = await EstimateRequiredCopyBytesAsync(dbClient, files);
+            }
+
             if (DiskSpacePreflight.IsClearlyInsufficient(freeSpaceBytes, estimatedBytes))
             {
-                await AbortForInsufficientDiskSpaceAsync(dbClient, estimatedBytes, freeSpaceBytes);
+                await AbortForInsufficientDiskSpaceAsync(estimatedBytes, freeSpaceBytes);
                 return;
             }
 
@@ -194,7 +221,12 @@ public class BackupJob : Job
 
             KeepSystemAwake();
 
+            dbClient.BeginTransaction();
+            var newVersionId = await backupMutationRepository.CreateVersionAsync(dbClient, newVersionDate, Title, Description, fullBackup, folderListString);
             await ProcessEmptyFolders(dbClient, newVersionId, emptyFolder);
+            dbClient.CommitTransaction();
+
+            var progress = new BackupProgress(dbClient, ProgressDelay);
 
             var cancel = false;
             for (var i = 0; i < files.Count; i++)
@@ -212,32 +244,19 @@ public class BackupJob : Job
                     var fileId = await backupMutationRepository.GetFileIdAsync(dbClient, file.FileName, filePath);
                     file.FileId = fileId?.ToString();
 
-                    if (!fileId.HasValue)
+                    if (await FindStoredFileAsync(dbClient, fileId, file) is { } fileVersionId)
                     {
-                        fileId = await backupMutationRepository.CreateFileAsync(dbClient, file.FileName, filePath);
-                        file.FileId = fileId.ToString();
-                    }
-                    else
-                    {
-                        if (!FullBackup)
-                        {
-                            var fileVersionId = await backupMutationRepository.GetMatchingFileVersionIdAsync(dbClient, fileId.Value, file.FileSize, file.FileDateModified);
-
-                            if (fileVersionId.HasValue)
-                            {
-                                await backupMutationRepository.AddFileLinkAsync(dbClient, fileVersionId.Value, newVersionId);
-                                isModifiedFile = false;
-                            }
-                        }
+                        progress.Add(() => backupMutationRepository.AddFileLinkAsync(dbClient, fileVersionId, newVersionId));
+                        isModifiedFile = false;
                     }
 
                     if (isModifiedFile)
                     {
-                        await SaveJunctionAsync(file, dbClient);
+                        SaveJunction(file, dbClient, progress);
 
                         _logger.Debug("Copy file {FileName} to backup device.", file.FileNamePath());
 
-                        await CopyFileToDeviceAsync(file, newVersionId, newVersionDate, dbClient);
+                        await CopyFileToDeviceAsync(file, newVersionId, newVersionDate, dbClient, progress);
                         _logger.Debug("{FileName} backed up successfully.", file.FileNamePath());
 
                         newFiles = true;
@@ -262,14 +281,30 @@ public class BackupJob : Job
                     _logger.Error(ex.InnerException, "File {FileName} could not be backuped. {Exception}", file.FileNamePath(), fileExceptionEntry);
                 }
 
+                if (InterruptToken.IsCancellationRequested && !cancel)
+                {
+                    _logger.Information("Backup job is interrupted. The next backup reuses the copied files.");
+                    ReportStatus(Resources.STATUS_CANCELLED_SHORT, Resources.STATUS_CANCELLED_TEXT);
+                    await progress.SaveAllAsync();
+                    configurationManager.LastVersionDate = "";
+                    ReportState(JobState.CANCELED);
+                    return;
+                }
+
                 if (token.IsCancellationRequested || cancel)
                 {
                     _logger.Information("Cancellation of backup job requested. Rollback all transfers.");
                     ReportStatus(Resources.STATUS_CANCELLED_SHORT, Resources.STATUS_CANCELLED_TEXT);
-                    RollbackIncompleteVersion(dbClient, newVersionDate);
+                    if (await unfinishedBackups.RemoveAllAsync())
+                    {
+                        configurationManager.LastVersionDate = "";
+                    }
+
                     ReportState(JobState.CANCELED);
                     return;
                 }
+
+                await progress.SaveDueAsync();
             }
 
             if (FileErrorList.Count > 0)
@@ -278,20 +313,23 @@ public class BackupJob : Job
 
                 if (!storage.CanWriteToStorage())
                 {
-                    _logger.Error("Cannot write to backup device. Rollback all transfers.");
+                    // The medium was probably removed. The next backup reuses the files that are saved so far.
+                    _logger.Error("Cannot write to backup device. The backup is interrupted.");
                     ReportStatus(Resources.STATUS_CANCELLED_SHORT, Resources.STATUS_CANCELLED_ERROR);
-                    RollbackIncompleteVersion(dbClient, newVersionDate);
                     ReportExceptions(FileErrorList);
                     ReportState(JobState.ERROR);
                     return;
                 }
             }
 
+            await progress.SaveAllAsync();
+            newFiles |= await versionQueryRepository.UsesFilesOfUnfinishedVersionAsync(dbClient, newVersionId);
+
             if (sourceUnreadable && !newFiles)
             {
                 // Refreshing the last backup would present it as current although a source was not checked.
                 _logger.Error("Backup failed because a source folder could not be read and there is nothing else to store.");
-                dbClient.RollbackTransaction();
+                await unfinishedBackups.RemoveAsync(newVersionId, newVersionDate);
                 configurationManager.LastVersionDate = "";
                 ReportStatus(Resources.STATUS_CANCELLED_SHORT, Resources.STATUS_CANCELLED_ERROR);
                 ReportExceptions(FileErrorList);
@@ -302,13 +340,19 @@ public class BackupJob : Job
             var lastVersion = newFiles ? null : await queryManager.GetLastBackupAsync();
             if (newFiles || await IsContentChangedAsync(dbClient, newVersionId, lastVersion, files.Count))
             {
-                dbClient.CommitTransaction();
+                await backupMutationRepository.FinishVersionAsync(dbClient, newVersionId);
             }
             else
             {
                 // The last backup is still up to date, so only its date changes.
-                dbClient.RollbackTransaction();
+                await unfinishedBackups.RemoveAsync(newVersionId, newVersionDate);
                 await RefreshVersionAsync(dbClient, lastVersion, newVersionDate);
+            }
+
+            // Files of a source that could not be read are still useful for the next backup.
+            if (!sourceUnreadable)
+            {
+                await unfinishedBackups.RemoveAllAsync();
             }
 
             configurationManager.LastBackupDone = newVersionDate;
@@ -403,10 +447,7 @@ public class BackupJob : Job
         return true;
     }
 
-    private async Task AbortForInsufficientDiskSpaceAsync(
-        DbClient dbClient,
-        long estimatedBytes,
-        long freeSpaceBytes)
+    private async Task AbortForInsufficientDiskSpaceAsync(long estimatedBytes, long freeSpaceBytes)
     {
         _logger.Error(
             "Insufficient free space on backup device before copy. Estimated need ~{EstimatedBytes} bytes, available {FreeSpaceBytes} bytes. Aborting.",
@@ -415,7 +456,6 @@ public class BackupJob : Job
 
         ReportStatus(Resources.STATUS_CANCELLED_SHORT, Resources.STATUS_CANCELLED_ERROR);
         await RequestShowErrorInsufficientDiskSpaceAsync();
-        dbClient.RollbackTransaction();
         configurationManager.LastVersionDate = "";
         ReportState(JobState.ERROR);
     }
@@ -426,21 +466,12 @@ public class BackupJob : Job
     /// </summary>
     private async Task<long> EstimateRequiredCopyBytesAsync(DbClient dbClient, List<FileTableRow> files)
     {
-        if (FullBackup)
-        {
-            return DiskSpacePreflight.EstimateRequiredBytes(files.Select(file => file.FileSize));
-        }
-
         var sizesToCopy = new List<double>();
         foreach (var file in files)
         {
             var filePath = ToDatabaseFilePath(Path.GetFileName(file.FileRoot), file.FilePath);
             var fileId = await backupMutationRepository.GetFileIdAsync(dbClient, file.FileName, filePath);
-            var fileVersionId = fileId.HasValue
-                ? await backupMutationRepository.GetMatchingFileVersionIdAsync(dbClient, fileId.Value, file.FileSize, file.FileDateModified)
-                : null;
-
-            if (!fileVersionId.HasValue)
+            if (await FindStoredFileAsync(dbClient, fileId, file) == null)
             {
                 sizesToCopy.Add(file.FileSize);
             }
@@ -449,14 +480,25 @@ public class BackupJob : Job
         return DiskSpacePreflight.EstimateRequiredBytes(sizesToCopy);
     }
 
-    private void RollbackIncompleteVersion(DbClient dbClient, string versionDate)
+    /// <summary>
+    /// Returns the stored file that can be reused instead of copying the file again. A full backup
+    /// only reuses files that an unfinished backup already copied.
+    /// </summary>
+    private async Task<long?> FindStoredFileAsync(DbClient dbClient, long? fileId, FileTableRow file)
     {
-        var directoryDeleted = storage.DeleteDirectory(versionDate);
-        dbClient.RollbackTransaction();
-        if (directoryDeleted)
-        {
-            configurationManager.LastVersionDate = "";
-        }
+        return fileId.HasValue
+            ? await backupMutationRepository.GetMatchingFileVersionIdAsync(dbClient, fileId.Value, file.FileSize, file.FileDateModified, onlyUnfinished: FullBackup)
+            : null;
+    }
+
+    private void DeleteFileFromDevice(DataRow file)
+    {
+        DeleteFileFromDevice(
+            file["fileName"].ToString(),
+            file["filePath"].ToString(),
+            file["longfilename"].ToString(),
+            file["versionDate"].ToString(),
+            file["fileType"].ToString());
     }
 
     private async Task ProcessEmptyFolders(DbClient dbClient, long newVersionId, List<FolderTableRow> emptyFolder)
@@ -501,7 +543,7 @@ public class BackupJob : Job
     /// Stores the information that a folder junction is present for the
     /// backuped folder in the database.
     /// </summary>
-    private async Task SaveJunctionAsync(FileTableRow file, DbClient dbClient)
+    private void SaveJunction(FileTableRow file, DbClient dbClient, BackupProgress progress)
     {
         var path = Path.GetDirectoryName(file.FileNamePath());
         if (!junctionFolders.Add(path))
@@ -519,7 +561,7 @@ public class BackupJob : Job
         if (!string.IsNullOrEmpty(displayName) && Path.GetFileName(path) != displayName)
         {
             path = Path.GetFileName(file.FileRoot) + path.Replace(file.FileRoot, "", StringComparison.OrdinalIgnoreCase);
-            await backupMutationRepository.AddFolderJunctionAsync(dbClient, path, displayName);
+            progress.Add(() => backupMutationRepository.AddFolderJunctionAsync(dbClient, path, displayName));
         }
     }
 
@@ -530,7 +572,7 @@ public class BackupJob : Job
     /// </summary>
     /// <param name="useVss">True for the retry, which reads from a volume shadow copy. A further failure is reported and not retried.</param>
     /// <exception cref="FileNotProcessedException"></exception>
-    private async Task CopyFileToDeviceAsync(FileTableRow file, long newVersionId, string newVersionDate, DbClient dbClient, bool useVss = false)
+    private async Task CopyFileToDeviceAsync(FileTableRow file, long newVersionId, string newVersionDate, DbClient dbClient, BackupProgress progress, bool useVss = false)
     {
         var localFileName = file.FileNamePath();
         var remoteFileName = Path.Combine(newVersionDate, Path.GetFileName(file.FileRoot), file.FilePath, file.FileName);
@@ -570,7 +612,7 @@ public class BackupJob : Job
                 throw new FileNotProcessedException(ex, true);
             }
 
-            await CopyFileToDeviceAsync(file, newVersionId, newVersionDate, dbClient, useVss: true);
+            await CopyFileToDeviceAsync(file, newVersionId, newVersionDate, dbClient, progress, useVss: true);
             return;
         }
         catch (Exception ex)
@@ -582,7 +624,7 @@ public class BackupJob : Job
                 throw new FileNotProcessedException(ex);
             }
 
-            await CopyFileToDeviceAsync(file, newVersionId, newVersionDate, dbClient, useVss: true);
+            await CopyFileToDeviceAsync(file, newVersionId, newVersionDate, dbClient, progress, useVss: true);
             return;
         }
         finally
@@ -599,7 +641,7 @@ public class BackupJob : Job
             throw new FileNotProcessedException();
         }
 
-        await AddFileVersionDatabaseEntryAsync(dbClient, file, newVersionId, longFileName, compress, encrypt);
+        progress.Add(() => AddFileVersionDatabaseEntryAsync(dbClient, file, newVersionId, longFileName, compress, encrypt));
     }
 
     private string PrepareVssTempFile(string localFileName, FileTableRow file)
@@ -707,6 +749,7 @@ public class BackupJob : Job
 
     private async Task AddFileVersionDatabaseEntryAsync(DbClient dbClient, FileTableRow file, long newVersionId, string longFileName, bool compress, bool encrypt)
     {
+        var databasePath = ToDatabaseFilePath(Path.GetFileName(file.FileRoot), file.FilePath);
         if (!file.FilePath.EndsWith("\\", StringComparison.OrdinalIgnoreCase))
         {
             file.FilePath += "\\";
@@ -729,7 +772,8 @@ public class BackupJob : Job
 
         if (!long.TryParse(file.FileId, out var fileId))
         {
-            throw new InvalidOperationException("File id must be available before file version metadata can be stored.");
+            fileId = await backupMutationRepository.GetFileIdAsync(dbClient, file.FileName, databasePath)
+                ?? await backupMutationRepository.CreateFileAsync(dbClient, file.FileName, databasePath);
         }
 
         await backupMutationRepository.AddFileVersionWithLinkAsync(

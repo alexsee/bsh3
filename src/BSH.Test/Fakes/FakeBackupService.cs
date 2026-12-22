@@ -30,7 +30,7 @@ public class FakeBackupService : IBackupService
 
     public virtual Task UpdateVersionAsync(string version, VersionDetails versionDetails) => Task.CompletedTask;
 
-    public virtual Task StartBackup(string title, string description, IJobReport jobReport, CancellationToken cancellationToken, bool fullBackup = false, string sources = "", bool silent = false) => Task.CompletedTask;
+    public virtual Task StartBackup(string title, string description, IJobReport jobReport, CancellationToken cancellationToken, bool fullBackup = false, string sources = "", bool silent = false, CancellationToken interruptToken = default) => Task.CompletedTask;
 
     public virtual Task StartDelete(string version, IJobReport jobReport, CancellationToken cancellationToken, bool silent = false) => Task.CompletedTask;
 

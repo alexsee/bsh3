@@ -21,6 +21,7 @@ public class DbClient : IDisposable
     SQLiteConnection _connection;
     SQLiteTransaction _transaction;
     readonly List<SQLiteCommand> _readerCommands = new();
+    bool _keepConnectionOpen;
     bool _disposed;
 
     /// <summary>
@@ -29,6 +30,15 @@ public class DbClient : IDisposable
     public DbClient(string connectionString)
     {
         _connection = new SQLiteConnection(connectionString);
+    }
+
+    /// <summary>
+    /// Reuses one connection until this client is disposed. Otherwise, every command outside a
+    /// transaction opens its own.
+    /// </summary>
+    public void KeepConnectionOpen()
+    {
+        _keepConnectionOpen = true;
     }
 
     private void OpenConnection()
@@ -49,7 +59,7 @@ public class DbClient : IDisposable
 
     private void CloseConnection()
     {
-        if (_connection.State != ConnectionState.Closed && _transaction == null)
+        if (_connection.State != ConnectionState.Closed && _transaction == null && !_keepConnectionOpen)
         {
             _connection.Close();
         }
@@ -57,7 +67,7 @@ public class DbClient : IDisposable
 
     private async Task CloseConnectionAsync()
     {
-        if (_connection.State != ConnectionState.Closed && _transaction == null)
+        if (_connection.State != ConnectionState.Closed && _transaction == null && !_keepConnectionOpen)
         {
             await _connection.CloseAsync();
         }

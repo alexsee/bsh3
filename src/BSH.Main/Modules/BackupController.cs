@@ -79,6 +79,15 @@ public class BackupController : IDisposable
     }
 
     /// <summary>
+    /// Stops the current task because the backup system stops. An interrupted backup continues later.
+    /// </summary>
+    public void Interrupt()
+    {
+        _logger.Debug("Interruption of current task requested by the system.");
+        jobRuntime.Interrupt();
+    }
+
+    /// <summary>
     /// Checks if the currently selected backup media is available.
     /// </summary>
     /// <param name="action">Specifies the action that should be checked.</param>
