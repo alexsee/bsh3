@@ -12,8 +12,9 @@ public interface IJobService
     void Cancel();
     void Interrupt();
     Task<bool> CheckMediaAsync(ActionType action, bool silent = false);
-    Task<JobSessionResult> CreateBackupAsync(string title, string description, bool statusDialog = true, bool fullBackup = false, bool shutdownPC = false, string sourceFolders = "");
-    Task DeleteBackupAsync(string version, bool statusDialog = true);
+    Task<JobSessionResult> CreateBackupAsync(string title, string description, bool statusDialog = true, bool fullBackup = false, bool shutdownPC = false, string sourceFolders = "", bool deferDiskSpaceError = false);
+    Task ReportInsufficientDiskSpaceAsync(JobSessionResult result);
+    Task<JobSessionResult> DeleteBackupAsync(string version, bool statusDialog = true);
     Task<JobSessionResult> DeleteBackupsAsync(List<string> versions, bool statusDialog = true);
     Task DeleteSingleFileAsync(string fileFilter, string folderFilter, bool statusDialog = true, IReadOnlyList<int>? versionIds = null);
     Task DeleteSelectedFilesAsync(IReadOnlyList<DeleteContentTarget> targets);

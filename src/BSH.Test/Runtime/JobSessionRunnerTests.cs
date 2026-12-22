@@ -745,6 +745,77 @@ public class JobSessionRunnerTests
         Assert.That(presenter.ReportedStates, Is.EqualTo(new[] { JobState.ERROR }));
     }
 
+    [TestCase(false, 1, JobState.ERROR)]
+    [TestCase(true, 0, JobState.CANCELED)]
+    public async Task RunSingleBackupAsync_ReturnsInsufficientDiskSpaceAndDefersErrorOnRequest(bool defer, int expectedErrors, JobState expectedState)
+    {
+        var presenter = new JobReportStub();
+        var result = await RunBackupAsync(presenter, async (report, _) =>
+        {
+            report.ReportInsufficientDiskSpace(5000);
+            await report.RequestShowErrorInsufficientDiskSpaceAsync();
+            report.ReportState(JobState.ERROR);
+        }, defer);
+
+        Assert.That(result.InsufficientDiskSpace, Is.True);
+        Assert.That(result.RequiredDiskSpaceBytes, Is.EqualTo(5000));
+        Assert.That(presenter.InsufficientDiskSpaceErrors, Is.EqualTo(expectedErrors));
+        Assert.That(presenter.ReportedStates, Is.EqualTo(new[] { expectedState }));
+
+        if (defer)
+        {
+            await JobSessionRunner.ReportInsufficientDiskSpaceAsync(result, presenter, silent: true);
+
+            Assert.That(presenter.InsufficientDiskSpaceErrors, Is.EqualTo(1));
+            Assert.That(presenter.ReportedStates[^1], Is.EqualTo(JobState.ERROR));
+        }
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task RunSingleBackupAsync_ReturnsSavedWithFileErrorsOnlyWhenJobReportsIt(bool saved)
+    {
+        var result = await RunBackupAsync(new JobReportStub(), (report, _) =>
+        {
+            if (saved)
+            {
+                report.ReportSavedWithFileErrors();
+            }
+
+            report.ReportState(JobState.ERROR);
+            return Task.CompletedTask;
+        });
+
+        Assert.That(result.HasErrors, Is.True);
+        Assert.That(result.SavedWithFileErrors, Is.EqualTo(saved));
+        Assert.That(result.InsufficientDiskSpace, Is.False);
+    }
+
+    [Test]
+    public async Task RunSingleBackupAsync_UserCancellationIsNotInsufficientDiskSpace()
+    {
+        var result = await RunBackupAsync(new JobReportStub(), (report, _) =>
+        {
+            report.ReportInsufficientDiskSpace(5000);
+            throw new OperationCanceledException();
+        }, deferDiskSpaceError: true);
+
+        Assert.That(result.Canceled, Is.True);
+        Assert.That(result.InsufficientDiskSpace, Is.False);
+    }
+
+    private static async Task<JobSessionResult> RunBackupAsync(
+        JobReportStub presenter,
+        Func<IJobReport, CancellationToken, Task> onStartBackup,
+        bool deferDiskSpaceError = false)
+    {
+        var backupService = new BackupServiceStub { CheckMediaResult = true, OnStartBackup = onStartBackup };
+        using var jobRuntime = new JobRuntime(backupService, () => false, _ => false, (_, _) => Task.FromResult(false));
+        var runner = new JobSessionRunner(backupService, jobRuntime, backupResultRecorder: new BackupResultRecorder(new FakeConfigurationManager()));
+
+        return await runner.RunSingleBackupAsync("title", "description", presenter, statusDialog: false, deferDiskSpaceError: deferDiskSpaceError);
+    }
+
     private static async Task<LastBackupResult> RunRecordedBackupAsync(
         FakeConfigurationManager configuration,
         Func<IJobReport, CancellationToken, Task> onStartBackup,
@@ -882,7 +953,13 @@ public class JobSessionRunnerTests
             }
         }
         public Task<RequestOverwriteResult> RequestOverwrite(FileTableRow localFile, FileTableRow remoteFile) => Task.FromResult(RequestOverwriteResult.None);
-        public Task RequestShowErrorInsufficientDiskSpaceAsync() => Task.CompletedTask;
+        public Task RequestShowErrorInsufficientDiskSpaceAsync()
+        {
+            InsufficientDiskSpaceErrors++;
+            return Task.CompletedTask;
+        }
+
+        public int InsufficientDiskSpaceErrors { get; private set; }
 
         public int ShowStatusWindowCalls { get; private set; }
         public int ShowErrorTaskRunningCalls { get; private set; }

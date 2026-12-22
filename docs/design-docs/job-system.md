@@ -205,7 +205,15 @@ letters and parent paths are not stored, so:
 - `ScheduledBackupService.StartAsync` selects mode based on `TaskType`.
 - `Auto` mode schedules hourly backup (`ScheduleAutoBackup`) and runs cleanup policy.
 - `Schedule` mode loads DB schedule entries and registers Quartz triggers.
-- On trigger, service runs silent backup via `IJobService`. Both shells run retention cleanup only when that backup succeeded without errors. Interval retention always keeps the newest backup.
+- On trigger, service runs silent backup via `IJobService`. Both shells use `ScheduledBackupRunner` for the retention rules below.
+
+### Retention after scheduled and automatic backups
+- Old backups are removed after a backup that succeeded without errors. Interval retention always keeps the newest backup.
+- Automatic retention also runs when a new version was saved with file errors (`JobSessionResult.SavedWithFileErrors`). `BackupJob` reports this only after the database upload, and not when a whole source folder could not be read. Interval retention does not run in this case.
+- If the backup medium is too full (`JobSessionResult.InsufficientDiskSpace`), backups that are already expired are deleted, oldest first, and the backup is retried once. Interval retention stops deleting once the estimated space is available. There is no retry when nothing was deleted or a deletion failed or was canceled.
+- The first attempt defers the insufficient-space error. It is shown once, and only if the run finally fails for that reason.
+- Any other failure or cancellation deletes nothing.
+- Manual, tray, command-line, and first backups never run retention.
 
 ### WinForms (`BSH.Main`) additional trigger path
 - In addition to scheduler triggers, legacy shell can start backup when backup drive appears (`UsbWatchService`, `DoBackupWhenDriveIsAvailable`).

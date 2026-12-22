@@ -24,6 +24,10 @@ public sealed class JobReportStub : IJobReport
 
     public int InsufficientDiskSpaceCalls { get; private set; }
 
+    public List<long> InsufficientDiskSpaceReports { get; } = [];
+
+    public int SavedWithFileErrorsCalls { get; private set; }
+
     public List<JobState> ReportedStates { get; } = [];
 
     public List<(int Total, int Current)> ReportedProgress { get; } = [];
@@ -47,6 +51,10 @@ public sealed class JobReportStub : IJobReport
         InsufficientDiskSpaceCalls++;
         return Task.CompletedTask;
     }
+
+    public void ReportInsufficientDiskSpace(long requiredBytes) => InsufficientDiskSpaceReports.Add(requiredBytes);
+
+    public void ReportSavedWithFileErrors() => SavedWithFileErrorsCalls++;
 
     public Task<RequestOverwriteResult> RequestOverwrite(FileTableRow localFile, FileTableRow remoteFile)
     {

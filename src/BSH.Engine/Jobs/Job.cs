@@ -158,6 +158,16 @@ public abstract class Job : IDisposable
         await ForEachObserverAsync(observer => observer.RequestShowErrorInsufficientDiskSpaceAsync());
     }
 
+    protected void ReportInsufficientDiskSpace(long requiredBytes)
+    {
+        ForEachObserver(observer => observer.ReportInsufficientDiskSpace(requiredBytes));
+    }
+
+    protected void ReportSavedWithFileErrors()
+    {
+        ForEachObserver(observer => observer.ReportSavedWithFileErrors());
+    }
+
     public void AddObserver(IJobReport observer)
     {
         ArgumentNullException.ThrowIfNull(observer);

@@ -765,8 +765,90 @@ public class BackupTests
         var largeEnough = await RunBackupAsync(requiredBytes, fullBackup, SecondRunFiles());
 
         Assert.That(tooSmall.InsufficientDiskSpaceCalls, Is.EqualTo(1));
+        Assert.That(tooSmall.InsufficientDiskSpaceReports, Is.EqualTo(new[] { requiredBytes }));
         Assert.That(largeEnough.InsufficientDiskSpaceCalls, Is.EqualTo(0));
         Assert.That(largeEnough.ReportedStates, Does.Contain(JobState.FINISHED));
+    }
+
+    [TestCase(StorageProviderKind.LocalFileSystem, true)]
+    [TestCase(StorageProviderKind.Ftp, false)]
+    public async Task Backup_DiskFullWhileCopying_ReportsFullMediumOnlyForLocalStorage(StorageProviderKind kind, bool expectMediumFull)
+    {
+        var storage = new StorageMock { Kind = kind, CopyToStorageFailure = new IOException("Disk full", unchecked((int)0x80070070)) };
+
+        var observer = await RunObservedBackupAsync(storage, new TwoFilesCollectorFactory(sourceUnreadable: false));
+
+        Assert.That(observer.InsufficientDiskSpaceCalls, Is.EqualTo(1));
+        Assert.That(observer.InsufficientDiskSpaceReports, Is.EqualTo(expectMediumFull ? new[] { 0L } : Array.Empty<long>()));
+        Assert.That(observer.ReportedStates[^1], Is.EqualTo(JobState.CANCELED));
+    }
+
+    [TestCase(1, false, 1, true)]
+    [TestCase(0, false, 0, true)]
+    [TestCase(2, false, 0, false)]
+    [TestCase(0, true, 0, true)]
+    public async Task Backup_ReportsSavedWithFileErrorsOnlyForUsableNewVersion(int failingFiles, bool sourceUnreadable, int expectedReports, bool expectVersion)
+    {
+        // Without a working VSS client, each failed copy leaves one file error.
+        var observer = await RunObservedBackupAsync(
+            new StorageMock(ioFailuresBeforeSuccess: failingFiles), new TwoFilesCollectorFactory(sourceUnreadable));
+
+        Assert.That(observer.SavedWithFileErrorsCalls, Is.EqualTo(expectedReports));
+        Assert.That(await queryManager.GetLastBackupAsync(), expectVersion ? Is.Not.Null : Is.Null);
+    }
+
+    [Test]
+    public void Backup_DoesNotReportSavedWithFileErrorsWhenDatabaseUploadFails()
+    {
+        var observer = new JobReportStub();
+        var storage = new StorageMock(ioFailuresBeforeSuccess: 1) { OnUploadDatabaseFile = () => throw new IOException("Upload failed") };
+
+        Assert.ThrowsAsync<DatabaseFileNotUpdatedException>(
+            async () => await RunObservedBackupAsync(storage, new TwoFilesCollectorFactory(sourceUnreadable: false), observer));
+
+        Assert.That(observer.SavedWithFileErrorsCalls, Is.Zero);
+    }
+
+    private async Task<JobReportStub> RunObservedBackupAsync(StorageMock storage, IFileCollectorServiceFactory collectorFactory, JobReportStub observer = null)
+    {
+        observer ??= new JobReportStub();
+        using var job = new BackupJob(storage, dbClientFactory, queryManager, configurationManager, collectorFactory, vssClient, versionQueryRepository, backupMutationRepository)
+        {
+            SourceFolder = @"D:\Meine Dokumente",
+            Title = "observed",
+            Description = "",
+        };
+        job.AddObserver(observer);
+        await job.BackupAsync(CancellationToken.None);
+        return observer;
+    }
+
+    private sealed class TwoFilesCollectorFactory(bool sourceUnreadable) : IFileCollectorServiceFactory
+    {
+        public IFileCollectorService Create()
+        {
+            var collector = new FileCollectorServiceMock([], [CreateFile("a.txt"), CreateFile("b.txt")]);
+            if (sourceUnreadable)
+            {
+                collector.UnreadableFolders.Add(new FileExceptionEntry
+                {
+                    File = new FileTableRow { FileRoot = @"E:\Other", FilePath = "", FileName = "" },
+                    Exception = new UnauthorizedAccessException()
+                });
+            }
+
+            return collector;
+        }
+
+        private static FileTableRow CreateFile(string name) => new()
+        {
+            FileName = name,
+            FilePath = "",
+            FileRoot = @"D:\Meine Dokumente",
+            FileSize = 512,
+            FileDateCreated = DateTime.Now,
+            FileDateModified = DateTime.Now,
+        };
     }
 
     [Test]

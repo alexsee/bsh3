@@ -587,25 +587,26 @@ public class ScheduledBackupServiceTests
     {
         public bool MediaAvailable { get; set; } = true;
         public JobSessionResult BackupResult { get; init; } = new() { Started = true };
+        public JobSessionResult? RetryResult { get; init; }
         public List<string> DeletedVersions { get; } = [];
         public int CreateBackupCalls { get; private set; }
         public string LastBackupTitle { get; private set; }
 
         public override Task<bool> CheckMediaAsync(ActionType action, bool silent = false) => Task.FromResult(MediaAvailable);
 
-        public override Task<JobSessionResult> CreateBackupAsync(string title, string description, bool statusDialog = true, bool fullBackup = false, bool shutdownPC = false, string sourceFolders = "")
+        public override Task<JobSessionResult> CreateBackupAsync(string title, string description, bool statusDialog = true, bool fullBackup = false, bool shutdownPC = false, string sourceFolders = "", bool deferDiskSpaceError = false)
         {
             CreateBackupCalls++;
             LastBackupTitle = title;
             return Task.FromResult(MediaAvailable
-                ? BackupResult
+                ? (CreateBackupCalls > 1 ? RetryResult ?? BackupResult : BackupResult)
                 : new JobSessionResult { Failure = JobSessionStartFailure.DeviceNotReady });
         }
 
-        public override Task DeleteBackupAsync(string version, bool statusDialog = true)
+        public override Task<JobSessionResult> DeleteBackupAsync(string version, bool statusDialog = true)
         {
             DeletedVersions.Add(version);
-            return Task.CompletedTask;
+            return Task.FromResult(new JobSessionResult { Started = true });
         }
 
         public Task WaitForBackupAsync(int minimumCalls = 1)
@@ -666,27 +667,63 @@ public class ScheduledBackupServiceTests
         Assert.That(jobs.DeletedVersions, Is.EqualTo(expectRemoval ? new[] { "superseded" } : Array.Empty<string>()));
     }
 
+    // Full automatic mode ignores the interval setting. Interval mode stays strict after file errors.
+    [TestCase(TaskType.Auto, true, 2, 1)]
+    [TestCase(TaskType.Auto, false, 1, 1)]
+    [TestCase(TaskType.Schedule, true, 2, 1)]
+    [TestCase(TaskType.Schedule, false, 1, 0)]
+    public async Task IncompleteBackupUsesRetentionOfTheActiveMode(TaskType taskType, bool diskFull, int expectedBackups, int expectedDeletions)
+    {
+        var scheduler = new FakeSchedulerAdapter();
+        var configuration = new FakeConfigurationManager { TaskType = taskType, IntervallDelete = "day|1" };
+        var repository = new FakeScheduleRepository([new ScheduleEntry { Type = 2, Date = DateTime.Now }]);
+        var jobs = new RecordingJobService
+        {
+            BackupResult = new JobSessionResult { Started = true, HasErrors = true, InsufficientDiskSpace = diskFull, SavedWithFileErrors = !diskFull },
+            RetryResult = new JobSessionResult { Started = true, HasErrors = true }
+        };
+        var day = DateTime.Now.Date.AddDays(-5);
+        var queryManager = new StubQueryManager
+        {
+            Versions =
+            [
+                new VersionDetails { Id = "superseded", CreationDate = day.AddHours(8) },
+                new VersionDetails { Id = "newest", CreationDate = day.AddHours(9) }
+            ]
+        };
+        var service = new ScheduledBackupService(
+            configuration, jobs, queryManager, repository,
+            new FakeSchedulerAdapterFactory(scheduler), new ScheduleSettingsService(configuration, repository),
+            new FakeMediaWatcherFactory());
+
+        await service.StartAsync();
+        await (taskType == TaskType.Auto ? scheduler.AutoBackup() : scheduler.HourlyBackup());
+        service.Stop();
+
+        Assert.That(jobs.CreateBackupCalls, Is.EqualTo(expectedBackups));
+        Assert.That(jobs.DeletedVersions, Is.EqualTo(expectedDeletions == 0 ? Array.Empty<string>() : new[] { "superseded" }));
+    }
+
     [Test]
     public async Task RemoveOldBackupsSurvivesVersionLookupFailure()
     {
-        var configuration = new FakeConfigurationManager { TaskType = TaskType.Manual };
+        var scheduler = new FakeSchedulerAdapter();
+        var configuration = new FakeConfigurationManager { TaskType = TaskType.Auto };
         var scheduleRepository = new FakeScheduleRepository(Array.Empty<ScheduleEntry>());
         var service = new ScheduledBackupService(
             configuration,
             new FakeJobService(),
             new ThrowingVersionsQueryManager(),
             scheduleRepository,
-            new FakeSchedulerAdapterFactory(new FakeSchedulerAdapter()),
+            new FakeSchedulerAdapterFactory(scheduler),
             new ScheduleSettingsService(configuration, scheduleRepository),
             new FakeMediaWatcherFactory());
 
-        var removeOldBackups = typeof(ScheduledBackupService).GetMethod(
-            "RemoveOldBackups",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        Assert.That(removeOldBackups, Is.Not.Null);
+        await service.StartAsync();
 
         // the failure is logged and swallowed so the backup itself does not fail
-        Assert.DoesNotThrowAsync(async () => await (Task)removeOldBackups.Invoke(service, null));
+        Assert.DoesNotThrowAsync(async () => await scheduler.AutoBackup());
+        service.Stop();
     }
 
     private sealed class ThrowingVersionsQueryManager : StubQueryManager

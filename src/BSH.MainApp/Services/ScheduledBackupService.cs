@@ -22,6 +22,7 @@ public class ScheduledBackupService : IScheduledBackupService
     private readonly ISchedulerAdapterFactory schedulerAdapterFactory;
     private readonly ScheduleSettingsService scheduleSettingsService;
     private readonly MediaArrivalBackupWatch mediaArrivalWatch;
+    private readonly ScheduledBackupRunner scheduledBackupRunner;
 
     private ISchedulerAdapter? schedulerService;
 
@@ -42,6 +43,11 @@ public class ScheduledBackupService : IScheduledBackupService
         this.scheduleSettingsService = scheduleSettingsService;
         ArgumentNullException.ThrowIfNull(mediaWatcherFactory);
         mediaArrivalWatch = new MediaArrivalBackupWatch(configurationManager, mediaWatcherFactory);
+        scheduledBackupRunner = new ScheduledBackupRunner(
+            configurationManager,
+            queryManager,
+            version => jobService.DeleteBackupAsync(version, false),
+            jobService.ReportInsufficientDiskSpaceAsync);
     }
 
     public async Task StartAsync()
@@ -108,12 +114,10 @@ public class ScheduledBackupService : IScheduledBackupService
 
         try
         {
-            var result = await jobService.CreateBackupAsync("Automatisches Backup", "", false);
-            if (result.Succeeded)
-            {
-                await RemoveOldBackups();
-            }
-            else
+            var result = await scheduledBackupRunner.RunAsync(
+                deferDiskSpaceError => jobService.CreateBackupAsync("Automatisches Backup", "", false, deferDiskSpaceError: deferDiskSpaceError),
+                scheduleSettingsService.LoadAutomaticPolicy);
+            if (!result.Succeeded)
             {
                 await WatchIfMediaMissing(RunAutoBackup);
             }
@@ -121,27 +125,6 @@ public class ScheduledBackupService : IScheduledBackupService
         finally
         {
             Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.Normal;
-        }
-    }
-
-    private async Task RemoveOldBackups()
-    {
-        IReadOnlyList<VersionDetails> versionsToDelete;
-
-        try
-        {
-            versionsToDelete = scheduleSettingsService.LoadPolicy()
-                .GetAutomaticVersionsToDelete(queryManager.GetVersions(), DateTime.Now);
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "Could not determine backups for deletion");
-            return;
-        }
-
-        foreach (var version in versionsToDelete)
-        {
-            await jobService.DeleteBackupAsync(version.Id, false);
         }
     }
 
@@ -182,12 +165,10 @@ public class ScheduledBackupService : IScheduledBackupService
                 : null;
             var fullBackupOption = schedulePolicy.ShouldPerformFullBackup(lastFullBackup?.CreationDate, DateTime.Now);
 
-            var result = await jobService.CreateBackupAsync("Automatische Sicherung", "", false, fullBackupOption);
-            if (result.Succeeded)
-            {
-                await RemoveOldBackupsScheduled();
-            }
-            else
+            var result = await scheduledBackupRunner.RunAsync(
+                deferDiskSpaceError => jobService.CreateBackupAsync("Automatische Sicherung", "", false, fullBackupOption, deferDiskSpaceError: deferDiskSpaceError),
+                scheduleSettingsService.LoadPolicy);
+            if (!result.Succeeded)
             {
                 await WatchIfMediaMissing(thScheduleSysRunBackup);
             }
@@ -211,33 +192,6 @@ public class ScheduledBackupService : IScheduledBackupService
     private Task<bool> CheckBackupMediaAsync()
     {
         return jobService.CheckMediaAsync(ActionType.Backup, true);
-    }
-
-    private async Task RemoveOldBackupsScheduled()
-    {
-        // lower process priority
-        var proc = Process.GetCurrentProcess();
-        proc.PriorityClass = ProcessPriorityClass.BelowNormal;
-
-        // obtain versions for deletion
-        var listDelete = new List<VersionDetails>();
-
-        try
-        {
-            listDelete.AddRange(scheduleSettingsService.LoadPolicy()
-                .GetVersionsToDelete(queryManager.GetVersions(), DateTime.Now));
-        }
-        catch (Exception ex)
-        {
-            // although this is a major issue, we don't want the backup to fail
-            Log.Error(ex, "Could not determine backups for deletion");
-        }
-
-        // delete versions
-        foreach (var version in listDelete)
-        {
-            await jobService.DeleteBackupAsync(version.Id, false);
-        }
     }
 
     #endregion
