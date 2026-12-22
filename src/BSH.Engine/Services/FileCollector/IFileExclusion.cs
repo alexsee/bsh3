@@ -9,6 +9,15 @@ using Serilog;
 
 namespace Brightbits.BSH.Engine.Services.FileCollector;
 
+internal static class ExclusionSetting
+{
+    public static string[] Split(string value) => string.IsNullOrEmpty(value) ? [] : value.Split('|');
+}
+
+/// <summary>
+/// Implementations read their settings when they are created, so a change during a backup
+/// applies to the next one.
+/// </summary>
 public interface IFileExclusion
 {
     bool IsFileExcluded(FileTableRow file);
@@ -25,16 +34,11 @@ public class DatabaseFileExclusion : IFileExclusion
 
 public class PathFileExclusion(IConfigurationManager configurationManager) : IFileExclusion
 {
+    private readonly string[] excludeFolders = ExclusionSetting.Split(configurationManager.ExcludeFolder);
     private static readonly ILogger _logger = Log.ForContext<PathFileExclusion>();
 
     public bool IsFileExcluded(FileTableRow file)
     {
-        if (string.IsNullOrEmpty(configurationManager.ExcludeFolder))
-        {
-            return false;
-        }
-
-        var excludeFolders = configurationManager.ExcludeFolder.Split('|');
         if (Array.Exists(excludeFolders, entry => ("\\" + Path.Combine(Path.GetFileName(file.FileRoot), file.FilePath) + "\\").StartsWith(entry + "\\", StringComparison.OrdinalIgnoreCase)))
         {
             _logger.Debug("{FileName} was ignored due to file path filter.", file.FileNamePath());
@@ -47,17 +51,11 @@ public class PathFileExclusion(IConfigurationManager configurationManager) : IFi
 
 public class TypeFileExclusion(IConfigurationManager configurationManager) : IFileExclusion
 {
+    private readonly string[] excludeFileTypes = ExclusionSetting.Split(configurationManager.ExcludeFileTypes);
     private static readonly ILogger _logger = Log.ForContext<TypeFileExclusion>();
 
     public bool IsFileExcluded(FileTableRow file)
     {
-        if (string.IsNullOrEmpty(configurationManager.ExcludeFileTypes))
-        {
-            return false;
-        }
-
-        var excludeFileTypes = configurationManager.ExcludeFileTypes.Split('|');
-
         foreach (var entry in excludeFileTypes)
         {
             var fileExt = Path.GetExtension(file.FileNamePath());
@@ -75,12 +73,13 @@ public class TypeFileExclusion(IConfigurationManager configurationManager) : IFi
 
 public class SizeFileExclusion(IConfigurationManager configurationManager) : IFileExclusion
 {
+    private readonly string maxFileSize = configurationManager.ExcludeFileBigger;
     private static readonly ILogger _logger = Log.ForContext<SizeFileExclusion>();
 
     public bool IsFileExcluded(FileTableRow file)
     {
         // ExcludeFileBigger has always been entered and stored as megabytes.
-        if (MaxFileSize.TryGetBytes(configurationManager.ExcludeFileBigger, out var limitBytes) && file.FileSize > limitBytes)
+        if (MaxFileSize.TryGetBytes(maxFileSize, out var limitBytes) && file.FileSize > limitBytes)
         {
             _logger.Debug("{FileName} was ignored due to file size filter.", file.FileNamePath());
             return true;
@@ -92,12 +91,12 @@ public class SizeFileExclusion(IConfigurationManager configurationManager) : IFi
 
 public class MaskFileExclusion(IConfigurationManager configurationManager) : IFileExclusion
 {
+    private readonly string pattern = configurationManager.ExcludeMask;
     private static readonly ILogger _logger = Log.ForContext<MaskFileExclusion>();
     private readonly ExclusionMask _mask = new();
 
     public bool IsFileExcluded(FileTableRow file)
     {
-        var pattern = configurationManager.ExcludeMask;
         if (string.IsNullOrEmpty(pattern))
         {
             return false;
@@ -116,17 +115,12 @@ public class MaskFileExclusion(IConfigurationManager configurationManager) : IFi
 
 public class NameFileExclusion(IConfigurationManager configurationManager) : IFileExclusion
 {
+    private readonly string[] excludeFiles = ExclusionSetting.Split(configurationManager.ExcludeFile);
     private static readonly ILogger _logger = Log.ForContext<NameFileExclusion>();
 
     public bool IsFileExcluded(FileTableRow file)
     {
-        if (string.IsNullOrEmpty(configurationManager.ExcludeFile))
-        {
-            return false;
-        }
-
-        var excludeFile = configurationManager.ExcludeFile.Split('|');
-        if (Array.Exists(excludeFile, entry => file.FileNamePath().EndsWith(entry, StringComparison.OrdinalIgnoreCase)))
+        if (Array.Exists(excludeFiles, entry => file.FileNamePath().EndsWith(entry, StringComparison.OrdinalIgnoreCase)))
         {
             _logger.Debug("{FileName} was ignored due to file name filter.", file.FileNamePath());
             return true;

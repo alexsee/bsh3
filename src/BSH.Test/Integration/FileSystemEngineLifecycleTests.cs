@@ -20,6 +20,7 @@ using Brightbits.BSH.Engine.Repo;
 using Brightbits.BSH.Engine.Security;
 using Brightbits.BSH.Engine.Services.FileCollector;
 using Brightbits.BSH.Engine.Storage;
+using BSH.Test.Fakes;
 using BSH.Test.Helpers;
 using BSH.Test.Mocks;
 using NUnit.Framework;
@@ -389,6 +390,30 @@ public class FileSystemEngineLifecycleTests
 
         Assert.That(File.ReadAllText(Path.Combine(dest, "a.txt")), Is.EqualTo("alpha"));
         Assert.That(File.ReadAllText(Path.Combine(dest, "b.txt")), Is.EqualTo("beta"));
+    }
+
+    [Test]
+    public async Task SettingsChangedDuringABackup_ApplyToTheNextOne()
+    {
+        WriteSourceFile("a.txt", new string('a', 500));
+        WriteSourceFile("b.txt", new string('b', 500));
+        var changed = new FakeConfigurationManager { SourceFolder = sourceDir, BackupFolder = backupDir, OldBackupPrevent = "0" };
+        using var backupJob = new BackupJob(
+            CreateStorage(), dbClientFactory, queryManager, changed, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository)
+        {
+            SourceFolder = sourceDir,
+            Title = "",
+            Description = "",
+        };
+        backupJob.AddObserver(new JobReportStub { OnReportFileProgress = _ => changed.Compression = 1 });
+
+        await backupJob.BackupAsync(CancellationToken.None);
+
+        Assert.That(changed.Compression, Is.EqualTo(1));
+        using var dbClient = dbClientFactory.CreateDbClient();
+        Assert.That(
+            await dbClient.ExecuteScalarAsync($"SELECT COUNT(*) FROM fileversiontable WHERE fileType = {(int)FileTypeKind.RegularCopy}"),
+            Is.EqualTo(2));
     }
 
     [Test]
