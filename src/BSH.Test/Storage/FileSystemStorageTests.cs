@@ -4,7 +4,9 @@
 using System;
 using System.IO;
 using System.IO.Compression;
+using System.Threading.Tasks;
 using Brightbits.BSH.Engine;
+using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Security;
 using Brightbits.BSH.Engine.Storage;
 using BSH.Test.Fakes;
@@ -126,6 +128,62 @@ public class FileSystemStorageTests
             () => storage.DecryptOnStorage(remoteFile, password));
         Assert.That(File.Exists(encryptedFile), Is.True);
         Assert.That(Directory.Exists(plaintextPath), Is.True);
+        Assert.That(Directory.EnumerateFiles(temporaryDirectory, "*.tmp"), Is.Empty);
+    }
+
+    [TestCase("5", "4", "5", true, TestName = "CheckMedium_AcceptsCurrentVersion")]
+    [TestCase("5", "3", "3", true, TestName = "CheckMedium_AcceptsLastWrittenVersionAfterInterruptedUpdate")]
+    [TestCase("5", "3", "4", false, TestName = "CheckMedium_RejectsVersionThatWasNeverWritten")]
+    [TestCase("5", "4", "6", false, TestName = "CheckMedium_RejectsNewerVersionFromAnotherComputer")]
+    [TestCase("5", "", "4", true, TestName = "CheckMedium_AcceptsMediumBlockedByEarlierRelease")]
+    [TestCase("5", "", "3", false, TestName = "CheckMedium_RejectsOlderVersionWithoutRecord")]
+    [TestCase("5", "", "6", false, TestName = "CheckMedium_RejectsNewerVersionWithoutRecord")]
+    public async Task CheckMediumComparesVersionMarker(string current, string lastWritten, string marker, bool accepted)
+    {
+        await File.WriteAllTextAsync(Path.Combine(temporaryDirectory, "backup.bshv"), marker);
+        using var storage = new FileSystemStorage(new FakeConfigurationManager
+        {
+            BackupFolder = temporaryDirectory,
+            OldBackupPrevent = current,
+            StorageVersionOnMedium = lastWritten
+        });
+
+        if (accepted)
+        {
+            Assert.That(await storage.CheckMedium(), Is.True);
+        }
+        else
+        {
+            Assert.ThrowsAsync<DeviceContainsWrongStateException>(async () => await storage.CheckMedium());
+        }
+    }
+
+    [Test]
+    public void UploadDatabaseFile_ReplacesExistingDatabase()
+    {
+        var databaseFile = Path.Combine(temporaryDirectory, "local.db");
+        File.WriteAllText(databaseFile, "new");
+        File.WriteAllText(Path.Combine(temporaryDirectory, "backup.bshdb"), "previous content");
+        using var storage = CreateStorage();
+
+        storage.UploadDatabaseFile(databaseFile);
+        storage.UpdateStorageVersion(8);
+
+        Assert.That(File.ReadAllText(Path.Combine(temporaryDirectory, "backup.bshdb")), Is.EqualTo("new"));
+        Assert.That(File.ReadAllText(Path.Combine(temporaryDirectory, "backup.bshv")), Is.EqualTo("8"));
+        Assert.That(Directory.EnumerateFiles(temporaryDirectory, "*.tmp"), Is.Empty);
+    }
+
+    [Test]
+    public void UploadDatabaseFile_WhenCopyFails_KeepsExistingDatabase()
+    {
+        var existingFile = Path.Combine(temporaryDirectory, "backup.bshdb");
+        File.WriteAllText(existingFile, "previous content");
+        using var storage = CreateStorage();
+
+        Assert.Throws<FileNotFoundException>(() => storage.UploadDatabaseFile(Path.Combine(temporaryDirectory, "missing.db")));
+
+        Assert.That(File.ReadAllText(existingFile), Is.EqualTo("previous content"));
         Assert.That(Directory.EnumerateFiles(temporaryDirectory, "*.tmp"), Is.Empty);
     }
 

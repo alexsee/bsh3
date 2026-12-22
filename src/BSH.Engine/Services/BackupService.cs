@@ -135,7 +135,9 @@ public class BackupService : IBackupService
 
         using var storage = storageFactory.GetCurrentStorageProvider();
         storage.Open();
-        storage.UploadDatabaseFile(databaseFile);
+
+        using var snapshot = DatabaseSnapshot.Create(databaseFile);
+        storage.UploadDatabaseFile(snapshot.FilePath);
     }
 
     /// <summary>

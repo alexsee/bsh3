@@ -216,6 +216,46 @@ public class FtpStorageTests
             Assert.DoesNotThrow(() => storage.UploadDatabaseFile(databaseFile));
         }
         Assert.That(server.UploadReceived, Is.True, "The database must reach the FTP server.");
+        Assert.That(server.FileChanges, Is.EqualTo(rejectUpload
+            ? new[] { "STOR /backups/backup.bshdb.tmp" }
+            : ["STOR /backups/backup.bshdb.tmp", "RNTO /backups/backup.bshdb"]));
+    }
+
+    [Test]
+    public async Task DatabaseUploadMovesOldDatabaseAsideWhenServerCannotReplaceIt()
+    {
+        var databaseFile = Path.Combine(temporaryDirectory, "backup.bshdb");
+        await File.WriteAllTextAsync(databaseFile, "database");
+        await using var server = new VersionMarkerFtpServer("7") { RejectRename = number => number == 1 };
+        using var storage = new FtpStorage("127.0.0.1", server.Port, "user", "pass", "/backups", "UTF-8", false, 7);
+        storage.Open();
+
+        storage.UploadDatabaseFile(databaseFile);
+
+        Assert.That(server.FileChanges, Is.EqualTo(new[]
+        {
+            "STOR /backups/backup.bshdb.tmp",
+            "RNTO /backups/backup.bshdb",
+            "DELE /backups/backup.bshdb.old",
+            "RNTO /backups/backup.bshdb.old",
+            "RNTO /backups/backup.bshdb",
+            "DELE /backups/backup.bshdb.old"
+        }));
+    }
+
+    [Test]
+    public async Task DatabaseUploadPutsOldDatabaseBackWhenItCannotBeReplaced()
+    {
+        var databaseFile = Path.Combine(temporaryDirectory, "backup.bshdb");
+        await File.WriteAllTextAsync(databaseFile, "database");
+        await using var server = new VersionMarkerFtpServer("7") { RejectRename = number => number is 1 or 3 };
+        using var storage = new FtpStorage("127.0.0.1", server.Port, "user", "pass", "/backups", "UTF-8", false, 7);
+        storage.Open();
+
+        Assert.Throws<FluentFTP.Exceptions.FtpCommandException>(() => storage.UploadDatabaseFile(databaseFile));
+
+        Assert.That(server.FileChanges[^2..], Is.EqualTo(new[] { "RNTO /backups/backup.bshdb", "RNTO /backups/backup.bshdb" }));
+        Assert.That(server.FileChanges, Has.None.EqualTo("DELE /backups/backup.bshdb"));
     }
 
     [Test]
@@ -246,7 +286,7 @@ public class FtpStorageTests
         });
 
         Assert.That(GetPrivateField<int>(storage, "serverPort"), Is.EqualTo(21));
-        Assert.That(GetPrivateField<int>(storage, "currentStorageVersion"), Is.EqualTo(0));
+        Assert.That(GetPrivateField<object>(storage, "storageVersion").ToString(), Does.Contain("Current = 0,"));
     }
 
     [Test]
@@ -260,7 +300,7 @@ public class FtpStorageTests
         });
 
         Assert.That(GetPrivateField<int>(storage, "serverPort"), Is.EqualTo(2121));
-        Assert.That(GetPrivateField<int>(storage, "currentStorageVersion"), Is.EqualTo(7));
+        Assert.That(GetPrivateField<object>(storage, "storageVersion").ToString(), Does.Contain("Current = 7,"));
     }
 
     [Test]

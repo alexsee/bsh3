@@ -5,6 +5,7 @@ using System;
 using System.ComponentModel;
 using System.IO;
 using System.IO.Compression;
+using System.Text;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Exceptions;
@@ -25,7 +26,7 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
 
     private readonly string volumeSerialNumber;
 
-    private readonly int currentStorageVersion;
+    private readonly StorageVersion storageVersion;
 
     private readonly string networkUserName;
 
@@ -40,7 +41,7 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
         this.configurationManager = configurationManager;
         this.backupFolder = configurationManager.BackupFolder;
         this.volumeSerialNumber = configurationManager.MediaVolumeSerial;
-        this.currentStorageVersion = int.TryParse(configurationManager.OldBackupPrevent, out var storageVersion) ? storageVersion : 0;
+        this.storageVersion = StorageVersion.FromConfiguration(configurationManager);
         this.networkUserName = configurationManager.UNCUsername;
         this.networkPassword = configurationManager.UNCPassword;
     }
@@ -202,7 +203,7 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
             return true;
         }
 
-        if (int.TryParse(versionId, out var versionIdInt) && versionIdInt != currentStorageVersion)
+        if (int.TryParse(versionId, out var versionIdInt) && !storageVersion.Accepts(versionIdInt))
         {
             throw new DeviceContainsWrongStateException();
         }
@@ -245,12 +246,41 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
 
     public void UploadDatabaseFile(string databaseFile)
     {
-        File.Copy(databaseFile, Path.Combine(backupFolder, "backup.bshdb"), true);
+        ReplaceFile("backup.bshdb", target =>
+        {
+            using var source = File.OpenRead(databaseFile);
+            source.CopyTo(target);
+        });
     }
 
     public void UpdateStorageVersion(int versionId)
     {
-        File.WriteAllText(Path.Combine(backupFolder, "backup.bshv"), versionId.ToString());
+        ReplaceFile("backup.bshv", target => target.Write(Encoding.UTF8.GetBytes(versionId.ToString())));
+    }
+
+    /// <summary>
+    /// Writes the new content next to the existing file and swaps it in when it is complete,
+    /// so an interruption leaves the previous file intact.
+    /// </summary>
+    private void ReplaceFile(string fileName, Action<Stream> write)
+    {
+        var targetFile = Path.Combine(backupFolder, fileName);
+        var temporaryFile = targetFile + ".tmp";
+
+        try
+        {
+            using (var stream = new FileStream(temporaryFile, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                write(stream);
+                stream.Flush(flushToDisk: true);
+            }
+
+            File.Move(temporaryFile, targetFile, overwrite: true);
+        }
+        finally
+        {
+            TryDeleteTemporaryFile(temporaryFile);
+        }
     }
 
     public bool CopyFileToStorage(string localFile, string remoteFile)
