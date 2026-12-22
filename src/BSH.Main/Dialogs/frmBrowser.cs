@@ -962,6 +962,12 @@ public partial class frmBrowser : IStatusReport
 
     private async void cmdRestore_MouseClick(object sender, MouseEventArgs e)
     {
+        // without an open folder, the path below would select the whole backup
+        if (lvFiles.SelectedItems.Count == 0 && string.IsNullOrEmpty(selectedFolder))
+        {
+            return;
+        }
+
         // set destination folder
         var destinationFolder = "";
 

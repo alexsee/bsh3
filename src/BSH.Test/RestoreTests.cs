@@ -392,14 +392,30 @@ public class RestoreTests
         var storage = new StorageMock();
         // Folder names are matched without regard to case, as on Windows.
         using var restoreJob = CreateRestoreJob(storage, file: selected.ToUpperInvariant());
+        var observer = new JobReportStub();
+        restoreJob.AddObserver(observer);
         await restoreJob.RestoreAsync(CancellationToken.None);
 
         Assert.That(storage.CopiedFromStorageRemoteFiles, Has.Count.EqualTo(1));
         Assert.That(storage.CopiedFromStorageRemoteFiles[0], Does.Contain("in.txt"));
+        Assert.That(observer.ReportedProgress.Max(progress => progress.Total), Is.EqualTo(1));
 
         var restoredFolders = Directory.GetDirectories(defaultDestination, "*", SearchOption.AllDirectories);
         Assert.That(restoredFolders, Has.Some.EndsWith("empty-in"));
         Assert.That(restoredFolders, Has.None.EndsWith("empty-out"));
+    }
+
+    [Test]
+    public async Task Restore_SelectedFolderStoredWithoutTrailingSeparatorIsCreated()
+    {
+        await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 1, @"\docs\empty");
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 2, 1, @"\docs\empty-other");
+
+        using var restoreJob = CreateRestoreJob(new StorageMock(), file: @"\docs\empty\");
+        await restoreJob.RestoreAsync(CancellationToken.None);
+
+        Assert.That(Directory.GetDirectories(defaultDestination).Select(Path.GetFileName), Is.EqualTo(new[] { "empty" }));
     }
 
     [Test]
