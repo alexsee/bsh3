@@ -132,12 +132,10 @@
                                         <x:String>UTF-8</x:String>
                                     </ComboBox>
 
-                                    <CheckBox x:Name="FtpEnforceUnencryptedCheckBox"
-                                              Grid.Column="1"
+                                    <CheckBox Grid.Column="1"
                                               Grid.Row="4"
                                               Content="{helpers:ResourceString Name=Settings_Target_EnforceUnencrypted}"
-                                              IsChecked="{Binding FtpRemoteEnforceUnencrypted, Mode=OneWay}"
-                                              Click="FtpEnforceUnencryptedCheckBox_Click" />
+                                              IsChecked="{Binding FtpRemoteEnforceUnencrypted, Mode=TwoWay}" />
 
                                     <CheckBox Grid.Column="1" Grid.ColumnSpan="3" Grid.Row="5"
                                               Content="{helpers:ResourceString Name=Ftp_AllowUntrustedCertificate}"
