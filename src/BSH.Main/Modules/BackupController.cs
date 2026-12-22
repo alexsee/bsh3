@@ -108,13 +108,14 @@ public class BackupController : IDisposable
     /// <param name="shutdownPC">Specifies if the computer should be shut down after completion.</param>
     /// <param name="shutdownApp">Specifies if the application should be closed after completion.</param>
     /// <param name="sourceFolders">Specifies the source folders to consider for the backup.</param>
+    /// <param name="deferDiskSpaceError">Holds back the error for a full backup medium because the caller may retry.</param>
     /// <returns></returns>
-    public async Task<JobSessionResult> CreateBackupAsync(string title, string description, bool statusDialog = true, bool fullBackup = false, bool shutdownPC = false, bool shutdownApp = false, string sourceFolders = "")
+    public async Task<JobSessionResult> CreateBackupAsync(string title, string description, bool statusDialog = true, bool fullBackup = false, bool shutdownPC = false, bool shutdownApp = false, string sourceFolders = "", bool deferDiskSpaceError = false)
     {
         _logger.Debug("Backup task is started with title: {Title}, description: {Description}, statusDialog: {StatusDialog}, fullBackup: {FullBackup}",
             title, description, statusDialog, fullBackup);
 
-        var result = await jobSessionRunner.RunSingleBackupAsync(title, description, presenter, statusDialog, fullBackup, sourceFolders);
+        var result = await jobSessionRunner.RunSingleBackupAsync(title, description, presenter, statusDialog, fullBackup, sourceFolders, deferDiskSpaceError);
         if (!await HandleSessionStartAsync(result, "backup", statusDialog))
         {
             return result;
@@ -128,6 +129,14 @@ public class BackupController : IDisposable
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Shows the disk-space error that a silent backup deferred.
+    /// </summary>
+    public Task ReportInsufficientDiskSpaceAsync(JobSessionResult result)
+    {
+        return JobSessionRunner.ReportInsufficientDiskSpaceAsync(result, presenter, silent: true);
     }
 
     /// <summary>
@@ -179,18 +188,19 @@ public class BackupController : IDisposable
     /// </summary>
     /// <param name="version">Specifies the version to delete.</param>
     /// <param name="statusDialog">Specifies if the user should be shown a status user interface.</param>
-    /// <returns></returns>
-    public async Task DeleteBackupAsync(string version, bool statusDialog = true)
+    /// <returns>The completion outcome of the delete session.</returns>
+    public async Task<JobSessionResult> DeleteBackupAsync(string version, bool statusDialog = true)
     {
         _logger.Debug("Delete task started for version {Version}.", version);
 
         var result = await jobSessionRunner.RunSingleDeleteAsync(version, presenter, statusDialog);
         if (!await HandleSessionStartAsync(result, "delete", statusDialog))
         {
-            return;
+            return result;
         }
 
         await presenter.CompleteAsync();
+        return result;
     }
 
     /// <summary>

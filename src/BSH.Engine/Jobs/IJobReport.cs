@@ -28,6 +28,22 @@ public interface IJobReport
     Task<RequestOverwriteResult> RequestOverwrite(FileTableRow localFile, FileTableRow remoteFile);
 
     Task RequestShowErrorInsufficientDiskSpaceAsync();
+
+    /// <summary>
+    /// Reports that the backup failed because the backup medium is too full. Sent before the error is shown.
+    /// </summary>
+    /// <param name="requiredBytes">Estimated space the backup needs, or 0 when unknown.</param>
+    void ReportInsufficientDiskSpace(long requiredBytes)
+    {
+    }
+
+    /// <summary>
+    /// Reports that a new backup version was stored on the medium although some files failed.
+    /// Not sent when a whole source folder could not be read.
+    /// </summary>
+    void ReportSavedWithFileErrors()
+    {
+    }
 }
 
 public class ForwardJobReport : IJobReport
