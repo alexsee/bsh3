@@ -79,6 +79,17 @@ public static class ExclusionPath
     }
 
     /// <summary>
+    /// Returns true when the rules already contain the folder or file in either format.
+    /// </summary>
+    public static bool ContainsRule(IEnumerable<string> rules, string path, IEnumerable<string> sources)
+    {
+        var rule = CreateRule(path, sources);
+        return rules.Any(existing =>
+            string.Equals(existing, path, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(existing, rule, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
     /// Returns true when an absolute rule excludes the folder or file. The rule applies only to
     /// sources that contain the excluded path, and never to a source that is itself excluded
     /// or lies below the excluded path, because the user selected that source explicitly.

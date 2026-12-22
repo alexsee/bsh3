@@ -319,9 +319,7 @@ public partial class FilterViewModel : ObservableObject
             return;
         }
 
-        // Older versions stored the absolute path.
-        if (ExcludeFolders.Contains(rule, StringComparer.OrdinalIgnoreCase)
-            || ExcludeFolders.Contains(trimmed, StringComparer.OrdinalIgnoreCase))
+        if (ExclusionPath.ContainsRule(ExcludeFolders, trimmed, sources))
         {
             return;
         }
@@ -348,10 +346,8 @@ public partial class FilterViewModel : ObservableObject
             return;
         }
 
-        // WinForms stores the source-relative format.
-        var sourceRelativeRule = ExclusionPath.CreateRule(trimmed, sources);
-        if (ExcludeFiles.Contains(trimmed, StringComparer.OrdinalIgnoreCase)
-            || (sourceRelativeRule != null && ExcludeFiles.Contains(sourceRelativeRule, StringComparer.OrdinalIgnoreCase)))
+        // Older WinForms versions stored the source-relative format.
+        if (ExclusionPath.ContainsRule(ExcludeFiles, trimmed, sources))
         {
             return;
         }

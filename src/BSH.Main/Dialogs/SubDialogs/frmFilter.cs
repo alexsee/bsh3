@@ -2,10 +2,12 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
+using Brightbits.BSH.Engine.Services.FileCollector;
 using BSH.Controls.UI;
 using Serilog;
 using Resources = BSH.Main.Properties.Resources;
@@ -155,39 +157,32 @@ public partial class frmFilter
             return;
         }
 
-        // Verzeichnis soll gefiltert werden
-        // Zunächst prüfen, ob Verzeichnis in einem der Quellverzeichnisse
-        foreach (var entry in BackupLogic.ConfigurationManager.SourceFolder.Split('|'))
+        var folder = dlgFolderBrowser.SelectedPath;
+        var sources = GetSourceFolders();
+        var rule = ExclusionPath.CreateRule(folder, sources);
+        if (rule == null)
         {
-            if (!dlgFolderBrowser.SelectedPath.Contains(entry, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            // Verzeichnis kann sortiert werden
-            var sTemp = dlgFolderBrowser.SelectedPath.Replace(entry[..entry.LastIndexOf('\\')], "");
-
-            if (!string.IsNullOrEmpty(sTemp))
-            {
-                // Nachschauen, ob schon drin
-                foreach (var entry2 in lstExcludeFolders.Items)
-                {
-                    if (lstExcludeFolders.GetItemText(entry2) == sTemp)
-                    {
-                        // Eintrag gibts schon
-                        onLoadPath = dlgFolderBrowser.SelectedPath;
-                        return;
-                    }
-                }
-
-                lstExcludeFolders.Items.Add(sTemp);
-                onLoadPath = dlgFolderBrowser.SelectedPath;
-                return;
-            }
+            // Verzeichnis nicht in Quellverzeichnis
+            MessageBox.Show(Resources.DLG_FILTER_MSG_ERROR_DIRECTORY_INVALID_TEXT, Resources.DLG_FILTER_MSG_ERROR_DIRECTORY_INVALID_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
         }
 
-        // Verzeichnis nicht in Quellverzeichnis
-        MessageBox.Show(Resources.DLG_FILTER_MSG_ERROR_DIRECTORY_INVALID_TEXT, Resources.DLG_FILTER_MSG_ERROR_DIRECTORY_INVALID_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Information);
+        if (!ExclusionPath.ContainsRule(GetRules(lstExcludeFolders), folder, sources))
+        {
+            lstExcludeFolders.Items.Add(rule);
+        }
+
+        onLoadPath = folder;
+    }
+
+    private static string[] GetSourceFolders()
+    {
+        return BackupLogic.ConfigurationManager.SourceFolder.Split('|', StringSplitOptions.RemoveEmptyEntries);
+    }
+
+    private static IEnumerable<string> GetRules(ListBox list)
+    {
+        return list.Items.Cast<object>().Select(list.GetItemText);
     }
 
     private void cmdDeleteFolders_Click(object sender, EventArgs e)
@@ -313,42 +308,20 @@ public partial class frmFilter
             }
 
             // Dateien soll gefiltert werden
-            foreach (var File in dlgOpenFile.FileNames)
+            var sources = GetSourceFolders();
+            foreach (var file in dlgOpenFile.FileNames)
             {
-                // Zunächst prüfen, ob Datei in einem der Quellverzeichnisse
-                var bAdded = false;
-                foreach (var entry in BackupLogic.ConfigurationManager.SourceFolder.Split('|'))
+                if (!ExclusionPath.IsInSources(file, sources))
                 {
-                    if (!System.IO.Path.GetFullPath(File).Contains(entry, StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
-
-                    // Datei kann sortiert werden
-                    var sTemp = File.Replace(entry.Substring(0, entry.LastIndexOf('\\')), "");
-                    if (!string.IsNullOrEmpty(sTemp))
-                    {
-                        // Nachschauen, ob schon drin
-                        foreach (var entry2 in lstExcludeSingleFile.Items)
-                        {
-                            if ((lstExcludeSingleFile.GetItemText(entry2) ?? "") == sTemp)
-                            {
-                                // Eintrag gibts schon
-                                return;
-                            }
-                        }
-
-                        lstExcludeSingleFile.Items.Add(sTemp);
-                        bAdded = true;
-                        break;
-                    }
+                    // Datei nicht in Quellverzeichnis
+                    MessageBox.Show(string.Format(Resources.DLG_FILTER_MSG_ERROR_FILE_INVALID_TEXT, file), Resources.DLG_FILTER_MSG_ERROR_FILE_INVALID_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
                 }
 
-                if (!bAdded)
+                // The full path excludes exactly this file.
+                if (!ExclusionPath.ContainsRule(GetRules(lstExcludeSingleFile), file, sources))
                 {
-                    // Verzeichnis nicht in Quellverzeichnis
-                    MessageBox.Show(string.Format(Resources.DLG_FILTER_MSG_ERROR_FILE_INVALID_TEXT, File), Resources.DLG_FILTER_MSG_ERROR_FILE_INVALID_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return;
+                    lstExcludeSingleFile.Items.Add(file);
                 }
             }
         }
