@@ -78,19 +78,23 @@ public class MediumSwitchTests
         await AssertDatabaseAsync(context.DbFactory, newFolder, "NEWVOL", historyRows: 0);
     }
 
-    [Test]
-    public async Task FailedLocalChangeRemovesTheUploadedDatabase()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FailedLocalChangeRemovesTheUploadedDatabase(bool deleteFails)
     {
-        using var storage = new StorageMock
+        using var storage = new StorageMock(throwOnDelete: deleteFails)
         {
             OnUploadDatabaseFile = () => context.DbFactory.ExecuteNonQueryAsync(
                 "CREATE TRIGGER failing BEFORE DELETE ON fileversiontable BEGIN SELECT RAISE(ABORT, 'Simulated failure'); END")
                 .GetAwaiter().GetResult()
         };
 
-        Assert.CatchAsync(async () => await SwitchToNewFolderAsync(CreateBackupService(new StorageFactoryMock(storage))));
+        var exception = Assert.CatchAsync(async () =>
+            await SwitchToNewFolderAsync(CreateBackupService(new StorageFactoryMock(storage))));
 
-        Assert.That(storage.DeletedPlain, Is.EqualTo(new[] { "backup.bshdb" }));
+        // A failed cleanup must not hide the reason for the failed switch.
+        Assert.That(exception.Message, Does.Contain("Simulated failure"));
+        Assert.That(storage.DeletedPlain, Is.EqualTo(deleteFails ? [] : new[] { "backup.bshdb" }));
         await AssertDatabaseAsync(context.DbFactory, oldFolder, "OLDVOL", historyRows: 1);
         Assert.That(context.ConfigurationManager.BackupFolder, Is.EqualTo(oldFolder));
     }
