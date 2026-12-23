@@ -93,45 +93,22 @@ public partial class ucConfig : IMainTabs
 
     private async Task StoreSettingsAsync(bool restartBackupSystem)
     {
-        // wait for any other tasks finished
-        if (StatusController.Current.IsTaskRunning())
+        // A running job must not change its target. Another job can start until the change begins.
+        var configurationManager = BackupLogic.ConfigurationManager;
+        var targetSaved = false;
+        while (!targetSaved)
         {
-            using var dlgShortStatus = new frmShortStatus();
-            Enabled = false;
-            dlgShortStatus.lblStatus.Text = Resources.DLG_UC_CONFIG_STATUS_WAIT_FOR_FINISH_TEXT;
-            dlgShortStatus.Show(SuperBase);
-
-            while (StatusController.Current.IsTaskRunning())
+            WaitForRunningTask();
+            try
+            {
+                await BackupLogic.BackupService.ChangeTargetAsync(ApplyTargetCredentials);
+                targetSaved = true;
+            }
+            catch (TaskRunningException)
             {
                 Application.DoEvents();
             }
-
-            dlgShortStatus.Hide();
-            Enabled = true;
         }
-
-        // update backup storage
-        var configurationManager = BackupLogic.ConfigurationManager;
-        ApplyMediaType(configurationManager, cboMedia.SelectedIndex);
-
-        configurationManager.FtpHost = txtFTPServer.Text;
-        configurationManager.FtpPort = txtFTPPort.Text;
-        configurationManager.FtpUser = txtFTPUsername.Text;
-        configurationManager.FtpPass = txtFTPPassword.Text;
-        configurationManager.FtpFolder = FtpStorage.GetFtpPath(txtFTPPath.Text);
-        configurationManager.FtpCoding = cboFtpEncoding.SelectedItem?.ToString();
-        configurationManager.FtpAllowUntrustedCertificate = chkFtpAllowUntrustedCertificate.Checked;
-
-        if (chkFtpEncryption.Checked)
-        {
-            configurationManager.FtpEncryptionMode = "0";
-        }
-        else
-        {
-            configurationManager.FtpEncryptionMode = "3";
-        }
-
-        configurationManager.BackupFolder = txtBackupPath.Text;
 
         // backup mode
         if (rbFAB.Checked)
@@ -188,32 +165,75 @@ public partial class ucConfig : IMainTabs
         }
     }
 
+    /// <summary>
+    /// Shows a status window until no task is running.
+    /// </summary>
+    private void WaitForRunningTask()
+    {
+        if (!StatusController.Current.IsTaskRunning())
+        {
+            return;
+        }
+
+        using var dlgShortStatus = new frmShortStatus();
+        Enabled = false;
+        dlgShortStatus.lblStatus.Text = Resources.DLG_UC_CONFIG_STATUS_WAIT_FOR_FINISH_TEXT;
+        dlgShortStatus.Show(SuperBase);
+
+        while (StatusController.Current.IsTaskRunning())
+        {
+            Application.DoEvents();
+        }
+
+        dlgShortStatus.Hide();
+        Enabled = true;
+    }
+
+    /// <summary>
+    /// Saves the FTP and network fields. The media type and the folder are saved when the user changes them.
+    /// The page could still show an old folder here.
+    /// </summary>
+    private void ApplyTargetCredentials(IConfigurationManager configurationManager)
+    {
+        if (configurationManager.MediumType == MediaType.FileTransferServer)
+        {
+            ApplyMediaType(configurationManager, 1);
+        }
+        else if (MediaTargetApplier.IsUncPath(configurationManager.BackupFolder))
+        {
+            ApplyFolder(configurationManager, configurationManager.BackupFolder);
+        }
+    }
+
     private void ApplyMediaType(IConfigurationManager configurationManager, int mediaIndex)
     {
         if (mediaIndex == 1)
         {
-            configurationManager.MediumType = MediaType.FileTransferServer;
+            MediaTargetApplier.ApplyFtpTarget(
+                configurationManager,
+                txtFTPServer.Text,
+                txtFTPPort.Text,
+                txtFTPUsername.Text,
+                txtFTPPassword.Text,
+                FtpStorage.GetFtpPath(txtFTPPath.Text),
+                cboFtpEncoding.SelectedItem?.ToString() ?? configurationManager.FtpCoding,
+                encryptionMode: chkFtpEncryption.Checked ? "0" : "3",
+                allowUntrustedCertificate: chkFtpAllowUntrustedCertificate.Checked);
         }
         else if (string.IsNullOrWhiteSpace(txtBackupPath.Text))
         {
             // After a change from FTP, the user still has to select the folder.
             MediaTargetApplier.ApplyEmptyLocalTarget(configurationManager);
         }
-        else if (MediaTargetApplier.IsUncPath(txtBackupPath.Text))
-        {
-            MediaTargetApplier.ApplyUncTarget(
-                configurationManager,
-                txtBackupPath.Text,
-                txtUNCUsername.Text,
-                txtUNCPassword.Text);
-        }
         else
         {
-            MediaTargetApplier.ApplyLocalTarget(
-                configurationManager,
-                txtBackupPath.Text,
-                MediaTargetApplier.ResolveVolumeSerial(txtBackupPath.Text));
+            ApplyFolder(configurationManager, txtBackupPath.Text);
         }
+    }
+
+    private void ApplyFolder(IConfigurationManager configurationManager, string folder)
+    {
+        MediaTargetApplier.ApplyFolderTarget(configurationManager, folder, txtUNCUsername.Text, txtUNCPassword.Text);
     }
 
     private void LoadSettings()
@@ -335,7 +355,7 @@ public partial class ucConfig : IMainTabs
         }
     }
 
-    private void cmdChange_Click(object sender, EventArgs e)
+    private async void cmdChange_Click(object sender, EventArgs e)
     {
         // select folder from computer
         using var dlgFolderBrowser = new FolderBrowserDialog();
@@ -350,27 +370,49 @@ public partial class ucConfig : IMainTabs
         var formChangePath = new frmChangePath();
         var result = formChangePath.ShowDialog();
 
-        if (result == DialogResult.OK)
+        var folder = dlgFolderBrowser.SelectedPath;
+        string failure;
+        try
         {
-            // move
-            try
+            if (result == DialogResult.OK)
             {
-                // we need to copy or move the file, this is why the "old" VB.NET method is used
-                Microsoft.VisualBasic.FileIO.FileSystem.MoveDirectory(txtBackupPath.Text, dlgFolderBrowser.SelectedPath, true);
+                // move
+                await RunWithStatusAsync(
+                    Resources.DLG_UC_CONFIG_STATUS_MOVE_BACKUP_TEXT,
+                    () => BackupLogic.BackupService.MoveBackupFolderAsync(folder, configuration => ApplyFolder(configuration, folder)));
             }
-            catch (Exception ex)
+            else if (result == DialogResult.Ignore)
             {
-                MessageBox.Show(Resources.DLG_UC_CONFIG_MSG_ERROR_MOVE_TEXT + ex.Message, Resources.DLG_UC_CONFIG_MSG_ERROR_MOVE_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                // use
+                await BackupLogic.BackupService.ChangeTargetAsync(configuration => ApplyFolder(configuration, folder));
+            }
+            else
+            {
                 return;
             }
 
-            txtBackupPath.Text = dlgFolderBrowser.SelectedPath;
+            txtBackupPath.Text = folder;
+            return;
         }
-        else if (result == DialogResult.Ignore)
+        catch (TaskRunningException)
         {
-            // use
-            txtBackupPath.Text = dlgFolderBrowser.SelectedPath;
+            failure = Resources.DLG_UC_CONFIG_MSG_ERROR_TARGET_RUNNING;
         }
+        catch (TargetIsDriveRootException)
+        {
+            failure = Resources.DLG_UC_CONFIG_MSG_ERROR_TARGET_DRIVE_ROOT;
+        }
+        catch (TargetFolderNotEmptyException)
+        {
+            failure = Resources.DLG_UC_CONFIG_MSG_ERROR_TARGET_NOT_EMPTY;
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "The backup folder could not be changed.");
+            failure = ex.Message;
+        }
+
+        MessageBox.Show(failure, Resources.DLG_UC_CONFIG_MSG_ERROR_TARGET_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 
     private void cmdAddSource_Click(object sender, EventArgs e)
@@ -492,6 +534,7 @@ public partial class ucConfig : IMainTabs
         }
 
         BackupLogic.ConfigurationManager.EncryptPassMD5 = Hash.GetMD5Hash(password);
+        BackupLogic.ConfigurationManager.Compression = 0;
         BackupLogic.ConfigurationManager.Encrypt = 1;
         cmdEncrypt.Enabled = false;
 

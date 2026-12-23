@@ -32,10 +32,12 @@ public class BackupJob : Job
 
     private readonly HashSet<string> junctionFolders = new();
 
-    // Read once at the start. A change during a backup applies to the next one.
-    private bool compressFiles;
-    private bool encryptFiles;
-    private HashSet<string> uncompressedExtensions = [];
+    // Read together when the job is created. A later change applies to the next backup.
+    private readonly bool encryptFiles;
+    private readonly bool compressFiles;
+    private readonly HashSet<string> uncompressedExtensions;
+    private readonly List<IFileExclusion> fileExclusions;
+    private readonly List<IFolderExclusion> folderExclusions;
 
     private readonly IFileCollectorServiceFactory fileCollectorServiceFactory;
     private readonly IVssClient vssClient;
@@ -105,6 +107,15 @@ public class BackupJob : Job
         this.fileCollectorServiceFactory = fileCollectorServiceFactory;
         this.backupMutationRepository = backupMutationRepository;
         this.vssClient = vssClient;
+
+        // A file is stored in one form only, and encryption comes first.
+        encryptFiles = configurationManager.Encrypt == 1;
+        compressFiles = !encryptFiles && configurationManager.Compression == 1;
+        uncompressedExtensions = new HashSet<string>(
+            ExclusionSetting.Split(configurationManager.ExcludeCompression),
+            StringComparer.OrdinalIgnoreCase);
+        fileExclusions = CreateFileExclusions();
+        folderExclusions = SourceFolders.CreateExclusions(configurationManager);
     }
 
     /// <summary>
@@ -141,10 +152,8 @@ public class BackupJob : Job
             throw new NoSourceFolderSelectedException();
         }
 
-        ReadSettings();
-
         var selectedFolders = string.IsNullOrEmpty(Sources) ? SourceFolder.Split('|') : Sources.Split('|');
-        var folderList = SourceFolders.Expand(selectedFolders, configurationManager);
+        var folderList = SourceFolders.Expand(selectedFolders, folderExclusions);
 
         // Files are stored below the last folder name of their source, so sources
         // sharing that name would overwrite each other (#787).
@@ -177,8 +186,6 @@ public class BackupJob : Job
             var files = new List<FileTableRow>();
             var emptyFolder = new List<FolderTableRow>();
             var sourceUnreadable = false;
-            var fileExclusions = CreateFileExclusions();
-            var folderExclusions = CreateFolderExclusions();
 
             foreach (var folderEntry in folderList)
             {
@@ -655,15 +662,6 @@ public class BackupJob : Job
         }
     }
 
-    private void ReadSettings()
-    {
-        compressFiles = configurationManager.Compression == 1;
-        encryptFiles = configurationManager.Encrypt == 1;
-        uncompressedExtensions = new HashSet<string>(
-            ExclusionSetting.Split(configurationManager.ExcludeCompression),
-            StringComparer.OrdinalIgnoreCase);
-    }
-
     private List<IFileExclusion> CreateFileExclusions() =>
     [
         new DatabaseFileExclusion(),
@@ -672,15 +670,6 @@ public class BackupJob : Job
         new SizeFileExclusion(configurationManager),
         new MaskFileExclusion(configurationManager),
         new NameFileExclusion(configurationManager)
-    ];
-
-    private List<IFolderExclusion> CreateFolderExclusions() =>
-    [
-        new PathFolderExclusion(configurationManager),
-        new MaskFolderExclusion(configurationManager),
-        new ReparsePointFolderExclusion(),
-        new SystemFolderExclusion(configurationManager),
-        new TemporaryFolderExclusion()
     ];
 
     /// <summary>

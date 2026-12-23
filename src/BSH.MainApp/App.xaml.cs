@@ -349,7 +349,6 @@ public partial class App : Application
             services.AddSingleton<IBrowserDialogService, BrowserDialogService>();
             services.AddSingleton<IBrowserPreviewService, BrowserPreviewService>();
             services.AddSingleton<ISmartPreviewHost, SmartPreviewHost>();
-            services.AddSingleton<IBackupTargetService, BackupTargetService>();
             services.AddSingleton<ISwitchStorageService, SwitchStorageService>();
             services.AddSingleton<IPowerStatusService, PowerStatusService>();
             services.AddTransient<IWaitForMediaService, WaitForMediaService>();

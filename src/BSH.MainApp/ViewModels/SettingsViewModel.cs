@@ -37,7 +37,6 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
     private readonly IPresentationService presentationController;
     private readonly IJobService jobService;
     private readonly IQueryManager queryManager;
-    private readonly IBackupTargetService backupTargetService;
     private readonly ISwitchStorageService switchStorageService;
     private readonly IOrchestrationService orchestrationService;
     private readonly IStartupLaunchAdapter startupLaunchAdapter;
@@ -45,6 +44,7 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
     private readonly ScheduleSettingsService? scheduleSettingsService;
     private bool suppressEnhancedSettingsPersistence;
     private bool suppressTargetSettingsPersistence;
+    private bool targetChangeRefused;
     private const string RemindSpaceOffSentinel = "-1";
 
     #region Sources Settings
@@ -316,20 +316,20 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         }
 
         await this.presentationController.ShowMessageBoxAsync(
-            "MsgBox_LocalPath_Change_Text".GetLocalizedOrKey(),
             "MsgBox_LocalPath_Change_Title".GetLocalizedOrKey(),
+            "MsgBox_LocalPath_Change_Text".GetLocalizedOrKey(),
             [
-                new UICommand("MsgBox_LocalPath_Change_Use".GetLocalizedOrKey(), (x) =>
+                new UICommand("MsgBox_LocalPath_Change_Use".GetLocalizedOrKey(), async (x) =>
                 {
-                    UseLocalPath(folder.Path);
+                    await UseLocalPathAsync(folder.Path);
                 }),
                 new UICommand("MsgBox_LocalPath_Change_Move".GetLocalizedOrKey(), async (x) =>
                 {
                     await MoveExistingLocalBackupDataAsync(folder.Path);
                 }),
                 new UICommand("MsgBox_Cancel".GetLocalizedOrKey())
-            ]
-        );
+            ],
+            cancelCommandIndex: 2);
     }
 
     public async Task ChangeSelectedMediaTypeAsync(MediaType newValue)
@@ -406,7 +406,7 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         if (oldValue == null) return;
         if (oldValue == newValue) return;
 
-        this.configurationManager.UNCUsername = newValue;
+        SaveTargetChange(configuration => configuration.UNCUsername = newValue);
     }
 
     partial void OnLocalUNCPasswordChanged(string oldValue, string newValue)
@@ -414,9 +414,9 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         if (oldValue == null) return;
         if (oldValue == newValue) return;
 
-        this.configurationManager.UNCPassword = string.IsNullOrEmpty(newValue)
+        SaveTargetChange(configuration => configuration.UNCPassword = string.IsNullOrEmpty(newValue)
             ? string.Empty
-            : Crypto.EncryptString(newValue, System.Security.Cryptography.DataProtectionScope.LocalMachine);
+            : Crypto.EncryptString(newValue, System.Security.Cryptography.DataProtectionScope.LocalMachine));
     }
 
     partial void OnFtpRemoteHostChanged(string oldValue, string newValue)
@@ -434,13 +434,7 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         PersistFtpTargetIfSelected();
     }
 
-    partial void OnFtpRemoteAllowUntrustedCertificateChanged(bool value)
-    {
-        if (!suppressTargetSettingsPersistence && SelectedMediaType == MediaType.FileTransferServer)
-        {
-            configurationManager.FtpAllowUntrustedCertificate = value;
-        }
-    }
+    partial void OnFtpRemoteAllowUntrustedCertificateChanged(bool value) => PersistFtpTargetIfSelected();
 
     partial void OnFtpRemoteUserChanged(string oldValue, string newValue)
     {
@@ -474,14 +468,62 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
     private void PersistFtpTargetIfSelected()
     {
         // The stored type differs if the target was changed outside this page.
-        if (suppressTargetSettingsPersistence
-            || SelectedMediaType != MediaType.FileTransferServer
+        if (SelectedMediaType != MediaType.FileTransferServer
             || this.configurationManager.MediumType != MediaType.FileTransferServer)
         {
             return;
         }
 
-        ApplyFtpTargetFromPage();
+        SaveTargetChange(_ => ApplyFtpTargetFromPage());
+    }
+
+    private void SaveTargetChange(Action<IConfigurationManager> applyChange)
+    {
+        // After a refused change, the page is reset to the stored target. Do not save its fields until then.
+        if (suppressTargetSettingsPersistence || targetChangeRefused)
+        {
+            return;
+        }
+
+        // The method handles its own failures, because property setters cannot wait for it.
+        _ = SaveTargetChangeAsync(applyChange);
+    }
+
+    private async Task SaveTargetChangeAsync(Action<IConfigurationManager> applyChange)
+    {
+        try
+        {
+            await this.switchStorageService.ChangeTargetAsync(applyChange);
+        }
+        catch (TaskRunningException)
+        {
+            targetChangeRefused = true;
+            try
+            {
+                await ShowTargetNotChangedAsync("Settings_Target_JobRunning".GetLocalizedOrKey());
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex, "Could not tell the user that the backup target was not changed.");
+            }
+            finally
+            {
+                InitTargetSettings();
+                targetChangeRefused = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "The backup target could not be saved.");
+        }
+    }
+
+    private Task ShowTargetNotChangedAsync(string reason)
+    {
+        return this.presentationController.ShowMessageBoxAsync(
+            "Settings_Target_NotChanged_Title".GetLocalizedOrKey(),
+            reason,
+            [new UICommand("MsgBox_OK".GetLocalizedOrKey())]);
     }
 
     private void ApplyTargetFromPage(MediaType mediaType)
@@ -511,26 +553,13 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
 
     private void ApplyLocalTargetFromPage()
     {
-        if (MediaTargetApplier.IsUncPath(LocalDevicePath))
-        {
-            MediaTargetApplier.ApplyUncTarget(
-                this.configurationManager,
-                LocalDevicePath,
-                LocalUNCUser,
-                LocalUNCPassword);
-            return;
-        }
-
         if (string.IsNullOrWhiteSpace(LocalDevicePath))
         {
             MediaTargetApplier.ApplyEmptyLocalTarget(this.configurationManager);
             return;
         }
 
-        MediaTargetApplier.ApplyLocalTarget(
-            this.configurationManager,
-            LocalDevicePath,
-            MediaTargetApplier.ResolveVolumeSerial(LocalDevicePath));
+        MediaTargetApplier.ApplyFolderTarget(this.configurationManager, LocalDevicePath, LocalUNCUser, LocalUNCPassword);
     }
 
     private static string NormalizeFtpFolder(string? path)
@@ -538,49 +567,51 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         return string.IsNullOrEmpty(path) ? "" : FtpStorage.GetFtpPath(path);
     }
 
-    public void UseLocalPath(string folderPath)
+    /// <summary>
+    /// Uses a folder that already contains the backups, or an empty one.
+    /// </summary>
+    public Task UseLocalPathAsync(string folderPath)
     {
-        this.LocalDevicePath = folderPath;
-
-        if (MediaTargetApplier.IsUncPath(folderPath))
-        {
-            MediaTargetApplier.ApplyUncTarget(
-                this.configurationManager,
-                folderPath,
-                this.LocalUNCUser,
-                this.LocalUNCPassword);
-            return;
-        }
-
-        this.LocalUNCUser = "";
-        this.LocalUNCPassword = "";
-        MediaTargetApplier.ApplyLocalTarget(
-            this.configurationManager,
-            folderPath,
-            MediaTargetApplier.ResolveVolumeSerial(folderPath));
+        return ChangeLocalFolderAsync(folderPath, this.switchStorageService.ChangeTargetAsync);
     }
 
-    public async Task MoveExistingLocalBackupDataAsync(string newFolderPath)
+    public Task MoveExistingLocalBackupDataAsync(string newFolderPath)
     {
+        return ChangeLocalFolderAsync(
+            newFolderPath,
+            applyTarget => this.switchStorageService.MoveBackupFolderAsync(newFolderPath, applyTarget));
+    }
+
+    private async Task ChangeLocalFolderAsync(string folderPath, Func<Action<IConfigurationManager>, Task> changeAsync)
+    {
+        string failure;
         try
         {
             IsMovingBackupTarget = true;
             IsBackupTargetChangeEnabled = false;
             BackupTargetMoveProgressVisibility = Visibility.Visible;
 
-            var oldFolderPath = this.configurationManager.BackupFolder;
-            var result = await this.backupTargetService.MoveExistingBackupDataAsync(oldFolderPath, newFolderPath);
-
-            if (result.Success)
-            {
-                UseLocalPath(newFolderPath);
-                return;
-            }
-
-            await this.presentationController.ShowMessageBoxAsync(
-                "Settings_Target_MoveFailed_Title".GetLocalizedOrKey(),
-                result.ErrorMessage ?? "Settings_Target_MoveFailed_Text".GetLocalizedOrKey(),
-                [new UICommand("MsgBox_OK".GetLocalizedOrKey())]);
+            await changeAsync(configuration =>
+                MediaTargetApplier.ApplyFolderTarget(configuration, folderPath, LocalUNCUser, LocalUNCPassword));
+            InitTargetSettings();
+            return;
+        }
+        catch (TaskRunningException)
+        {
+            failure = "Settings_Target_JobRunning".GetLocalizedOrKey();
+        }
+        catch (TargetIsDriveRootException)
+        {
+            failure = "Settings_Target_DriveRootNotSupported".GetLocalizedOrKey();
+        }
+        catch (TargetFolderNotEmptyException)
+        {
+            failure = "Settings_Target_FolderNotEmpty".GetLocalizedOrKey();
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "The backup folder could not be changed.");
+            failure = ex.Message;
         }
         finally
         {
@@ -588,6 +619,8 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
             IsBackupTargetChangeEnabled = true;
             BackupTargetMoveProgressVisibility = Visibility.Collapsed;
         }
+
+        await ShowTargetNotChangedAsync(failure);
     }
 
     [RelayCommand]
@@ -681,8 +714,8 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
 
             ModeType = newValue;
             this.configurationManager.EncryptPassMD5 = Hash.GetMD5Hash(password);
-            this.configurationManager.Encrypt = 1;
             this.configurationManager.Compression = 0;
+            this.configurationManager.Encrypt = 1;
         }
         else
         {
@@ -958,7 +991,6 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         IPresentationService presentationService,
         IJobService jobService,
         IQueryManager queryManager,
-        IBackupTargetService backupTargetService,
         ISwitchStorageService switchStorageService,
         IOrchestrationService orchestrationService,
         IStartupLaunchAdapter startupLaunchAdapter,
@@ -970,7 +1002,6 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         this.presentationController = presentationService;
         this.jobService = jobService;
         this.queryManager = queryManager;
-        this.backupTargetService = backupTargetService;
         this.switchStorageService = switchStorageService;
         this.orchestrationService = orchestrationService;
         this.startupLaunchAdapter = startupLaunchAdapter;

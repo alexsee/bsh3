@@ -142,6 +142,52 @@ public class BackupServiceTests
     }
 
     [Test]
+    public async Task StartBackup_WithEncryptionAndCompression_StoresAndRecordsAnEncryptedFile()
+    {
+        configurationManager.Compression = 1;
+        configurationManager.Encrypt = 1;
+        configurationManager.EncryptPassMD5 = Hash.GetMD5Hash("test123");
+        backupService.SetPassword("test123");
+
+        await backupService.StartBackup("t", "", new JobReportStub(), CancellationToken.None);
+
+        Assert.That(storage.CopyFileToStorageCompressedCalls, Is.Zero);
+        Assert.That(storage.CopyFileToStorageEncryptedCalls, Is.EqualTo(1));
+        await AssertStoredFileTypeAsync(FileTypeKind.Encrypted);
+    }
+
+    [Test]
+    public async Task StartBackup_WhenEncryptionIsEnabledDuringTheMediumCheck_StaysUnencrypted()
+    {
+        storage.CheckMediumAsync = () =>
+        {
+            configurationManager.EncryptPassMD5 = Hash.GetMD5Hash("test123");
+            configurationManager.Encrypt = 1;
+            return Task.FromResult(true);
+        };
+
+        await backupService.StartBackup("t", "", new JobReportStub(), CancellationToken.None);
+
+        Assert.That(storage.CopyFileToStorageEncryptedCalls, Is.Zero);
+        Assert.That(storage.CopyFileToStorageCalls, Is.EqualTo(1));
+        await AssertStoredFileTypeAsync(FileTypeKind.RegularCopy);
+    }
+
+    [Test]
+    public async Task StartBackup_WhenAnExclusionIsAddedDuringTheMediumCheck_UsesTheOldExclusions()
+    {
+        storage.CheckMediumAsync = () =>
+        {
+            configurationManager.ExcludeFileTypes = "txt";
+            return Task.FromResult(true);
+        };
+
+        await backupService.StartBackup("t", "", new JobReportStub(), CancellationToken.None);
+
+        Assert.That(storage.CopyFileToStorageCalls, Is.EqualTo(1));
+    }
+
+    [Test]
     public async Task NewEncryptionPasswordInTheSameSession_ReplacesTheOldOne()
     {
         configurationManager.Encrypt = 1;
@@ -264,6 +310,12 @@ public class BackupServiceTests
 
         Assert.That(reentrantStartException, Is.TypeOf<TaskRunningException>());
         Assert.ThrowsAsync<OperationCanceledException>(async () => await firstJob);
+    }
+
+    private async Task AssertStoredFileTypeAsync(FileTypeKind expected)
+    {
+        using var dbClient = dbClientFactory.CreateDbClient();
+        Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT fileType FROM fileversiontable")), Is.EqualTo((int)expected));
     }
 
     [Test]

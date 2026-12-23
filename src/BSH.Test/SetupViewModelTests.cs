@@ -116,6 +116,8 @@ public class SetupViewModelTests
 
         public bool LocalTargetContainsBackupData(string driveRoot) => false;
         public Task<bool> TryChangeTargetWithoutBackupsAsync(Action<IConfigurationManager> applyTarget) => throw new NotSupportedException();
+        public Task ChangeTargetAsync(Action<IConfigurationManager> applyTarget) => throw new NotSupportedException();
+        public Task MoveBackupFolderAsync(string newFolder, Action<IConfigurationManager> applyTarget) => throw new NotSupportedException();
         public Task SwitchToLocalAsync(string driveRoot, string? mediaVolumeSerial, bool updateOldMedium)
         {
             OldMediumUpdates.Add(updateOldMedium);

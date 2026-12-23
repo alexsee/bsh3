@@ -185,6 +185,47 @@ public class BackupService : IBackupService
         return changed;
     }
 
+    /// <inheritdoc />
+    public Task ChangeTargetAsync(Action<IConfigurationManager> applyTarget)
+    {
+        ArgumentNullException.ThrowIfNull(applyTarget);
+
+        return RunWithoutJobsAsync(() =>
+        {
+            applyTarget(configurationManager);
+            lastMediaCheckResult = false;
+            return Task.CompletedTask;
+        });
+    }
+
+    /// <inheritdoc />
+    public Task MoveBackupFolderAsync(string newFolder, Action<IConfigurationManager> applyTarget)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(newFolder);
+        ArgumentNullException.ThrowIfNull(applyTarget);
+
+        return RunWithoutJobsAsync(async () =>
+        {
+            var move = new BackupFolderMove(configurationManager.BackupFolder, newFolder);
+            var restoreTarget = MediaTargetApplier.CaptureFolderTarget(configurationManager);
+            await Task.Run(move.Run);
+
+            try
+            {
+                applyTarget(configurationManager);
+            }
+            catch
+            {
+                restoreTarget();
+                await Task.Run(move.Undo);
+                throw;
+            }
+
+            lastMediaCheckResult = false;
+            await Task.Run(move.DeleteOldFolder);
+        });
+    }
+
     /// <summary>
     /// Removes hidden files of unfinished backups from the current medium. The user cannot see these backups,
     /// so a missing medium must not prevent the change of the target.
@@ -255,7 +296,7 @@ public class BackupService : IBackupService
     }
 
     /// <summary>
-    /// Runs the action while no job is running. A job started during the action would still use the old medium.
+    /// Runs the action while no job is running and no job can start.
     /// </summary>
     private async Task RunWithoutJobsAsync(Func<Task> action)
     {
@@ -295,7 +336,7 @@ public class BackupService : IBackupService
         bool silent = false,
         CancellationToken interruptToken = default)
     {
-        var backupJob = new BackupJob(storageFactory.GetCurrentStorageProvider(),
+        BackupJob CreateJob() => new(storageFactory.GetCurrentStorageProvider(),
             dbClientFactory,
             queryManager,
             configurationManager,
@@ -314,7 +355,7 @@ public class BackupService : IBackupService
             InterruptToken = interruptToken
         };
 
-        return StartJob(jobReport, ActionType.Backup, backupJob, () => backupJob.BackupAsync(cancellationToken), cancellationToken, silent, requirePassword: true);
+        return StartJob(jobReport, ActionType.Backup, CreateJob, backupJob => backupJob.BackupAsync(cancellationToken), cancellationToken, silent, requirePassword: true);
     }
 
     /// <summary>
@@ -329,7 +370,7 @@ public class BackupService : IBackupService
         FileOverwrite overwrite = FileOverwrite.Ask,
         bool silent = false)
     {
-        var restoreJob = new RestoreJob(storageFactory.GetCurrentStorageProvider(),
+        RestoreJob CreateJob() => new(storageFactory.GetCurrentStorageProvider(),
             dbClientFactory,
             queryManager,
             configurationManager,
@@ -344,7 +385,7 @@ public class BackupService : IBackupService
             Password = GetPassword()
         };
 
-        return StartJob(jobReport, ActionType.Restore, restoreJob, () => restoreJob.RestoreAsync(cancellationToken), cancellationToken, silent, requirePassword: true);
+        return StartJob(jobReport, ActionType.Restore, CreateJob, restoreJob => restoreJob.RestoreAsync(cancellationToken), cancellationToken, silent, requirePassword: true);
     }
 
     /// <summary>
@@ -356,7 +397,7 @@ public class BackupService : IBackupService
         CancellationToken cancellationToken,
         bool silent = false)
     {
-        var deleteJob = new DeleteJob(storageFactory.GetCurrentStorageProvider(),
+        DeleteJob CreateJob() => new(storageFactory.GetCurrentStorageProvider(),
             dbClientFactory,
             queryManager,
             configurationManager,
@@ -367,7 +408,7 @@ public class BackupService : IBackupService
             Version = version
         };
 
-        return StartJob(jobReport, ActionType.Delete, deleteJob, () => deleteJob.DeleteAsync(cancellationToken), cancellationToken, silent);
+        return StartJob(jobReport, ActionType.Delete, CreateJob, deleteJob => deleteJob.DeleteAsync(cancellationToken), cancellationToken, silent);
     }
 
     /// <summary>
@@ -382,14 +423,14 @@ public class BackupService : IBackupService
         bool silent = false,
         IReadOnlyList<int> versionIds = null)
     {
-        var deleteJob = new DeleteSingleJob(storageFactory.GetCurrentStorageProvider(),
+        DeleteSingleJob CreateJob() => new(storageFactory.GetCurrentStorageProvider(),
             dbClientFactory,
             queryManager,
             configurationManager,
             versionQueryRepository,
             backupMutationRepository);
 
-        return StartJob(jobReport, ActionType.Delete, deleteJob, () => deleteJob.DeleteSingleAsync(fileFilter, pathFilter, versionIds, cancellationToken), cancellationToken, silent);
+        return StartJob(jobReport, ActionType.Delete, CreateJob, deleteJob => deleteJob.DeleteSingleAsync(fileFilter, pathFilter, versionIds, cancellationToken), cancellationToken, silent);
     }
 
     /// <summary>
@@ -400,7 +441,7 @@ public class BackupService : IBackupService
         CancellationToken cancellationToken,
         bool silent = false)
     {
-        var editJob = new EditJob(storageFactory.GetCurrentStorageProvider(),
+        EditJob CreateJob() => new(storageFactory.GetCurrentStorageProvider(),
             dbClientFactory,
             queryManager,
             configurationManager,
@@ -410,36 +451,42 @@ public class BackupService : IBackupService
             Password = GetPassword()
         };
 
-        return StartJob(jobReport, ActionType.Modify, editJob, EditAsync, cancellationToken, silent, requirePassword: true);
+        return StartJob(jobReport, ActionType.Modify, CreateJob, EditAsync, cancellationToken, silent, requirePassword: true);
 
-        async Task EditAsync()
+        async Task EditAsync(EditJob editJob)
         {
             await editJob.EditAsync(cancellationToken);
             DiscardStalePassword();
         }
     }
 
-    private Task StartJob(
+    /// <summary>
+    /// Creates and starts a job. The job is created while no other job and no change of the backup target
+    /// is running, because it reads the target and its settings at that moment.
+    /// </summary>
+    private Task StartJob<TJob>(
         IJobReport jobReport,
         ActionType actionType,
-        Job job,
-        Func<Task> runAsync,
+        Func<TJob> createJob,
+        Func<TJob, Task> runAsync,
         CancellationToken cancellationToken,
         bool silent,
         bool requirePassword = false)
+        where TJob : Job
     {
         ArgumentNullException.ThrowIfNull(jobReport);
-        ArgumentNullException.ThrowIfNull(job);
+        ArgumentNullException.ThrowIfNull(createJob);
         ArgumentNullException.ThrowIfNull(runAsync);
 
         lock (currentTaskSync)
         {
             if (jobActive)
             {
-                job.Dispose();
                 throw new TaskRunningException();
             }
 
+            // Checked after the job has read its settings, so a job that encrypts always has a password.
+            var job = createJob();
             if (requirePassword && configurationManager.Encrypt == 1 && !HasPassword())
             {
                 job.Dispose();
@@ -458,7 +505,7 @@ public class BackupService : IBackupService
                     try
                     {
                         cancellationToken.ThrowIfCancellationRequested();
-                        await runAsync();
+                        await runAsync(job);
                     }
                     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                     {

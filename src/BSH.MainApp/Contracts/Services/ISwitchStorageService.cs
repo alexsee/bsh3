@@ -15,6 +15,12 @@ public interface ISwitchStorageService
     /// </summary>
     Task<bool> TryChangeTargetWithoutBackupsAsync(Action<IConfigurationManager> applyTarget);
 
+    /// <inheritdoc cref="Brightbits.BSH.Engine.Contracts.Services.IBackupService.ChangeTargetAsync"/>
+    Task ChangeTargetAsync(Action<IConfigurationManager> applyTarget);
+
+    /// <inheritdoc cref="Brightbits.BSH.Engine.Contracts.Services.IBackupService.MoveBackupFolderAsync"/>
+    Task MoveBackupFolderAsync(string newFolder, Action<IConfigurationManager> applyTarget);
+
     Task SwitchToLocalAsync(string driveRoot, string? mediaVolumeSerial, bool updateOldMedium);
 
     Task SwitchToUncAsync(SwitchStorageUncTarget unc, bool updateOldMedium);

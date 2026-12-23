@@ -43,4 +43,8 @@ public class FakeBackupService : IBackupService
     public virtual Task SwitchMediumAsync(Action<IConfigurationManager> applyTarget, bool updateOldMedium = true) => Task.CompletedTask;
 
     public virtual Task<bool> TryChangeTargetWithoutBackupsAsync(Action<IConfigurationManager> applyTarget) => Task.FromResult(true);
+
+    public virtual Task ChangeTargetAsync(Action<IConfigurationManager> applyTarget) => Task.CompletedTask;
+
+    public virtual Task MoveBackupFolderAsync(string newFolder, Action<IConfigurationManager> applyTarget) => Task.CompletedTask;
 }
