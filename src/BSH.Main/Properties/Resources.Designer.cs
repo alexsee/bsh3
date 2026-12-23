@@ -1022,6 +1022,86 @@ namespace BSH.Main.Properties {
         }
         
         /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Medientyp nicht geändert ähnelt.
+        /// </summary>
+        public static string DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_TITLE {
+            get {
+                return ResourceManager.GetString("DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_TITLE", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die {0}
+        ///
+        ///Medientyp und bisheriges Sicherungsmedium wurden nicht geändert. Nicht gelöschte Sicherungen sind weiterhin vorhanden.
+        ///
+        ///Wenn Sie die vorhandenen Sicherungen auf dem alten Medium behalten und auf einem neuen weitersichern möchten, verwenden Sie in den Einstellungen die Funktion "Medium &gt; Wechseln". ähnelt.
+        /// </summary>
+        public static string DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_TEXT {
+            get {
+                return ResourceManager.GetString("DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_TEXT", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Es läuft gerade eine andere Sicherungsaufgabe. ähnelt.
+        /// </summary>
+        public static string DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_RUNNING {
+            get {
+                return ResourceManager.GetString("DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_RUNNING", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Das bisherige Sicherungsmedium ist nicht verfügbar. Die vorhandenen Sicherungen konnten daher nicht gelöscht werden. ähnelt.
+        /// </summary>
+        public static string DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_NOT_READY {
+            get {
+                return ResourceManager.GetString("DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_NOT_READY", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Das Löschen wurde abgebrochen, bevor alle Sicherungen gelöscht waren. ähnelt.
+        /// </summary>
+        public static string DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_CANCELED {
+            get {
+                return ResourceManager.GetString("DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_CANCELED", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Nicht alle Sicherungen konnten vollständig gelöscht werden. ähnelt.
+        /// </summary>
+        public static string DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_FAILED {
+            get {
+                return ResourceManager.GetString("DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_FAILED", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Altes Sicherungsmedium nicht aktualisiert ähnelt.
+        /// </summary>
+        public static string DLG_UC_CONFIG_MSG_WARN_OLD_MEDIUM_TITLE {
+            get {
+                return ResourceManager.GetString("DLG_UC_CONFIG_MSG_WARN_OLD_MEDIUM_TITLE", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Die neuesten Sicherungsinformationen konnten nicht auf dem alten Sicherungsmedium gespeichert werden. Möglicherweise fehlt das Medium, ist voll oder schreibgeschützt oder enthält andere Sicherungen.
+        ///
+        ///Die Sicherungen auf dem alten Medium bleiben erhalten. Wenn Sie sie später importieren, können die letzten Änderungen fehlen.
+        ///
+        ///Möchten Sie trotzdem auf das neue Medium wechseln? Wenn Sie das alte Medium vorher aktualisieren möchten, brechen Sie ab, prüfen Sie das Medium und versuchen Sie es erneut. ähnelt.
+        /// </summary>
+        public static string DLG_UC_CONFIG_MSG_WARN_OLD_MEDIUM_TEXT {
+            get {
+                return ResourceManager.GetString("DLG_UC_CONFIG_MSG_WARN_OLD_MEDIUM_TEXT", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Sie haben ein gesamtes Laufwerk als Quellverzeichnis ausgewählt. Backup Service Home 3 unterstützt nur die Sicherung von Verzeichnissen, weshalb Dateien im Stammverzeichnis des Laufwerkes nicht gesichert werden. Verzeichnisse auf dem Laufwerk werden dagegen gesichert. ähnelt.
         /// </summary>
         public static string DLG_UC_CONFIG_MSG_INFO_DRIVE_SELECTED_TEXT {
@@ -1125,15 +1205,6 @@ namespace BSH.Main.Properties {
         public static string DLG_UC_CONFIG_STATUS_DELETE_BACKUP_TEXT {
             get {
                 return ResourceManager.GetString("DLG_UC_CONFIG_STATUS_DELETE_BACKUP_TEXT", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Sucht eine lokalisierte Zeichenfolge, die Sicherungsmedium wird abgeschlossen... ähnelt.
-        /// </summary>
-        public static string DLG_UC_CONFIG_STATUS_FINISHING_BACKUP_TEXT {
-            get {
-                return ResourceManager.GetString("DLG_UC_CONFIG_STATUS_FINISHING_BACKUP_TEXT", resourceCulture);
             }
         }
         

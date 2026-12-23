@@ -457,6 +457,38 @@ Zwei Ordner mit demselben Namen können nicht zusammen gesichert werden, weil si
   <data name="DLG_UC_CONFIG_MSG_ERROR_SWITCH_MEDIUM_TITLE" xml:space="preserve">
     <value>Wechsel fehlgeschlagen</value>
   </data>
+  <data name="DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_TITLE" xml:space="preserve">
+    <value>Medientyp nicht geändert</value>
+  </data>
+  <data name="DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_TEXT" xml:space="preserve">
+    <value>{0}
+
+Medientyp und bisheriges Sicherungsmedium wurden nicht geändert. Nicht gelöschte Sicherungen sind weiterhin vorhanden.
+
+Wenn Sie die vorhandenen Sicherungen auf dem alten Medium behalten und auf einem neuen weitersichern möchten, verwenden Sie in den Einstellungen die Funktion "Medium &gt; Wechseln".</value>
+  </data>
+  <data name="DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_RUNNING" xml:space="preserve">
+    <value>Es läuft gerade eine andere Sicherungsaufgabe.</value>
+  </data>
+  <data name="DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_NOT_READY" xml:space="preserve">
+    <value>Das bisherige Sicherungsmedium ist nicht verfügbar. Die vorhandenen Sicherungen konnten daher nicht gelöscht werden.</value>
+  </data>
+  <data name="DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_CANCELED" xml:space="preserve">
+    <value>Das Löschen wurde abgebrochen, bevor alle Sicherungen gelöscht waren.</value>
+  </data>
+  <data name="DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_FAILED" xml:space="preserve">
+    <value>Nicht alle Sicherungen konnten vollständig gelöscht werden.</value>
+  </data>
+  <data name="DLG_UC_CONFIG_MSG_WARN_OLD_MEDIUM_TITLE" xml:space="preserve">
+    <value>Altes Sicherungsmedium nicht aktualisiert</value>
+  </data>
+  <data name="DLG_UC_CONFIG_MSG_WARN_OLD_MEDIUM_TEXT" xml:space="preserve">
+    <value>Die neuesten Sicherungsinformationen konnten nicht auf dem alten Sicherungsmedium gespeichert werden. Möglicherweise fehlt das Medium, ist voll oder schreibgeschützt oder enthält andere Sicherungen.
+
+Die Sicherungen auf dem alten Medium bleiben erhalten. Wenn Sie sie später importieren, können die letzten Änderungen fehlen.
+
+Möchten Sie trotzdem auf das neue Medium wechseln? Wenn Sie das alte Medium vorher aktualisieren möchten, brechen Sie ab, prüfen Sie das Medium und versuchen Sie es erneut.</value>
+  </data>
   <data name="DLG_UC_CONFIG_MSG_INFO_DRIVE_SELECTED_TEXT" xml:space="preserve">
     <value>Sie haben ein gesamtes Laufwerk als Quellverzeichnis ausgewählt. Backup Service Home 3 unterstützt nur die Sicherung von Verzeichnissen, weshalb Dateien im Stammverzeichnis des Laufwerkes nicht gesichert werden. Verzeichnisse auf dem Laufwerk werden dagegen gesichert.</value>
   </data>
@@ -497,9 +529,6 @@ Möchten Sie den Vorgang fortsetzen?</value>
   </data>
   <data name="DLG_UC_CONFIG_STATUS_DELETE_BACKUP_TEXT" xml:space="preserve">
     <value>Alte Datensicherungen werden gelöscht...</value>
-  </data>
-  <data name="DLG_UC_CONFIG_STATUS_FINISHING_BACKUP_TEXT" xml:space="preserve">
-    <value>Sicherungsmedium wird abgeschlossen...</value>
   </data>
   <data name="DLG_UC_CONFIG_STATUS_INIT_BACKUP_TEXT" xml:space="preserve">
     <value>Neues Medium einrichten...</value>

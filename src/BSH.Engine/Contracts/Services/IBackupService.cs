@@ -33,12 +33,26 @@ public interface IBackupService
     Task StartDeleteSingle(string fileFilter, string pathFilter, IJobReport jobReport, CancellationToken cancellationToken, bool silent = false, IReadOnlyList<int> versionIds = null);
     Task StartEdit(IJobReport jobReport, CancellationToken cancellationToken, bool silent = false);
     Task StartRestore(string version, string file, string destination, IJobReport jobReport, CancellationToken cancellationToken, FileOverwrite overwrite = FileOverwrite.Ask, bool silent = false);
-    void UpdateDatabaseFile(string databaseFile);
 
     /// <summary>
     /// Switches to a new, empty backup medium and clears the backup history. If the database cannot be
     /// uploaded there, the current target and the history stay unchanged.
     /// </summary>
     /// <param name="applyTarget">Writes the new target into the given configuration.</param>
-    Task SwitchMediumAsync(Action<IConfigurationManager> applyTarget);
+    /// <param name="updateOldMedium">
+    /// Saves the latest database on the old medium first. Pass <c>false</c> after the user agreed to
+    /// continue without it.
+    /// </param>
+    /// <exception cref="Exceptions.OldMediumNotUpdatedException">The old medium is not available or cannot be updated.</exception>
+    /// <exception cref="Exceptions.MediumNotEmptyException">The new medium already contains backups.</exception>
+    /// <exception cref="Exceptions.TaskRunningException">A job is running.</exception>
+    Task SwitchMediumAsync(Action<IConfigurationManager> applyTarget, bool updateOldMedium = true);
+
+    /// <summary>
+    /// Changes the backup target if there are no backups. Returns false and changes nothing if there are
+    /// any, because new backups would refer to files that exist only on the old medium.
+    /// </summary>
+    /// <param name="applyTarget">Writes the new target into the given configuration.</param>
+    /// <exception cref="Exceptions.TaskRunningException">A job is running.</exception>
+    Task<bool> TryChangeTargetWithoutBackupsAsync(Action<IConfigurationManager> applyTarget);
 }

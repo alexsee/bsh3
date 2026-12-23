@@ -172,6 +172,33 @@ public static class MediaTargetApplier
         configurationManager.FtpAllowUntrustedCertificate = allowUntrustedCertificate;
     }
 
+    /// <summary>
+    /// Clears the settings that the stored target does not use. The target itself stays unchanged.
+    /// </summary>
+    public static void ClearUnusedTargetSettings(IConfigurationManager configurationManager)
+    {
+        ArgumentNullException.ThrowIfNull(configurationManager);
+
+        if (configurationManager.MediumType == MediaType.FileTransferServer)
+        {
+            configurationManager.BackupFolder = "";
+            configurationManager.MediaVolumeSerial = "";
+            ClearUncCredentials(configurationManager);
+        }
+        else if (configurationManager.MediumType == MediaType.LocalDevice)
+        {
+            ClearFtpFields(configurationManager);
+            if (IsUncPath(configurationManager.BackupFolder))
+            {
+                configurationManager.MediaVolumeSerial = "";
+            }
+            else
+            {
+                ClearUncCredentials(configurationManager);
+            }
+        }
+    }
+
     private static void ClearUncCredentials(IConfigurationManager configurationManager)
     {
         configurationManager.UNCUsername = "";

@@ -12,6 +12,7 @@ using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Jobs;
+using Brightbits.BSH.Engine.Runtime;
 using Brightbits.BSH.Engine.Security;
 using Brightbits.BSH.Engine.Services;
 using Brightbits.BSH.Engine.Storage;
@@ -110,31 +111,9 @@ public partial class ucConfig : IMainTabs
         }
 
         // update backup storage
-        if (cboMedia.SelectedIndex == 1)
-        {
-            // FTP
-            BackupLogic.ConfigurationManager.MediumType = MediaType.FileTransferServer;
-        }
-        else
-        {
-            if (MediaTargetApplier.IsUncPath(txtBackupPath.Text))
-            {
-                MediaTargetApplier.ApplyUncTarget(
-                    BackupLogic.ConfigurationManager,
-                    txtBackupPath.Text,
-                    txtUNCUsername.Text,
-                    txtUNCPassword.Text);
-            }
-            else
-            {
-                MediaTargetApplier.ApplyLocalTarget(
-                    BackupLogic.ConfigurationManager,
-                    txtBackupPath.Text,
-                    MediaTargetApplier.ResolveVolumeSerial(txtBackupPath.Text));
-            }
-        }
-
         var configurationManager = BackupLogic.ConfigurationManager;
+        ApplyMediaType(configurationManager, cboMedia.SelectedIndex);
+
         configurationManager.FtpHost = txtFTPServer.Text;
         configurationManager.FtpPort = txtFTPPort.Text;
         configurationManager.FtpUser = txtFTPUsername.Text;
@@ -209,6 +188,34 @@ public partial class ucConfig : IMainTabs
         }
     }
 
+    private void ApplyMediaType(IConfigurationManager configurationManager, int mediaIndex)
+    {
+        if (mediaIndex == 1)
+        {
+            configurationManager.MediumType = MediaType.FileTransferServer;
+        }
+        else if (string.IsNullOrWhiteSpace(txtBackupPath.Text))
+        {
+            // After a change from FTP, the user still has to select the folder.
+            MediaTargetApplier.ApplyEmptyLocalTarget(configurationManager);
+        }
+        else if (MediaTargetApplier.IsUncPath(txtBackupPath.Text))
+        {
+            MediaTargetApplier.ApplyUncTarget(
+                configurationManager,
+                txtBackupPath.Text,
+                txtUNCUsername.Text,
+                txtUNCPassword.Text);
+        }
+        else
+        {
+            MediaTargetApplier.ApplyLocalTarget(
+                configurationManager,
+                txtBackupPath.Text,
+                MediaTargetApplier.ResolveVolumeSerial(txtBackupPath.Text));
+        }
+    }
+
     private void LoadSettings()
     {
         lvSource.Items.Clear();
@@ -223,27 +230,8 @@ public partial class ucConfig : IMainTabs
             }
         }
 
-        // block media selection
-        cboMedia.Tag = "";
-
         // load backup storage
-        if (BackupLogic.ConfigurationManager.MediumType == MediaType.FileTransferServer)
-        {
-            // FTP
-            cboMedia.SelectedIndex = 1;
-            plDevice.Visible = false;
-            plFTP.Visible = true;
-        }
-        else
-        {
-            // directory
-            cboMedia.SelectedIndex = 0;
-            plDevice.Visible = true;
-            plFTP.Visible = false;
-        }
-
-        // release media selection
-        cboMedia.Tag = "1";
+        ShowMediaType(BackupLogic.ConfigurationManager.MediumType == MediaType.FileTransferServer ? 1 : 0);
 
         var configurationManager = BackupLogic.ConfigurationManager;
         txtFTPServer.Text = configurationManager.FtpHost;
@@ -581,65 +569,97 @@ public partial class ucConfig : IMainTabs
             return;
         }
 
-        switch (cboMedia.SelectedIndex)
+        // Closing the tab saves the selected media type. Keep the old one until all backups are deleted.
+        var newIndex = cboMedia.SelectedIndex;
+        ShowMediaType(newIndex == 1 ? 0 : 1);
+
+        var question = newIndex == 1
+            ? Resources.DLG_UC_CONFIG_MSG_WARN_EXISTING_BACKUP_DELETION_FTP_TEXT
+            : Resources.DLG_UC_CONFIG_MSG_WARN_EXISTING_BACKUP_DELETION_TEXT;
+        if (MessageBox.Show(question, Resources.DLG_UC_CONFIG_MSG_WARN_EXISTING_BACKUP_DELETION_TITLE, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
         {
-            case 0:
+            return;
+        }
 
-                if (MessageBox.Show(Resources.DLG_UC_CONFIG_MSG_WARN_EXISTING_BACKUP_DELETION_TEXT, Resources.DLG_UC_CONFIG_MSG_WARN_EXISTING_BACKUP_DELETION_TITLE, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+        string failure = null;
+        await RunWithStatusAsync(
+            Resources.DLG_UC_CONFIG_STATUS_DELETE_BACKUP_TEXT,
+            async () => failure = await DeleteBackupsAndApplyMediaTypeAsync(newIndex));
+
+        if (failure != null)
+        {
+            MessageBox.Show(string.Format(Resources.DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_TEXT, failure), Resources.DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        ShowMediaType(newIndex);
+    }
+
+    /// <summary>
+    /// Blocks the main window and shows the status text until the action has finished.
+    /// </summary>
+    private async Task RunWithStatusAsync(string statusText, Func<Task> action)
+    {
+        using var dlgStatus = new frmShortStatus();
+        dlgStatus.lblStatus.Text = statusText;
+        dlgStatus.Show(SuperBase);
+        SuperBase.Enabled = false;
+
+        try
+        {
+            await action();
+        }
+        finally
+        {
+            SuperBase.Enabled = true;
+            dlgStatus.Close();
+        }
+    }
+
+    /// <summary>
+    /// Selects the media type without asking the user to delete the backups.
+    /// </summary>
+    private void ShowMediaType(int mediaIndex)
+    {
+        cboMedia.Tag = "";
+        cboMedia.SelectedIndex = mediaIndex;
+        cboMedia.Tag = "1";
+
+        plDevice.Visible = mediaIndex == 0;
+        plFTP.Visible = mediaIndex == 1;
+    }
+
+    /// <summary>
+    /// Changes the stored target only after all backups are deleted. New backups would otherwise refer to
+    /// files that exist only on the old medium. Returns the reason if nothing was changed.
+    /// </summary>
+    private async Task<string> DeleteBackupsAndApplyMediaTypeAsync(int mediaIndex)
+    {
+        var versions = BackupLogic.QueryManager.GetVersions().Select(x => x.Id).ToList();
+        if (versions.Count > 0)
+        {
+            var deletion = await BackupLogic.BackupController.DeleteBackupsAsync(versions, false);
+            if (!deletion.Succeeded)
+            {
+                return deletion switch
                 {
-                    // delete backups
-                    using (var dlgStatus = new frmShortStatus())
-                    {
-                        dlgStatus.lblStatus.Text = Resources.DLG_UC_CONFIG_STATUS_DELETE_BACKUP_TEXT;
-                        dlgStatus.Show(SuperBase);
+                    { Failure: JobSessionStartFailure.TaskRunning } => Resources.DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_RUNNING,
+                    { Failure: JobSessionStartFailure.DeviceNotReady } => Resources.DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_NOT_READY,
+                    { Canceled: true } => Resources.DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_CANCELED,
+                    _ => Resources.DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_FAILED
+                };
+            }
+        }
 
-                        var versions = BackupLogic.QueryManager.GetVersions().Select(x => x.Id).ToList();
-                        await BackupLogic.BackupController.DeleteBackupsAsync(versions, false);
-
-                        dlgStatus.Close();
-                    }
-
-                    plDevice.Visible = true;
-                    plFTP.Visible = false;
-                }
-                else
-                {
-                    // reset
-                    cboMedia.Tag = "";
-                    cboMedia.SelectedIndex = 1;
-                    cboMedia.Tag = "1";
-                }
-
-                break;
-
-            case 1:
-
-                if (MessageBox.Show(Resources.DLG_UC_CONFIG_MSG_WARN_EXISTING_BACKUP_DELETION_FTP_TEXT, Resources.DLG_UC_CONFIG_MSG_WARN_EXISTING_BACKUP_DELETION_TITLE, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
-                {
-                    // delete backups
-                    using (var formShortStatus = new frmShortStatus())
-                    {
-                        formShortStatus.lblStatus.Text = Resources.DLG_UC_CONFIG_STATUS_DELETE_BACKUP_TEXT;
-                        formShortStatus.Show(SuperBase);
-
-                        var versions = BackupLogic.QueryManager.GetVersions().Select(x => x.Id).ToList();
-                        await BackupLogic.BackupController.DeleteBackupsAsync(versions, false);
-
-                        formShortStatus.Close();
-                    }
-
-                    plDevice.Visible = false;
-                    plFTP.Visible = true;
-                }
-                else
-                {
-                    // reset
-                    cboMedia.Tag = "";
-                    cboMedia.SelectedIndex = 0;
-                    cboMedia.Tag = "1";
-                }
-
-                break;
+        try
+        {
+            var changed = await BackupLogic.BackupService.TryChangeTargetWithoutBackupsAsync(
+                configuration => ApplyMediaType(configuration, mediaIndex));
+            return changed ? null : Resources.DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_FAILED;
+        }
+        catch (TaskRunningException)
+        {
+            return Resources.DLG_UC_CONFIG_MSG_ERROR_MEDIA_TYPE_RUNNING;
         }
     }
 
@@ -650,54 +670,64 @@ public partial class ucConfig : IMainTabs
 
     private async void Button1_Click(object sender, EventArgs e)
     {
-        // show status
-        using var dlgStatus = new frmShortStatus();
-        dlgStatus.lblStatus.Text = Resources.DLG_UC_CONFIG_STATUS_FINISHING_BACKUP_TEXT;
-        dlgStatus.Show(SuperBase);
-
-        if (!await BackupLogic.BackupController.CheckMediaAsync(ActionType.Modify, true))
+        using var dlgChangeMedia = new frmChangeMedia();
+        if (dlgChangeMedia.ShowDialog() != DialogResult.OK || dlgChangeMedia.Result is not { } media)
         {
-            dlgStatus.Close();
             return;
         }
 
-        // update database file
-        BackupLogic.BackupService.UpdateDatabaseFile(BackupLogic.DatabaseFile);
-
-        // update status
-        dlgStatus.lblStatus.Text = Resources.DLG_UC_CONFIG_STATUS_INIT_BACKUP_TEXT;
-
-        using (var dlgChangeMedia = new frmChangeMedia())
+        try
         {
-            if (dlgChangeMedia.ShowDialog() != DialogResult.OK || dlgChangeMedia.Result is not { } media)
+            if (!await SwitchMediumAsync(media))
             {
-                dlgStatus.Close();
                 return;
             }
-
-            try
-            {
-                await BackupLogic.BackupService.SwitchMediumAsync(configuration => ApplyTarget(configuration, media));
-            }
-            catch (TaskRunningException)
-            {
-                dlgStatus.Close();
-                MessageBox.Show(Resources.DLG_UC_CONFIG_MSG_ERROR_SWITCH_MEDIUM_RUNNING_TEXT, Resources.DLG_UC_CONFIG_MSG_ERROR_SWITCH_MEDIUM_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-            catch (Exception ex)
-            {
-                Log.Error(ex, "The backup medium could not be switched.");
-                dlgStatus.Close();
-                MessageBox.Show(string.Format(Resources.DLG_UC_CONFIG_MSG_ERROR_SWITCH_MEDIUM_TEXT, ex.Message), Resources.DLG_UC_CONFIG_MSG_ERROR_SWITCH_MEDIUM_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
+        }
+        catch (TaskRunningException)
+        {
+            MessageBox.Show(Resources.DLG_UC_CONFIG_MSG_ERROR_SWITCH_MEDIUM_RUNNING_TEXT, Resources.DLG_UC_CONFIG_MSG_ERROR_SWITCH_MEDIUM_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        catch (MediumNotEmptyException)
+        {
+            MessageBox.Show(Resources.DLG_CHANGE_MEDIA_TARGET_CONTAINS_DATA_TEXT, Resources.DLG_CHANGE_MEDIA_TARGET_CONTAINS_DATA_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "The backup medium could not be switched.");
+            MessageBox.Show(string.Format(Resources.DLG_UC_CONFIG_MSG_ERROR_SWITCH_MEDIUM_TEXT, ex.Message), Resources.DLG_UC_CONFIG_MSG_ERROR_SWITCH_MEDIUM_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
         }
 
         save = false;
         SuperBase.CurrentTab = frmMain.AvailableTabs.TabOverview;
+    }
 
-        dlgStatus.Close();
+    /// <summary>
+    /// Returns false if the user does not want to continue without updating the old medium.
+    /// </summary>
+    private async Task<bool> SwitchMediumAsync(ChangeMediaSelection media)
+    {
+        Task SwitchAsync(bool updateOldMedium) => RunWithStatusAsync(
+            Resources.DLG_UC_CONFIG_STATUS_INIT_BACKUP_TEXT,
+            () => BackupLogic.BackupService.SwitchMediumAsync(configuration => ApplyTarget(configuration, media), updateOldMedium));
+
+        try
+        {
+            await SwitchAsync(updateOldMedium: true);
+        }
+        catch (OldMediumNotUpdatedException)
+        {
+            if (MessageBox.Show(Resources.DLG_UC_CONFIG_MSG_WARN_OLD_MEDIUM_TEXT, Resources.DLG_UC_CONFIG_MSG_WARN_OLD_MEDIUM_TITLE, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+            {
+                return false;
+            }
+
+            await SwitchAsync(updateOldMedium: false);
+        }
+
+        return true;
     }
 
     private static void ApplyTarget(IConfigurationManager configuration, ChangeMediaSelection media)

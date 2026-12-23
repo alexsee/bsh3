@@ -10,6 +10,7 @@ using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Contracts.Database;
 using Brightbits.BSH.Engine.Contracts.Storage;
 using Brightbits.BSH.Engine.Database;
+using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Providers.Ports;
 using Brightbits.BSH.Engine.Storage;
 using Serilog;
@@ -46,6 +47,8 @@ internal sealed class MediumSwitch
 
         var settingsBefore = ReadSettings(newDatabase);
         applyTarget(newConfiguration);
+        var storageVersion = StorageVersion.FromConfiguration(newConfiguration).Current;
+        StorageVersion.SaveWritten(newConfiguration, storageVersion);
         var changedSettings = ReadSettings(newDatabase)
             .Where(setting => !settingsBefore.TryGetValue(setting.Key, out var value) || value != setting.Value)
             .ToList();
@@ -53,16 +56,32 @@ internal sealed class MediumSwitch
 
         using var storage = storageFactory.CreateStorageProvider(newConfiguration);
         storage.Open();
-        storage.UploadDatabaseFile(snapshot.FilePath);
+        if (storage.ContainsBackups())
+        {
+            throw new MediumNotEmptyException();
+        }
 
+        var markerChanged = false;
         try
         {
+            // An upload can fail after the file is in place, for example when the FTP reply is lost.
+            storage.UploadDatabaseFile(snapshot.FilePath);
+
+            // A leftover marker from earlier backups would make every job reject the new medium.
+            markerChanged = true;
+            storage.UpdateStorageVersion(storageVersion);
+
             await SaveLocallyAsync(changedSettings);
         }
         catch
         {
-            // The medium was empty before. A leftover database would make a retry fail.
-            TryDeleteUploadedDatabase(storage);
+            // There was no database before. A leftover one would make a retry fail.
+            TryDelete(storage, BackupDatabaseFile.Name);
+            if (markerChanged)
+            {
+                TryDelete(storage, "backup.bshv");
+            }
+
             throw;
         }
 
@@ -96,15 +115,15 @@ internal sealed class MediumSwitch
         dbClient.CommitTransaction();
     }
 
-    private static void TryDeleteUploadedDatabase(IStorageProvider storage)
+    private static void TryDelete(IStorageProvider storage, string fileName)
     {
         try
         {
-            storage.DeleteFileFromStorage(BackupDatabaseFile.Name);
+            storage.DeleteFileFromStorage(fileName);
         }
         catch (Exception ex)
         {
-            _logger.Warning(ex, "Could not delete the uploaded database after the medium switch failed.");
+            _logger.Warning(ex, "Could not delete {FileName} from the new medium after the switch failed.", fileName);
         }
     }
 }

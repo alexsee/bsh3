@@ -494,6 +494,28 @@ Möchten Sie fortfahren (ALLE SICHERUNGEN WERDEN GELÖSCHT)?</value>
   <data name="MsgBox_MediaType_Change_Title" xml:space="preserve">
     <value>Vorhandene Sicherungen werden gelöscht</value>
   </data>
+  <data name="MsgBox_MediaType_NotChanged_Title" xml:space="preserve">
+    <value>Medientyp nicht geändert</value>
+  </data>
+  <data name="MsgBox_MediaType_NotChanged_Text" xml:space="preserve">
+    <value>{0}
+
+Medientyp und bisheriges Sicherungsmedium wurden nicht geändert. Nicht gelöschte Sicherungen sind weiterhin vorhanden.
+
+Wenn Sie die vorhandenen Sicherungen auf dem alten Medium behalten und auf einem neuen weitersichern möchten, verwenden Sie in den Einstellungen die Funktion "Speicher wechseln".</value>
+  </data>
+  <data name="MsgBox_MediaType_NotChanged_JobRunning" xml:space="preserve">
+    <value>Es läuft gerade eine andere Sicherungsaufgabe.</value>
+  </data>
+  <data name="MsgBox_MediaType_NotChanged_MediumNotReady" xml:space="preserve">
+    <value>Das bisherige Sicherungsmedium ist nicht verfügbar. Die vorhandenen Sicherungen konnten daher nicht gelöscht werden.</value>
+  </data>
+  <data name="MsgBox_MediaType_NotChanged_Canceled" xml:space="preserve">
+    <value>Das Löschen wurde abgebrochen, bevor alle Sicherungen gelöscht waren.</value>
+  </data>
+  <data name="MsgBox_MediaType_NotChanged_Failed" xml:space="preserve">
+    <value>Nicht alle Sicherungen konnten vollständig gelöscht werden.</value>
+  </data>
   <data name="MsgBox_Next" xml:space="preserve">
     <value>Weiter</value>
   </data>
@@ -1279,6 +1301,19 @@ Version {0}</value>
   </data>
   <data name="SwitchStorage_NetworkConnectionSuccessful" xml:space="preserve">
     <value>Netzwerkverbindung erfolgreich.</value>
+  </data>
+  <data name="SwitchStorage_OldMedium_Title" xml:space="preserve">
+    <value>Altes Sicherungsmedium nicht aktualisiert</value>
+  </data>
+  <data name="SwitchStorage_OldMedium_Text" xml:space="preserve">
+    <value>Die neuesten Sicherungsinformationen konnten nicht auf dem alten Sicherungsmedium gespeichert werden. Möglicherweise fehlt das Medium, ist voll oder schreibgeschützt oder enthält andere Sicherungen.
+
+Die Sicherungen auf dem alten Medium bleiben erhalten. Wenn Sie sie später importieren, können die letzten Änderungen fehlen.
+
+Möchten Sie trotzdem auf das neue Medium wechseln? Wenn Sie das alte Medium vorher aktualisieren möchten, brechen Sie ab, prüfen Sie das Medium und versuchen Sie es erneut.</value>
+  </data>
+  <data name="SwitchStorage_OldMedium_Continue" xml:space="preserve">
+    <value>Trotzdem wechseln</value>
   </data>
   <data name="SwitchStorage_RefreshDrives" xml:space="preserve">
     <value>Laufwerke aktualisieren</value>

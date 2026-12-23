@@ -5,11 +5,15 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine;
+using Brightbits.BSH.Engine.Contracts;
+using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Runtime;
 using Brightbits.BSH.Engine.Security;
+using Brightbits.BSH.Engine.Services;
 using Brightbits.BSH.Engine.Storage;
 using BSH.MainApp.Contracts.Services;
+using BSH.MainApp.Helpers;
 using BSH.MainApp.Models;
 using BSH.MainApp.ViewModels;
 using BSH.Test.Fakes;
@@ -350,6 +354,106 @@ public class SettingsViewModelTests
         });
     }
 
+    [TestCase(JobSessionStartFailure.TaskRunning, false, false, "JobRunning")]
+    [TestCase(JobSessionStartFailure.DeviceNotReady, false, false, "MediumNotReady")]
+    [TestCase(JobSessionStartFailure.None, true, false, "Canceled")]
+    [TestCase(JobSessionStartFailure.None, false, true, "Failed")]
+    public async Task ChangingMediaType_WhenDeletionDoesNotComplete_KeepsTheOldTarget(
+        JobSessionStartFailure failure,
+        bool canceled,
+        bool hasErrors,
+        string reason)
+    {
+        var configuration = CreateLocalConfiguration();
+        var harness = CreateHarness(configuration);
+        harness.QueryManager.Versions = [new VersionDetails { Id = "1" }, new VersionDetails { Id = "2" }];
+        harness.JobService.DeleteBackupsResult = new JobSessionResult
+        {
+            Started = failure == JobSessionStartFailure.None,
+            Failure = failure,
+            Canceled = canceled,
+            HasErrors = hasErrors
+        };
+        // The first backup is already deleted when the deletion stops.
+        harness.JobService.OnDeleteBackups = () => harness.QueryManager.Versions.RemoveAt(0);
+        harness.ViewModel.OnNavigatedTo(null);
+
+        await harness.ViewModel.ChangeSelectedMediaTypeAsync(MediaType.FileTransferServer);
+
+        AssertMediaTypeUnchanged(harness, configuration, reason);
+        Assert.That(harness.QueryManager.Versions, Has.Count.EqualTo(1));
+    }
+
+    [TestCase(true, "JobRunning")]
+    [TestCase(false, "Failed")]
+    public async Task ChangingMediaType_WhenAJobInterferes_KeepsTheOldTarget(bool jobRunning, string reason)
+    {
+        var configuration = CreateLocalConfiguration();
+        var harness = CreateHarness(configuration);
+        harness.SwitchStorageService.JobRunning = jobRunning;
+        harness.SwitchStorageService.BackupsRemain = !jobRunning;
+        harness.ViewModel.OnNavigatedTo(null);
+
+        await harness.ViewModel.ChangeSelectedMediaTypeAsync(MediaType.FileTransferServer);
+
+        AssertMediaTypeUnchanged(harness, configuration, reason);
+    }
+
+    [Test]
+    public async Task ChangingMediaType_WithoutBackups_NeedsNoDeletion()
+    {
+        var configuration = CreateLocalConfiguration();
+        var harness = CreateHarness(configuration);
+        harness.JobService.DeleteBackupsResult = new JobSessionResult { Failure = JobSessionStartFailure.DeviceNotReady };
+        harness.ViewModel.OnNavigatedTo(null);
+
+        await harness.ViewModel.ChangeSelectedMediaTypeAsync(MediaType.FileTransferServer);
+
+        Assert.That(harness.JobService.DeleteBackupsCalls, Is.Empty);
+        Assert.That(configuration.MediumType, Is.EqualTo(MediaType.FileTransferServer));
+        Assert.That(harness.ViewModel.SelectedMediaType, Is.EqualTo(MediaType.FileTransferServer));
+    }
+
+    [TestCase(MediaType.LocalDevice)]
+    [TestCase(MediaType.FileTransferServer)]
+    public void OnNavigatedFrom_WhenTargetChangedElsewhere_KeepsTheNewTarget(MediaType newType)
+    {
+        var configuration = newType == MediaType.LocalDevice ? CreateFtpConfiguration() : CreateLocalConfiguration();
+        var harness = CreateHarness(configuration);
+        harness.ViewModel.OnNavigatedTo(null);
+
+        if (newType == MediaType.LocalDevice)
+        {
+            MediaTargetApplier.ApplyLocalTarget(configuration, @"E:\New", "NEWVOL");
+            harness.ViewModel.FtpRemoteHost = "ftp.edited.example";
+        }
+        else
+        {
+            MediaTargetApplier.ApplyFtpTarget(configuration, "ftp.new.example", "21", "new-user", "new-secret", "/new", "UTF-8", "3");
+        }
+
+        harness.ViewModel.OnNavigatedFrom();
+
+        Assert.That(configuration.MediumType, Is.EqualTo(newType));
+        Assert.That(configuration.BackupFolder, Is.EqualTo(newType == MediaType.LocalDevice ? @"E:\New" : ""));
+        Assert.That(configuration.MediaVolumeSerial, Is.EqualTo(newType == MediaType.LocalDevice ? "NEWVOL" : ""));
+        Assert.That(configuration.FtpHost, Is.EqualTo(newType == MediaType.LocalDevice ? "" : "ftp.new.example"));
+    }
+
+    [Test]
+    public void OnNavigatedFrom_WhenLocalTargetChangedElsewhere_KeepsTheNewTarget()
+    {
+        var configuration = CreateLocalConfiguration();
+        var harness = CreateHarness(configuration);
+        harness.ViewModel.OnNavigatedTo(null);
+        MediaTargetApplier.ApplyLocalTarget(configuration, @"E:\New", "NEWVOL");
+
+        harness.ViewModel.OnNavigatedFrom();
+
+        Assert.That(configuration.BackupFolder, Is.EqualTo(@"E:\New"));
+        Assert.That(configuration.MediaVolumeSerial, Is.EqualTo("NEWVOL"));
+    }
+
     [Test]
     public void OnNavigatedFrom_WhenFtpTarget_ClearsLeftoverLocalPath()
     {
@@ -425,6 +529,31 @@ public class SettingsViewModelTests
         Assert.That(harness.OrchestrationService.RefreshCalls, Is.EqualTo(0));
     }
 
+    private static void AssertMediaTypeUnchanged(SettingsHarness harness, FakeConfigurationManager configuration, string reason)
+    {
+        // Leaving the page must not save the rejected change later.
+        harness.ViewModel.OnNavigatedFrom();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(configuration.MediumType, Is.EqualTo(MediaType.LocalDevice));
+            Assert.That(configuration.BackupFolder, Is.EqualTo(@"D:\Backups"));
+            Assert.That(configuration.MediaVolumeSerial, Is.EqualTo("ABCDEF12"));
+            Assert.That(harness.ViewModel.SelectedMediaType, Is.EqualTo(MediaType.LocalDevice));
+            Assert.That(harness.PresentationService.MessageBoxCalls, Is.EqualTo(2));
+            Assert.That(harness.PresentationService.LastMessage, Is.EqualTo(string.Format(
+                "MsgBox_MediaType_NotChanged_Text".GetLocalizedOrKey(),
+                ("MsgBox_MediaType_NotChanged_" + reason).GetLocalizedOrKey())));
+        });
+    }
+
+    private static FakeConfigurationManager CreateLocalConfiguration() => new()
+    {
+        MediumType = MediaType.LocalDevice,
+        BackupFolder = @"D:\Backups",
+        MediaVolumeSerial = "ABCDEF12"
+    };
+
     private static FakeConfigurationManager CreateFtpConfiguration() => new()
     {
         MediumType = MediaType.FileTransferServer,
@@ -443,18 +572,19 @@ public class SettingsViewModelTests
         var jobService = new SettingsJobService(configuration);
         var queryManager = new SettingsQueryManager();
         var orchestrationService = new SettingsOrchestrationService();
+        var switchStorageService = new SettingsSwitchStorageService(configuration);
         var viewModel = new SettingsViewModel(
             configuration,
             presentation,
             jobService,
             queryManager,
             new SettingsBackupTargetService(),
-            new SettingsSwitchStorageService(),
+            switchStorageService,
             orchestrationService,
             new SettingsStartupLaunchAdapter(),
             new SettingsUpdateService());
 
-        return new SettingsHarness(viewModel, presentation, jobService, queryManager, orchestrationService);
+        return new SettingsHarness(viewModel, presentation, jobService, queryManager, orchestrationService, switchStorageService);
     }
 
     private sealed record SettingsHarness(
@@ -462,12 +592,14 @@ public class SettingsViewModelTests
         SettingsPresentationService PresentationService,
         SettingsJobService JobService,
         SettingsQueryManager QueryManager,
-        SettingsOrchestrationService OrchestrationService);
+        SettingsOrchestrationService OrchestrationService,
+        SettingsSwitchStorageService SwitchStorageService);
 
     private sealed class SettingsPresentationService : FakePresentationService
     {
         public ContentDialogResult MessageBoxResult { get; set; } = ContentDialogResult.Primary;
         public int MessageBoxCalls { get; private set; }
+        public string? LastMessage { get; private set; }
         public string? Password { get; set; }
 
         public override Task<(string? password, bool persist)> RequestPasswordAsync() => Task.FromResult((Password, false));
@@ -475,6 +607,7 @@ public class SettingsViewModelTests
         public override Task<ContentDialogResult> ShowMessageBoxAsync(string title, string content, IList<IUICommand>? commands, uint defaultCommandIndex = 0, uint cancelCommandIndex = 1)
         {
             MessageBoxCalls++;
+            LastMessage = content;
             return Task.FromResult(MessageBoxResult);
         }
     }
@@ -494,6 +627,7 @@ public class SettingsViewModelTests
         public int ModifyBackupCalls { get; private set; }
         public bool CheckMediaResult { get; set; } = true;
         public JobSessionResult DeleteBackupsResult { get; set; } = new() { Started = true };
+        public Action? OnDeleteBackups { get; set; }
         public bool RequestPasswordResult { get; set; } = true;
         public bool ClearEncryptionOnModify { get; set; }
 
@@ -506,6 +640,7 @@ public class SettingsViewModelTests
         public override Task<JobSessionResult> DeleteBackupsAsync(List<string> versions, bool statusDialog = true)
         {
             DeleteBackupsCalls.Add(versions);
+            OnDeleteBackups?.Invoke();
             return Task.FromResult(DeleteBackupsResult);
         }
 
@@ -549,13 +684,30 @@ public class SettingsViewModelTests
         public Task<BackupTargetMoveResult> MoveExistingBackupDataAsync(string currentFolderPath, string newFolderPath) => Task.FromResult(BackupTargetMoveResult.Succeeded);
     }
 
-    private sealed class SettingsSwitchStorageService : ISwitchStorageService
+    private sealed class SettingsSwitchStorageService(FakeConfigurationManager configuration) : ISwitchStorageService
     {
+        public bool JobRunning { get; set; }
+        public bool BackupsRemain { get; set; }
+
         public bool LocalTargetContainsBackupData(string driveRoot) => false;
-        public void SyncDatabaseToCurrentMedium(string databaseFile) { }
-        public Task SwitchToLocalAsync(string driveRoot, string? mediaVolumeSerial) => Task.CompletedTask;
-        public Task SwitchToUncAsync(SwitchStorageUncTarget unc) => Task.CompletedTask;
-        public Task SwitchToFtpAsync(SwitchStorageFtpTarget ftp) => Task.CompletedTask;
+        public Task SwitchToLocalAsync(string driveRoot, string? mediaVolumeSerial, bool updateOldMedium) => Task.CompletedTask;
+        public Task SwitchToUncAsync(SwitchStorageUncTarget unc, bool updateOldMedium) => Task.CompletedTask;
+        public Task SwitchToFtpAsync(SwitchStorageFtpTarget ftp, bool updateOldMedium) => Task.CompletedTask;
+
+        public Task<bool> TryChangeTargetWithoutBackupsAsync(Action<IConfigurationManager> applyTarget)
+        {
+            if (JobRunning)
+            {
+                throw new TaskRunningException();
+            }
+
+            if (!BackupsRemain)
+            {
+                applyTarget(configuration);
+            }
+
+            return Task.FromResult(!BackupsRemain);
+        }
     }
 
     private sealed class SettingsOrchestrationService : IOrchestrationService

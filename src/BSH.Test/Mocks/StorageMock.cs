@@ -85,6 +85,7 @@ namespace BSH.Test.Mocks
         public int UploadDatabaseFileCalls { get; private set; }
         public long FreeSpaceBytes { get; set; }
         public bool CanWrite { get; set; }
+        public bool HasBackups { get; set; }
         public List<bool> CheckMediumWriteAccess { get; } = [];
         public Func<Task<bool>> CheckMediumAsync { get; set; }
         public Action<string> OnDeleteEncrypted { get; set; }
@@ -283,6 +284,11 @@ namespace BSH.Test.Mocks
         {
             RenamedDirectories.Add((remoteDirectorySource, remoteDirectoryTarget));
             return true;
+        }
+
+        public bool ContainsBackups()
+        {
+            return HasBackups;
         }
 
         public void UpdateStorageVersion(int versionId)

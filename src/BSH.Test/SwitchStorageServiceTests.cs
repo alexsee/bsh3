@@ -110,7 +110,7 @@ public class SwitchStorageServiceTests
         var driveRoot = Path.Combine(tempRoot, "H") + Path.DirectorySeparatorChar;
         var expectedFolder = setupService.BuildLocalBackupFolder(driveRoot);
 
-        await switchStorageService.SwitchToLocalAsync(driveRoot, "NEVol");
+        await switchStorageService.SwitchToLocalAsync(driveRoot, "NEVol", updateOldMedium: true);
 
         Assert.That(configurationManager.MediumType, Is.EqualTo(MediaType.LocalDevice));
         Assert.That(configurationManager.BackupFolder, Is.EqualTo(expectedFolder));
@@ -124,7 +124,7 @@ public class SwitchStorageServiceTests
     {
         var driveRoot = Path.Combine(tempRoot, "I") + Path.DirectorySeparatorChar;
 
-        await switchStorageService.SwitchToLocalAsync(driveRoot, "0");
+        await switchStorageService.SwitchToLocalAsync(driveRoot, "0", updateOldMedium: true);
 
         Assert.That(configurationManager.MediaVolumeSerial, Is.EqualTo(""));
     }
@@ -142,7 +142,7 @@ public class SwitchStorageServiceTests
             Username: @"domain\backup",
             Password: "secret");
 
-        await switchStorageService.SwitchToUncAsync(unc);
+        await switchStorageService.SwitchToUncAsync(unc, updateOldMedium: true);
 
         Assert.That(configurationManager.MediumType, Is.EqualTo(MediaType.LocalDevice));
         Assert.That(configurationManager.BackupFolder, Is.EqualTo(@"\\fileserver\backups"));
@@ -166,7 +166,7 @@ public class SwitchStorageServiceTests
             Encoding: "ISO-8859-1",
             EnforceUnencrypted: true);
 
-        await switchStorageService.SwitchToFtpAsync(ftp);
+        await switchStorageService.SwitchToFtpAsync(ftp, updateOldMedium: true);
 
         Assert.That(configurationManager.MediumType, Is.EqualTo(MediaType.FileTransferServer));
         Assert.That(configurationManager.BackupFolder, Is.EqualTo(""));
@@ -179,12 +179,17 @@ public class SwitchStorageServiceTests
         Assert.That(configurationManager.FtpEncryptionMode, Is.EqualTo("0"));
     }
 
-    [Test]
-    public void SyncDatabaseToCurrentMediumDelegatesToBackupService()
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task SwitchPassesOnWhetherTheOldMediumIsUpdated(bool updateOldMedium)
     {
-        switchStorageService.SyncDatabaseToCurrentMedium(databasePath);
+        await switchStorageService.SwitchToLocalAsync(tempRoot, "NEWVOL", updateOldMedium);
+        await switchStorageService.SwitchToUncAsync(new SwitchStorageUncTarget(@"\\fileserver\backups", "", ""), updateOldMedium);
+        await switchStorageService.SwitchToFtpAsync(
+            new SwitchStorageFtpTarget("ftp.example", "21", "backup", "secret", "/backups", "UTF-8", EnforceUnencrypted: false),
+            updateOldMedium);
 
-        Assert.That(backupService.UpdatedDatabaseFiles, Is.EqualTo(new[] { databasePath }));
+        Assert.That(backupService.OldMediumUpdates, Is.EqualTo(new[] { updateOldMedium, updateOldMedium, updateOldMedium }));
     }
 
     /// <summary>
@@ -214,15 +219,11 @@ public class SwitchStorageServiceTests
 
     private sealed class RecordingBackupService(IConfigurationManager configurationManager) : FakeBackupService
     {
-        public List<string> UpdatedDatabaseFiles { get; } = [];
+        public List<bool> OldMediumUpdates { get; } = [];
 
-        public override void UpdateDatabaseFile(string databaseFile)
+        public override Task SwitchMediumAsync(Action<IConfigurationManager> applyTarget, bool updateOldMedium = true)
         {
-            UpdatedDatabaseFiles.Add(databaseFile);
-        }
-
-        public override Task SwitchMediumAsync(Action<IConfigurationManager> applyTarget)
-        {
+            OldMediumUpdates.Add(updateOldMedium);
             applyTarget(configurationManager);
             return Task.CompletedTask;
         }

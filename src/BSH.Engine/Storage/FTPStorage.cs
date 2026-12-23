@@ -4,6 +4,7 @@
 using System;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -669,6 +670,14 @@ public sealed class FtpStorage : Storage, IStorageProvider
     public long GetFreeSpace()
     {
         return 0L;
+    }
+
+    public bool ContainsBackups()
+    {
+        return FindDatabaseFile() != null
+            || (FileExists("backup.bshv")
+                && ftpClient.GetListing(GetFtpPath(folderPath))
+                    .Any(entry => entry.Type == FtpObjectType.Directory && StoragePath.IsVersionFolder(entry.Name)));
     }
 
     public static string GetFtpPath(string path)

@@ -4,6 +4,8 @@
 using System.Collections.ObjectModel;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Contracts;
+using Brightbits.BSH.Engine.Exceptions;
+using Brightbits.BSH.Engine.Runtime;
 using Brightbits.BSH.Engine.Security;
 using Brightbits.BSH.Engine.Services;
 using Brightbits.BSH.Engine.Storage;
@@ -352,12 +354,51 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
             return;
         }
 
-        var versions = this.queryManager.GetVersions().Select(x => x.Id).ToList();
-        await this.jobService.DeleteBackupsAsync(versions);
+        var failureKey = await DeleteBackupsAndApplyMediaTypeAsync(newValue);
+        if (failureKey != null)
+        {
+            await this.presentationController.ShowMessageBoxAsync(
+                "MsgBox_MediaType_NotChanged_Title".GetLocalizedOrKey(),
+                string.Format("MsgBox_MediaType_NotChanged_Text".GetLocalizedOrKey(), failureKey.GetLocalizedOrKey()),
+                [new UICommand("MsgBox_OK".GetLocalizedOrKey())]);
+            return;
+        }
 
         SelectedMediaType = newValue;
-        ApplyCurrentBackupTarget();
         UpdateTargetVisibility();
+    }
+
+    /// <summary>
+    /// Changes the stored target only after all backups are deleted. New backups would otherwise refer to
+    /// files that exist only on the old medium. Returns the text key of the reason if nothing was changed.
+    /// </summary>
+    private async Task<string?> DeleteBackupsAndApplyMediaTypeAsync(MediaType mediaType)
+    {
+        var versions = this.queryManager.GetVersions().Select(x => x.Id).ToList();
+        if (versions.Count > 0)
+        {
+            var deletion = await this.jobService.DeleteBackupsAsync(versions);
+            if (!deletion.Succeeded)
+            {
+                return deletion switch
+                {
+                    { Failure: JobSessionStartFailure.TaskRunning } => "MsgBox_MediaType_NotChanged_JobRunning",
+                    { Failure: JobSessionStartFailure.DeviceNotReady } => "MsgBox_MediaType_NotChanged_MediumNotReady",
+                    { Canceled: true } => "MsgBox_MediaType_NotChanged_Canceled",
+                    _ => "MsgBox_MediaType_NotChanged_Failed"
+                };
+            }
+        }
+
+        try
+        {
+            var changed = await this.switchStorageService.TryChangeTargetWithoutBackupsAsync(_ => ApplyTargetFromPage(mediaType));
+            return changed ? null : "MsgBox_MediaType_NotChanged_Failed";
+        }
+        catch (TaskRunningException)
+        {
+            return "MsgBox_MediaType_NotChanged_JobRunning";
+        }
     }
 
     partial void OnLocalUNCUserChanged(string oldValue, string newValue)
@@ -432,7 +473,10 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
 
     private void PersistFtpTargetIfSelected()
     {
-        if (suppressTargetSettingsPersistence || SelectedMediaType != MediaType.FileTransferServer)
+        // The stored type differs if the target was changed outside this page.
+        if (suppressTargetSettingsPersistence
+            || SelectedMediaType != MediaType.FileTransferServer
+            || this.configurationManager.MediumType != MediaType.FileTransferServer)
         {
             return;
         }
@@ -440,14 +484,9 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         ApplyFtpTargetFromPage();
     }
 
-    private void ApplyCurrentBackupTarget()
+    private void ApplyTargetFromPage(MediaType mediaType)
     {
-        if (suppressTargetSettingsPersistence || SelectedMediaType == MediaType.Unset)
-        {
-            return;
-        }
-
-        if (SelectedMediaType == MediaType.FileTransferServer)
+        if (mediaType == MediaType.FileTransferServer)
         {
             ApplyFtpTargetFromPage();
             return;
@@ -554,13 +593,6 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
     [RelayCommand]
     public async Task SwitchStorageAsync()
     {
-        if (!await this.jobService.CheckMediaAsync(ActionType.Modify, true))
-        {
-            return;
-        }
-
-        this.switchStorageService.SyncDatabaseToCurrentMedium(App.DatabaseFile);
-
         if (!await this.presentationController.ShowSwitchStorageWindowAsync())
         {
             return;
@@ -964,7 +996,8 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
 
     public void OnNavigatedFrom()
     {
-        ApplyCurrentBackupTarget();
+        // Changes on the page are already saved. The page can show an old target, so do not save it again.
+        MediaTargetApplier.ClearUnusedTargetSettings(this.configurationManager);
     }
 
     public void OnNavigatedTo(object parameter)
