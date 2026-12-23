@@ -89,6 +89,7 @@ namespace BSH.Test.Mocks
         public Func<Task<bool>> CheckMediumAsync { get; set; }
         public Action<string> OnDeleteEncrypted { get; set; }
         public Action OnUploadDatabaseFile { get; set; }
+        public Exception CopyToStorageFailure { get; set; }
 
         public bool CanWriteToStorage()
         {
@@ -179,6 +180,11 @@ namespace BSH.Test.Mocks
         private void FailScheduledCopy()
         {
             copyToStorageAttempts++;
+            if (CopyToStorageFailure != null)
+            {
+                throw CopyToStorageFailure;
+            }
+
             if (throwNonIoOnFirstCopy && copyToStorageAttempts == 1)
             {
                 throw new InvalidOperationException("Simulated copy failure");

@@ -153,6 +153,8 @@ public class BackupJob : Job
             return;
         }
 
+        var savedWithFileErrors = false;
+
         using (var dbClient = dbClientFactory.CreateDbClient())
         {
             dbClient.KeepConnectionOpen();
@@ -279,6 +281,13 @@ public class BackupJob : Job
                         _logger.Error("Backup job is being cancelled due to permanent storage exception.");
                         cancel = true;
 
+                        // On FTP only the local temporary folder can raise this error, and deleting
+                        // backups would not help. The estimate was too low, so the need is unknown.
+                        if (storage.Kind == StorageProviderKind.LocalFileSystem)
+                        {
+                            ReportInsufficientDiskSpace(0);
+                        }
+
                         await RequestShowErrorInsufficientDiskSpaceAsync();
                     }
                 }
@@ -373,6 +382,9 @@ public class BackupJob : Job
             {
                 await backupMutationRepository.FinishVersionAsync(dbClient, newVersionId);
                 dbClient.CommitTransaction();
+
+                // Without a whole source, this backup cannot stand in for older ones.
+                savedWithFileErrors = FileErrorList.Count > 0 && !sourceUnreadable;
             }
             else
             {
@@ -403,6 +415,11 @@ public class BackupJob : Job
         DbClientFactory.ClosePool();
 
         UpdateDatabaseOnStorage();
+
+        if (savedWithFileErrors)
+        {
+            ReportSavedWithFileErrors();
+        }
 
         if (FileErrorList.Count > 0)
         {
@@ -492,6 +509,7 @@ public class BackupJob : Job
             freeSpaceBytes);
 
         ReportStatus(Resources.STATUS_CANCELLED_SHORT, Resources.STATUS_CANCELLED_ERROR);
+        ReportInsufficientDiskSpace(estimatedBytes);
         await RequestShowErrorInsufficientDiskSpaceAsync();
         configurationManager.LastVersionDate = "";
         ReportState(JobState.ERROR);

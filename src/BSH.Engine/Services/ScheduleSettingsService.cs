@@ -38,6 +38,16 @@ public sealed class ScheduleSettingsService
         return new SchedulePolicy(LoadPolicySettings());
     }
 
+    /// <summary>
+    /// Loads the policy for the full automatic mode, which always uses automatic retention.
+    /// </summary>
+    public SchedulePolicy LoadAutomaticPolicy()
+    {
+        var settings = LoadPolicySettings();
+        settings.RetentionMode = ScheduleRetentionMode.Automatic;
+        return new SchedulePolicy(settings);
+    }
+
     public async Task SaveAsync(ScheduleSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);

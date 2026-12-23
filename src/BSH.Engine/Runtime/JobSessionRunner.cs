@@ -50,6 +50,23 @@ public readonly struct JobSessionResult
     public bool Succeeded => Started && !Canceled && !HasErrors;
 
     /// <summary>
+    /// Gets a value indicating whether the backup failed because the backup medium is too full.
+    /// False when the user canceled the backup.
+    /// </summary>
+    public bool InsufficientDiskSpace { get; init; }
+
+    /// <summary>
+    /// Gets the estimated space the backup needs, or 0 when unknown. Set with <see cref="InsufficientDiskSpace"/>.
+    /// </summary>
+    public long RequiredDiskSpaceBytes { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether a new backup version was stored on the medium although some files
+    /// failed. False when no version was saved or a whole source folder could not be read.
+    /// </summary>
+    public bool SavedWithFileErrors { get; init; }
+
+    /// <summary>
     /// Gets the startup failure reason when the session could not be started.
     /// </summary>
     public JobSessionStartFailure Failure { get; init; }
@@ -90,13 +107,18 @@ public sealed class JobSessionRunner
     /// <summary>
     /// Runs a single-backup session with full error handling and user dialogs.
     /// </summary>
+    /// <param name="deferDiskSpaceError">
+    /// Holds back the error for a full backup medium because the caller may retry. The caller then shows it
+    /// with <see cref="ReportInsufficientDiskSpaceAsync"/>.
+    /// </param>
     public async Task<JobSessionResult> RunSingleBackupAsync(
         string title,
         string description,
         IJobSessionPresenter presenter,
         bool statusDialog = true,
         bool fullBackup = false,
-        string sourceFolders = "")
+        string sourceFolders = "",
+        bool deferDiskSpaceError = false)
     {
         var checkpoint = backupResultRecorder?.CaptureCheckpoint();
         BackupSessionObservation observation = null;
@@ -110,7 +132,8 @@ public sealed class JobSessionRunner
             {
                 await backupService.StartBackup(title, description, jobReport, cancellationToken, fullBackup, sourceFolders, !statusDialog, jobRuntime.InterruptToken);
             },
-            completed => observation = completed);
+            completed => observation = completed,
+            deferDiskSpaceError);
 
         backupResultRecorder?.Record(checkpoint, observation ?? new BackupSessionObservation { Result = result });
         if (backupResultRecorder != null && (result.Started || result.Failure == JobSessionStartFailure.DeviceNotReady))
@@ -123,12 +146,30 @@ public sealed class JobSessionRunner
             var finalState = result switch
             {
                 { Canceled: true } => JobState.CANCELED,
+                { InsufficientDiskSpace: true } when deferDiskSpaceError => JobState.CANCELED,
                 { Succeeded: true } => JobState.FINISHED,
                 _ => JobState.ERROR
             };
             presenter.ReportState(finalState);
         }
         return result;
+    }
+
+    /// <summary>
+    /// Shows the disk-space error that <see cref="RunSingleBackupAsync"/> deferred.
+    /// </summary>
+    public static async Task ReportInsufficientDiskSpaceAsync(JobSessionResult result, IJobSessionPresenter presenter, bool silent)
+    {
+        ArgumentNullException.ThrowIfNull(presenter);
+
+        // A backup that stopped while copying already ended as canceled.
+        if (!result.Canceled)
+        {
+            presenter.ReportAction(ActionType.Backup, silent);
+            presenter.ReportState(JobState.ERROR);
+        }
+
+        await presenter.RequestShowErrorInsufficientDiskSpaceAsync();
     }
 
     /// <summary>
@@ -296,7 +337,8 @@ public sealed class JobSessionRunner
         bool statusDialog,
         bool requirePassword,
         Func<IJobReport, CancellationToken, Task> startAsync,
-        Action<BackupSessionObservation> onCompleted = null)
+        Action<BackupSessionObservation> onCompleted = null,
+        bool deferDiskSpaceError = false)
     {
         ArgumentNullException.ThrowIfNull(presenter);
         ArgumentNullException.ThrowIfNull(startAsync);
@@ -318,7 +360,7 @@ public sealed class JobSessionRunner
             }
 
             var operationCanceled = false;
-            var trackingJobReport = new TrackingJobReport(presenter, deferCompletion: action == ActionType.Backup && backupResultRecorder != null);
+            var trackingJobReport = new TrackingJobReport(presenter, deferCompletion: action == ActionType.Backup && backupResultRecorder != null, deferDiskSpaceError);
 
             try
             {
@@ -337,6 +379,8 @@ public sealed class JobSessionRunner
                 trackingJobReport.ReportExceptions(new Collection<FileExceptionEntry> { new() { Exception = ex } }, !statusDialog);
             }
 
+            var canceledByUser = operationCanceled || cancellationToken.IsCancellationRequested;
+
             // Delete jobs report cancellation using their metadata finalization boundary.
             var result = new JobSessionResult()
             {
@@ -344,13 +388,16 @@ public sealed class JobSessionRunner
                 Canceled = operationCanceled || trackingJobReport.WasCanceled ||
                     (action != ActionType.Delete && cancellationToken.IsCancellationRequested),
                 HasErrors = trackingJobReport.HasErrors,
+                InsufficientDiskSpace = trackingJobReport.InsufficientDiskSpace && !canceledByUser,
+                RequiredDiskSpaceBytes = trackingJobReport.RequiredDiskSpaceBytes,
+                SavedWithFileErrors = trackingJobReport.SavedWithFileErrors && !canceledByUser,
                 Failure = JobSessionStartFailure.None
             };
 
             onCompleted?.Invoke(new BackupSessionObservation
             {
                 Result = result,
-                CanceledByUser = operationCanceled || cancellationToken.IsCancellationRequested,
+                CanceledByUser = canceledByUser,
                 InsufficientDiskSpaceReported = trackingJobReport.InsufficientDiskSpaceReported,
                 Errors = trackingJobReport.Errors
             });
@@ -569,16 +616,21 @@ public sealed class JobSessionRunner
     {
         private readonly IJobReport report;
         private readonly bool deferCompletion;
+        private readonly bool deferDiskSpaceError;
 
         public bool HasErrors { get; private set; }
         public bool WasCanceled { get; private set; }
         public bool InsufficientDiskSpaceReported { get; private set; }
+        public bool InsufficientDiskSpace { get; private set; }
+        public long RequiredDiskSpaceBytes { get; private set; }
+        public bool SavedWithFileErrors { get; private set; }
         public List<FileExceptionEntry> Errors { get; } = [];
 
-        public TrackingJobReport(IJobReport report, bool deferCompletion)
+        public TrackingJobReport(IJobReport report, bool deferCompletion, bool deferDiskSpaceError)
         {
             this.report = report;
             this.deferCompletion = deferCompletion;
+            this.deferDiskSpaceError = deferDiskSpaceError;
         }
 
         public void ReportAction(ActionType action, bool silent) => report.ReportAction(action, silent);
@@ -612,7 +664,17 @@ public sealed class JobSessionRunner
         public Task RequestShowErrorInsufficientDiskSpaceAsync()
         {
             InsufficientDiskSpaceReported = true;
-            return report.RequestShowErrorInsufficientDiskSpaceAsync();
+            return deferDiskSpaceError && InsufficientDiskSpace
+                ? Task.CompletedTask
+                : report.RequestShowErrorInsufficientDiskSpaceAsync();
         }
+
+        public void ReportInsufficientDiskSpace(long requiredBytes)
+        {
+            InsufficientDiskSpace = true;
+            RequiredDiskSpaceBytes = requiredBytes;
+        }
+
+        public void ReportSavedWithFileErrors() => SavedWithFileErrors = true;
     }
 }

@@ -7,6 +7,7 @@ using System.IO;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Models;
+using BSH.Test.Fakes;
 using NUnit.Framework;
 
 namespace BSH.Test;
@@ -59,6 +60,33 @@ public class ImportVersionSourcesTests
             Assert.That(sources, Is.EqualTo(quoted));
             Assert.That(otherTitle, Is.EqualTo("other"));
             Assert.That(otherSources, Is.EqualTo(@"C:\Other"));
+        });
+    }
+
+    [Test]
+    public async Task RemappedSourceMovesVersionsConfigurationAndExclusions()
+    {
+        var factory = new DbClientFactory();
+        await factory.InitializeAsync(databaseFile);
+        await factory.ExecuteNonQueryAsync("INSERT INTO versiontable (versionID, versionSources) VALUES (1, 'D:\\')");
+        var configuration = new FakeConfigurationManager
+        {
+            SourceFolder = @"D:\",
+            ExcludeFolder = @"D:\Cache|\Photos\Raw",
+            ExcludeFile = @"D:\Photos\big.iso",
+        };
+
+        await BackupDatabaseImport.RemapSourcesAsync(
+            factory, configuration, [new VersionDetails { Id = "1", Sources = @"D:\" }], [(@"D:\", @"E:\")]);
+
+        using var dbClient = factory.CreateDbClient();
+        var sources = await dbClient.ExecuteScalarAsync("SELECT versionSources FROM versiontable WHERE versionID = 1");
+        Assert.Multiple(() =>
+        {
+            Assert.That(sources, Is.EqualTo(@"E:\"));
+            Assert.That(configuration.SourceFolder, Is.EqualTo(@"E:\"));
+            Assert.That(configuration.ExcludeFolder, Is.EqualTo(@"E:\Cache|\Photos\Raw"));
+            Assert.That(configuration.ExcludeFile, Is.EqualTo(@"E:\Photos\big.iso"));
         });
     }
 

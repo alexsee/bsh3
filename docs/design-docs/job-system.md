@@ -111,6 +111,18 @@ letters and parent paths are not stored, so:
   `SourceRoot.GetOriginalFolderCandidates`. A whole-drive source keeps the top-level folder.
   When several sources match, the file is skipped and reported instead of guessed.
 
+### Folder exclusion formats
+`ExcludeFolder` holds two formats, and both shells and the engine accept both
+(`ExclusionPath`):
+- `\Data\Cache` starts with the stored root. This is the default format.
+- `C:\Data\Cache` applies only to sources that contain the folder. Use it when several
+  sources contain the folder or share its stored root, and for a top-level folder of a whole
+  drive, because `\Cache` excludes every folder with that name. It never excludes a source itself.
+  Importing a backup moves these rules together with their source.
+
+Exclusions also remove top-level folders of a whole-drive source. The check for a new source
+ignores these exclusions, because removing one later would create a shared root.
+
 ## End-to-end flows
 
 ### A) Manual backup flow
@@ -208,7 +220,15 @@ letters and parent paths are not stored, so:
 - `ScheduledBackupService.StartAsync` selects mode based on `TaskType`.
 - `Auto` mode schedules hourly backup (`ScheduleAutoBackup`) and runs cleanup policy.
 - `Schedule` mode loads DB schedule entries and registers Quartz triggers.
-- On trigger, service runs silent backup via `IJobService`. Both shells run retention cleanup only when that backup succeeded without errors. Interval retention always keeps the newest backup.
+- On trigger, service runs silent backup via `IJobService`. Both shells use `ScheduledBackupRunner` for the retention rules below.
+
+### Retention after scheduled and automatic backups
+- Old backups are removed after a backup that succeeded without errors. Interval retention always keeps the newest backup.
+- Automatic retention also runs when a new version was saved with file errors (`JobSessionResult.SavedWithFileErrors`). `BackupJob` reports this only after the database upload, and not when a whole source folder could not be read. Interval retention does not run in this case.
+- If the backup medium is too full (`JobSessionResult.InsufficientDiskSpace`), backups that are already expired are deleted, oldest first, and the backup is retried once. Interval retention stops deleting once the estimated space is available. There is no retry when nothing was deleted or a deletion failed or was canceled.
+- The first attempt defers the insufficient-space error. It is shown once, and only if the run finally fails for that reason.
+- Any other failure or cancellation deletes nothing.
+- Manual, tray, command-line, and first backups never run retention.
 
 ### WinForms (`BSH.Main`) additional trigger path
 - In addition to scheduler triggers, legacy shell can start backup when backup drive appears (`UsbWatchService`, `DoBackupWhenDriveIsAvailable`).

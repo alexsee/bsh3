@@ -7,9 +7,11 @@ using System.Data;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Contracts.Database;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Providers.Ports;
+using Brightbits.BSH.Engine.Services.FileCollector;
 
 namespace Brightbits.BSH.Engine.Database;
 
@@ -34,6 +36,25 @@ public static class BackupDatabaseImport
         {
             File.Delete(stagingFile);
         }
+    }
+
+    /// <summary>
+    /// Moves the sources of an imported backup to their folders on this computer. This updates the
+    /// saved versions, the configured sources and the exclusions that contain a full path.
+    /// </summary>
+    public static async Task RemapSourcesAsync(
+        IDbClientFactory dbClientFactory,
+        IConfigurationManager configurationManager,
+        IEnumerable<VersionDetails> versions,
+        IReadOnlyCollection<(string OriginalPath, string NewPath)> remaps)
+    {
+        ArgumentNullException.ThrowIfNull(configurationManager);
+
+        await RemapVersionSourcesAsync(dbClientFactory, versions, remaps);
+
+        configurationManager.ExcludeFolder = ExclusionPath.RemapRules(configurationManager.ExcludeFolder, remaps);
+        configurationManager.ExcludeFile = ExclusionPath.RemapRules(configurationManager.ExcludeFile, remaps);
+        configurationManager.SourceFolder = string.Join("|", remaps.Select(remap => remap.NewPath));
     }
 
     public static async Task RemapVersionSourcesAsync(

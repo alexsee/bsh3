@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Brightbits.BSH.Engine.Models;
+using Brightbits.BSH.Engine.Runtime;
 
 namespace Brightbits.BSH.Engine.Services;
 
@@ -17,6 +18,8 @@ public sealed class SchedulePolicy
         this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
     }
 
+    public ScheduleRetentionMode RetentionMode => settings.RetentionMode;
+
     public bool ScheduledFullBackupsEnabled => settings.EnableScheduledFullBackups;
 
     public bool ShouldPerformFullBackup(DateTime? lastFullBackup, DateTime now)
@@ -25,6 +28,17 @@ public sealed class SchedulePolicy
         return settings.EnableScheduledFullBackups
             && lastFullBackup.HasValue
             && now.Subtract(lastFullBackup.Value) >= TimeSpan.FromDays(intervalDays);
+    }
+
+    /// <summary>
+    /// Returns whether old backups may be removed after a backup with the given result.
+    /// </summary>
+    public bool AllowsCleanupAfter(JobSessionResult result)
+    {
+        // Automatic retention keeps the newest backup of each period, so a file that can never be
+        // read must not stop the cleanup. Interval retention removes by age and stays strict.
+        return result.Succeeded
+            || (RetentionMode == ScheduleRetentionMode.Automatic && result.SavedWithFileErrors);
     }
 
     public IReadOnlyList<VersionDetails> GetVersionsToDelete(

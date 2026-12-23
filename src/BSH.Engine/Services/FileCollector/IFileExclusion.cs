@@ -45,6 +45,13 @@ public class PathFileExclusion(IConfigurationManager configurationManager) : IFi
             return true;
         }
 
+        var folder = Path.GetDirectoryName(file.FileNamePath());
+        if (Array.Exists(excludeFolders, entry => ExclusionPath.IsMatchedByAbsoluteRule(entry, file.FileRoot, folder)))
+        {
+            _logger.Debug("{FileName} was ignored due to absolute file path filter.", file.FileNamePath());
+            return true;
+        }
+
         return false;
     }
 }

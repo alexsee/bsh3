@@ -2,10 +2,8 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
-using System.Collections.Generic;
 using System.Data;
 using System.Diagnostics;
-using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Brightbits.BSH.Engine;
@@ -446,12 +444,10 @@ static class BackupLogic
         try
         {
             // run backup
-            var result = await BackupController.CreateBackupAsync("Automatisches Backup", "", false);
-            if (result.Succeeded)
-            {
-                await RemoveOldBackups();
-            }
-            else
+            var result = await CreateScheduledBackupRunner().RunAsync(
+                deferDiskSpaceError => BackupController.CreateBackupAsync("Automatisches Backup", "", false, deferDiskSpaceError: deferDiskSpaceError),
+                ScheduleSettingsService.LoadAutomaticPolicy);
+            if (!result.Succeeded)
             {
                 await WatchIfMediaMissing(RunBackupMethod.Auto);
             }
@@ -459,27 +455,6 @@ static class BackupLogic
         finally
         {
             Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.Normal;
-        }
-    }
-
-    private static async Task RemoveOldBackups()
-    {
-        IReadOnlyList<VersionDetails> versionsToDelete;
-
-        try
-        {
-            versionsToDelete = ScheduleSettingsService.LoadPolicy()
-                .GetAutomaticVersionsToDelete(QueryManager.GetVersions(), DateTime.Now);
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "Could not determine backups for deletion");
-            return;
-        }
-
-        foreach (var version in versionsToDelete)
-        {
-            await BackupController.DeleteBackupAsync(version.Id, false);
         }
     }
 
@@ -547,12 +522,10 @@ static class BackupLogic
             var FullBackup = schedulePolicy.ShouldPerformFullBackup(lastFullBackup?.CreationDate, DateTime.Now);
 
             // Backup durchführen
-            var result = await BackupController.CreateBackupAsync(Resources.BACKUP_TITLE_AUTOMATIC, "", false, FullBackup);
-            if (result.Succeeded)
-            {
-                await RemoveOldBackupsScheduled();
-            }
-            else
+            var result = await CreateScheduledBackupRunner().RunAsync(
+                deferDiskSpaceError => BackupController.CreateBackupAsync(Resources.BACKUP_TITLE_AUTOMATIC, "", false, FullBackup, deferDiskSpaceError: deferDiskSpaceError),
+                ScheduleSettingsService.LoadPolicy);
+            if (!result.Succeeded)
             {
                 await WatchIfMediaMissing(RunBackupMethod.Schedule);
             }
@@ -563,37 +536,13 @@ static class BackupLogic
         }
     }
 
-    private static async Task RemoveOldBackupsScheduled()
+    private static ScheduledBackupRunner CreateScheduledBackupRunner()
     {
-        // lower process priority
-        var proc = Process.GetCurrentProcess();
-        proc.PriorityClass = ProcessPriorityClass.BelowNormal;
-
-        // obtain versions for deletion
-        var listDelete = new List<VersionDetails>();
-
-        try
-        {
-            listDelete.AddRange(GetScheduledVersionsToDelete());
-        }
-        catch (Exception ex)
-        {
-            // although this is a major issue, we don't want the backup to fail
-            Log.Error(ex, "Could not determine backups for deletion");
-        }
-
-        // delete versions
-        foreach (var version in listDelete)
-        {
-            await BackupController.DeleteBackupAsync(version.Id, false);
-        }
-    }
-
-    private static List<VersionDetails> GetScheduledVersionsToDelete()
-    {
-        return ScheduleSettingsService.LoadPolicy()
-            .GetVersionsToDelete(QueryManager.GetVersions(), DateTime.Now)
-            .ToList();
+        return new ScheduledBackupRunner(
+            ConfigurationManager,
+            QueryManager,
+            version => BackupController.DeleteBackupAsync(version, false),
+            BackupController.ReportInsufficientDiskSpaceAsync);
     }
 
     #endregion
@@ -653,7 +602,7 @@ static class BackupLogic
         }
 
         // delete old versions
-        await RemoveOldBackups();
+        await CreateScheduledBackupRunner().RemoveOldBackupsAsync(ScheduleSettingsService.LoadAutomaticPolicy());
     }
 
     public static DateTime GetNextBackupDate()

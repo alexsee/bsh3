@@ -21,9 +21,11 @@ public class FakeJobService : IJobService
 
     public virtual Task<bool> CheckMediaAsync(ActionType action, bool silent = false) => Task.FromResult(true);
 
-    public virtual Task<JobSessionResult> CreateBackupAsync(string title, string description, bool statusDialog = true, bool fullBackup = false, bool shutdownPC = false, string sourceFolders = "") => Task.FromResult(new JobSessionResult { Started = true });
+    public virtual Task<JobSessionResult> CreateBackupAsync(string title, string description, bool statusDialog = true, bool fullBackup = false, bool shutdownPC = false, string sourceFolders = "", bool deferDiskSpaceError = false) => Task.FromResult(new JobSessionResult { Started = true });
 
-    public virtual Task DeleteBackupAsync(string version, bool statusDialog = true) => Task.CompletedTask;
+    public virtual Task ReportInsufficientDiskSpaceAsync(JobSessionResult result) => Task.CompletedTask;
+
+    public virtual Task<JobSessionResult> DeleteBackupAsync(string version, bool statusDialog = true) => Task.FromResult(new JobSessionResult { Started = true });
 
     public virtual Task<JobSessionResult> DeleteBackupsAsync(List<string> versions, bool statusDialog = true) => Task.FromResult(new JobSessionResult { Started = true });
 
