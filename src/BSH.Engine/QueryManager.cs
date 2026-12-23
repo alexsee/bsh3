@@ -557,7 +557,7 @@ public class QueryManager : IQueryManager
         var fileType = reader.GetInt32("fileType").ToFileTypeKind();
         if (fileType == FileTypeKind.RegularCopy)
         {
-            return (GetFileNameFromDrive(FileTableRow.FromReaderFileVersion(reader)), false);
+            return (GetFileNameFromDrive(FileTableRow.FromReaderFile(reader)), false);
         }
 
         if (fileType == FileTypeKind.Unknown)
