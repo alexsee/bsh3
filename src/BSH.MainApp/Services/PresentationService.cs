@@ -4,6 +4,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
+using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Contracts.Database;
 using Brightbits.BSH.Engine.Database;
@@ -191,7 +192,7 @@ public class PresentationService : IPresentationService
             [new UICommand("MsgBox_OK".GetLocalizedOrKey())]);
     }
 
-    public async Task ShowFileExceptionsAsync(IReadOnlyCollection<FileExceptionEntry> files)
+    public async Task ShowFileExceptionsAsync(IReadOnlyCollection<FileExceptionEntry> files, ActionType action)
     {
         var items = files
             .Select(entry => entry.File == null
@@ -199,8 +200,17 @@ public class PresentationService : IPresentationService
                 : $"{entry.File.FileNamePath()}{Environment.NewLine}{GetExceptionMessage(entry)}")
             .ToList();
 
-        await ShowFailedFilesDialogAsync("Status_FilesNotCopied_Title".GetLocalizedOrKey(), items, null);
+        await ShowFailedFilesDialogAsync(GetFileExceptionsTitleKey(action).GetLocalizedOrKey(), items, null);
     }
+
+    internal static string GetFileExceptionsTitleKey(ActionType action) => action switch
+    {
+        ActionType.Backup => "Status_Errors_Backup_Title",
+        ActionType.Restore => "Status_Errors_Restore_Title",
+        ActionType.Delete => "Status_Errors_Delete_Title",
+        ActionType.Modify => "Status_Errors_Modify_Title",
+        _ => "Status_Errors_Other_Title"
+    };
 
     public async Task ShowLastBackupFailedFilesAsync(LastBackupResult result)
     {
@@ -229,7 +239,7 @@ public class PresentationService : IPresentationService
             {
                 MaxHeight = 360,
                 SelectionMode = ListViewSelectionMode.None,
-                ItemsSource = items
+                ItemsSource = items.Select(item => new TextBlock { Text = item, TextWrapping = TextWrapping.Wrap }).ToList()
             });
 
             if (footer != null)
@@ -366,8 +376,14 @@ public class PresentationService : IPresentationService
         command?.Invoked?.Invoke(command);
     }
 
-    private static string GetExceptionMessage(FileExceptionEntry entry)
+    internal static string GetExceptionMessage(FileExceptionEntry entry)
     {
+        // Engine texts always use the German culture set in App, so take this one from the app's resources.
+        if (entry.Exception is DatabaseFileNotUpdatedException)
+        {
+            return "Status_DatabaseNotUpdated_Text".GetLocalizedOrKey();
+        }
+
         if (entry.Exception is FileNotProcessedException && entry.Exception.InnerException != null)
         {
             return entry.Exception.InnerException.Message;

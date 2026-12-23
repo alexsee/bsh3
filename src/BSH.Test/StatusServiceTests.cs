@@ -3,9 +3,13 @@
 
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Brightbits.BSH.Engine;
+using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Jobs;
+using Brightbits.BSH.Engine.Models;
 using BSH.MainApp.Contracts;
+using BSH.MainApp.Helpers;
 using BSH.MainApp.Models;
 using BSH.MainApp.Services;
 using BSH.Test.Fakes;
@@ -48,11 +52,55 @@ public class StatusServiceTests
         Assert.That(first.ProgressUpdates, Does.Contain((5, 1)));
     }
 
+    [TestCase(ActionType.Backup)]
+    [TestCase(ActionType.Restore)]
+    [TestCase(ActionType.Delete)]
+    [TestCase(ActionType.Modify)]
+    public void ReportExceptionsPassesTheRunningActionToTheDialog(ActionType action)
+    {
+        var presentationService = new RecordingPresentationService();
+        var statusService = new StatusService(new FakeConfigurationManager(), presentationService);
+
+        statusService.ReportAction(action, silent: false);
+        statusService.ReportExceptions([new FileExceptionEntry { Exception = new DatabaseFileNotUpdatedException() }], silent: false);
+
+        Assert.That(presentationService.ExceptionActions, Is.EqualTo(new[] { action }));
+    }
+
+    [TestCase(ActionType.Backup, "Status_Errors_Backup_Title")]
+    [TestCase(ActionType.Restore, "Status_Errors_Restore_Title")]
+    [TestCase(ActionType.Delete, "Status_Errors_Delete_Title")]
+    [TestCase(ActionType.Modify, "Status_Errors_Modify_Title")]
+    [TestCase(ActionType.Check, "Status_Errors_Other_Title")]
+    public void FileExceptionsTitleFitsTheAction(ActionType action, string expectedKey)
+    {
+        Assert.That(PresentationService.GetFileExceptionsTitleKey(action), Is.EqualTo(expectedKey));
+    }
+
+    [Test]
+    public void DatabaseErrorUsesTheLocalizedAppText()
+    {
+        var message = PresentationService.GetExceptionMessage(new FileExceptionEntry { Exception = new DatabaseFileNotUpdatedException() });
+
+        Assert.That(message, Is.EqualTo("Status_DatabaseNotUpdated_Text".GetLocalizedOrKey()));
+    }
+
     private static StatusService CreateService()
     {
         return new StatusService(
             new FakeConfigurationManager(),
             new FakePresentationService());
+    }
+
+    private sealed class RecordingPresentationService : FakePresentationService
+    {
+        public List<ActionType> ExceptionActions { get; } = [];
+
+        public override Task ShowFileExceptionsAsync(IReadOnlyCollection<FileExceptionEntry> files, ActionType action)
+        {
+            ExceptionActions.Add(action);
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class RecordingStatusReport : IStatusReport

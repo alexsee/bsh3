@@ -7,7 +7,9 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Models;
+using BSH.MainApp.Services;
 using NUnit.Framework;
 
 namespace BSH.Test;
@@ -195,6 +197,15 @@ public class WinUiResourceParityTests
             "Schedule enum localization keys missing from en-us: " + string.Join(", ", missingEnglish));
         Assert.That(missingGerman, Is.Empty,
             "Schedule enum localization keys missing from de-de: " + string.Join(", ", missingGerman));
+    }
+
+    [Test]
+    public void ErrorDialogTitleKeysArePresentInBothResourceFiles()
+    {
+        var keys = Enum.GetValues<ActionType>().Select(PresentationService.GetFileExceptionsTitleKey).Distinct().ToList();
+
+        Assert.That(LoadResourceKeys(EnglishResourcesPath).Keys, Is.SupersetOf(keys));
+        Assert.That(LoadResourceKeys(GermanResourcesPath).Keys, Is.SupersetOf(keys));
     }
 
     [Test]

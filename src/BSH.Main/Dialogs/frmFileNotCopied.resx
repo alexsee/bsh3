@@ -283,7 +283,7 @@
     <value>Top, Left, Right</value>
   </data>
   <data name="lblText.Text" xml:space="preserve">
-    <value>Es konnten nicht alle Dateien korrekt gesichert werden. Beheben Sie die Probleme und starten Sie eine erneute Sicherung. Die betroffenen Dateien wurden dem Protokoll hinzugefügt.</value>
+    <value>Der Vorgang konnte nicht vollständig ausgeführt werden. Beheben Sie die aufgeführten Probleme und versuchen Sie es erneut. Die Probleme wurden dem Protokoll hinzugefügt.</value>
   </data>
   <data name="&gt;&gt;lvFiles.Type" xml:space="preserve">
     <value>System.Windows.Forms.ListView, System.Windows.Forms, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
@@ -375,7 +375,7 @@
     <value>864, 665</value>
   </data>
   <data name="Label2.Text" xml:space="preserve">
-    <value>Dateien konnten nicht kopiert werden</value>
+    <value>Es sind Fehler aufgetreten</value>
   </data>
   <data name="cmdCancel.Location" type="System.Drawing.Point, System.Drawing">
     <value>705, 12</value>

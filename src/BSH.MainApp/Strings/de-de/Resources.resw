@@ -1185,8 +1185,23 @@ Zwei Ordner mit demselben Namen können nicht zusammen gesichert werden, weil si
   <data name="Status_Cancel" xml:space="preserve">
     <value>Abbrechen</value>
   </data>
-  <data name="Status_FilesNotCopied_Title" xml:space="preserve">
-    <value>Dateien konnten nicht kopiert werden</value>
+  <data name="Status_DatabaseNotUpdated_Text" xml:space="preserve">
+    <value>Die Datenbank auf dem Sicherungsmedium konnte nicht aktualisiert werden. Prüfen Sie, ob das Medium verbunden ist, und versuchen Sie es erneut.</value>
+  </data>
+  <data name="Status_Errors_Backup_Title" xml:space="preserve">
+    <value>Fehler bei der Sicherung</value>
+  </data>
+  <data name="Status_Errors_Delete_Title" xml:space="preserve">
+    <value>Fehler beim Löschen</value>
+  </data>
+  <data name="Status_Errors_Modify_Title" xml:space="preserve">
+    <value>Fehler beim Ändern der Sicherungen</value>
+  </data>
+  <data name="Status_Errors_Other_Title" xml:space="preserve">
+    <value>Es sind Fehler aufgetreten</value>
+  </data>
+  <data name="Status_Errors_Restore_Title" xml:space="preserve">
+    <value>Fehler bei der Wiederherstellung</value>
   </data>
   <data name="Status_FilesProcessed" xml:space="preserve">
     <value>Dateien verarbeitet</value>

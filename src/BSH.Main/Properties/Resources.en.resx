@@ -715,6 +715,24 @@ A directory with the same name is already being backed up. Backup Service Home c
   <data name="INFO_BACKUP_OLD_TITLE" xml:space="preserve">
     <value>Backup outdated</value>
   </data>
+  <data name="DLG_ERRORS_BACKUP_TITLE" xml:space="preserve">
+    <value>Errors during backup</value>
+  </data>
+  <data name="DLG_ERRORS_DELETE_TITLE" xml:space="preserve">
+    <value>Errors while deleting</value>
+  </data>
+  <data name="DLG_ERRORS_MODIFY_TITLE" xml:space="preserve">
+    <value>Errors while changing backups</value>
+  </data>
+  <data name="DLG_ERRORS_OTHER_TITLE" xml:space="preserve">
+    <value>Errors occurred</value>
+  </data>
+  <data name="DLG_ERRORS_RESTORE_TITLE" xml:space="preserve">
+    <value>Errors during restore</value>
+  </data>
+  <data name="DLG_ERRORS_WHOLE_JOB" xml:space="preserve">
+    <value>Entire operation</value>
+  </data>
   <data name="INFO_BACKUP_SUCCESSFUL_TEXT" xml:space="preserve">
     <value>Planned backup was performed successfully.</value>
   </data>

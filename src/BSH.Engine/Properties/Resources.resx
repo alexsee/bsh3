@@ -123,6 +123,9 @@
 
 Stellen Sie es stattdessen in einem Ordner Ihrer Wahl wieder her.</value>
   </data>
+  <data name="ERROR_DATABASE_NOT_UPDATED" xml:space="preserve">
+    <value>Die Datenbank auf dem Sicherungsmedium konnte nicht aktualisiert werden. Prüfen Sie, ob das Medium verbunden ist, und versuchen Sie es erneut.</value>
+  </data>
   <data name="ERROR_DECRYPTED_SIZE_MISMATCH" xml:space="preserve">
     <value>Die entschlüsselte Datei hat nicht die erwartete Größe. Die Datei im Backup wurde nicht geändert.</value>
   </data>

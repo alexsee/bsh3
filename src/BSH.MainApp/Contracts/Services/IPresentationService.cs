@@ -1,6 +1,7 @@
 ﻿// Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
+using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
 using BSH.MainApp.Models;
@@ -25,7 +26,7 @@ public interface IPresentationService
     Task<(bool, EditBackupViewModel)> ShowEditBackupWindowAsync(EditBackupViewModel backupViewModel);
     Task<bool> ShowDeleteBackupWindowAsync();
     Task ShowErrorInsufficientDiskSpaceAsync();
-    Task ShowFileExceptionsAsync(IReadOnlyCollection<FileExceptionEntry> files);
+    Task ShowFileExceptionsAsync(IReadOnlyCollection<FileExceptionEntry> files, ActionType action);
     Task ShowLastBackupFailedFilesAsync(LastBackupResult result);
     Task ShowMainWindowAsync();
     Task ShowStatusWindowAsync();

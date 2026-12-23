@@ -1902,6 +1902,60 @@ namespace BSH.Main.Properties {
         }
         
         /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Fehler bei der Sicherung ähnelt.
+        /// </summary>
+        public static string DLG_ERRORS_BACKUP_TITLE {
+            get {
+                return ResourceManager.GetString("DLG_ERRORS_BACKUP_TITLE", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Fehler beim Löschen ähnelt.
+        /// </summary>
+        public static string DLG_ERRORS_DELETE_TITLE {
+            get {
+                return ResourceManager.GetString("DLG_ERRORS_DELETE_TITLE", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Fehler beim Ändern der Sicherungen ähnelt.
+        /// </summary>
+        public static string DLG_ERRORS_MODIFY_TITLE {
+            get {
+                return ResourceManager.GetString("DLG_ERRORS_MODIFY_TITLE", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Es sind Fehler aufgetreten ähnelt.
+        /// </summary>
+        public static string DLG_ERRORS_OTHER_TITLE {
+            get {
+                return ResourceManager.GetString("DLG_ERRORS_OTHER_TITLE", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Fehler bei der Wiederherstellung ähnelt.
+        /// </summary>
+        public static string DLG_ERRORS_RESTORE_TITLE {
+            get {
+                return ResourceManager.GetString("DLG_ERRORS_RESTORE_TITLE", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Gesamter Vorgang ähnelt.
+        /// </summary>
+        public static string DLG_ERRORS_WHOLE_JOB {
+            get {
+                return ResourceManager.GetString("DLG_ERRORS_WHOLE_JOB", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Die geplante Sicherung wurde erfolgreich abgeschlossen. ähnelt.
         /// </summary>
         public static string INFO_BACKUP_SUCCESSFUL_TEXT {

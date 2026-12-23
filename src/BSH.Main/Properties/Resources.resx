@@ -767,6 +767,24 @@ Ein Verzeichnis mit dem selben Namen wird bereits gesichert. Backup Service Home
   <data name="INFO_BACKUP_OLD_TITLE" xml:space="preserve">
     <value>Datensicherung veraltet</value>
   </data>
+  <data name="DLG_ERRORS_BACKUP_TITLE" xml:space="preserve">
+    <value>Fehler bei der Sicherung</value>
+  </data>
+  <data name="DLG_ERRORS_DELETE_TITLE" xml:space="preserve">
+    <value>Fehler beim Löschen</value>
+  </data>
+  <data name="DLG_ERRORS_MODIFY_TITLE" xml:space="preserve">
+    <value>Fehler beim Ändern der Sicherungen</value>
+  </data>
+  <data name="DLG_ERRORS_OTHER_TITLE" xml:space="preserve">
+    <value>Es sind Fehler aufgetreten</value>
+  </data>
+  <data name="DLG_ERRORS_RESTORE_TITLE" xml:space="preserve">
+    <value>Fehler bei der Wiederherstellung</value>
+  </data>
+  <data name="DLG_ERRORS_WHOLE_JOB" xml:space="preserve">
+    <value>Gesamter Vorgang</value>
+  </data>
   <data name="INFO_BACKUP_SUCCESSFUL_TEXT" xml:space="preserve">
     <value>Die geplante Sicherung wurde erfolgreich abgeschlossen.</value>
   </data>
