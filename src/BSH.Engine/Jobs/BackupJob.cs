@@ -258,29 +258,24 @@ public class BackupJob : Job
                 var file = files[i];
                 ReportProgress(files.Count, i);
 
-                var isModifiedFile = true;
-
                 try
                 {
                     ReportFileProgress(file.FileNamePath());
 
-                    var filePath = ToDatabaseFilePath(Path.GetFileName(file.FileRoot), file.FilePath);
+                    var filePath = GetDatabaseFilePath(file);
                     var fileId = await backupMutationRepository.GetFileIdAsync(dbClient, file.FileName, filePath);
-                    file.FileId = fileId?.ToString();
 
                     if (await FindStoredFileAsync(dbClient, fileId, file, checkMedium: true) is { } fileVersionId)
                     {
                         reusedFileVersionIds.Add(fileVersionId);
-                        isModifiedFile = false;
                     }
-
-                    if (isModifiedFile)
+                    else
                     {
                         SaveJunction(file, dbClient, progress);
 
                         _logger.Debug("Copy file {FileName} to backup device.", file.FileNamePath());
 
-                        await CopyFileToDeviceAsync(file, newVersionId, newVersionDate, dbClient, progress);
+                        await CopyFileToDeviceAsync(file, fileId, newVersionId, newVersionDate, dbClient, progress);
                         _logger.Debug("{FileName} backed up successfully.", file.FileNamePath());
 
                         newFiles = true;
@@ -574,7 +569,7 @@ public class BackupJob : Job
         var sizesToCopy = new List<double>();
         foreach (var file in files)
         {
-            var filePath = ToDatabaseFilePath(Path.GetFileName(file.FileRoot), file.FilePath);
+            var filePath = GetDatabaseFilePath(file);
             var fileId = await backupMutationRepository.GetFileIdAsync(dbClient, file.FileName, filePath);
             if (await FindStoredFileAsync(dbClient, fileId, file, checkMedium: false) == null)
             {
@@ -624,7 +619,7 @@ public class BackupJob : Job
         try
         {
             var remoteFile = StoragePath.BuildRemoteFilePath(
-                storedFile.VersionDate, ToDatabaseFilePath(Path.GetFileName(file.FileRoot), file.FilePath), file.FileName, storedFile.LongFileName);
+                storedFile.VersionDate, GetDatabaseFilePath(file), file.FileName, storedFile.LongFileName);
             if (StoragePath.IsStoredCompletely(storage, storedFile.FileType, remoteFile, (long)file.FileSize))
             {
                 return true;
@@ -713,7 +708,7 @@ public class BackupJob : Job
     /// </summary>
     /// <param name="useVss">True for the retry, which reads from a volume shadow copy. A further failure is reported and not retried.</param>
     /// <exception cref="FileNotProcessedException"></exception>
-    private async Task CopyFileToDeviceAsync(FileTableRow file, long newVersionId, string newVersionDate, DbClient dbClient, BackupProgress progress, bool useVss = false)
+    private async Task CopyFileToDeviceAsync(FileTableRow file, long? fileId, long newVersionId, string newVersionDate, DbClient dbClient, BackupProgress progress, bool useVss = false)
     {
         var localFileName = file.FileNamePath();
         var remoteFileName = Path.Combine(newVersionDate, Path.GetFileName(file.FileRoot), file.FilePath, file.FileName);
@@ -753,7 +748,7 @@ public class BackupJob : Job
                 throw new FileNotProcessedException(ex, true);
             }
 
-            await CopyFileToDeviceAsync(file, newVersionId, newVersionDate, dbClient, progress, useVss: true);
+            await CopyFileToDeviceAsync(file, fileId, newVersionId, newVersionDate, dbClient, progress, useVss: true);
             return;
         }
         catch (Exception ex)
@@ -765,7 +760,7 @@ public class BackupJob : Job
                 throw new FileNotProcessedException(ex);
             }
 
-            await CopyFileToDeviceAsync(file, newVersionId, newVersionDate, dbClient, progress, useVss: true);
+            await CopyFileToDeviceAsync(file, fileId, newVersionId, newVersionDate, dbClient, progress, useVss: true);
             return;
         }
         finally
@@ -782,7 +777,7 @@ public class BackupJob : Job
             throw new FileNotProcessedException();
         }
 
-        progress.Add(() => AddFileVersionDatabaseEntryAsync(dbClient, file, newVersionId, longFileName, compress, encrypt));
+        progress.Add(() => AddFileVersionDatabaseEntryAsync(dbClient, file, fileId, newVersionId, longFileName, compress, encrypt));
     }
 
     private string PrepareVssTempFile(string localFileName, FileTableRow file)
@@ -888,14 +883,11 @@ public class BackupJob : Job
         return "\\" + Path.Combine(rootName, relativePath) + "\\";
     }
 
-    private async Task AddFileVersionDatabaseEntryAsync(DbClient dbClient, FileTableRow file, long newVersionId, string longFileName, bool compress, bool encrypt)
-    {
-        var databasePath = ToDatabaseFilePath(Path.GetFileName(file.FileRoot), file.FilePath);
-        if (!file.FilePath.EndsWith("\\", StringComparison.OrdinalIgnoreCase))
-        {
-            file.FilePath += "\\";
-        }
+    private static string GetDatabaseFilePath(FileTableRow file) =>
+        ToDatabaseFilePath(Path.GetFileName(file.FileRoot), file.FilePath);
 
+    private async Task AddFileVersionDatabaseEntryAsync(DbClient dbClient, FileTableRow file, long? fileId, long newVersionId, string longFileName, bool compress, bool encrypt)
+    {
         var isLocalStorage = storage.Kind == StorageProviderKind.LocalFileSystem;
         FileTypeKind fileType;
         if (encrypt)
@@ -911,15 +903,16 @@ public class BackupJob : Job
             fileType = isLocalStorage ? FileTypeKind.RegularCopy : FileTypeKind.StoredCopy;
         }
 
-        if (!long.TryParse(file.FileId, out var fileId))
+        if (fileId == null)
         {
+            var databasePath = GetDatabaseFilePath(file);
             fileId = await backupMutationRepository.GetFileIdAsync(dbClient, file.FileName, databasePath)
                 ?? await backupMutationRepository.CreateFileAsync(dbClient, file.FileName, databasePath);
         }
 
         await backupMutationRepository.AddFileVersionWithLinkAsync(
             dbClient,
-            fileId,
+            fileId.Value,
             newVersionId,
             file.FileSize,
             file.FileDateCreated,

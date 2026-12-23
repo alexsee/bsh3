@@ -10,11 +10,6 @@ namespace Brightbits.BSH.Engine.Models;
 
 public class FileTableRow
 {
-    public string FileId
-    {
-        get; set;
-    }
-
     public string FileName
     {
         get; set;
@@ -104,7 +99,6 @@ public class FileTableRow
     {
         return new FileTableRow()
         {
-            FileId = reader.GetInt32("fileID").ToString(),
             FileName = reader.GetString("fileName"),
             FilePath = reader.GetString("filePath"),
             FileSize = reader.GetDouble("fileSize"),
@@ -122,7 +116,6 @@ public class FileTableRow
     {
         return new FileTableRow()
         {
-            FileId = reader.GetInt32("fileID").ToString(),
             FileName = reader.GetString("fileName"),
             FilePath = reader.GetString("filePath"),
             FileSize = reader.GetDouble("fileSize"),
