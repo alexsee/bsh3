@@ -33,6 +33,7 @@ Responsibilities:
 - cancel for the user through `JobRuntime.Cancel`, stop for the system through `JobRuntime.Interrupt`; `JobRuntime.PrepareAsync` creates the `CancellationTokenSource`
 - `JobSessionRunner` invokes `IBackupService`
 - coordinate UI affordances (status window, overwrite prompts, exception dialogs)
+- limit progress updates. Jobs report every file and can be much faster than the UI. WinUI view models keep only the latest progress and queue at most one low-priority update for each kind (`LatestValueUpdater`), so the end of a job never waits behind old progress. WinForms skips updates that follow within 100 ms
 
 ### 2) Engine service layer (shared)
 - `Brightbits.BSH.Engine.Services.BackupService` is the single entrypoint for all job types.
