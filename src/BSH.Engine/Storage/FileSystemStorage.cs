@@ -378,6 +378,11 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
 
         if (!File.Exists(remoteFilePath))
         {
+            if (!Directory.Exists(backupFolder))
+            {
+                throw new DirectoryNotFoundException($"Backup folder '{backupFolder}' is not available.");
+            }
+
             return;
         }
 
@@ -395,6 +400,12 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
         DeleteFileFromStorage(remoteFile + ".enc");
     }
 
+    public long? GetFileSize(string remoteFile)
+    {
+        var file = new FileInfo(Path.Combine(backupFolder, CleanRemoteFileName(remoteFile)));
+        return file.Exists ? file.Length : null;
+    }
+
     public bool DeleteDirectory(string remoteDirectory)
     {
         try
@@ -404,7 +415,8 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
         }
         catch (DirectoryNotFoundException)
         {
-            return true;
+            // Without the medium, the directory may still exist.
+            return Directory.Exists(backupFolder);
         }
         catch (Exception ex)
         {

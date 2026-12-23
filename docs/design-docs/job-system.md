@@ -139,19 +139,21 @@ ignores these exclusions, because removing one later would create a shared root.
   - detect unchanged files for incremental linking
   - copy to storage (plain/compress/encrypt)
   - fallback path: retry with VSS for difficult I/O cases
-  - queue `fileversiontable` + `filelink` for the next save. `BackupProgress` saves in short transactions and only entries older than 30 seconds, because Windows can report a file as copied before it is on the disk. No transaction is open while files are copied
+  - queue the entries of copied files (`fileStatus = 2`) for the next save. Links to files that are already stored are saved only when the backup finishes, so a hidden backup never keeps files alive that the user deletes. `BackupProgress` saves in short transactions and only entries older than 30 seconds, because Windows can report a file as copied before it is on the disk. No transaction is open while files are copied
 - cancellation/error handling:
   - a source folder or subfolder that cannot be read is reported as a file error
   - if a source folder itself cannot be read and there are no new files: remove the new version, mark error, and leave the last backup and its date unchanged
   - on cancel by the user, or if the medium is full: remove the files and entries of all unfinished backups (`UnfinishedBackups`)
-  - on `JobRuntime.Interrupt` (application exit, shutdown, battery pause, backup system stopped): save the entries and keep the version unfinished
-  - if medium becomes unwritable: keep the version unfinished and mark error
+  - on `JobRuntime.Interrupt` (application exit, shutdown, battery pause, backup system stopped): save the entries that waited long enough and keep the version unfinished
+  - if a local medium becomes unwritable: stop, save nothing more, keep the version unfinished, and mark error
 - commit behavior:
-  - if files were copied, or the stored files or empty folders differ from the last backup (for example after deletions), or it reuses files of an unfinished backup: set `versionStatus = 0`
+  - if files were copied, or the stored files or empty folders differ from the last backup (for example after deletions), or it contains a file that the last backup does not: in one transaction, add the links, set `fileStatus = 1` and `versionStatus = 0`
   - else: remove the new version and attempt “refresh” by directory rename + version date update. A backup that only links files of other backups has no directory, so only its date changes
   - after file errors, or when the sources contain no files at all, missing files do not count as a difference. They may only be unreadable
   - then remove older unfinished backups. Files that the new backup reuses stay in their directory. If a source folder could not be read, unfinished backups are kept
-- after an interruption or crash, the next backup treats files of the unfinished version like other stored files and does not copy them again. A full backup reuses only those
+  - reused files of an unfinished backup stay in its folder but move to the new backup: `filePackage` points to an extra version row with the date of that folder and `versionStatus = -<ID of the new backup>`. `QueryManager` shows them as stored by the new backup
+  - a folder is never deleted while another version has the same date, and a new version never takes a date that is already used
+- after an interruption or crash, the next backup does not copy files of the unfinished version again if they are on the medium with the expected size and match the current encryption setting and password. `fileHash` holds the password hash until the backup finishes. A full backup reuses only those files. Older releases ignore them because of `fileStatus = 2`
 - update configuration counters and free-space info
 - close DB pools and upload DB file to storage (`UpdateDatabaseOnStorage`)
 6. Observer receives final `JobState` and exception list.
@@ -184,6 +186,7 @@ ignores these exclusions, because removing one later would create a shared root.
 - mark `versionStatus = 1`
 - after cancellation, keep the version and mark the remaining files as usable again
 - commit
+- if no finished backup is left, remove unfinished backups too
 - for file-system storage, attempt cleanup of unreferenced version directories
 - bump storage-generation marker (`OldBackupPrevent`)
 - upload updated database to storage

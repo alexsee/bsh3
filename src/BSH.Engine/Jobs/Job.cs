@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Data;
 using System.Globalization;
 using System.IO;
 using System.Threading;
@@ -257,6 +258,16 @@ public abstract class Job : IDisposable
         {
             throw new FileNotProcessedException(ex);
         }
+    }
+
+    protected void DeleteFileFromDevice(DataRow file)
+    {
+        DeleteFileFromDevice(
+            file["fileName"].ToString(),
+            file["filePath"].ToString(),
+            file["longfilename"].ToString(),
+            file["versionDate"].ToString(),
+            file["fileType"].ToString());
     }
 
     /// <summary>

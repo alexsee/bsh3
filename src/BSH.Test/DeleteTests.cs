@@ -852,6 +852,7 @@ public class DeleteTests
             DeletedEncrypted.Add(remoteFile);
         }
 
+        public long? GetFileSize(string remoteFile) => null;
         public bool DeleteDirectory(string remoteDirectory) => true;
         public bool RenameDirectory(string remoteDirectorySource, string remoteDirectoryTarget) => true;
         public void UploadDatabaseFile(string databaseFile)

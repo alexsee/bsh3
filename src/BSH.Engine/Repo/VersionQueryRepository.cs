@@ -35,28 +35,26 @@ public class VersionQueryRepository : IVersionQueryRepository
         return result;
     }
 
-    public async Task<bool> UsesFilesOfUnfinishedVersionAsync(DbClient dbClient, long versionId)
-    {
-        var result = await dbClient.ExecuteScalarAsync(
-            CommandType.Text,
-            "SELECT EXISTS (SELECT 1 FROM versiontable v " +
-            "INNER JOIN fileversiontable f ON f.filePackage = v.versionID " +
-            "INNER JOIN filelink l ON l.fileversionID = f.fileversionID " +
-            "WHERE v.versionStatus = 2 AND v.versionID <> @version AND l.versionID = @version)",
-            [("version", versionId)]);
-        return Convert.ToInt32(result) == 1;
-    }
+    public Task<bool> HasFilesMissingInAsync(DbClient dbClient, long versionId, long? otherVersionId) => ExistsAsync(
+        dbClient,
+        "SELECT fileversionID FROM filelink WHERE versionID = @version " +
+        "EXCEPT SELECT fileversionID FROM filelink WHERE versionID = @other",
+        ("version", versionId), ("other", otherVersionId ?? -1));
 
-    public async Task<bool> HasFilesUsedByOtherVersionsAsync(DbClient dbClient, long versionId)
-    {
-        var result = await dbClient.ExecuteScalarAsync(
-            CommandType.Text,
-            "SELECT EXISTS (SELECT 1 FROM fileversiontable f " +
-            "INNER JOIN filelink l ON l.fileversionID = f.fileversionID " +
-            "WHERE f.filePackage = @version AND l.versionID <> @version)",
-            [("version", versionId)]);
-        return Convert.ToInt32(result) == 1;
-    }
+    public Task<bool> IsDirectoryUsedByOtherVersionsAsync(DbClient dbClient, long versionId) => ExistsAsync(
+        dbClient,
+        "SELECT 1 FROM fileversiontable f " +
+        "INNER JOIN filelink l ON l.fileversionID = f.fileversionID " +
+        "WHERE f.filePackage = @version AND l.versionID <> @version " +
+        "UNION ALL SELECT 1 FROM versiontable a INNER JOIN versiontable b ON b.versionDate = a.versionDate " +
+        "WHERE a.versionID = @version AND b.versionID <> @version",
+        ("version", versionId));
+
+    public Task<bool> IsVersionDateUsedAsync(DbClient dbClient, string versionDate) => ExistsAsync(
+        dbClient, "SELECT 1 FROM versiontable WHERE versionDate = @versionDate", ("versionDate", versionDate));
+
+    private static async Task<bool> ExistsAsync(DbClient dbClient, string query, params (string, object)[] parameters) =>
+        Convert.ToInt32(await dbClient.ExecuteScalarAsync(CommandType.Text, "SELECT EXISTS (" + query + ")", parameters)) == 1;
 
     public async Task<bool> HaveSameContentAsync(DbClient dbClient, long versionId, long otherVersionId)
     {
@@ -185,7 +183,10 @@ public class VersionQueryRepository : IVersionQueryRepository
     {
         return await dbClient.ExecuteDataReaderAsync(
             CommandType.Text,
-            "SELECT versiondate FROM versiontable WHERE versionid NOT IN (SELECT filepackage FROM fileversiontable)",
+            // Another backup with files can have the same date and therefore the same directory.
+            "SELECT versiondate FROM versiontable WHERE versionid NOT IN (SELECT filepackage FROM fileversiontable) " +
+            "AND NOT EXISTS (SELECT 1 FROM versiontable o INNER JOIN fileversiontable f ON f.filePackage = o.versionID " +
+            "WHERE o.versionDate = versiontable.versionDate)",
             null);
     }
 
@@ -262,7 +263,8 @@ public class VersionQueryRepository : IVersionQueryRepository
             "FROM fileversiontable AS fvt " +
             "INNER JOIN filetable AS ft ON ft.fileID = fvt.fileID " +
             "INNER JOIN versiontable AS vt ON vt.versionID = fvt.filePackage " +
-            "WHERE fvt.fileType IN (5, 6) " +
+            // Backups after the decryption do not reuse encrypted files of unfinished backups.
+            "WHERE fvt.fileType IN (5, 6) AND vt.versionStatus <> 2 " +
             "ORDER BY fvt.fileversionid",
             null);
     }

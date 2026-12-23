@@ -79,6 +79,28 @@ public static class StoragePath
     }
 
     /// <summary>
+    /// Returns whether the backup device has the file with the size that a complete copy has. The size of
+    /// an archive is not known in advance, so an archive only must not be empty.
+    /// </summary>
+    /// <param name="fileSize">The size of the original file.</param>
+    public static bool IsStoredCompletely(IStorageProvider storage, FileTypeKind kind, string remoteFile, long fileSize)
+    {
+        ArgumentNullException.ThrowIfNull(storage);
+
+        const int encryptionBlockSize = 16;
+        return kind switch
+        {
+            FileTypeKind.RegularCopy or FileTypeKind.StoredCopy =>
+                storage.GetFileSize(remoteFile) == fileSize,
+            FileTypeKind.Compressed or FileTypeKind.StoredCompressed =>
+                storage.GetFileSize(remoteFile + ".zip") > 0,
+            FileTypeKind.StoredEncrypted or FileTypeKind.Encrypted =>
+                storage.GetFileSize(remoteFile + ".enc") == ((fileSize / encryptionBlockSize) + 1) * encryptionBlockSize,
+            _ => false,
+        };
+    }
+
+    /// <summary>
     /// Deletes a single file from the backup device, dispatching on the file type.
     /// Unknown types are a no-op.
     /// </summary>

@@ -28,6 +28,7 @@ public interface IBackupService
     Task UpdateVersionAsync(string version, VersionDetails versionDetails);
     /// <param name="interruptToken">Cancelled together with <paramref name="cancellationToken"/> if the copied files should be kept for the next backup.</param>
     Task StartBackup(string title, string description, IJobReport jobReport, CancellationToken cancellationToken, bool fullBackup = false, string sources = "", bool silent = false, CancellationToken interruptToken = default);
+    /// <param name="version">The backup to delete, or null to only remove what unfinished backups left behind.</param>
     Task StartDelete(string version, IJobReport jobReport, CancellationToken cancellationToken, bool silent = false);
     Task StartDeleteSingle(string fileFilter, string pathFilter, IJobReport jobReport, CancellationToken cancellationToken, bool silent = false, IReadOnlyList<int> versionIds = null);
     Task StartEdit(IJobReport jobReport, CancellationToken cancellationToken, bool silent = false);

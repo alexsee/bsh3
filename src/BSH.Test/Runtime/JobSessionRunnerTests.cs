@@ -398,6 +398,19 @@ public class JobSessionRunnerTests
     }
 
     [Test]
+    public async Task RunBatchDeleteAsync_WithoutVersions_RemovesUnfinishedBackups()
+    {
+        var backupService = new BackupServiceStub { CheckMediaResult = true };
+        using var jobRuntime = new JobRuntime(backupService, () => false, _ => false, (_, _) => Task.FromResult(false));
+        var runner = new JobSessionRunner(backupService, jobRuntime);
+
+        var result = await runner.RunBatchDeleteAsync([], new JobReportStub(), statusDialog: false);
+
+        Assert.That(result.Succeeded, Is.True);
+        Assert.That(backupService.StartDeleteCalls, Is.EqualTo(1));
+    }
+
+    [Test]
     public async Task RunBatchDeleteAsync_ReturnsTaskRunning_WhenAnotherTaskIsRunning()
     {
         var backupService = new BackupServiceStub();

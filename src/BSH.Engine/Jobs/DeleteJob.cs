@@ -27,6 +27,13 @@ public class DeleteJob : Job
     private static readonly ILogger _logger = Log.ForContext<DeleteJob>();
     private readonly IBackupMutationRepository backupMutationRepository;
 
+    // Version IDs start at 1.
+    private const int NoVersion = 0;
+
+    /// <summary>
+    /// The backup to delete. If it is null, only files of unfinished backups are removed, provided that
+    /// no finished backup exists.
+    /// </summary>
     public string Version
     {
         get; set;
@@ -79,8 +86,8 @@ public class DeleteJob : Job
 
             KeepSystemAwake();
 
-            var version = int.TryParse(Version, out var parsedVersion)
-                ? parsedVersion
+            var version = Version == null ? NoVersion
+                : int.TryParse(Version, out var parsedVersion) ? parsedVersion
                 : throw new ArgumentException("Invalid version ID.");
 
             using var files = versionQueryRepository.GetFilesToDeleteForVersion(dbClient, version);
@@ -159,6 +166,13 @@ public class DeleteJob : Job
             }
 
             dbClient.CommitTransaction();
+
+            if (!canceledBeforeMetadataCleanup && await queryManager.GetNumberOfVersionsAsync() == 0)
+            {
+                // The user deleted every backup. Hidden files of unfinished backups must not stay behind.
+                await new UnfinishedBackups(dbClient, storage, versionQueryRepository, backupMutationRepository, DeleteFileFromDevice)
+                    .RemoveAllAsync();
+            }
         }
 
         if (FileErrorList.Count > 0)
