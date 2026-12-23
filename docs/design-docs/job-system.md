@@ -69,7 +69,7 @@ Responsibilities:
 `JobState` values:
 - `NOT_STARTED` (zero value; `StatusService.JobState` and `StatusController.JobState` stay here until the first `ReportState`)
 - `RUNNING`
-- `CANCELED` (emitted by `BackupJob`, `RestoreJob`, and `JobSessionRunner`)
+- `CANCELED` (emitted by `BackupJob`, `RestoreJob`, `DeleteJob`, `DeleteSingleJob`, `EditJob`, and `JobSessionRunner`)
 - `ERROR`
 - `FINISHED`
 
@@ -245,7 +245,7 @@ ignores these exclusions, because removing one later would create a shared root.
 - One active engine task is enforced in `BackupService` via the `jobActive` flag (`currentTaskSync`). Jobs are created inside this lock. A job created earlier could still use a target that is changed before the job starts.
 - `JobRuntime.PrepareAsync` also refuses a start when `StatusService.IsTaskRunning` / `StatusController.IsTaskRunning` is true, or when a session is already active.
 - `JobRuntime` creates a `CancellationTokenSource` for each prepared session. Shells cancel through `JobRuntime.Cancel` or `JobRuntime.Interrupt`. Only `Cancel` removes the files that an unfinished backup has copied.
-- `BackupJob` and `RestoreJob` poll for cancellation during per-file loops.
+- `BackupJob`, `RestoreJob`, `DeleteJob`, `DeleteSingleJob`, and `EditJob` poll for cancellation during per-file loops.
 - Multi-item loops in `JobSessionRunner` (batch restore, batch delete) break when cancellation is signaled.
 
 ## Error handling and recovery behavior

@@ -110,30 +110,12 @@ public class DeleteSingleJob : Job
             dbClient.CommitTransaction();
         }
 
-        if (FileErrorList.Count > 0)
+        await FinishDeletionAsync(canceledBeforeMetadataCleanup);
+
+        if (!canceledBeforeMetadataCleanup)
         {
-            _logger.Error("{NumFiles} could not be deleted to device.", FileErrorList.Count);
+            _logger.Information("Deletion of single files finished. {NumFiles} files remain.", FileErrorList.Count);
         }
-
-        await UpdateFreeDiskSpaceAsync();
-
-        BumpStorageVersion();
-
-        DbClientFactory.ClosePool();
-        UpdateDatabaseOnStorage();
-        if (FileErrorList.Count > 0)
-        {
-            ReportExceptions(FileErrorList);
-        }
-
-        if (canceledBeforeMetadataCleanup)
-        {
-            ReportState(JobState.CANCELED);
-            return;
-        }
-
-        _logger.Information("Deletion of single files finished. {NumFiles} files remain.", FileErrorList.Count);
-        ReportState(FileErrorList.Count > 0 ? JobState.ERROR : JobState.FINISHED);
     }
 
     private static void LogDeleteStart(IReadOnlyList<int> scopedVersions)

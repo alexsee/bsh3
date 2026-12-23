@@ -128,12 +128,7 @@ public class DeleteJob : Job
 
                 try
                 {
-                    DeleteFileFromDevice(
-                        file["fileName"].ToString(),
-                        file["filePath"].ToString(),
-                        file["longfilename"].ToString(),
-                        file["versionDate"].ToString(),
-                        file["fileType"].ToString());
+                    DeleteFileFromDevice(file);
                 }
                 catch (Exception ex)
                 {
@@ -180,32 +175,12 @@ public class DeleteJob : Job
             }
         }
 
-        if (FileErrorList.Count > 0)
+        await FinishDeletionAsync(canceledBeforeMetadataCleanup);
+
+        if (!canceledBeforeMetadataCleanup)
         {
-            _logger.Error("{NumFiles} could not be deleted to device.", FileErrorList.Count);
+            _logger.Information("Deletion of backup {Version} finished. {NumFiles} files remain.", Version, FileErrorList.Count);
         }
-
-        BumpStorageVersion();
-
-        await UpdateFreeDiskSpaceAsync();
-
-        DbClientFactory.ClosePool();
-
-        UpdateDatabaseOnStorage();
-
-        if (FileErrorList.Count > 0)
-        {
-            ReportExceptions(FileErrorList);
-        }
-
-        if (canceledBeforeMetadataCleanup)
-        {
-            ReportState(JobState.CANCELED);
-            return;
-        }
-
-        _logger.Information("Deletion of backup {Version} finished. {NumFiles} files remain.", Version, FileErrorList.Count);
-        ReportState(FileErrorList.Count > 0 ? JobState.ERROR : JobState.FINISHED);
     }
 
     private async Task DeleteOrphanedStorageFoldersAsync(
