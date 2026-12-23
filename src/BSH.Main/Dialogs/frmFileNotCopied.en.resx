@@ -122,10 +122,10 @@
     <value>283, 32</value>
   </data>
   <data name="Label2.Text" xml:space="preserve">
-    <value>Files could not be copied</value>
+    <value>Errors occurred</value>
   </data>
   <data name="lblText.Text" xml:space="preserve">
-    <value>Some files could not be backed up correctly. Fix the issues and retry the backup. The affected files have been added to the log.</value>
+    <value>The operation could not be completed in full. Fix the problems listed below and try again. The problems have been added to the log.</value>
   </data>
   <data name="ColumnHeader1.Text" xml:space="preserve">
     <value>File</value>

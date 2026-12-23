@@ -3,6 +3,7 @@
 
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
 using BSH.MainApp.Contracts.Services;
@@ -45,7 +46,7 @@ public class FakePresentationService : IPresentationService
 
     public virtual Task ShowErrorInsufficientDiskSpaceAsync() => Task.CompletedTask;
 
-    public virtual Task ShowFileExceptionsAsync(IReadOnlyCollection<FileExceptionEntry> files) => Task.CompletedTask;
+    public virtual Task ShowFileExceptionsAsync(IReadOnlyCollection<FileExceptionEntry> files, ActionType action) => Task.CompletedTask;
 
     public virtual Task ShowLastBackupFailedFilesAsync(LastBackupResult result) => Task.CompletedTask;
 

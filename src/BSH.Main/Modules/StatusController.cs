@@ -42,6 +42,9 @@ public class StatusController
 
     private ActionType lastActionType = ActionType.Check;
 
+    // The error dialog can be reopened later, when another job may already have been reported.
+    private ActionType lastFilesExceptionAction = ActionType.Check;
+
     public JobState JobState
     {
         get; set;
@@ -152,6 +155,7 @@ public class StatusController
     public void ReportExceptions(Collection<FileExceptionEntry> files, bool silent)
     {
         LastFilesException = files;
+        lastFilesExceptionAction = lastActionType;
         if (files.Count == 0 || silent)
         {
             return;
@@ -283,26 +287,38 @@ public class StatusController
             return;
         }
 
-        // files with exceptions
-        using var dlgFileNotCopied = new frmFileNotCopied();
-        foreach (var entry in LastFilesException)
-        {
-            var innerException = entry.Exception.Message.ToString();
-
-            // show inner exception if file not processed exception
-            if (entry.Exception.GetType() == typeof(FileNotProcessedException) &&
-                entry.Exception.InnerException != null)
-            {
-                innerException = entry.Exception.InnerException.Message.ToString();
-            }
-
-            var newEntry = new ListViewItem();
-            newEntry.Text = entry.File.FileNamePath();
-            newEntry.SubItems.Add(innerException);
-            newEntry.Tag = entry;
-            dlgFileNotCopied.lvFiles.Items.Add(newEntry);
-        }
-
+        using var dlgFileNotCopied = CreateExceptionDialog(LastFilesException, lastFilesExceptionAction);
         dlgFileNotCopied.ShowDialog();
     }
+
+    internal static frmFileNotCopied CreateExceptionDialog(IEnumerable<FileExceptionEntry> entries, ActionType action)
+    {
+        var dialog = new frmFileNotCopied();
+        dialog.Label2.Text = GetExceptionDialogTitle(action);
+
+        foreach (var entry in entries)
+        {
+            // show inner exception if file not processed exception
+            var exception = entry.Exception is FileNotProcessedException { InnerException: { } innerException }
+                ? innerException
+                : entry.Exception;
+
+            // errors of the whole job have no file
+            var newEntry = new ListViewItem(entry.File?.FileNamePath() ?? Resources.DLG_ERRORS_WHOLE_JOB);
+            newEntry.SubItems.Add(exception.Message);
+            newEntry.Tag = entry;
+            dialog.lvFiles.Items.Add(newEntry);
+        }
+
+        return dialog;
+    }
+
+    private static string GetExceptionDialogTitle(ActionType action) => action switch
+    {
+        ActionType.Backup => Resources.DLG_ERRORS_BACKUP_TITLE,
+        ActionType.Restore => Resources.DLG_ERRORS_RESTORE_TITLE,
+        ActionType.Delete => Resources.DLG_ERRORS_DELETE_TITLE,
+        ActionType.Modify => Resources.DLG_ERRORS_MODIFY_TITLE,
+        _ => Resources.DLG_ERRORS_OTHER_TITLE
+    };
 }

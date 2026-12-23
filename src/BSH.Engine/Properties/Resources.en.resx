@@ -123,6 +123,9 @@
 
 Restore it to a folder you choose instead.</value>
   </data>
+  <data name="ERROR_DATABASE_NOT_UPDATED" xml:space="preserve">
+    <value>The database on the backup medium could not be updated. Check that the medium is connected and try again.</value>
+  </data>
   <data name="ERROR_DECRYPTED_SIZE_MISMATCH" xml:space="preserve">
     <value>The decrypted file does not have the expected size. The file in the backup was not changed.</value>
   </data>

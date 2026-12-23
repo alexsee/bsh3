@@ -1185,8 +1185,23 @@ Two folders with the same name can't be backed up together, because their files 
   <data name="Status_Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
-  <data name="Status_FilesNotCopied_Title" xml:space="preserve">
-    <value>Files could not be copied</value>
+  <data name="Status_DatabaseNotUpdated_Text" xml:space="preserve">
+    <value>The database on the backup medium could not be updated. Check that the medium is connected and try again.</value>
+  </data>
+  <data name="Status_Errors_Backup_Title" xml:space="preserve">
+    <value>Errors during backup</value>
+  </data>
+  <data name="Status_Errors_Delete_Title" xml:space="preserve">
+    <value>Errors while deleting</value>
+  </data>
+  <data name="Status_Errors_Modify_Title" xml:space="preserve">
+    <value>Errors while changing backups</value>
+  </data>
+  <data name="Status_Errors_Other_Title" xml:space="preserve">
+    <value>Errors occurred</value>
+  </data>
+  <data name="Status_Errors_Restore_Title" xml:space="preserve">
+    <value>Errors during restore</value>
   </data>
   <data name="Status_FilesProcessed" xml:space="preserve">
     <value>files processed</value>

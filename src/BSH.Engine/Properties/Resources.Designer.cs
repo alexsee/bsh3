@@ -70,6 +70,15 @@ namespace Brightbits.BSH.Engine.Properties {
         }
         
         /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Die Datenbank auf dem Sicherungsmedium konnte nicht aktualisiert werden. Prüfen Sie, ob das Medium verbunden ist, und versuchen Sie es erneut. ähnelt.
+        /// </summary>
+        internal static string ERROR_DATABASE_NOT_UPDATED {
+            get {
+                return ResourceManager.GetString("ERROR_DATABASE_NOT_UPDATED", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Die entschlüsselte Datei hat nicht die erwartete Größe. Die Datei im Backup wurde nicht geändert. ähnelt.
         /// </summary>
         internal static string ERROR_DECRYPTED_SIZE_MISMATCH {

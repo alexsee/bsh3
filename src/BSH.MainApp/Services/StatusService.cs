@@ -241,7 +241,8 @@ public class StatusService : IJobReport, IStatusService
             return;
         }
 
-        _ = presentationService.ShowFileExceptionsAsync(LastFilesException);
+        // The job does not wait for the user to close the dialog. App logs a failure as an unobserved task exception.
+        _ = presentationService.ShowFileExceptionsAsync(LastFilesException, lastActionType);
     }
 
     public async Task RequestShowErrorInsufficientDiskSpaceAsync()
