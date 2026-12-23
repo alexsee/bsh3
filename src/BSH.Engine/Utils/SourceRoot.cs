@@ -37,6 +37,25 @@ public static class SourceRoot
     }
 
     /// <summary>
+    /// Returns the stored roots that a source has in a backup. A whole-drive source has one for each of
+    /// its top-level folders in that backup. An empty root is left out, because it matches every path.
+    /// </summary>
+    /// <param name="source">Configured source.</param>
+    /// <param name="backupFolders">Expanded source folders of the backup.</param>
+    public static IReadOnlyList<string> GetStoredRootNames(string source, IEnumerable<string> backupFolders)
+    {
+        IEnumerable<string> folders = [source];
+        if (IsDriveRoot(source))
+        {
+            var drive = source.TrimEnd(Separator) + Separator;
+            folders = backupFolders.Where(folder =>
+                folder.StartsWith(drive, StringComparison.OrdinalIgnoreCase) && !folder[drive.Length..].Contains(Separator));
+        }
+
+        return folders.Select(GetStoredRootName).Where(root => !string.IsNullOrEmpty(root)).ToList();
+    }
+
+    /// <summary>
     /// Returns the groups of source folders that would be stored under the same root.
     /// The folders must already be expanded (no whole-drive sources).
     /// </summary>

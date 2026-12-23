@@ -64,13 +64,42 @@ public sealed class SchedulePolicy
             .ToList();
 
         var dailyCandidates = candidates
-            .Where(version => !UsesWeeklyRetention(version, now));
+            .Where(version => !UsesWeeklyRetention(version.CreationDate, now));
         var weeklyCandidates = candidates
-            .Where(version => UsesWeeklyRetention(version, now));
+            .Where(version => UsesWeeklyRetention(version.CreationDate, now));
 
         return GetSupersededVersions(dailyCandidates, versionList, version => version.CreationDate.Date)
             .Concat(GetSupersededVersions(weeklyCandidates, versionList, version => GetWeekStart(version.CreationDate)))
+            .Where(version => !WasNewestAtEndOfAnyPeriod(version, versionList, now))
             .ToList();
+    }
+
+    /// <summary>
+    /// Returns whether a refreshed backup was the newest one at the end of a day or week since it was
+    /// created. Its own date only tells the last of these periods.
+    /// </summary>
+    private static bool WasNewestAtEndOfAnyPeriod(VersionDetails version, List<VersionDetails> allVersions, DateTime now)
+    {
+        if (version.ValidSince is not { } validSince)
+        {
+            return false;
+        }
+
+        var replacedAt = allVersions
+            .Where(other => other.CreationDate > version.CreationDate)
+            .Min(other => other.ValidSince ?? other.CreationDate);
+
+        for (var day = validSince.Date; day <= version.CreationDate.Date; day = day.AddDays(1))
+        {
+            var lastValid = day == version.CreationDate.Date ? version.CreationDate : day.AddDays(1).AddTicks(-1);
+            var periodEnd = UsesWeeklyRetention(lastValid, now) ? GetWeekStart(day).AddDays(7) : day.AddDays(1);
+            if (periodEnd <= replacedAt)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static IEnumerable<VersionDetails> GetSupersededVersions(
@@ -86,10 +115,9 @@ public sealed class SchedulePolicy
             version.CreationDate < newestVersionByPeriod[getRetentionPeriod(version)]);
     }
 
-    private static bool UsesWeeklyRetention(VersionDetails version, DateTime now)
+    private static bool UsesWeeklyRetention(DateTime date, DateTime now)
     {
-        return now.Subtract(version.CreationDate) > TimeSpan.FromDays(
-            DateTime.DaysInMonth(version.CreationDate.Year, version.CreationDate.Month));
+        return now.Subtract(date) > TimeSpan.FromDays(DateTime.DaysInMonth(date.Year, date.Month));
     }
 
     private static DateTime GetWeekStart(DateTime date)

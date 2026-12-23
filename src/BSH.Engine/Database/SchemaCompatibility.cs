@@ -11,11 +11,12 @@ namespace Brightbits.BSH.Engine.Database;
 
 /// <summary>
 /// Schema versions understood by this build. Version 10 adds lookup indexes
-/// used by incremental backups and version browsing.
+/// used by incremental backups and version browsing. Version 11 stores since when a
+/// backup has been valid.
 /// </summary>
 public static class SchemaCompatibility
 {
-    public const int SupportedSchemaVersion = 10;
+    public const int SupportedSchemaVersion = 11;
 
     public static async Task CheckExistingDatabaseAsync(string databaseFile)
     {

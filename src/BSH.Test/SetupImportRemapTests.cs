@@ -61,15 +61,16 @@ public class SetupImportRemapTests
         try
         {
             var sourceFactory = new DbClientFactory();
-            await sourceFactory.InitializeAsync(Path.Combine(directory, "source.bshdb"));
-            await sourceFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileType) VALUES (1, 1)");
+            var sourceDatabase = Path.Combine(directory, "source.bshdb");
+            await LegacyBackupDatabaseBuilder.CreateAsync(sourceDatabase, "10");
+            await sourceFactory.InitializeAsync(sourceDatabase);
             DbClientFactory.ClosePool();
             await using var server = new VersionMarkerFtpServer(
                 await File.ReadAllBytesAsync(sourceFactory.DatabaseFile), sessionCount: 2, remoteFileName: remoteFileName);
 
             var destinationFactory = new DbClientFactory();
             await destinationFactory.InitializeAsync(Path.Combine(directory, "destination.bshdb"));
-            var configuration = new FakeConfigurationManager { SourceFolder = OriginalPath };
+            var configuration = new FakeConfigurationManager { SourceFolder = OriginalPath, DBVersion = "10" };
             var setupService = new SetupService(configuration, new FakeQueryManager(), destinationFactory);
             var viewModel = new SetupViewModel(configuration, setupService, new StubOrchestrationService(),
                 new FakeJobService(), new StubNavigationService(), new ConfirmImportPresentationService(),
@@ -92,6 +93,8 @@ public class SetupImportRemapTests
             Assert.That(server.MarkerDownloaded, Is.True);
             using var database = destinationFactory.CreateDbClient();
             Assert.That(await database.ExecuteScalarAsync("SELECT fileType FROM fileversiontable WHERE fileversionID = 1"), Is.EqualTo(3));
+            Assert.That(await database.ExecuteScalarAsync("SELECT COUNT(*) FROM versiontable WHERE versionValidSince IS NULL"), Is.EqualTo(1));
+            Assert.That(configuration.DBVersion, Is.EqualTo(LegacyBackupDatabaseBuilder.CurrentSchemaVersion));
 
             Assert.That(await viewModel.FinishImportAsync(), Is.True);
             Assert.That(configuration.TaskType, Is.EqualTo(TaskType.Manual));

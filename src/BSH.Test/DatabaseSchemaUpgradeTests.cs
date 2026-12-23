@@ -4,12 +4,14 @@
 using System;
 using System.Data;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Contracts.Database;
 using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Exceptions;
+using Brightbits.BSH.Engine.Repo;
 using BSH.Test.Fakes;
 using BSH.Test.Helpers;
 using BSH.Test.Mocks;
@@ -22,6 +24,7 @@ public class DatabaseSchemaUpgradeTests
     [TestCase("1")]
     [TestCase("8")]
     [TestCase("9")]
+    [TestCase("10")]
     public async Task InitializeAsync_UpgradesPriorSchemaAndKeepsEngineReadable(string schemaVersion)
     {
         await using var fixture = await SchemaUpgradeFixture.CreateAsync(schemaVersion);
@@ -46,7 +49,37 @@ public class DatabaseSchemaUpgradeTests
         Assert.That(versions[0].Title, Is.EqualTo(LegacyBackupDatabaseBuilder.VersionTitle));
         Assert.That(versions[0].Description, Is.EqualTo(LegacyBackupDatabaseBuilder.VersionDescription));
         Assert.That(versions[0].CreationDate, Is.EqualTo(new DateTime(2021, 1, 1)));
+        Assert.That(versions[0].ValidSince, Is.Null, "The start of an existing backup is unknown.");
         await AssertLookupIndexesExistAsync(fixture.DbFactory);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task InitializeAsync_AddsTheStartOfBackupsToExistingRows(bool stoppedAfterAddingTheColumn)
+    {
+        await using var fixture = await SchemaUpgradeFixture.CreateAsync("10");
+        await fixture.DbFactory.ExecuteNonQueryAsync(
+            "INSERT INTO versiontable (versionID, versionDate, versionType, versionStatus, versionStable) VALUES " +
+            "(2, '02-01-2021 00-00-00', 1, 0, 0), (3, '03-01-2021 00-00-00', 1, 2, 0), (4, '04-01-2021 00-00-00', 1, -2, 0)");
+        if (stoppedAfterAddingTheColumn)
+        {
+            await fixture.DbFactory.ExecuteNonQueryAsync("ALTER TABLE versiontable ADD versionValidSince VARCHAR(255)");
+        }
+
+        await new DbMigrationService(fixture.DbFactory, fixture.ConfigurationManager).InitializeAsync();
+
+        Assert.That(fixture.ConfigurationManager.DBVersion, Is.EqualTo(LegacyBackupDatabaseBuilder.CurrentSchemaVersion));
+        var queryManager = new QueryManager(fixture.DbFactory, fixture.ConfigurationManager, new StorageFactoryMock());
+        using var dbClient = fixture.DbFactory.CreateDbClient();
+        Assert.That(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM versiontable WHERE versionValidSince IS NULL"), Is.EqualTo(4));
+
+        await new BackupMutationRepository(fixture.DbFactory).RenameVersionDateAsync(dbClient, 2, "05-01-2021 00-00-00");
+
+        var versions = queryManager.GetVersions();
+        Assert.That(versions.Select(version => version.Id), Is.EqualTo(new[] { "2", "1" }));
+        Assert.That(versions[0].ValidSince, Is.EqualTo(new DateTime(2021, 1, 2)));
+        Assert.That(versions[0].CreationDate, Is.EqualTo(new DateTime(2021, 1, 5)));
+        Assert.That(versions[1].ValidSince, Is.Null);
     }
 
     [Test]

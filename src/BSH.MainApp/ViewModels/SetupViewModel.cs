@@ -829,6 +829,9 @@ public partial class SetupViewModel : ObservableObject
         var factory = dbClientFactory ?? App.GetService<IDbClientFactory>();
         await factory.InitializeAsync(DatabaseFile);
         await configurationManager.InitializeAsync();
+
+        // The medium can hold a database of an older release.
+        await new DbMigrationService(factory, configurationManager).InitializeAsync();
     }
 
     private async Task<bool> ConfirmDatabaseReplacementAsync()

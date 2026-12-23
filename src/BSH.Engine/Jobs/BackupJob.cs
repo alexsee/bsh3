@@ -378,7 +378,7 @@ public class BackupJob : Job
                 return;
             }
 
-            if (newFiles || await IsContentChangedAsync(dbClient, newVersionId, lastVersion, files.Count))
+            if (newFiles || await IsContentChangedAsync(dbClient, newVersionId, lastVersion, selectedFolders, folderList, files))
             {
                 await backupMutationRepository.FinishVersionAsync(dbClient, newVersionId);
                 dbClient.CommitTransaction();
@@ -436,16 +436,52 @@ public class BackupJob : Job
     /// Returns whether a backup without copied files still differs from the last one, for example
     /// because files were deleted from the source.
     /// </summary>
-    private async Task<bool> IsContentChangedAsync(DbClient dbClient, long newVersionId, VersionDetails lastVersion, int fileCount)
+    private async Task<bool> IsContentChangedAsync(DbClient dbClient, long newVersionId, VersionDetails lastVersion,
+        IEnumerable<string> sources, IReadOnlyCollection<string> folderList, IReadOnlyCollection<FileTableRow> files)
     {
         // A file that could not be read would look like a deleted one. A source without any files
         // is more likely a missing drive, and retention would later remove the good backups.
-        if (lastVersion == null || fileCount == 0 || FileErrorList.Count > 0)
+        if (lastVersion == null || files.Count == 0 || FileErrorList.Count > 0)
         {
             return false;
         }
 
-        return !await versionQueryRepository.HaveSameContentAsync(dbClient, newVersionId, long.Parse(lastVersion.Id));
+        var emptiedRoots = await GetEmptiedRootsAsync(dbClient, lastVersion, sources, folderList, files);
+        return !await versionQueryRepository.HaveSameContentAsync(dbClient, newVersionId, long.Parse(lastVersion.Id), emptiedRoots);
+    }
+
+    /// <summary>
+    /// Returns the stored roots of all sources that have no files now, but had some in the last backup.
+    /// </summary>
+    private async Task<List<string>> GetEmptiedRootsAsync(DbClient dbClient, VersionDetails lastVersion,
+        IEnumerable<string> sources, IReadOnlyCollection<string> folderList, IEnumerable<FileTableRow> files)
+    {
+        var rootsWithFiles = files
+            .Select(file => SourceRoot.GetStoredRootName(file.FileRoot))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var lastFolders = (lastVersion.Sources ?? "").Split('|');
+        var emptiedRoots = new List<string>();
+
+        foreach (var source in sources)
+        {
+            if (SourceRoot.GetStoredRootNames(source, folderList).Any(rootsWithFiles.Contains))
+            {
+                continue;
+            }
+
+            var lastRoots = SourceRoot.GetStoredRootNames(source, lastFolders);
+            foreach (var root in lastRoots)
+            {
+                if (await versionQueryRepository.CountRestoreFilesByPathAsync(dbClient, int.Parse(lastVersion.Id), root) > 0)
+                {
+                    _logger.Warning("Source {Source} has no files anymore. Its missing files do not count as deleted.", source);
+                    emptiedRoots.AddRange(lastRoots);
+                    break;
+                }
+            }
+        }
+
+        return emptiedRoots;
     }
 
     private async Task RefreshVersionAsync(DbClient dbClient, VersionDetails version, string newVersionDate)

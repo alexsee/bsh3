@@ -133,6 +133,19 @@ public class DbMigrationService : IDbMigrationService
             await dbClient.ExecuteNonQueryAsync("CREATE INDEX IF NOT EXISTS filelinkFileVersionIndex ON filelink (fileversionID)");
             configurationManager.DBVersion = "10";
         }
+
+        if (configurationManager.DBVersion == "10")
+        {
+            // Existing rows stay empty, because their start is unknown. The column can already exist if
+            // the application stopped before it saved the new schema version.
+            var columnExists = await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM pragma_table_info('versiontable') WHERE name = 'versionValidSince'");
+            if (Convert.ToInt32(columnExists) == 0)
+            {
+                await dbClient.ExecuteNonQueryAsync("ALTER TABLE versiontable ADD versionValidSince VARCHAR(255)");
+            }
+
+            configurationManager.DBVersion = "11";
+        }
     }
 
     private async Task CheckpointAsync()

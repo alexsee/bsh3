@@ -35,7 +35,8 @@ public interface IVersionQueryRepository
     /// <summary>
     /// Returns whether two backups contain the same stored files and the same empty folders.
     /// </summary>
-    Task<bool> HaveSameContentAsync(DbClient dbClient, long versionId, long otherVersionId);
+    /// <param name="ignoredRoots">Names of stored roots that are not compared.</param>
+    Task<bool> HaveSameContentAsync(DbClient dbClient, long versionId, long otherVersionId, IReadOnlyCollection<string> ignoredRoots);
 
     /// <summary>
     /// Returns whether files were copied for this backup. Otherwise it only links files of

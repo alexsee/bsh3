@@ -50,7 +50,7 @@ public class DbClientFactory : IDbClientFactory
         await dbClient.ExecuteNonQueryAsync("CREATE TABLE filetable (fileID INTEGER PRIMARY KEY, fileName TEXT, filePath TEXT);");
         await dbClient.ExecuteNonQueryAsync("CREATE TABLE fileversiontable (fileversionID INTEGER PRIMARY KEY, fileStatus INTEGER, fileType INTEGER, fileHash VARCHAR(255), fileDateModified DATE, fileDateCreated DATE, fileSize DOUBLE, filePackage INTEGER, fileID INTEGER, longfilename TEXT);");
         await dbClient.ExecuteNonQueryAsync("CREATE TABLE schedule (timType INT,timDate TEXT);");
-        await dbClient.ExecuteNonQueryAsync("CREATE TABLE versiontable (versionID INTEGER PRIMARY KEY AUTOINCREMENT,versionDate VARCHAR(255),versionTitle VARCHAR(255),versionDescription TEXT,versionType INT,versionStatus INT,versionStable INT,versionSources TEXT);");
+        await dbClient.ExecuteNonQueryAsync("CREATE TABLE versiontable (versionID INTEGER PRIMARY KEY AUTOINCREMENT,versionDate VARCHAR(255),versionTitle VARCHAR(255),versionDescription TEXT,versionType INT,versionStatus INT,versionStable INT,versionSources TEXT,versionValidSince VARCHAR(255));");
         await dbClient.ExecuteNonQueryAsync("CREATE INDEX fileHash ON fileversiontable(fileHash ASC); CREATE INDEX fileName ON filetable(fileName); CREATE INDEX filePath ON filetable(filePath);");
         await dbClient.ExecuteNonQueryAsync("CREATE TABLE folderjunctiontable (junction TEXT PRIMARY KEY, folder TEXT);");
 
@@ -66,7 +66,7 @@ public class DbClientFactory : IDbClientFactory
         await dbClient.ExecuteNonQueryAsync("CREATE INDEX filelinkVersionIndex ON filelink (versionID)");
         await dbClient.ExecuteNonQueryAsync("CREATE INDEX filelinkFileVersionIndex ON filelink (fileversionID)");
 
-        await dbClient.ExecuteNonQueryAsync("INSERT INTO configuration VALUES (\"dbversion\", \"10\")");
+        await dbClient.ExecuteNonQueryAsync("INSERT INTO configuration VALUES (\"dbversion\", \"11\")");
     }
 
     public async Task ExecuteNonQueryAsync(string query)
