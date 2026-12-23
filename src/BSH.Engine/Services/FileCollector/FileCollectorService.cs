@@ -33,27 +33,22 @@ public class FileCollectorService : IFileCollectorService
 
     public List<FileExceptionEntry> UnreadableFolders { get; } = [];
 
-    public List<FileTableRow> GetLocalFileList(string root, bool subFolders = true)
+    public List<FileTableRow> GetLocalFileList(string root)
     {
         var result = new List<FileTableRow>();
         EmptyFolders = new List<FolderTableRow>();
         UnreadableFolders.Clear();
 
-        SeekFiles(new DirectoryInfo(root), result, subFolders, root);
+        SeekFiles(new DirectoryInfo(root), result, root);
 
         return result;
     }
 
-    private void SeekFiles(DirectoryInfo directory, List<FileTableRow> fileArray, bool subFolders, string baseRoot)
+    private void SeekFiles(DirectoryInfo directory, List<FileTableRow> fileArray, string baseRoot)
     {
         try
         {
             var fileCount = CollectFiles(directory, fileArray, baseRoot);
-
-            if (!subFolders)
-            {
-                return;
-            }
 
             var folders = directory.GetDirectories();
 
@@ -108,7 +103,7 @@ public class FileCollectorService : IFileCollectorService
                 return;
             }
 
-            SeekFiles(folder, fileArray, true, baseRoot);
+            SeekFiles(folder, fileArray, baseRoot);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

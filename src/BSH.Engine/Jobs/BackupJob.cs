@@ -201,7 +201,7 @@ public class BackupJob : Job
                 fileCollector.FileExclusionHandlers.AddRange(fileExclusions);
                 fileCollector.FolderExclusionHandlers.AddRange(folderExclusions);
 
-                var filesList = fileCollector.GetLocalFileList(folderEntry, true);
+                var filesList = fileCollector.GetLocalFileList(folderEntry);
                 emptyFolder.AddRange(fileCollector.EmptyFolders);
                 files.AddRange(filesList);
 

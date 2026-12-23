@@ -10,24 +10,22 @@ namespace Brightbits.BSH.Engine.Services.FileCollector;
 internal sealed class ExclusionMask
 {
     private static readonly ILogger _logger = Log.ForContext<ExclusionMask>();
-    private CachedPattern _cachedPattern;
+    private readonly Regex _regex;
 
-    public bool IsMatch(string pattern, string path)
+    public ExclusionMask(string pattern)
     {
-        var cachedPattern = _cachedPattern;
-        if (cachedPattern?.Pattern != pattern)
-        {
-            cachedPattern = new CachedPattern(pattern, Compile(pattern));
-            _cachedPattern = cachedPattern;
-        }
+        _regex = string.IsNullOrEmpty(pattern) ? null : Compile(pattern);
+    }
 
+    public bool IsMatch(string path)
+    {
         try
         {
-            return cachedPattern.Regex?.IsMatch(path) == true;
+            return _regex?.IsMatch(path) == true;
         }
         catch (RegexMatchTimeoutException ex)
         {
-            _logger.Error(ex, "Exclusion mask {Pattern} timed out for {Path}.", pattern, path);
+            _logger.Error(ex, "Exclusion mask {Pattern} timed out for {Path}.", _regex, path);
             return false;
         }
     }
@@ -44,6 +42,4 @@ internal sealed class ExclusionMask
             return null;
         }
     }
-
-    private sealed record CachedPattern(string Pattern, Regex Regex);
 }

@@ -37,7 +37,7 @@ public class FileCollectorServiceMock : IFileCollectorService
         get; set;
     } = [];
 
-    public List<FileTableRow> GetLocalFileList(string root, bool subFolders = true)
+    public List<FileTableRow> GetLocalFileList(string root)
     {
         return localFiles.Where(x => !FileExclusionHandlers.Any(handler => handler.IsFileExcluded(x))).ToList();
     }

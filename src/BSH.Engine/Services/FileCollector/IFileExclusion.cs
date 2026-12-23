@@ -98,19 +98,13 @@ public class SizeFileExclusion(IConfigurationManager configurationManager) : IFi
 
 public class MaskFileExclusion(IConfigurationManager configurationManager) : IFileExclusion
 {
-    private readonly string pattern = configurationManager.ExcludeMask;
     private static readonly ILogger _logger = Log.ForContext<MaskFileExclusion>();
-    private readonly ExclusionMask _mask = new();
+    private readonly ExclusionMask _mask = new(configurationManager.ExcludeMask);
 
     public bool IsFileExcluded(FileTableRow file)
     {
-        if (string.IsNullOrEmpty(pattern))
-        {
-            return false;
-        }
-
         var path = file.FileNamePath();
-        if (_mask.IsMatch(pattern, path))
+        if (_mask.IsMatch(path))
         {
             _logger.Debug("{FileName} was ignored due to regex filter.", path);
             return true;
