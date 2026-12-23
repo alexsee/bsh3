@@ -14,11 +14,6 @@ public class UsbWatchService : IMediaWatcher
 
     public event EventHandler<string> DeviceAdded;
 
-    public UsbWatchService()
-    {
-
-    }
-
     public void StartWatching()
     {
         // stop a previous watcher first so repeated starts don't orphan it
@@ -42,7 +37,8 @@ public class UsbWatchService : IMediaWatcher
         {
             if (current != null)
             {
-                ReleaseWatcher(current, stop: false);
+                current.EventArrived -= WatcherDeviceChange;
+                current.Dispose();
             }
 
             Log.Warning(ex, "USB device watcher could not be initialized.");
@@ -59,49 +55,25 @@ public class UsbWatchService : IMediaWatcher
             return;
         }
 
-        ReleaseWatcher(current, stop: true);
-    }
+        current.EventArrived -= WatcherDeviceChange;
 
-    private void ReleaseWatcher(ManagementEventWatcher current, bool stop)
-    {
         try
         {
-            current.EventArrived -= WatcherDeviceChange;
-        }
-        catch (Exception ex)
-        {
-            Log.Warning(ex, "USB device watcher event subscription could not be released.");
-        }
-
-        if (stop)
-        {
-            try
+            // Dispose even when Stop fails. Otherwise the finalizer calls Stop again,
+            // and an exception there would end the process.
+            using (current)
             {
                 current.Stop();
             }
-            catch (Exception ex)
-            {
-                Log.Warning(ex, "USB device watcher could not be stopped.");
-            }
-        }
-
-        try
-        {
-            current.Dispose();
         }
         catch (Exception ex)
         {
-            Log.Warning(ex, "USB device watcher could not be disposed.");
+            Log.Warning(ex, "USB device watcher could not be stopped.");
         }
     }
 
     private void WatcherDeviceChange(object sender, EventArrivedEventArgs e)
     {
-        if (e == null)
-        {
-            return;
-        }
-
         try
         {
             var driveLetter = e.NewEvent.Properties["DriveName"]?.Value?.ToString();

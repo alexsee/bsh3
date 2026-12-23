@@ -20,7 +20,7 @@ public class MediaArrivalBackupWatchTests
         var factory = new FakeMediaWatcherFactory();
         var watch = CreateWatch(MediaType.FileTransferServer, @"E:\Backups", factory);
 
-        watch.Start(() => Task.CompletedTask);
+        watch.Start(() => Task.CompletedTask, () => Task.FromResult(true));
 
         Assert.That(factory.CreateCount, Is.EqualTo(0));
         Assert.That(factory.Watcher.StartWatchingCount, Is.EqualTo(0));
@@ -32,7 +32,7 @@ public class MediaArrivalBackupWatchTests
         var factory = new FakeMediaWatcherFactory();
         var watch = CreateWatch(MediaType.LocalDevice, @"E:\Backups", factory);
 
-        watch.Start(() => Task.CompletedTask);
+        watch.Start(() => Task.CompletedTask, () => Task.FromResult(true));
 
         Assert.That(factory.CreateCount, Is.EqualTo(1));
         Assert.That(factory.Watcher.StartWatchingCount, Is.EqualTo(1));
@@ -51,7 +51,7 @@ public class MediaArrivalBackupWatchTests
             backupCalls++;
             backupStarted.TrySetResult();
             return Task.CompletedTask;
-        });
+        }, () => Task.FromResult(true));
 
         factory.Watcher.Arrive("E:");
 
@@ -216,7 +216,7 @@ public class MediaArrivalBackupWatchTests
         {
             backupCalls++;
             return Task.CompletedTask;
-        });
+        }, () => Task.FromResult(true));
 
         factory.Watcher.Arrive("F:");
         await Task.Delay(100);

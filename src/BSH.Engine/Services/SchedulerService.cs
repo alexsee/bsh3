@@ -32,7 +32,6 @@ public class SchedulerService : ISchedulerAdapter
         if (this.scheduler == null)
         {
             var properties = new NameValueCollection {
-                { "quartz.threadPool.threadCount", "1" },
                 { "quartz.threadPool.maxConcurrency", "1" }
             };
 
@@ -57,11 +56,7 @@ public class SchedulerService : ISchedulerAdapter
 
     public void ScheduleAutoBackup(Func<Task> action)
     {
-        var trigger = TriggerBuilder.Create()
-            .WithCronSchedule("0 0 * * * ?", schedule => schedule.WithMisfireHandlingInstructionDoNothing())
-            .Build();
-
-        scheduler.ScheduleJob(GetJob(action), trigger).GetAwaiter().GetResult();
+        ScheduleRecurring(action, CronScheduleBuilder.CronSchedule("0 0 * * * ?"));
     }
 
     public void ScheduleOnce(Func<Task> action, DateTime time)
@@ -76,38 +71,28 @@ public class SchedulerService : ISchedulerAdapter
 
     public void ScheduleHourly(Func<Task> action, DateTime time)
     {
-        var trigger = TriggerBuilder.Create()
-            .WithCronSchedule("0 " + time.Minute + " * * * ?", schedule => schedule.WithMisfireHandlingInstructionDoNothing())
-            .Build();
-
-        scheduler.ScheduleJob(GetJob(action), trigger).GetAwaiter().GetResult();
+        ScheduleRecurring(action, CronScheduleBuilder.CronSchedule("0 " + time.Minute + " * * * ?"));
     }
 
     public void ScheduleDaily(Func<Task> action, DateTime time)
     {
-        var trigger = TriggerBuilder.Create()
-            .WithSchedule(CronScheduleBuilder.DailyAtHourAndMinute(time.Hour, time.Minute)
-                .WithMisfireHandlingInstructionDoNothing())
-            .Build();
-
-        scheduler.ScheduleJob(GetJob(action), trigger).GetAwaiter().GetResult();
+        ScheduleRecurring(action, CronScheduleBuilder.DailyAtHourAndMinute(time.Hour, time.Minute));
     }
 
     public void ScheduleWeekly(Func<Task> action, DateTime time)
     {
-        var trigger = TriggerBuilder.Create()
-            .WithSchedule(CronScheduleBuilder.WeeklyOnDayAndHourAndMinute(time.DayOfWeek, time.Hour, time.Minute)
-                .WithMisfireHandlingInstructionDoNothing())
-            .Build();
-
-        scheduler.ScheduleJob(GetJob(action), trigger).GetAwaiter().GetResult();
+        ScheduleRecurring(action, CronScheduleBuilder.WeeklyOnDayAndHourAndMinute(time.DayOfWeek, time.Hour, time.Minute));
     }
 
     public void ScheduleMonthly(Func<Task> action, DateTime time)
     {
+        ScheduleRecurring(action, CronScheduleBuilder.MonthlyOnDayAndHourAndMinute(time.Day, time.Hour, time.Minute));
+    }
+
+    private void ScheduleRecurring(Func<Task> action, CronScheduleBuilder schedule)
+    {
         var trigger = TriggerBuilder.Create()
-            .WithSchedule(CronScheduleBuilder.MonthlyOnDayAndHourAndMinute(time.Day, time.Hour, time.Minute)
-                .WithMisfireHandlingInstructionDoNothing())
+            .WithSchedule(schedule.WithMisfireHandlingInstructionDoNothing())
             .Build();
 
         scheduler.ScheduleJob(GetJob(action), trigger).GetAwaiter().GetResult();

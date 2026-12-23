@@ -36,9 +36,10 @@ public sealed class MediaArrivalBackupWatch
         this.mediaWatcherFactory = mediaWatcherFactory;
     }
 
-    public void Start(Func<Task> runBackup, Func<Task<bool>> isMediaAvailable = null)
+    public void Start(Func<Task> runBackup, Func<Task<bool>> isMediaAvailable)
     {
         ArgumentNullException.ThrowIfNull(runBackup);
+        ArgumentNullException.ThrowIfNull(isMediaAvailable);
 
         lock (sync)
         {
@@ -113,23 +114,8 @@ public sealed class MediaArrivalBackupWatch
 
     private void StopWatcher(IMediaWatcher current)
     {
-        try
-        {
-            current.DeviceAdded -= OnDeviceAdded;
-        }
-        catch (Exception ex)
-        {
-            Log.Warning(ex, "USB device watcher event subscription could not be released.");
-        }
-
-        try
-        {
-            current.StopWatching();
-        }
-        catch (Exception ex)
-        {
-            Log.Warning(ex, "USB device watcher could not be stopped.");
-        }
+        current.DeviceAdded -= OnDeviceAdded;
+        current.StopWatching();
     }
 
     private async void OnDeviceAdded(object sender, string driveLetter)
@@ -158,7 +144,7 @@ public sealed class MediaArrivalBackupWatch
                 mediaCheck = isMediaAvailable;
             }
 
-            if (mediaCheck != null && !await mediaCheck())
+            if (!await mediaCheck())
             {
                 ReleaseArrival(currentSession, sender);
                 return;
@@ -188,7 +174,7 @@ public sealed class MediaArrivalBackupWatch
 
             StopWatcher(current);
 
-            Task backupTask = null;
+            Task backupTask;
             lock (sync)
             {
                 if (sessionId != currentSession || !arrivalInProgress)
@@ -199,16 +185,10 @@ public sealed class MediaArrivalBackupWatch
                 arrivalInProgress = false;
                 // Start the callback while holding the lifecycle lock so Stop and
                 // a later session cannot race ahead of an accepted arrival.
-                if (pending != null)
-                {
-                    backupTask = pending();
-                }
+                backupTask = pending();
             }
 
-            if (backupTask != null)
-            {
-                await backupTask;
-            }
+            await backupTask;
         }
         catch (Exception ex)
         {
