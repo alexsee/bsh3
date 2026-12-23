@@ -129,25 +129,22 @@ public class ImportVersionSourcesTests
     }
 
     [Test]
-    public async Task ClearBackupHistoryRemovesVersionsLinksAndFileVersions()
+    public async Task ClearBackupHistoryRemovesAllVersionsFilesAndFolders()
     {
         var factory = await TestDatabase.CreateAsync(databaseFile);
         await factory.ExecuteNonQueryAsync("INSERT INTO versiontable (versionID, versionDate) VALUES (1, '01-01-2021 00-00-00')");
         await factory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileType) VALUES (1, 1)");
         await factory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (1, 1)");
+        await factory.ExecuteNonQueryAsync("INSERT INTO filetable (fileID, fileName, filePath) VALUES (1, 'file.txt', '\\docs\\')");
+        await factory.ExecuteNonQueryAsync("INSERT INTO foldertable (id, folder) VALUES (1, '\\empty\\')");
+        await factory.ExecuteNonQueryAsync("INSERT INTO folderlink (folderid, versionid) VALUES (1, 1)");
 
         await BackupDatabaseImport.ClearBackupHistoryAsync(factory);
 
         using var dbClient = factory.CreateDbClient();
-        var versions = Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM versiontable"));
-        var links = Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM filelink"));
-        var fileVersions = Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM fileversiontable"));
-
-        Assert.Multiple(() =>
+        foreach (var table in new[] { "versiontable", "filelink", "fileversiontable", "filetable", "folderlink", "foldertable" })
         {
-            Assert.That(versions, Is.EqualTo(0));
-            Assert.That(links, Is.EqualTo(0));
-            Assert.That(fileVersions, Is.EqualTo(0));
-        });
+            Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}")), Is.Zero, table);
+        }
     }
 }

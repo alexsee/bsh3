@@ -702,7 +702,9 @@ public class QueryManager : IQueryManager
     public async Task<int> GetNumberOfFilesAsync()
     {
         using var dbClient = dbClientFactory.CreateDbClient();
-        var result = await dbClient.ExecuteScalarAsync("SELECT COUNT(1) FROM filetable");
+        // Older releases left rows in filetable when they cleared the history, so only files with a
+        // stored version count.
+        var result = await dbClient.ExecuteScalarAsync("SELECT COUNT(DISTINCT fileID) FROM fileversiontable");
         return Convert.ToInt32(result);
     }
 

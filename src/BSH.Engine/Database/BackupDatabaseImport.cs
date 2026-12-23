@@ -133,6 +133,9 @@ public static class BackupDatabaseImport
         await dbClient.ExecuteNonQueryAsync("DELETE FROM versiontable");
         await dbClient.ExecuteNonQueryAsync("DELETE FROM filelink");
         await dbClient.ExecuteNonQueryAsync("DELETE FROM fileversiontable");
+        await dbClient.ExecuteNonQueryAsync("DELETE FROM filetable");
+        await dbClient.ExecuteNonQueryAsync("DELETE FROM folderlink");
+        await dbClient.ExecuteNonQueryAsync("DELETE FROM foldertable");
     }
 
     private static async Task RemapFileTypesAsync(

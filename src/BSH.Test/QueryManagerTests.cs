@@ -637,6 +637,15 @@ public class QueryManagerTests
     }
 
     [Test]
+    public async Task NumberOfFilesIgnoresFilesWithoutStoredVersionAndCountsEachFileOnce()
+    {
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filetable (fileID, fileName, filePath) VALUES (4, 'leftover.txt', '\\source_1\\')");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, filePackage, fileID) VALUES (4, 1, 1, 2, 1)");
+
+        Assert.That(await queryManager.GetNumberOfFilesAsync(), Is.EqualTo(3));
+    }
+
+    [Test]
     [Category("Smoke")]
     public async Task TotalFileSizeUsesOnlyTheDatabaseAndCountsSharedVersionsOnce()
     {
