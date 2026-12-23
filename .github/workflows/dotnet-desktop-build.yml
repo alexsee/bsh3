@@ -97,6 +97,10 @@ jobs:
           $testResults = Join-Path $env:RUNNER_TEMP "test-results"
           $testCommand = 'dotnet test "Backup Service Home 3.sln" --configuration Release --no-build --no-restore -p:Platform=x64 --blame-hang --blame-hang-timeout 2m --logger trx --results-directory ' + $testResults
 
+          # The tests write many small files. Keep them off the slower system drive.
+          $env:TEMP = $env:RUNNER_TEMP
+          $env:TMP = $env:RUNNER_TEMP
+
           dotnet-coverage collect `
             $testCommand `
             -f xml `
