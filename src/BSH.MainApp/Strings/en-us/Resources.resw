@@ -1460,6 +1460,18 @@ The medium will be automatically detected.</value>
   <data name="Overview_Overdue_Action" xml:space="preserve">
     <value>Back up now to protect your recent changes.</value>
   </data>
+  <data name="Overview_HistoryLoading_Title" xml:space="preserve">
+    <value>Checking your backups…</value>
+  </data>
+  <data name="Overview_HistoryLoading_Text" xml:space="preserve">
+    <value>This only takes a moment.</value>
+  </data>
+  <data name="Overview_HistoryUnavailable_Title" xml:space="preserve">
+    <value>Backup history could not be loaded</value>
+  </data>
+  <data name="Overview_HistoryUnavailable_Text" xml:space="preserve">
+    <value>Your backup status is unknown. To try again, switch to another page and come back.</value>
+  </data>
   <data name="Overview_NoBackup_Title" xml:space="preserve">
     <value>No backup yet</value>
   </data>

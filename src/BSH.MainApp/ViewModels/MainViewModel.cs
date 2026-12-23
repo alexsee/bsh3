@@ -41,6 +41,7 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
     private bool systemToggleInFlight;
     private int refreshGeneration;
 
+    private OverviewHistoryState historyState = OverviewHistoryState.Loading;
     private LastBackupResult? lastResult;
     private VersionDetails? lastVersion;
     private bool hasScheduleEntries;
@@ -64,6 +65,12 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
 
     [ObservableProperty]
     public partial bool HasLastBackup { get; set; }
+
+    /// <summary>
+    /// True only when the loaded history is empty, so it is not the inverse of <see cref="HasLastBackup"/>.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool HasNoBackupYet { get; set; }
 
     [ObservableProperty]
     public partial string? LastBackupWhen { get; set; }
@@ -218,7 +225,33 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
     private async Task RefreshAsync()
     {
         var generation = ++refreshGeneration;
+        try
+        {
+            await LoadOverviewAsync(generation);
+        }
+        catch (Exception ex)
+        {
+            Logger.Warning(ex, "Could not load the overview data.");
+            if (generation == refreshGeneration)
+            {
+                // Earlier details may describe backups that no longer exist.
+                HasLastBackup = false;
+                HasChangeStatistics = false;
+                TotalsText = null;
+                SetHistoryUnknown(OverviewHistoryState.Unavailable);
+            }
+        }
+    }
 
+    private void SetHistoryUnknown(OverviewHistoryState state)
+    {
+        historyState = state;
+        HasNoBackupYet = false;
+        ApplyStatus();
+    }
+
+    private async Task LoadOverviewAsync(int generation)
+    {
         var version = queryManager == null ? null : await queryManager.GetLastBackupAsync();
         var result = LastBackupResult.FromJson(configurationManager.LastBackupResult);
         if (result != null && version != null && result.CompletedAt < version.CreationDate)
@@ -253,6 +286,7 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
             return;
         }
 
+        historyState = OverviewHistoryState.Loaded;
         lastVersion = version;
         lastResult = result;
         hasScheduleEntries = scheduleEntries;
@@ -305,6 +339,7 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
         return new OverviewInputs
         {
             SystemStatus = systemStatus,
+            HistoryState = historyState,
             TaskType = configurationManager.TaskType,
             LastResult = lastResult,
             LastBackupDate = lastVersion?.CreationDate,
@@ -371,6 +406,8 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
     {
         return issue.Kind switch
         {
+            OverviewIssueKind.HistoryLoading => "Overview_HistoryLoading_Title".GetLocalizedOrKey(),
+            OverviewIssueKind.HistoryUnavailable => "Overview_HistoryUnavailable_Title".GetLocalizedOrKey(),
             OverviewIssueKind.BackupFailed => "Overview_BackupFailed_Title".GetLocalizedOrKey(),
             OverviewIssueKind.BackupLocationUnavailable => "Overview_LocationUnavailable_Title".GetLocalizedOrKey(),
             OverviewIssueKind.BackupOverdue => Format("Overview_Overdue_Title", OverviewStatusEvaluator.GetDaysSinceLastBackup(inputs)),
@@ -388,6 +425,8 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
     {
         return issue.Kind switch
         {
+            OverviewIssueKind.HistoryLoading => "Overview_HistoryLoading_Text".GetLocalizedOrKey(),
+            OverviewIssueKind.HistoryUnavailable => "Overview_HistoryUnavailable_Text".GetLocalizedOrKey(),
             OverviewIssueKind.BackupFailed => lastVersion == null
                 ? "Overview_BackupFailed_TextNoBackup".GetLocalizedOrKey()
                 : Format("Overview_BackupFailed_Text", lastVersion.CreationDate.HumanizeDate()),
@@ -459,6 +498,7 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
     private void ApplyLastBackup(VersionChangeStatistics? statistics)
     {
         HasLastBackup = lastVersion != null || lastResult != null;
+        HasNoBackupYet = !HasLastBackup;
 
         var when = lastResult?.CompletedAt ?? lastVersion?.CreationDate;
         LastBackupWhen = when?.HumanizeDate();
@@ -654,20 +694,13 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
             {
                 isBackupLocationAvailable = null;
                 ApplyLocation();
+                // The job may have added or removed backups.
+                SetHistoryUnknown(OverviewHistoryState.Loading);
+                await RefreshAsync();
+                return;
             }
-            ApplyStatus();
 
-            if (jobEnded)
-            {
-                try
-                {
-                    await RefreshAsync();
-                }
-                catch (Exception ex)
-                {
-                    Logger.Warning(ex, "Could not refresh the overview after a job.");
-                }
-            }
+            ApplyStatus();
         });
     }
 

@@ -22,6 +22,17 @@ public static class OverviewStatusEvaluator
             return [new OverviewIssue(OverviewIssueKind.NotConfigured, OverviewSeverity.NotConfigured, OverviewAction.None)];
         }
 
+        // Without the history, neither "no backup yet" nor "protected" can be claimed.
+        if (inputs.HistoryState == OverviewHistoryState.Loading)
+        {
+            return [new OverviewIssue(OverviewIssueKind.HistoryLoading, OverviewSeverity.Paused, OverviewAction.None)];
+        }
+
+        if (inputs.HistoryState == OverviewHistoryState.Unavailable)
+        {
+            return [new OverviewIssue(OverviewIssueKind.HistoryUnavailable, OverviewSeverity.Warning, OverviewAction.None)];
+        }
+
         var issues = new List<OverviewIssue>();
         var lastResult = inputs.LastResult;
 

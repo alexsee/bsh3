@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -15,6 +16,7 @@ using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
 using BSH.MainApp.Contracts;
 using BSH.MainApp.Contracts.Services;
+using BSH.MainApp.Helpers;
 using BSH.MainApp.Models;
 using BSH.MainApp.ViewModels;
 using BSH.Test.Fakes;
@@ -134,6 +136,7 @@ public class MainViewModelSystemToggleTests
         var configuration = new FakeConfigurationManager { DbStatus = "0" };
         var status = new ToggleStatusService { SystemStatus = SystemStatus.ACTIVATED };
         var viewModel = Create(configuration, new ScriptedOrchestration(configuration), status);
+        viewModel.OnNavigatedTo(null);
         Assert.That(viewModel.HasActionItems, Is.True, "no backup yet offers Back up now");
 
         status.JobState = JobState.RUNNING;
@@ -197,16 +200,193 @@ public class MainViewModelSystemToggleTests
         await WaitUntil(() => viewModel.LocationConnectionSeverity == OverviewSeverity.Error);
     }
 
+    [Test]
+    public async Task ExistingBackups_NeverShowNoBackupWhileTheHistoryLoads()
+    {
+        var queries = new ScriptedQueryManager();
+        var viewModel = CreateOverview(new ToggleStatusService { SystemStatus = SystemStatus.ACTIVATED }, queries);
+        var titles = RecordTitles(viewModel);
+        AssertHistoryUnknown(viewModel, LoadingTitle);
+
+        viewModel.OnNavigatedTo(null);
+        AssertHistoryUnknown(viewModel, LoadingTitle);
+
+        queries.LastBackup.SetResult(ExistingBackup);
+        await WaitUntil(() => viewModel.StatusTitle == ProtectedTitle);
+
+        Assert.That(titles, Has.No.Member(NoBackupTitle));
+        Assert.That(viewModel.HasLastBackup, Is.True);
+        Assert.That(viewModel.HasNoBackupYet, Is.False);
+    }
+
+    [Test]
+    public async Task EmptyHistory_ShowsNoBackupOnlyAfterLoading()
+    {
+        var queries = new ScriptedQueryManager();
+        var viewModel = CreateOverview(new ToggleStatusService { SystemStatus = SystemStatus.ACTIVATED }, queries);
+
+        viewModel.OnNavigatedTo(null);
+        AssertHistoryUnknown(viewModel, LoadingTitle);
+
+        queries.LastBackup.SetResult(null);
+        await WaitUntil(() => viewModel.StatusTitle == NoBackupTitle && viewModel.HasActionItems);
+        Assert.That(viewModel.HasNoBackupYet, Is.True);
+    }
+
+    [Test]
+    public async Task FailedHistoryQuery_DoesNotClaimThatThereIsNoBackup()
+    {
+        var queries = new ScriptedQueryManager();
+        var viewModel = CreateOverview(new ToggleStatusService { SystemStatus = SystemStatus.ACTIVATED }, queries);
+        var titles = RecordTitles(viewModel);
+
+        viewModel.OnNavigatedTo(null);
+        queries.LastBackup.SetException(new InvalidOperationException("history"));
+
+        await WaitUntil(() => viewModel.StatusTitle == UnavailableTitle);
+        AssertHistoryUnknown(viewModel, UnavailableTitle);
+        Assert.That(titles, Has.No.Member(NoBackupTitle));
+    }
+
+    [Test]
+    public async Task FailedReloadAfterAJob_HidesTheOutdatedLastBackup()
+    {
+        var queries = new ScriptedQueryManager();
+        queries.LastBackup.SetResult(ExistingBackup);
+        var status = new ToggleStatusService { SystemStatus = SystemStatus.ACTIVATED };
+        var viewModel = CreateOverview(status, queries);
+        viewModel.OnNavigatedTo(null);
+        await WaitUntil(() => viewModel.StatusTitle == ProtectedTitle);
+        Assert.That(viewModel.HasLastBackup, Is.True);
+
+        queries.LastBackup = new TaskCompletionSource<VersionDetails>(TaskCreationOptions.RunContinuationsAsynchronously);
+        queries.LastBackup.SetException(new InvalidOperationException("history"));
+        status.JobState = JobState.ERROR;
+        viewModel.ReportState(JobState.ERROR);
+
+        await WaitUntil(() => viewModel.StatusTitle == UnavailableTitle);
+        AssertHistoryUnknown(viewModel, UnavailableTitle);
+        Assert.That(viewModel.HasLastBackup, Is.False);
+    }
+
+    [Test]
+    public void NotConfigured_IsShownBeforeTheHistoryLoads()
+    {
+        var viewModel = CreateOverview(new ToggleStatusService { SystemStatus = SystemStatus.NOT_CONFIGURED }, new ScriptedQueryManager());
+
+        Assert.That(viewModel.Severity, Is.EqualTo(OverviewSeverity.NotConfigured));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task OpenedDuringAJob_ShowsTheJobAndNeverNoBackupAfterItFails(bool historyFails)
+    {
+        var queries = new ScriptedQueryManager();
+        var status = new ToggleStatusService { SystemStatus = SystemStatus.ACTIVATED, JobState = JobState.RUNNING };
+        var viewModel = CreateOverview(status, queries);
+        var titles = RecordTitles(viewModel);
+        Assert.That(viewModel.StatusTitle, Is.EqualTo(RunningTitle));
+
+        viewModel.OnNavigatedTo(null);
+        // The status service replays the running state to a new observer.
+        viewModel.ReportState(JobState.RUNNING);
+        await DrainDispatcherAsync();
+        Assert.That(viewModel.StatusTitle, Is.EqualTo(RunningTitle));
+        Assert.That(viewModel.ProgressGridVisibility, Is.True);
+
+        status.JobState = JobState.ERROR;
+        viewModel.ReportState(JobState.ERROR);
+        await WaitUntil(() => viewModel.StatusTitle == LoadingTitle);
+
+        if (historyFails)
+        {
+            queries.LastBackup.SetException(new InvalidOperationException("history"));
+        }
+        else
+        {
+            queries.LastBackup.SetResult(ExistingBackup);
+        }
+
+        await WaitUntil(() => viewModel.StatusTitle == (historyFails ? UnavailableTitle : ProtectedTitle));
+        Assert.That(titles, Has.No.Member(NoBackupTitle));
+    }
+
+    [Test]
+    public async Task FirstBackupEnds_DoesNotRepeatTheOutdatedNoBackupStatus()
+    {
+        var queries = new ScriptedQueryManager();
+        queries.LastBackup.SetResult(null);
+        var status = new ToggleStatusService { SystemStatus = SystemStatus.ACTIVATED };
+        var viewModel = CreateOverview(status, queries);
+        viewModel.OnNavigatedTo(null);
+        await WaitUntil(() => viewModel.StatusTitle == NoBackupTitle && viewModel.HasActionItems);
+
+        queries.LastBackup = new TaskCompletionSource<VersionDetails>(TaskCreationOptions.RunContinuationsAsynchronously);
+        status.JobState = JobState.FINISHED;
+        viewModel.ReportState(JobState.FINISHED);
+        await DrainDispatcherAsync();
+        AssertHistoryUnknown(viewModel, LoadingTitle);
+
+        queries.LastBackup.SetResult(ExistingBackup);
+        await WaitUntil(() => viewModel.StatusTitle == ProtectedTitle);
+    }
+
+    private static readonly string LoadingTitle = "Overview_HistoryLoading_Title".GetLocalizedOrKey();
+    private static readonly string UnavailableTitle = "Overview_HistoryUnavailable_Title".GetLocalizedOrKey();
+    private static readonly string NoBackupTitle = "Overview_NoBackup_Title".GetLocalizedOrKey();
+    private static readonly string ProtectedTitle = "Overview_Protected_Title".GetLocalizedOrKey();
+    private static readonly string RunningTitle = "Overview_Running_Backup_Title".GetLocalizedOrKey();
+
+    private static VersionDetails ExistingBackup => new() { Id = "1", Title = "Backup", CreationDate = DateTime.Now.AddHours(-1) };
+
+    private static void AssertHistoryUnknown(MainViewModel viewModel, string expectedTitle)
+    {
+        Assert.That(viewModel.StatusTitle, Is.EqualTo(expectedTitle));
+        Assert.That(viewModel.Severity, Is.Not.EqualTo(OverviewSeverity.Protected));
+        Assert.That(viewModel.HasActionItems, Is.False);
+        Assert.That(viewModel.HasNoBackupYet, Is.False);
+    }
+
+    private static ConcurrentQueue<string> RecordTitles(MainViewModel viewModel)
+    {
+        var titles = new ConcurrentQueue<string>();
+        titles.Enqueue(viewModel.StatusTitle);
+        viewModel.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(MainViewModel.StatusTitle))
+            {
+                titles.Enqueue(viewModel.StatusTitle);
+            }
+        };
+        return titles;
+    }
+
+    private MainViewModel CreateOverview(IStatusService status, IQueryManager queryManager)
+    {
+        var configuration = new FakeConfigurationManager { DbStatus = "0" };
+        return Create(configuration, new ScriptedOrchestration(configuration), status, queryManager: queryManager);
+    }
+
+    private sealed class ScriptedQueryManager : FakeQueryManager
+    {
+        public TaskCompletionSource<VersionDetails> LastBackup { get; set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override Task<VersionDetails> GetLastBackupAsync() => LastBackup.Task;
+
+        public override Task<VersionChangeStatistics> GetVersionChangeStatisticsAsync(string versionId) => Task.FromResult<VersionChangeStatistics>(null);
+    }
+
     private MainViewModel Create(
         IConfigurationManager configuration,
         IOrchestrationService orchestration,
         IStatusService status,
-        IBackupService backupService = null)
+        IBackupService backupService = null,
+        IQueryManager queryManager = null)
     {
         return new MainViewModel(
             presentationService: null,
             statusService: status,
-            queryManager: null,
+            queryManager: queryManager,
             jobService: null,
             scheduledBackupService: null,
             configurationManager: configuration,
