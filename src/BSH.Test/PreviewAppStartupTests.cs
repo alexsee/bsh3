@@ -17,7 +17,7 @@ namespace BSH.Test;
 
 public class PreviewAppStartupTests
 {
-    [TestCase("11")]
+    [TestCase("12")]
     [TestCase("not-a-version")]
     public async Task StartupRejectsAnUnsupportedSchemaBeforeChangingConfiguration(string schemaVersion)
     {
