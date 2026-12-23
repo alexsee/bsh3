@@ -3,6 +3,7 @@
 
 using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Models;
+using Brightbits.BSH.Engine.Utils;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Models;
 using BSH.MainApp.Utils;
@@ -34,7 +35,7 @@ public class BrowserContentService : IBrowserContentService
         }
 
         var sourceFavorites = (sources ?? string.Empty).Split("|", StringSplitOptions.RemoveEmptyEntries)
-            .Select(GetStoredRoot)
+            .Select(SourceRoot.GetFolderName)
             .Where(x => !string.IsNullOrWhiteSpace(x))
             .Select(x => new BrowserFavoriteItem
             {
@@ -43,16 +44,15 @@ public class BrowserContentService : IBrowserContentService
                 IsUserFavorite = false
             });
 
-        var savedFavorites = await favoritesService.GetFavoritesAsync();
-
-        return sourceFavorites.Concat(savedFavorites)
+        var savedFavorites = (await favoritesService.GetFavoritesAsync())
             .Select(x => new BrowserFavoriteItem
             {
                 Name = x.Name,
                 Path = NormalizeBrowserPath(x.Path),
                 IsUserFavorite = x.IsUserFavorite
-            })
-            .ToList();
+            });
+
+        return sourceFavorites.Concat(savedFavorites).ToList();
     }
 
     public async Task<BrowserContentSnapshot> LoadFolderAsync(string version, string path)
@@ -223,15 +223,6 @@ public class BrowserContentService : IBrowserContentService
             file.Icon16 = await FileSystemIconHelpers.GetFileIconAsync(file.Name);
             file.Icon64 = await FileSystemIconHelpers.GetFileIconAsync(file.Name, 64);
         }
-    }
-
-    /// <summary>
-    /// A backup stores the files of a source under the name of its last folder, also for network paths.
-    /// </summary>
-    private static string GetStoredRoot(string source)
-    {
-        var path = source.Trim('\\');
-        return path[(path.LastIndexOf('\\') + 1)..];
     }
 
     private static string NormalizeBrowserPath(string path)

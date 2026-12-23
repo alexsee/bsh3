@@ -15,6 +15,7 @@ using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
+using Brightbits.BSH.Engine.Utils;
 using BSH.Main.Properties;
 using BSH.Main.Utils;
 using Humanizer;
@@ -569,21 +570,14 @@ public partial class frmBrowser : IStatusReport
             }
 
             // retrieve source folders
-            foreach (var e in sourceFolders.Split('|'))
+            foreach (var source in sourceFolders.Split('|'))
             {
-                var entry = e;
-
-                if (entry.EndsWith('\\'))
-                {
-                    entry = entry[..^1];
-                }
-
-                // Ordnername ermitteln
+                var folderName = SourceRoot.GetFolderName(source);
                 var newEntry = new ListViewItem
                 {
-                    Text = await BackupLogic.QueryManager.GetLocalizedPathAsync(entry[(entry.LastIndexOf('\\') + 1)..]),
+                    Text = await BackupLogic.QueryManager.GetLocalizedPathAsync(folderName),
                     ImageIndex = 2,
-                    Tag = '\\' + entry[(entry.LastIndexOf('\\') + 1)..] + '\\'
+                    Tag = '\\' + folderName + '\\'
                 };
 
                 lvFavorite.Items.Add(newEntry);

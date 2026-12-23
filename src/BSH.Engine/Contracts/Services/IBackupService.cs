@@ -13,7 +13,7 @@ namespace Brightbits.BSH.Engine.Contracts.Services;
 public interface IBackupService
 {
     /// <summary>
-    /// Checks if the backup medium is available and belongs to this configuration.
+    /// Checks if the backup medium is available and belongs to this configuration. Waits while a job runs.
     /// </summary>
     /// <param name="quickCheck">Use shorter timeouts where the backend supports them.</param>
     /// <param name="requireWriteAccess">

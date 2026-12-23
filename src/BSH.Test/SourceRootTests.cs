@@ -21,6 +21,14 @@ public class SourceRootTests
         Assert.That(SourceRoot.IsDriveRoot(source), Is.EqualTo(expected));
     }
 
+    [TestCase(@"\\server\share\data", "data")]
+    [TestCase(@"D:\Docs\", "Docs")]
+    [TestCase("Docs", "Docs")]
+    public void GetFolderName(string source, string expected)
+    {
+        Assert.That(SourceRoot.GetFolderName(source), Is.EqualTo(expected));
+    }
+
     [Test]
     public void StoredRootNamesOfAWholeDriveAreItsTopLevelFoldersInTheBackup()
     {

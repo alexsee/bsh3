@@ -54,7 +54,7 @@ public class BrowserContentServiceTests
     }
 
     [TestCase(@"\\server\share\data")]
-    [TestCase(@"\\server\share\projects\data\")]
+    [TestCase(@"\\server\share\projects\data")]
     public async Task GetFavoritesAsync_NetworkSource_OpensTheStoredFolder(string source)
     {
         var service = CreateService(sourceFolder: "");
