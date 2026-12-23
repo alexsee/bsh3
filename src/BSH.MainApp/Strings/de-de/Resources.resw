@@ -876,11 +876,11 @@ Zwei Ordner mit demselben Namen können nicht zusammen gesichert werden, weil si
   <data name="Settings_Target_FolderNotEmpty" xml:space="preserve">
     <value>Der ausgewählte Zielordner enthält bereits Dateien.</value>
   </data>
-  <data name="Settings_Target_MoveFailed_Text" xml:space="preserve">
-    <value>Die Sicherungsdaten konnten nicht verschoben werden.</value>
+  <data name="Settings_Target_JobRunning" xml:space="preserve">
+    <value>Es läuft gerade eine Sicherungsaufgabe. Ändern Sie das Sicherungsziel, sobald sie abgeschlossen ist.</value>
   </data>
-  <data name="Settings_Target_MoveFailed_Title" xml:space="preserve">
-    <value>Sicherungsdaten konnten nicht verschoben werden</value>
+  <data name="Settings_Target_NotChanged_Title" xml:space="preserve">
+    <value>Sicherungsziel nicht geändert</value>
   </data>
   <data name="Settings_Target_NetworkAuthentication" xml:space="preserve">
     <value>Netzwerkauthentifizierung</value>

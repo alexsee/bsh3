@@ -27,46 +27,57 @@ public static class SourceFolders
     /// <exception cref="IOException">A whole-drive source can't be read.</exception>
     public static List<string> Expand(IEnumerable<string> sources, IConfigurationManager configurationManager)
     {
+        return Expand(sources, CreateExclusions(configurationManager));
+    }
+
+    /// <param name="exclusions">
+    /// The exclusions from <see cref="CreateExclusions"/>. A backup uses the same ones for the subfolders.
+    /// </param>
+    /// <inheritdoc cref="Expand(IEnumerable{string}, IConfigurationManager)"/>
+    public static List<string> Expand(IEnumerable<string> sources, IReadOnlyCollection<IFolderExclusion> exclusions)
+    {
         ArgumentNullException.ThrowIfNull(sources);
+        ArgumentNullException.ThrowIfNull(exclusions);
 
         var sourceList = sources.ToList();
-        var pathExclusion = new PathFolderExclusion(configurationManager);
-        var maskExclusion = new MaskFolderExclusion(configurationManager);
         var namedRoots = sourceList
             .Where(source => !SourceRoot.IsDriveRoot(source))
             .Select(SourceRoot.GetStoredRootName)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        return Expand(sourceList, configurationManager, IsExcludedByUser);
+        return Expand(sourceList, (drive, folder) => exclusions.Any(exclusion => IsExcluded(exclusion, drive, folder)));
 
-        bool IsExcludedByUser(string drive, DirectoryInfo folder)
+        bool IsExcluded(IFolderExclusion exclusion, string drive, DirectoryInfo folder)
         {
-            if (maskExclusion.IsFolderFiltered(drive, folder))
-            {
-                return true;
-            }
-
             // A source-relative rule also empties a selected source with the same folder name.
             // Keep the folder so that the backup reports the shared root instead of
             // silently skipping both.
-            return namedRoots.Contains(folder.Name)
+            return exclusion is PathFolderExclusion pathExclusion && namedRoots.Contains(folder.Name)
                 ? pathExclusion.IsFilteredByAbsoluteRule(drive, folder)
-                : pathExclusion.IsFolderFiltered(drive, folder);
+                : exclusion.IsFolderFiltered(drive, folder);
         }
     }
 
-    private static List<string> Expand(
-        IEnumerable<string> sources,
-        IConfigurationManager configurationManager,
-        Func<string, DirectoryInfo, bool> isExcludedByUser)
+    /// <summary>
+    /// Creates all folder exclusions with the current settings.
+    /// </summary>
+    public static List<IFolderExclusion> CreateExclusions(IConfigurationManager configurationManager) =>
+    [
+        new PathFolderExclusion(configurationManager),
+        new MaskFolderExclusion(configurationManager),
+        .. CreateSystemExclusions(configurationManager)
+    ];
+
+    private static IFolderExclusion[] CreateSystemExclusions(IConfigurationManager configurationManager) =>
+    [
+        new ReparsePointFolderExclusion(),
+        new SystemFolderExclusion(configurationManager),
+        new TemporaryFolderExclusion()
+    ];
+
+    private static List<string> Expand(IEnumerable<string> sources, Func<string, DirectoryInfo, bool> isExcluded)
     {
         var folderList = new List<string>();
-        IFolderExclusion[] driveRootExclusions =
-        [
-            new ReparsePointFolderExclusion(),
-            new SystemFolderExclusion(configurationManager),
-            new TemporaryFolderExclusion()
-        ];
 
         foreach (var source in sources)
         {
@@ -84,8 +95,7 @@ public static class SourceFolders
                 try
                 {
                     var folderInfo = new DirectoryInfo(subFolder);
-                    if (driveRootExclusions.Any(exclusion => exclusion.IsFolderFiltered(folder, folderInfo))
-                        || isExcludedByUser(folder, folderInfo))
+                    if (isExcluded(folder, folderInfo))
                     {
                         continue;
                     }
@@ -130,12 +140,13 @@ public static class SourceFolders
 
     private static List<string> ExpandReadable(IEnumerable<string> sources, IConfigurationManager configurationManager)
     {
+        var exclusions = CreateSystemExclusions(configurationManager);
         var folders = new List<string>();
         foreach (var source in sources.Where(source => !string.IsNullOrWhiteSpace(source)))
         {
             try
             {
-                folders.AddRange(Expand([source], configurationManager, (_, _) => false));
+                folders.AddRange(Expand([source], (drive, folder) => Array.Exists(exclusions, exclusion => exclusion.IsFolderFiltered(drive, folder))));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

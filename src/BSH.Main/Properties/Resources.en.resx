@@ -390,13 +390,17 @@ The necessary rights to change this setting are missing.</value>
   <data name="DLG_UC_CONFIG_MSG_ERROR_FTP_UNSUCCESSFUL_TITLE" xml:space="preserve">
     <value>FTP connection unsuccessful</value>
   </data>
-  <data name="DLG_UC_CONFIG_MSG_ERROR_MOVE_TEXT" xml:space="preserve">
-    <value>Issue with moving files.
-
-</value>
+  <data name="DLG_UC_CONFIG_MSG_ERROR_TARGET_DRIVE_ROOT" xml:space="preserve">
+    <value>Backups can't be stored at the top level of a drive. Choose a folder on the drive instead.</value>
   </data>
-  <data name="DLG_UC_CONFIG_MSG_ERROR_MOVE_TITLE" xml:space="preserve">
-    <value>Issue with moving files</value>
+  <data name="DLG_UC_CONFIG_MSG_ERROR_TARGET_NOT_EMPTY" xml:space="preserve">
+    <value>The selected target folder already contains files.</value>
+  </data>
+  <data name="DLG_UC_CONFIG_MSG_ERROR_TARGET_RUNNING" xml:space="preserve">
+    <value>A backup task is running. Change the backup target after it has finished.</value>
+  </data>
+  <data name="DLG_UC_CONFIG_MSG_ERROR_TARGET_TITLE" xml:space="preserve">
+    <value>Backup target not changed</value>
   </data>
   <data name="DLG_UC_CONFIG_MSG_ERROR_SAME_DIRECTORY_NAME_TEXT" xml:space="preserve">
     <value>Same directory name.
@@ -498,6 +502,9 @@ Do you want to continue with the process?</value>
   </data>
   <data name="DLG_UC_CONFIG_STATUS_INIT_BACKUP_TEXT" xml:space="preserve">
     <value>New backup medium initializing...</value>
+  </data>
+  <data name="DLG_UC_CONFIG_STATUS_MOVE_BACKUP_TEXT" xml:space="preserve">
+    <value>Backups will be moved...</value>
   </data>
   <data name="DLG_UC_CONFIG_STATUS_WAIT_FOR_FINISH_TEXT" xml:space="preserve">
     <value>Waiting for completion of another action...</value>

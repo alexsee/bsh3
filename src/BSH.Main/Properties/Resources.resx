@@ -424,13 +424,17 @@ Die nötigen Rechte zum Verändern dieser Einstellung fehlen.</value>
   <data name="DLG_UC_CONFIG_MSG_ERROR_FTP_UNSUCCESSFUL_TITLE" xml:space="preserve">
     <value>FTP-Verbindung nicht erfolgreich</value>
   </data>
-  <data name="DLG_UC_CONFIG_MSG_ERROR_MOVE_TEXT" xml:space="preserve">
-    <value>Problem beim Verschieben.
-
-</value>
+  <data name="DLG_UC_CONFIG_MSG_ERROR_TARGET_DRIVE_ROOT" xml:space="preserve">
+    <value>Sicherungen können nicht direkt im Hauptverzeichnis eines Laufwerks gespeichert werden. Wählen Sie einen Ordner auf dem Laufwerk aus.</value>
   </data>
-  <data name="DLG_UC_CONFIG_MSG_ERROR_MOVE_TITLE" xml:space="preserve">
-    <value>Problem beim Verschieben</value>
+  <data name="DLG_UC_CONFIG_MSG_ERROR_TARGET_NOT_EMPTY" xml:space="preserve">
+    <value>Der ausgewählte Zielordner enthält bereits Dateien.</value>
+  </data>
+  <data name="DLG_UC_CONFIG_MSG_ERROR_TARGET_RUNNING" xml:space="preserve">
+    <value>Es läuft gerade eine Sicherungsaufgabe. Ändern Sie das Sicherungsziel, sobald sie abgeschlossen ist.</value>
+  </data>
+  <data name="DLG_UC_CONFIG_MSG_ERROR_TARGET_TITLE" xml:space="preserve">
+    <value>Sicherungsziel nicht geändert</value>
   </data>
   <data name="DLG_UC_CONFIG_MSG_ERROR_SAME_DIRECTORY_NAME_TEXT" xml:space="preserve">
     <value>Gleicher Verzeichnisname.
@@ -532,6 +536,9 @@ Möchten Sie den Vorgang fortsetzen?</value>
   </data>
   <data name="DLG_UC_CONFIG_STATUS_INIT_BACKUP_TEXT" xml:space="preserve">
     <value>Neues Medium einrichten...</value>
+  </data>
+  <data name="DLG_UC_CONFIG_STATUS_MOVE_BACKUP_TEXT" xml:space="preserve">
+    <value>Sicherungen werden verschoben...</value>
   </data>
   <data name="DLG_UC_CONFIG_STATUS_WAIT_FOR_FINISH_TEXT" xml:space="preserve">
     <value>Warten auf Fertigstellung einer anderen Aktion...</value>

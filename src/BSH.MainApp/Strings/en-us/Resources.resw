@@ -876,11 +876,11 @@ Two folders with the same name can't be backed up together, because their files 
   <data name="Settings_Target_FolderNotEmpty" xml:space="preserve">
     <value>The selected target folder already contains files.</value>
   </data>
-  <data name="Settings_Target_MoveFailed_Text" xml:space="preserve">
-    <value>The backup data could not be moved.</value>
+  <data name="Settings_Target_JobRunning" xml:space="preserve">
+    <value>A backup task is running. Change the backup target after it has finished.</value>
   </data>
-  <data name="Settings_Target_MoveFailed_Title" xml:space="preserve">
-    <value>Could not move backup data</value>
+  <data name="Settings_Target_NotChanged_Title" xml:space="preserve">
+    <value>Backup target not changed</value>
   </data>
   <data name="Settings_Target_NetworkAuthentication" xml:space="preserve">
     <value>Network authentication</value>

@@ -266,9 +266,172 @@ public class MediumSwitchTests
 
         await AssertSwitchFailsAsync<TaskRunningException>(backupService);
         Assert.ThrowsAsync<TaskRunningException>(async () => await backupService.TryChangeTargetWithoutBackupsAsync(ApplyNewFolder));
+        Assert.ThrowsAsync<TaskRunningException>(async () => await backupService.ChangeTargetAsync(ApplyNewFolder));
+
+        var storedFile = CreateStoredFile();
+        Assert.ThrowsAsync<TaskRunningException>(async () => await backupService.MoveBackupFolderAsync(newFolder, ApplyNewFolder));
+        await AssertOldTargetAsync(storedFile);
 
         mediumCheck.SetResult(false);
         await job.ContinueWith(_ => { }, TaskScheduler.Default);
+    }
+
+    [Test]
+    public async Task ChangingTheTargetKeepsTheHistory()
+    {
+        await CreateBackupService().ChangeTargetAsync(ApplyNewFolder);
+
+        await AssertDatabaseAsync(context.DbFactory, newFolder, "NEWVOL", historyRows: 1);
+    }
+
+    [Test]
+    public async Task MoveTakesTheBackupsToTheNewFolder([Values] bool newFolderExists, [Values] bool otherDrive)
+    {
+        var storedFile = CreateStoredFile();
+        File.SetAttributes(storedFile, FileAttributes.ReadOnly);
+        if (newFolderExists)
+        {
+            Directory.CreateDirectory(newFolder);
+        }
+
+        await CreateBackupService().MoveBackupFolderAsync(MoveTarget(newFolder, otherDrive), ApplyNewFolder);
+
+        var movedFile = storedFile.Replace(oldFolder, newFolder);
+        Assert.That(await File.ReadAllTextAsync(movedFile), Is.EqualTo("content"));
+        Assert.That(Directory.Exists(oldFolder), Is.False);
+        await AssertDatabaseAsync(context.DbFactory, newFolder, "NEWVOL", historyRows: 1);
+        File.SetAttributes(movedFile, FileAttributes.Normal);
+    }
+
+    [Test]
+    public async Task NoJobCanStartDuringTheMove()
+    {
+        CreateStoredFile();
+        var backupService = CreateBackupService();
+        Exception exception = null;
+
+        await backupService.MoveBackupFolderAsync(newFolder, configuration =>
+        {
+            exception = Assert.Catch(() => _ = backupService.StartDelete("1", new JobReportStub(), CancellationToken.None));
+            ApplyNewFolder(configuration);
+        });
+
+        Assert.That(exception, Is.TypeOf<TaskRunningException>());
+    }
+
+    [Test]
+    public async Task TargetCannotChangeWhileAJobReadsIt()
+    {
+        using var storage = new StorageMock(failCheckMedium: true);
+        BackupService backupService = null;
+        Task change = null;
+        backupService = CreateBackupService(new CallbackStorageFactory(storage, () =>
+        {
+            // The job already has the old target here. Without the lock, the change would finish now.
+            change = Task.Run(() => backupService.ChangeTargetAsync(ApplyNewFolder));
+            Task.WaitAny([change], TimeSpan.FromMilliseconds(500));
+        }));
+
+        var mediumCheck = new TaskCompletionSource<bool>();
+        storage.CheckMediumAsync = () => mediumCheck.Task;
+        var job = backupService.StartDelete("1", new JobReportStub(), CancellationToken.None);
+
+        Assert.ThrowsAsync<TaskRunningException>(async () => await change);
+        await AssertDatabaseAsync(context.DbFactory, oldFolder, "OLDVOL", historyRows: 1);
+
+        mediumCheck.SetResult(false);
+        await job.ContinueWith(_ => { }, TaskScheduler.Default);
+    }
+
+    [Test]
+    public async Task MoveIsUndoneIfTheTargetCannotBeSaved([Values] bool otherDrive)
+    {
+        var storedFile = CreateStoredFile();
+
+        Assert.ThrowsAsync<InvalidOperationException>(async () => await CreateBackupService().MoveBackupFolderAsync(
+            MoveTarget(newFolder, otherDrive),
+            configuration =>
+            {
+                ApplyNewFolder(configuration);
+                throw new InvalidOperationException("Simulated failure");
+            }));
+
+        await AssertOldTargetAsync(storedFile);
+    }
+
+    [Test]
+    public async Task MoveToAFolderWithFilesIsRefused()
+    {
+        var storedFile = CreateStoredFile();
+        var otherFile = Path.Combine(newFolder, "other.txt");
+        Directory.CreateDirectory(newFolder);
+        await File.WriteAllTextAsync(otherFile, "other");
+
+        Assert.ThrowsAsync<TargetFolderNotEmptyException>(async () =>
+            await CreateBackupService().MoveBackupFolderAsync(newFolder, ApplyNewFolder));
+
+        Assert.That(await File.ReadAllTextAsync(otherFile), Is.EqualTo("other"));
+        File.Delete(otherFile);
+        await AssertOldTargetAsync(storedFile);
+    }
+
+    [Test]
+    public async Task MoveToTheTopLevelOfADriveIsRefused()
+    {
+        var storedFile = CreateStoredFile();
+
+        Assert.ThrowsAsync<TargetIsDriveRootException>(async () =>
+            await CreateBackupService().MoveBackupFolderAsync(Path.GetPathRoot(context.RootDir), ApplyNewFolder));
+
+        await AssertOldTargetAsync(storedFile);
+    }
+
+    [Test]
+    public async Task MoveIntoTheBackupFolderIsRefused([Values] bool otherDrive)
+    {
+        var storedFile = CreateStoredFile();
+
+        Assert.CatchAsync<IOException>(async () => await CreateBackupService().MoveBackupFolderAsync(
+            MoveTarget(Path.Combine(oldFolder, "inside"), otherDrive), ApplyNewFolder));
+
+        await AssertOldTargetAsync(storedFile);
+    }
+
+    [Test]
+    public async Task FailedCopyKeepsTheOldFolderAndRemovesTheNewOne()
+    {
+        var storedFile = CreateStoredFile();
+        var lockedFile = Path.Combine(oldFolder, "locked.txt");
+        await using (new FileStream(lockedFile, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+        {
+            Assert.CatchAsync<IOException>(async () => await CreateBackupService().MoveBackupFolderAsync(
+                MoveTarget(newFolder, otherDrive: true), ApplyNewFolder));
+        }
+
+        Assert.That(File.Exists(lockedFile), Is.True);
+        await AssertOldTargetAsync(storedFile);
+    }
+
+    private string CreateStoredFile()
+    {
+        var storedFile = Path.Combine(oldFolder, "01-01-2021 00-00-00", "docs", "file.txt");
+        Directory.CreateDirectory(Path.GetDirectoryName(storedFile));
+        File.WriteAllText(storedFile, "content");
+        return storedFile;
+    }
+
+    /// <summary>
+    /// A path with this prefix has another root, so the folder is copied as if it was on another drive.
+    /// </summary>
+    private static string MoveTarget(string folder, bool otherDrive) => otherDrive ? @"\\?\" + folder : folder;
+
+    private async Task AssertOldTargetAsync(string storedFile)
+    {
+        Assert.That(await File.ReadAllTextAsync(storedFile), Is.EqualTo("content"));
+        Assert.That(Directory.Exists(newFolder) && Directory.EnumerateFileSystemEntries(newFolder).GetEnumerator().MoveNext(), Is.False);
+        await AssertDatabaseAsync(context.DbFactory, oldFolder, "OLDVOL", historyRows: 1);
+        Assert.That(context.ConfigurationManager.BackupFolder, Is.EqualTo(oldFolder));
+        Assert.That(context.ConfigurationManager.MediaVolumeSerial, Is.EqualTo("OLDVOL"));
     }
 
     private BackupService CreateBackupService(IStorageFactory storageFactory = null)
@@ -315,6 +478,17 @@ public class MediumSwitchTests
         {
             Assert.That(await dbClient.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"), Is.EqualTo(historyRows), table);
         }
+    }
+
+    private sealed class CallbackStorageFactory(IStorageProvider storage, Action onCurrentStorage) : IStorageFactory
+    {
+        public IStorageProvider GetCurrentStorageProvider()
+        {
+            onCurrentStorage();
+            return storage;
+        }
+
+        public IStorageProvider CreateStorageProvider(IConfigurationManager configuration) => storage;
     }
 
     /// <summary>

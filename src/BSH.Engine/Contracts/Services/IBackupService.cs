@@ -55,4 +55,23 @@ public interface IBackupService
     /// <param name="applyTarget">Writes the new target into the given configuration.</param>
     /// <exception cref="Exceptions.TaskRunningException">A job is running.</exception>
     Task<bool> TryChangeTargetWithoutBackupsAsync(Action<IConfigurationManager> applyTarget);
+
+    /// <summary>
+    /// Changes how the current backups are reached, for example the folder after the user moved it or the
+    /// FTP connection. The backup history stays.
+    /// </summary>
+    /// <param name="applyTarget">Writes the new target into the given configuration.</param>
+    /// <exception cref="Exceptions.TaskRunningException">A job is running. Nothing was changed.</exception>
+    Task ChangeTargetAsync(Action<IConfigurationManager> applyTarget);
+
+    /// <summary>
+    /// Moves the backup folder and then changes the target. If this fails, the old target stays in use and
+    /// the old folder keeps all its files.
+    /// </summary>
+    /// <param name="newFolder">A folder that is empty or does not exist. It can be on another drive.</param>
+    /// <param name="applyTarget">Writes the new target into the given configuration.</param>
+    /// <exception cref="Exceptions.TaskRunningException">A job is running. Nothing was changed.</exception>
+    /// <exception cref="Exceptions.TargetFolderNotEmptyException">The new folder already contains files.</exception>
+    /// <exception cref="Exceptions.TargetIsDriveRootException">The new folder is the top level of a drive.</exception>
+    Task MoveBackupFolderAsync(string newFolder, Action<IConfigurationManager> applyTarget);
 }

@@ -129,7 +129,7 @@ ignores these exclusions, because removing one later would create a shared root.
 1. `JobService` or `BackupController` calls `JobSessionRunner.RunSingleBackupAsync`.
 2. `JobRuntime.PrepareAsync` refuses a second active task (`StatusService.IsTaskRunning` / `StatusController.IsTaskRunning`), checks media (`CheckMediaAsync`, optionally a wait dialog), and creates the `CancellationTokenSource`. `JobSessionRunner` resolves the password when encryption is enabled.
 3. `JobSessionRunner` invokes `IBackupService.StartBackup(...)` with `IJobReport`.
-4. `BackupService` creates `BackupJob` and starts it with `Task.Run`.
+4. `BackupService` creates `BackupJob` and starts it with `Task.Run`. The job reads the target, password, encryption, compression, and exclusions together when it is created. Later changes apply to the next backup. If encryption and compression are both set, files are only encrypted.
 5. `BackupJob` executes phases:
 - check medium, validate source folder
 - enumerate files with exclusion handlers (`FileCollectorService`)
@@ -236,7 +236,7 @@ ignores these exclusions, because removing one later would create a shared root.
 - In addition to scheduler triggers, legacy shell can start backup when backup drive appears (`UsbWatchService`, `DoBackupWhenDriveIsAvailable`).
 
 ## Concurrency and cancellation model
-- One active engine task is enforced in `BackupService` via the `jobActive` flag (`currentTaskSync`).
+- One active engine task is enforced in `BackupService` via the `jobActive` flag (`currentTaskSync`). Jobs are created inside this lock. A job created earlier could still use a target that is changed before the job starts.
 - `JobRuntime.PrepareAsync` also refuses a start when `StatusService.IsTaskRunning` / `StatusController.IsTaskRunning` is true, or when a session is already active.
 - `JobRuntime` creates a `CancellationTokenSource` for each prepared session. Shells cancel through `JobRuntime.Cancel` or `JobRuntime.Interrupt`. Only `Cancel` removes the files that an unfinished backup has copied.
 - `BackupJob` and `RestoreJob` poll for cancellation during per-file loops.
@@ -278,6 +278,11 @@ ignores these exclusions, because removing one later would create a shared root.
 ### Changing the media type (local or FTP)
 - The shells first delete all backups. The target changes only if that succeeded completely (`JobSessionResult.Succeeded`). Otherwise, the old type, target, and remaining history stay, and the user is pointed to switching the medium.
 - `BackupService.TryChangeTargetWithoutBackupsAsync` checks again that no finished backup exists and changes the target while no job can start. Unfinished backups are hidden, so their files are removed if the old medium is available, but they do not prevent the change. Their entries are always cleared, because their files exist only on the old medium.
+
+### Moving the backups or changing the folder or connection
+- The target must never change while a job runs, because the backup would be split across two places. Both shells therefore change the folder, network credentials, and FTP fields only through `BackupService.ChangeTargetAsync` or `MoveBackupFolderAsync`. During a job, these throw `TaskRunningException` and change nothing. When the WinForms settings close, they wait for the job instead.
+- `MoveBackupFolderAsync` moves the folder and changes the target while no job can start. The new folder must be empty or missing, and not the top level of a drive.
+- On the same drive, the folder is renamed. Otherwise, it is copied, and the old folder is deleted only after the new target is saved. If a step before that fails, the old target stays in use with all its files. If the old folder cannot be deleted completely, a leftover copy stays there.
 
 ## Architectural invariants
 - Concrete jobs never directly call UI frameworks; all UI interaction is through `IJobReport` callbacks.

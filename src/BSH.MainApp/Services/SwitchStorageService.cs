@@ -34,6 +34,16 @@ public sealed class SwitchStorageService : ISwitchStorageService
         return backupService.TryChangeTargetWithoutBackupsAsync(applyTarget);
     }
 
+    public Task ChangeTargetAsync(Action<IConfigurationManager> applyTarget)
+    {
+        return backupService.ChangeTargetAsync(applyTarget);
+    }
+
+    public Task MoveBackupFolderAsync(string newFolder, Action<IConfigurationManager> applyTarget)
+    {
+        return backupService.MoveBackupFolderAsync(newFolder, applyTarget);
+    }
+
     public Task SwitchToLocalAsync(string driveRoot, string? mediaVolumeSerial, bool updateOldMedium)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(driveRoot);

@@ -8,6 +8,7 @@ using System.IO;
 using System.Security.Cryptography;
 using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Security;
+using Serilog;
 
 namespace Brightbits.BSH.Engine.Services;
 
@@ -16,6 +17,8 @@ namespace Brightbits.BSH.Engine.Services;
 /// </summary>
 public static class MediaTargetApplier
 {
+    private static readonly ILogger _logger = Log.ForContext(typeof(MediaTargetApplier));
+
     public static bool IsUncPath(string? path)
     {
         if (string.IsNullOrWhiteSpace(path))
@@ -135,6 +138,57 @@ public static class MediaTargetApplier
             ? ""
             : Crypto.EncryptString(password, DataProtectionScope.LocalMachine);
         ClearFtpFields(configurationManager);
+    }
+
+    /// <summary>
+    /// Sets a local or network folder as the target. The credentials are only used for a network folder.
+    /// </summary>
+    public static void ApplyFolderTarget(
+        IConfigurationManager configurationManager,
+        string? folder,
+        string? username,
+        string? password)
+    {
+        if (IsUncPath(folder))
+        {
+            ApplyUncTarget(configurationManager, folder, username, password);
+        }
+        else
+        {
+            ApplyLocalTarget(configurationManager, folder, ResolveVolumeSerial(folder));
+        }
+    }
+
+    /// <summary>
+    /// Returns an action that restores the current folder target after a new one could not be saved.
+    /// </summary>
+    internal static Action CaptureFolderTarget(IConfigurationManager configurationManager)
+    {
+        var backupFolder = configurationManager.BackupFolder;
+        var mediaVolumeSerial = configurationManager.MediaVolumeSerial;
+        var uncUsername = configurationManager.UNCUsername;
+        var uncPassword = configurationManager.UNCPassword;
+
+        return () =>
+        {
+            Restore(() => configurationManager.BackupFolder = backupFolder);
+            Restore(() => configurationManager.MediaVolumeSerial = mediaVolumeSerial);
+            Restore(() => configurationManager.UNCUsername = uncUsername);
+            Restore(() => configurationManager.UNCPassword = uncPassword);
+        };
+
+        static void Restore(Action setValue)
+        {
+            try
+            {
+                setValue();
+            }
+            catch (Exception ex)
+            {
+                // The value is set in memory before it is saved, so this session uses the old target.
+                _logger.Error(ex, "The old backup target could not be saved again.");
+            }
+        }
     }
 
     /// <summary>

@@ -944,22 +944,38 @@ namespace BSH.Main.Properties {
         }
         
         /// <summary>
-        ///   Sucht eine lokalisierte Zeichenfolge, die Problem beim Verschieben.
-        ///
-        /// ähnelt.
+        ///   Sucht eine lokalisierte Zeichenfolge, die Sicherungen können nicht direkt im Hauptverzeichnis eines Laufwerks gespeichert werden. Wählen Sie einen Ordner auf dem Laufwerk aus. ähnelt.
         /// </summary>
-        public static string DLG_UC_CONFIG_MSG_ERROR_MOVE_TEXT {
+        public static string DLG_UC_CONFIG_MSG_ERROR_TARGET_DRIVE_ROOT {
             get {
-                return ResourceManager.GetString("DLG_UC_CONFIG_MSG_ERROR_MOVE_TEXT", resourceCulture);
+                return ResourceManager.GetString("DLG_UC_CONFIG_MSG_ERROR_TARGET_DRIVE_ROOT", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Sucht eine lokalisierte Zeichenfolge, die Problem beim Verschieben ähnelt.
+        ///   Sucht eine lokalisierte Zeichenfolge, die Der ausgewählte Zielordner enthält bereits Dateien. ähnelt.
         /// </summary>
-        public static string DLG_UC_CONFIG_MSG_ERROR_MOVE_TITLE {
+        public static string DLG_UC_CONFIG_MSG_ERROR_TARGET_NOT_EMPTY {
             get {
-                return ResourceManager.GetString("DLG_UC_CONFIG_MSG_ERROR_MOVE_TITLE", resourceCulture);
+                return ResourceManager.GetString("DLG_UC_CONFIG_MSG_ERROR_TARGET_NOT_EMPTY", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Es läuft gerade eine Sicherungsaufgabe. Ändern Sie das Sicherungsziel, sobald sie abgeschlossen ist. ähnelt.
+        /// </summary>
+        public static string DLG_UC_CONFIG_MSG_ERROR_TARGET_RUNNING {
+            get {
+                return ResourceManager.GetString("DLG_UC_CONFIG_MSG_ERROR_TARGET_RUNNING", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Sicherungsziel nicht geändert ähnelt.
+        /// </summary>
+        public static string DLG_UC_CONFIG_MSG_ERROR_TARGET_TITLE {
+            get {
+                return ResourceManager.GetString("DLG_UC_CONFIG_MSG_ERROR_TARGET_TITLE", resourceCulture);
             }
         }
         
@@ -1214,6 +1230,15 @@ namespace BSH.Main.Properties {
         public static string DLG_UC_CONFIG_STATUS_INIT_BACKUP_TEXT {
             get {
                 return ResourceManager.GetString("DLG_UC_CONFIG_STATUS_INIT_BACKUP_TEXT", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Sicherungen werden verschoben... ähnelt.
+        /// </summary>
+        public static string DLG_UC_CONFIG_STATUS_MOVE_BACKUP_TEXT {
+            get {
+                return ResourceManager.GetString("DLG_UC_CONFIG_STATUS_MOVE_BACKUP_TEXT", resourceCulture);
             }
         }
         
