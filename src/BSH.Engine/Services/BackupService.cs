@@ -520,6 +520,7 @@ public class BackupService : IBackupService
                     var hasMediumAccess = false;
                     try
                     {
+                        cancellationToken.ThrowIfCancellationRequested();
                         await mediumAccess.WaitAsync(cancellationToken);
                         hasMediumAccess = true;
                         await runAsync(job);
