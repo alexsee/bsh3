@@ -187,8 +187,6 @@ public class BackupJob : Job
             // Persist a marker so the next startup can report an interrupted backup.
             configurationManager.LastVersionDate = newVersionDate;
 
-            var newFiles = false;
-
             var folderListString = string.Join("|", folderList);
 
             var files = new List<FileTableRow>();
@@ -277,8 +275,6 @@ public class BackupJob : Job
 
                         await CopyFileToDeviceAsync(file, fileId, newVersionId, newVersionDate, dbClient, progress);
                         _logger.Debug("{FileName} backed up successfully.", file.FileNamePath());
-
-                        newFiles = true;
                     }
                 }
                 catch (FileNotProcessedException ex)
@@ -346,6 +342,11 @@ public class BackupJob : Job
                 await progress.SaveDueAsync();
             }
 
+            if (!mediumLost)
+            {
+                progress.FlushRecent();
+            }
+
             if (FileErrorList.Count > 0)
             {
                 _logger.Error("{NumFiles} files could not be copied to device.", FileErrorList.Count);
@@ -370,8 +371,8 @@ public class BackupJob : Job
                 await backupMutationRepository.AddFileLinkAsync(dbClient, fileVersionId, newVersionId);
             }
 
-            // Reused files can be missing in the last backup, for example if an unfinished backup copied them.
-            newFiles |= await versionQueryRepository.HasFilesMissingInAsync(
+            // This includes reused files that an unfinished backup copied.
+            var newFiles = await versionQueryRepository.HasFilesMissingInAsync(
                 dbClient, newVersionId, lastVersion == null ? null : long.Parse(lastVersion.Id));
 
             if (sourceUnreadable && !newFiles)
@@ -777,7 +778,25 @@ public class BackupJob : Job
             throw new FileNotProcessedException();
         }
 
-        progress.Add(() => AddFileVersionDatabaseEntryAsync(dbClient, file, fileId, newVersionId, longFileName, compress, encrypt));
+        var storedFileName = remoteFileName + (compress ? ".zip" : encrypt ? ".enc" : "");
+        progress.Add(
+            () => AddFileVersionDatabaseEntryAsync(dbClient, file, fileId, newVersionId, longFileName, compress, encrypt),
+            () => FlushToDisk(file, storedFileName));
+    }
+
+    private bool FlushToDisk(FileTableRow file, string storedFileName)
+    {
+        try
+        {
+            storage.FlushToDisk(storedFileName);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AddFileErrorToList(file, new FileNotProcessedException(ex));
+            _logger.Error(ex, "File {FileName} could not be written to the backup medium.", file.FileNamePath());
+            return false;
+        }
     }
 
     private string PrepareVssTempFile(string localFileName, FileTableRow file)

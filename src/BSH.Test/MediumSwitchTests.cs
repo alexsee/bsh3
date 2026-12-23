@@ -298,6 +298,7 @@ public class MediumSwitchTests
 
         var movedFile = storedFile.Replace(oldFolder, newFolder);
         Assert.That(await File.ReadAllTextAsync(movedFile), Is.EqualTo("content"));
+        Assert.That(File.GetAttributes(movedFile).HasFlag(FileAttributes.ReadOnly), Is.True);
         Assert.That(Directory.Exists(oldFolder), Is.False);
         await AssertDatabaseAsync(context.DbFactory, newFolder, "NEWVOL", historyRows: 1);
         File.SetAttributes(movedFile, FileAttributes.Normal);

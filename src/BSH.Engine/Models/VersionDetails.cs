@@ -54,7 +54,7 @@ public class VersionDetails
     }
 
     /// <summary>
-    /// Some files are deleted or damaged because a deletion failed or was interrupted. Only set by
+    /// Some files are deleted or damaged because a deletion failed, was canceled, or was interrupted. Only set by
     /// <see cref="QueryManager.GetVersions"/>.
     /// </summary>
     public bool HasUnusableFiles

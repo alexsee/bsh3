@@ -546,6 +546,11 @@ public sealed class FtpStorage : Storage, IStorageProvider
         return size >= 0 ? size : null;
     }
 
+    public void FlushToDisk(string remoteFile)
+    {
+        // FTP has no command for this.
+    }
+
     public bool DeleteDirectory(string remoteDirectory)
     {
         var remotePath = GetFtpPath(Combine(folderPath, remoteDirectory));

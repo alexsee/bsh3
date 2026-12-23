@@ -369,6 +369,7 @@ public class EditTests
         public void DeleteFileFromStorageEncrypted(string remoteFile) { }
         public bool FileExists(string remoteFile) => true;
         public long? GetFileSize(string remoteFile) => null;
+        public void FlushToDisk(string remoteFile) { }
         public bool DeleteDirectory(string remoteDirectory) => true;
         public void UploadDatabaseFile(string databaseFile) { }
         public void UpdateStorageVersion(int versionId) { }

@@ -14,7 +14,11 @@ using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Jobs;
+using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Providers.Ports;
+using Brightbits.BSH.Engine.Runtime;
+using Brightbits.BSH.Engine.Security;
+using Brightbits.BSH.Engine.Services;
 using Brightbits.BSH.Engine.Services.FileCollector;
 using Brightbits.BSH.Engine.Storage;
 using BSH.Test.Helpers;
@@ -788,6 +792,156 @@ public class UnfinishedBackupSafetyTests
         Assert.That(CopiedFiles(), Is.Empty);
     }
 
+    [Test]
+    [Category("Smoke")]
+    public async Task CanceledDeletion_DoesNotLetRetentionRemoveAnOlderCompleteBackup()
+    {
+        await BackupAsync();
+        Write("a.txt", "second, longer content of a");
+        Write("b.txt", "second, longer content of b");
+        await BackupAsync();
+        var older = context.QueryManager.GetVersions(false)[0].Id;
+        var newer = context.QueryManager.GetVersions(false)[1].Id;
+
+        Assert.That(await CancelDeletionAsync(newer, afterDeletedFiles: 1), Is.EqualTo(JobState.CANCELED));
+        Assert.That(context.QueryManager.GetVersions().Single(version => version.Id == newer).HasUnusableFiles, Is.True);
+
+        // Both backups are from the same day, so automatic retention keeps only one.
+        var deleted = new List<string>();
+        var runner = new ScheduledBackupRunner(
+            context.ConfigurationManager,
+            context.QueryManager,
+            async version =>
+            {
+                deleted.Add(version);
+                await DeleteAsync(version);
+                return new JobSessionResult { Started = true };
+            },
+            _ => Task.CompletedTask);
+        await runner.RemoveOldBackupsAsync(new SchedulePolicy(new ScheduleSettings { RetentionMode = ScheduleRetentionMode.Automatic }));
+
+        Assert.That(deleted, Does.Not.Contain(older));
+        Assert.That((await RestoredFilesAsync(older)).Keys, Is.EquivalentTo(new[] { "a.txt", "b.txt", "c.txt" }));
+
+        // The next backup must not rely on the files that are left.
+        await BackupAsync();
+        await AssertRestoreAsync();
+    }
+
+    [Test]
+    public async Task DeletionCanceledAfterItsLastFile_IsFinished()
+    {
+        await BackupAsync();
+        Write("a.txt", "second, longer content of a");
+        await BackupAsync();
+        var newer = context.QueryManager.GetVersions()[0].Id;
+
+        // Only a.txt belongs to this backup alone. The others are shared, so nothing could mark it as incomplete.
+        Assert.That(await CancelDeletionAsync(newer, afterDeletedFiles: 1), Is.EqualTo(JobState.FINISHED));
+
+        Assert.That(context.QueryManager.GetVersions().Select(version => version.Id), Does.Not.Contain(newer));
+    }
+
+    [TestCase("", "")]
+    [TestCase("zip", ".zip")]
+    [TestCase("enc", ".enc")]
+    public async Task FinishedBackup_WritesRecentFilesToTheDiskFirst(string storedAs, string extension)
+    {
+        if (storedAs == "zip")
+        {
+            context.ConfigurationManager.Compression = 1;
+            context.ConfigurationManager.ExcludeCompression = "";
+            foreach (var name in new[] { "a.txt", "b.txt", "c.txt" })
+            {
+                Write(name, new string('x', 100) + name);
+            }
+        }
+        else if (storedAs == "enc")
+        {
+            password = "secret";
+            context.ConfigurationManager.Encrypt = 1;
+            context.ConfigurationManager.EncryptPassMD5 = Hash.GetMD5Hash(password);
+        }
+
+        var flushed = new List<string>();
+        var visibleDuringFlush = 0;
+        var storage = Storage((method, args) =>
+        {
+            if (method == "FlushToDisk")
+            {
+                flushed.Add(Path.GetFileName(((string)args[0]).Replace('\\', '/')));
+                visibleDuringFlush += context.QueryManager.GetVersions().Count;
+            }
+        });
+
+        Assert.That((await BackupWithRecentFilesAsync(storage)).State, Is.EqualTo(JobState.FINISHED));
+
+        Assert.That(flushed, Is.EquivalentTo(new[] { "a.txt" + extension, "b.txt" + extension, "c.txt" + extension }));
+        Assert.That(visibleDuringFlush, Is.Zero);
+        await AssertRestoreAsync();
+    }
+
+    [Test]
+    public async Task FileThatCannotBeWrittenToTheDisk_IsReportedAndCopiedAgain()
+    {
+        var storage = Storage((method, args) =>
+        {
+            if (method == "FlushToDisk" && ((string)args[0]).EndsWith("b.txt", StringComparison.Ordinal))
+            {
+                throw new IOException("The disk is damaged.");
+            }
+        });
+
+        Assert.That(await BackupWithRecentFilesAsync(storage), Is.EqualTo((JobState.ERROR, 1)));
+        var version = (await context.QueryManager.GetLastBackupAsync()).Id;
+        Assert.That((await RestoredFilesAsync(version)).Keys, Is.EquivalentTo(new[] { "a.txt", "c.txt" }));
+
+        Assert.That((await BackupAsync()).State, Is.EqualTo(JobState.FINISHED));
+        await AssertRestoreAsync();
+    }
+
+    [Test]
+    public async Task MediumRemovedBeforeRecentFilesAreOnTheDisk_DoesNotFinishTheBackup()
+    {
+        var unplugged = backupDir + "-unplugged";
+        var storage = Storage((method, _) =>
+        {
+            if (method == "FlushToDisk" && Directory.Exists(backupDir))
+            {
+                Directory.Move(backupDir, unplugged);
+            }
+        });
+
+        Assert.That((await BackupWithRecentFilesAsync(storage)).State, Is.EqualTo(JobState.ERROR));
+
+        Assert.That(context.QueryManager.GetVersions(), Is.Empty);
+        Directory.Move(unplugged, backupDir);
+        await BackupAsync();
+        await AssertRestoreAsync();
+    }
+
+    [Test]
+    public async Task FlushToDisk_KeepsTheFileAndItsAttributes()
+    {
+        await BackupAsync();
+        var path = CopiedPaths()[0];
+        var content = await File.ReadAllTextAsync(path);
+        File.SetAttributes(path, FileAttributes.ReadOnly);
+        using var storage = new FileSystemStorage(context.ConfigurationManager);
+
+        storage.FlushToDisk(Path.GetRelativePath(backupDir, path));
+
+        Assert.That(File.GetAttributes(path).HasFlag(FileAttributes.ReadOnly), Is.True);
+        Assert.That(await File.ReadAllTextAsync(path), Is.EqualTo(content));
+        File.SetAttributes(path, FileAttributes.Normal);
+        await using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            Assert.That(() => storage.FlushToDisk(Path.GetRelativePath(backupDir, path)), Throws.Nothing, "A file in use is not lost.");
+        }
+
+        Assert.That(() => storage.FlushToDisk("missing.txt"), Throws.InstanceOf<IOException>());
+    }
+
     private double StoredSize() => CopiedPaths().Sum(path => new FileInfo(path).Length);
 
     /// <summary>Gives the next backup a later date, and files written from now on a later modification time.</summary>
@@ -832,7 +986,7 @@ public class UnfinishedBackupSafetyTests
     }
 
     private async Task<(JobState State, int Errors)> BackupAsync(
-        IStorageProvider storage = null, bool fullBackup = false, bool advanceClock = true, Action prepare = null)
+        IStorageProvider storage = null, bool fullBackup = false, bool advanceClock = true, Action prepare = null, TimeSpan delay = default)
     {
         if (advanceClock)
         {
@@ -840,13 +994,17 @@ public class UnfinishedBackupSafetyTests
         }
 
         prepare?.Invoke();
-        using var job = Job(storage ?? Storage());
+        using var job = Job(storage ?? Storage(), delay);
         job.FullBackup = fullBackup;
         var report = new JobReportStub();
         job.AddObserver(report);
         await job.BackupAsync(CancellationToken.None);
         return (report.ReportedStates[^1], job.FileErrorList.Count);
     }
+
+    /// <summary>All copied files are too new to be on the disk for sure.</summary>
+    private Task<(JobState State, int Errors)> BackupWithRecentFilesAsync(IStorageProvider storage) =>
+        BackupAsync(storage, delay: TimeSpan.FromHours(1));
 
     private async Task InterruptAsync(int stopAtFile, TimeSpan delay = default)
     {
@@ -867,15 +1025,29 @@ public class UnfinishedBackupSafetyTests
         await job.BackupAsync(cancellation.Token);
     }
 
-    private async Task<JobState> DeleteAsync(string version, IStorageProvider storage = null)
+    private async Task<JobState> DeleteAsync(string version, IStorageProvider storage = null, CancellationToken token = default)
     {
         using var job = new DeleteJob(storage ?? Storage(), context.DbFactory, context.QueryManager, context.ConfigurationManager,
             context.VersionQueryRepository, context.BackupMutationRepository)
         { Version = version };
         var report = new JobReportStub();
         job.AddObserver(report);
-        await job.DeleteAsync();
+        await job.DeleteAsync(token);
         return report.ReportedStates[^1];
+    }
+
+    private async Task<JobState> CancelDeletionAsync(string version, int afterDeletedFiles)
+    {
+        using var cancellation = new CancellationTokenSource();
+        var deletions = 0;
+        var storage = Storage((method, _) =>
+        {
+            if (method == "DeleteFileFromStorage" && ++deletions == afterDeletedFiles)
+            {
+                cancellation.Cancel();
+            }
+        });
+        return await DeleteAsync(version, storage, cancellation.Token);
     }
 
     private async Task DeleteAllVisibleAsync()
@@ -987,11 +1159,12 @@ public class UnfinishedBackupSafetyTests
     }
 }
 
-/// <summary>Runs a callback before every call to the storage.</summary>
+/// <summary>Runs callbacks before and after every call to the storage.</summary>
 public class StorageProxy : DispatchProxy
 {
     public object Target { get; set; }
     public Action<string, object[]> Before { get; set; }
+    public Action<string> After { get; set; }
 
     /// <summary>Returns a result to use instead of calling the storage, or null.</summary>
     public Func<string, object> Override { get; set; }
@@ -1006,7 +1179,9 @@ public class StorageProxy : DispatchProxy
 
         try
         {
-            return targetMethod.Invoke(Target, args);
+            var returned = targetMethod.Invoke(Target, args);
+            After?.Invoke(targetMethod.Name);
+            return returned;
         }
         catch (TargetInvocationException ex)
         {
