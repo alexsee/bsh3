@@ -7,17 +7,8 @@ using System.Globalization;
 
 namespace Brightbits.BSH.Engine.Database;
 
-/// <summary>
-/// Class for some database helper methods
-/// </summary>
 public static class DbUtils
 {
-    /// <summary>
-    /// Gets the string of a column from a IDatabaseReader.
-    /// </summary>
-    /// <param name="reader"></param>
-    /// <param name="column"></param>
-    /// <returns></returns>
     public static string GetString(this IDataReader reader, string column)
     {
         ArgumentNullException.ThrowIfNull(reader);
@@ -32,12 +23,6 @@ public static class DbUtils
         return reader.GetString(index);
     }
 
-    /// <summary>
-    /// Gets the int of a column from a IDatabaseReader.
-    /// </summary>
-    /// <param name="reader"></param>
-    /// <param name="column"></param>
-    /// <returns></returns>
     public static int GetInt32(this IDataReader reader, string column)
     {
         ArgumentNullException.ThrowIfNull(reader);
@@ -46,12 +31,6 @@ public static class DbUtils
         return reader.GetInt32(index);
     }
 
-    /// <summary>
-    /// Gets the double of a column from a IDatabaseReader.
-    /// </summary>
-    /// <param name="reader"></param>
-    /// <param name="column"></param>
-    /// <returns></returns>
     public static double GetDouble(this IDataReader reader, string column)
     {
         ArgumentNullException.ThrowIfNull(reader);
@@ -60,12 +39,6 @@ public static class DbUtils
         return reader.GetDouble(index);
     }
 
-    /// <summary>
-    /// Gets the datetime of a column from a IDatabaseReader.
-    /// </summary>
-    /// <param name="reader"></param>
-    /// <param name="column"></param>
-    /// <returns></returns>
     public static DateTime GetDateTime(this IDataReader reader, string column)
     {
         ArgumentNullException.ThrowIfNull(reader);
@@ -74,13 +47,6 @@ public static class DbUtils
         return reader.GetDateTime(index);
     }
 
-    /// <summary>
-    /// Gets the datetime of a string column from a IDatabaseReader.
-    /// </summary>
-    /// <param name="reader"></param>
-    /// <param name="column"></param>
-    /// <param name="format"></param>
-    /// <returns></returns>
     public static DateTime GetDateTimeParsed(this IDataReader reader, string column, string format)
     {
         ArgumentNullException.ThrowIfNull(reader);
@@ -89,12 +55,6 @@ public static class DbUtils
         return DateTime.ParseExact(value, format, CultureInfo.InvariantCulture);
     }
 
-    /// <summary>
-    /// Gets the datetime of a string column from a IDatabaseReader.
-    /// </summary>
-    /// <param name="reader"></param>
-    /// <param name="column"></param>
-    /// <returns></returns>
     public static DateTime GetDateTimeParsed(this IDataReader reader, string column)
     {
         ArgumentNullException.ThrowIfNull(reader);

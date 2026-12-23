@@ -143,7 +143,7 @@ public class QueryManager : IQueryManager
         using var dbClient = dbClientFactory.CreateDbClient();
         var result = await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM versiontable WHERE versionStatus = 0");
 
-        return Convert.ToInt32(result ?? 0);
+        return Convert.ToInt32(result);
     }
 
     public Task<VersionDetails> GetOldestBackupAsync() =>
@@ -199,7 +199,6 @@ public class QueryManager : IQueryManager
                 await reader.CloseAsync();
             }
 
-            // get empty folders
             using (var reader = await dbClient.ExecuteDataReaderAsync(
                 CommandType.Text,
                 "Select DISTINCT folder FROM foldertable, folderlink " +
@@ -591,17 +590,12 @@ public class QueryManager : IQueryManager
         var parameters = new (string, object)[]
         {
             ("versionId", versionId),
-            ("path", EscapeLikePattern(path) + "%")
+            ("folderPrefix", path)
         };
         var result = await dbClient.ExecuteScalarAsync(
             CommandType.Text,
-            "SELECT COUNT(1) FROM fileversiontable, filetable WHERE filetable.fileID = fileversiontable.fileID AND " + StoredBy("@versionId") + " AND filetable.filePath LIKE @path ESCAPE '" + LikeEscapeCharacter + "'",
+            "SELECT COUNT(1) FROM fileversiontable, filetable WHERE filetable.fileID = fileversiontable.fileID AND " + StoredBy("@versionId") + " AND " + DeleteContentFilter.MatchDirectoryPrefix("filetable.filePath"),
             parameters);
-        if (result == null)
-        {
-            return false;
-        }
-
         return Convert.ToInt32(result) > 0;
     }
 
@@ -613,14 +607,12 @@ public class QueryManager : IQueryManager
     public async Task<IReadOnlySet<string>> GetChangedChildFoldersAsync(string versionId, string path)
     {
         var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var prefix = GetPathWithSlashes(path);
 
         using var dbClient = dbClientFactory.CreateDbClient();
         var parameters = new (string, object)[]
         {
             ("versionId", versionId),
-            ("prefix", prefix),
-            ("pattern", EscapeLikePattern(prefix) + "%")
+            ("folderPrefix", GetPathWithSlashes(path))
         };
 
         // One query per listing: strip the parent prefix and keep the first path segment of every
@@ -628,11 +620,11 @@ public class QueryManager : IQueryManager
         using var reader = await dbClient.ExecuteDataReaderAsync(
             CommandType.Text,
             "SELECT DISTINCT substr(remainder, 1, instr(remainder, '\\') - 1) AS childFolder " +
-            "FROM (SELECT substr(filetable.filePath, length(@prefix) + 1) AS remainder " +
+            "FROM (SELECT substr(filetable.filePath, length(@folderPrefix) + 1) AS remainder " +
             "FROM fileversiontable " +
             "INNER JOIN filetable ON filetable.fileID = fileversiontable.fileID " +
             "WHERE " + StoredBy("@versionId") + " " +
-            "AND filetable.filePath LIKE @pattern ESCAPE '" + LikeEscapeCharacter + "') " +
+            "AND " + DeleteContentFilter.MatchDirectoryPrefix("filetable.filePath") + ") " +
             "WHERE instr(remainder, '\\') > 1",
             parameters);
         while (await reader.ReadAsync())
@@ -711,11 +703,6 @@ public class QueryManager : IQueryManager
     {
         using var dbClient = dbClientFactory.CreateDbClient();
         var result = await dbClient.ExecuteScalarAsync("SELECT COUNT(1) FROM filetable");
-        if (result == null)
-        {
-            return 0;
-        }
-
         return Convert.ToInt32(result);
     }
 
@@ -726,19 +713,6 @@ public class QueryManager : IQueryManager
         // regardless of how many backups link to it.
         var result = await dbClient.ExecuteScalarAsync("SELECT COALESCE(SUM(fileSize), 0) FROM fileversiontable");
         return Convert.ToDouble(result);
-    }
-
-    private const string LikeEscapeCharacter = "!";
-
-    /// <summary>
-    /// Escapes SQL LIKE wildcards so the value matches literally with <c>ESCAPE '!'</c>.
-    /// </summary>
-    private static string EscapeLikePattern(string value)
-    {
-        return value
-            .Replace(LikeEscapeCharacter, LikeEscapeCharacter + LikeEscapeCharacter)
-            .Replace("%", LikeEscapeCharacter + "%")
-            .Replace("_", LikeEscapeCharacter + "_");
     }
 
     private static string GetPathWithoutSlashes(string folder)

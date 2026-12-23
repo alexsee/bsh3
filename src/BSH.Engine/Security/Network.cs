@@ -32,7 +32,6 @@ public class NetworkConnection : IDisposable
             return;
         }
 
-        // Config-stored passwords are DPAPI ciphertext; UI probes pass plaintext.
         var pw = passwordIsEncrypted
             ? Crypto.DecryptString(remotePassword, System.Security.Cryptography.DataProtectionScope.LocalMachine)
             : remotePassword;
