@@ -31,6 +31,11 @@ internal sealed class LeftoverFiles(
     /// </summary>
     public async Task RemoveAllAsync(CancellationToken cancellationToken)
     {
+        if (!await versionQueryRepository.HasLeftoverFilesAsync(dbClient))
+        {
+            return;
+        }
+
         using var files = versionQueryRepository.GetLeftoverFiles(dbClient);
         var removedFileVersionIds = new List<long>();
 
@@ -65,7 +70,9 @@ internal sealed class LeftoverFiles(
         if (removedFileVersionIds.Count > 0)
         {
             _logger.Information("{NumFiles} leftover files of earlier deletions were removed.", removedFileVersionIds.Count);
+            dbClient.BeginTransaction();
             await backupMutationRepository.DeleteLeftoverFilesAsync(dbClient, removedFileVersionIds);
+            dbClient.CommitTransaction();
         }
     }
 }

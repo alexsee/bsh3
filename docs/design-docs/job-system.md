@@ -257,11 +257,12 @@ ignores these exclusions, because removing one later would create a shared root.
 - upload DB to storage only after local DB writes are finalized
 
 ### Leftover files
-- If a file cannot be deleted, for example because the medium was disconnected, the deleted backup or file still disappears for the user. The `fileversiontable` row stays with `fileStatus = 3` and without links (`LeftoverFile`).
+- If a file cannot be deleted, for example because the medium was disconnected, the deleted backup or file still disappears for the user. The `fileversiontable` row stays without links, with `fileStatus = 0` and the negated version ID as `filePackage` (`LeftoverFilter`).
 - `BackupJob`, `DeleteJob`, `DeleteSingleJob`, and `EditJob` first try to delete all leftovers (`LeftoverFiles`), on every storage type. If that fails again, the row stays for the next job. It is only logged, because the user already saw the error of the original delete.
-- No backup shows, restores, or reuses a leftover. Older releases open the same schema and only reuse files with `fileStatus = 1`. They can still list a leftover in the history of a single file.
-- The row keeps the version folder referenced, so renaming the folder of a refreshed backup also moves its leftovers. The estimated backup size includes them until they are removed.
+- No backup shows, restores, or reuses a leftover. Queries that join `versiontable` by `filePackage` skip it, also in older releases, which open the same schema and only reuse files with `fileStatus = 1`. A query that reads `fileversiontable` or `filetable` without that join must check `LeftoverFilter`.
+- The `versiontable` row stays as long as a leftover needs its folder name, and refreshing a backup also renames a folder that only holds leftovers. For local storage, the cleanup of unreferenced version directories can remove leftovers as well. The estimated backup size includes them until they are removed.
 - If another stored file has the same path, only the row is removed. This happens when `x` is a leftover (`x.enc`) and `EditJob` decrypts `x.enc`, or when backups of older releases share a date.
+- Changing the target clears the history, including leftovers. If the old medium is not available then, they stay there, like files of unfinished backups.
 - Leftovers of deletes that ran before this rule was introduced are not tracked.
 
 ### Media availability gating

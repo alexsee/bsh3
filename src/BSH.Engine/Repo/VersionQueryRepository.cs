@@ -75,7 +75,8 @@ public class VersionQueryRepository : IVersionQueryRepository
     {
         var result = await dbClient.ExecuteScalarAsync(
             CommandType.Text,
-            "SELECT EXISTS (SELECT 1 FROM fileversiontable WHERE filePackage = @version)",
+            // Leftovers of failed deletions are in the same directory.
+            "SELECT EXISTS (SELECT 1 FROM fileversiontable WHERE filePackage IN (@version, -@version))",
             [("version", versionId)]);
         return Convert.ToInt32(result) == 1;
     }
@@ -179,28 +180,34 @@ public class VersionQueryRepository : IVersionQueryRepository
             parameters);
     }
 
+    public Task<bool> HasLeftoverFilesAsync(DbClient dbClient) => ExistsAsync(
+        dbClient, "SELECT 1 FROM fileversiontable AS c WHERE " + LeftoverFilter.Is("c"));
+
     public DataSet GetLeftoverFiles(DbClient dbClient)
     {
-        // CROSS JOIN keeps the order of the tables, so SQLite looks up the few files with the same folder first.
+        const string leftoverDates =
+            "SELECT versionDate FROM versiontable WHERE versionID IN (SELECT -filePackage FROM fileversiontable WHERE filePackage < 0)";
+
         return dbClient.ExecuteDataSet(
             CommandType.Text,
             "SELECT b.fileName, b.filePath, c.fileversionid, c.fileType, d.versionDate, c.longfilename, " +
             // Decrypting "x.enc" can reuse the path of the leftover "x", which is stored as "x.enc". Backups
             // of older releases can also share a date and therefore a directory. Long names are unique.
-            "EXISTS (SELECT 1 FROM filetable ob CROSS JOIN fileversiontable oc CROSS JOIN versiontable od " +
-            "   WHERE ob.filePath = b.filePath AND oc.fileID = ob.fileID AND od.versionID = oc.filePackage " +
-            "   AND od.versionDate = d.versionDate AND " + StoredName("ob", "oc") + " = " + StoredName("b", "c") + " COLLATE NOCASE " +
-            "   AND COALESCE(c.longfilename, '') = '' AND COALESCE(oc.longfilename, '') = '' " +
-            "   AND NOT " + LeftoverFile.Is("oc") + ") AS pathInUse " +
+            "(COALESCE(c.longfilename, '') = '' AND " + StoredPath("b", "c", "d") + " COLLATE NOCASE IN " +
+            "   (SELECT " + StoredPath("ob", "oc", "od") + " FROM versiontable od " +
+            "   INNER JOIN fileversiontable oc ON oc.filePackage = od.versionID " +
+            "   INNER JOIN filetable ob ON ob.fileID = oc.fileID " +
+            "   WHERE od.versionDate IN (" + leftoverDates + ") AND COALESCE(oc.longfilename, '') = '')) AS pathInUse " +
             "FROM fileversiontable c " +
             "INNER JOIN filetable b ON b.fileID = c.fileID " +
-            "INNER JOIN versiontable d ON d.versionID = c.filePackage " +
-            "WHERE " + LeftoverFile.Is("c"),
+            "INNER JOIN versiontable d ON d.versionID = -c.filePackage " +
+            "WHERE " + LeftoverFilter.Is("c"),
             null);
     }
 
-    private static string StoredName(string file, string fileVersion) =>
-        $"({file}.fileName || CASE WHEN {fileVersion}.fileType IN (2, 4) THEN '.zip' WHEN {fileVersion}.fileType IN (5, 6) THEN '.enc' ELSE '' END)";
+    private static string StoredPath(string file, string fileVersion, string version) =>
+        $"({version}.versionDate || {file}.filePath || {file}.fileName || " +
+        $"CASE WHEN {fileVersion}.fileType IN (2, 4) THEN '.zip' WHEN {fileVersion}.fileType IN (5, 6) THEN '.enc' ELSE '' END)";
 
     public async Task<DbDataReader> GetOrphanedVersionDatesAsync(DbClient dbClient)
     {
@@ -244,7 +251,7 @@ public class VersionQueryRepository : IVersionQueryRepository
             "  ft.fileID = fvt.fileID " +
             "INNER JOIN versionTable AS vt ON " +
             "  fvt.filePackage = vt.versionID " +
-            "WHERE fvt.fileID = @fileId AND NOT " + LeftoverFile.Is("fvt"),
+            "WHERE fvt.fileID = @fileId",
             parameters);
     }
 
@@ -287,7 +294,7 @@ public class VersionQueryRepository : IVersionQueryRepository
             "INNER JOIN filetable AS ft ON ft.fileID = fvt.fileID " +
             "INNER JOIN versiontable AS vt ON vt.versionID = fvt.filePackage " +
             // Backups after the decryption do not reuse encrypted files of unfinished backups.
-            "WHERE fvt.fileType IN (5, 6) AND vt.versionStatus <> 2 AND NOT " + LeftoverFile.Is("fvt") + " " +
+            "WHERE fvt.fileType IN (5, 6) AND vt.versionStatus <> 2 " +
             "ORDER BY fvt.fileversionid",
             null);
     }
@@ -300,7 +307,7 @@ public class VersionQueryRepository : IVersionQueryRepository
             "FROM fileversiontable AS fvt " +
             "INNER JOIN filetable AS ft ON ft.fileID = fvt.fileID " +
             "INNER JOIN versiontable AS vt ON vt.versionID = fvt.filePackage " +
-            "WHERE fvt.fileType IN (2, 4) AND NOT " + LeftoverFile.Is("fvt") + " " +
+            "WHERE fvt.fileType IN (2, 4) " +
             "AND fvt.filePackage IN (SELECT filePackage FROM fileversiontable WHERE fileType IN (5, 6))",
             null);
     }

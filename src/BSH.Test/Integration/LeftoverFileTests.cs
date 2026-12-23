@@ -121,7 +121,7 @@ public class LeftoverFileTests
         var first = await BackupAsync();
         IStorageProvider Locked() => Storage((method, _) =>
         {
-            if (IsFileDeletion(method))
+            if (IsFileDeletion(method) || method == "DeleteDirectory")
             {
                 throw new UnauthorizedAccessException("locked");
             }
@@ -134,13 +134,13 @@ public class LeftoverFileTests
         await BackupAsync(Locked());
 
         Assert.That(StoredFiles(), Is.EqualTo(new[] { "a.txt", "a.txt" }));
-        Assert.That(await CountAsync("fileversiontable WHERE fileStatus = 3"), Is.EqualTo(1));
+        Assert.That(await CountAsync("fileversiontable WHERE filePackage < 0"), Is.EqualTo(1));
 
         // Deleting the same file again must not forget the older leftover either.
         report = new JobReportStub();
         await DeleteSingleAsync("a.txt", @"\source\", Locked(), report);
         Assert.That(report.ReportedStates[^1], Is.EqualTo(JobState.ERROR));
-        Assert.That(await CountAsync("fileversiontable WHERE fileStatus = 3"), Is.EqualTo(2));
+        Assert.That(await CountAsync("fileversiontable WHERE filePackage < 0"), Is.EqualTo(2));
 
         await BackupAsync();
 
@@ -218,6 +218,56 @@ public class LeftoverFileTests
         Assert.That(files.Keys, Does.Not.Contain($"/backups/{date}/docs/a.txt"));
         Assert.That(files.Keys, Does.Contain($"/backups/{date}/docs/shared.txt"));
         Assert.That(await CountAsync("fileversiontable"), Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task RefreshedBackup_MovesItsLeftoversToTheNewFolder()
+    {
+        Write("a.txt", "a");
+        Write("b.txt", "b");
+        await BackupAsync();
+        IStorageProvider Locked() => Storage((method, _) =>
+        {
+            if (IsFileDeletion(method))
+            {
+                throw new UnauthorizedAccessException("locked");
+            }
+        });
+        foreach (var name in new[] { "a.txt", "b.txt" })
+        {
+            await DeleteSingleAsync(name, @"\source\", Locked());
+            File.Delete(Path.Combine(sourceDir, name));
+        }
+
+        // Without files in the source, the last backup only gets a new date and folder name.
+        var before = Directory.GetDirectories(backupDir).Single();
+        await BackupAsync(Locked());
+        Assert.That(Directory.GetDirectories(backupDir).Single(), Is.Not.EqualTo(before));
+        Assert.That(StoredFiles(), Has.Length.EqualTo(2));
+
+        await BackupAsync();
+
+        Assert.That(StoredFiles(), Is.Empty);
+        Assert.That(await CountAsync("fileversiontable"), Is.Zero);
+    }
+
+    [Test]
+    public async Task ManyLeftoversInOneFolder_AreFoundQuickly()
+    {
+        const int count = 20000;
+        await JobSeedHelper.SeedVersionAsync(context.DbFactory, 1, "01-01-2021 00-00-00");
+        using var dbClient = context.DbFactory.CreateDbClient();
+        const string numbers = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000) ";
+        await dbClient.ExecuteNonQueryAsync("INSERT INTO filetable (fileID, fileName, filePath) " + numbers + @"SELECT i, 'f' || i, '\docs\' FROM n");
+        await dbClient.ExecuteNonQueryAsync(
+            "INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, filePackage, fileID, longfilename) " + numbers + "SELECT i, 0, 1, -1, i, '' FROM n");
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        using var files = context.VersionQueryRepository.GetLeftoverFiles(dbClient);
+
+        Assert.That(files.Tables[0].Rows, Has.Count.EqualTo(count));
+        // Comparing every leftover with every file of its folder takes more than a minute.
+        Assert.That(watch.Elapsed, Is.LessThan(TimeSpan.FromSeconds(15)));
     }
 
     private static bool IsFileDeletion(string method) => method.StartsWith("DeleteFileFromStorage", StringComparison.Ordinal);

@@ -266,8 +266,8 @@ public class BackupMutationRepository : IBackupMutationRepository
         await dbClient.ExecuteNonQueryAsync(
             CommandType.Text,
             "DELETE FROM filelink WHERE fileversionID IN (SELECT value FROM json_each(@ids)); " +
-            "UPDATE fileversiontable SET fileStatus = @status WHERE fileversionID IN (SELECT value FROM json_each(@ids))",
-            [("status", LeftoverFile.Status), ("ids", JsonSerializer.Serialize(fileVersionIds))]);
+            "UPDATE fileversiontable SET fileStatus = 0, filePackage = -ABS(filePackage) WHERE fileversionID IN (SELECT value FROM json_each(@ids))",
+            [("ids", JsonSerializer.Serialize(fileVersionIds))]);
     }
 
     public async Task DeleteLeftoverFilesAsync(DbClient dbClient, IReadOnlyList<long> fileVersionIds)
@@ -300,7 +300,7 @@ public class BackupMutationRepository : IBackupMutationRepository
         await dbClient.ExecuteNonQueryAsync(
             CommandType.Text,
             "DELETE FROM versiontable WHERE versionID = @version " +
-            "AND NOT EXISTS (SELECT 1 FROM fileversiontable WHERE filePackage = @version)",
+            "AND NOT EXISTS (SELECT 1 FROM fileversiontable WHERE filePackage IN (@version, -@version))",
             [("version", versionId)]);
     }
 
@@ -327,7 +327,7 @@ public class BackupMutationRepository : IBackupMutationRepository
         await dbClient.ExecuteNonQueryAsync(
             CommandType.Text,
             "DELETE FROM fileversiontable WHERE fileID IN (" + fileIds + ") " +
-            "AND fileversionid NOT IN (SELECT fileversionid FROM filelink) AND NOT " + LeftoverFile.Is("fileversiontable"),
+            "AND fileversionid NOT IN (SELECT fileversionid FROM filelink) AND NOT " + LeftoverFilter.Is("fileversiontable"),
             parameters);
 
         await dbClient.ExecuteNonQueryAsync(

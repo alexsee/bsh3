@@ -193,8 +193,7 @@ public class BackupService : IBackupService
     {
         using (var dbClient = dbClientFactory.CreateDbClient())
         {
-            using var leftoverFiles = versionQueryRepository.GetLeftoverFiles(dbClient);
-            if (leftoverFiles.Tables[0].Rows.Count == 0
+            if (!await versionQueryRepository.HasLeftoverFilesAsync(dbClient)
                 && (await versionQueryRepository.GetUnfinishedVersionsAsync(dbClient)).Count == 0)
             {
                 return;

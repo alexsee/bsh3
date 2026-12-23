@@ -53,6 +53,7 @@ public interface IVersionQueryRepository
     /// The column pathInUse is 1 if another stored file has the same path, which must not be deleted.
     /// </summary>
     DataSet GetLeftoverFiles(DbClient dbClient);
+    Task<bool> HasLeftoverFilesAsync(DbClient dbClient);
     Task<DbDataReader> GetOrphanedVersionDatesAsync(DbClient dbClient);
     Task<IReadOnlyList<int>> GetFileIdsForDeleteSingleAsync(DbClient dbClient, string fileFilter, string pathFilter);
     Task<DbDataReader> GetFileVersionsForDeleteSingleAsync(DbClient dbClient, int fileId);
