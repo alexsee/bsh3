@@ -24,8 +24,7 @@ public class SystemFolderExclusionTests
     public async Task Setup()
     {
         databaseDirectory = Directory.CreateTempSubdirectory("bsh-test-system-folder-exclusion-").FullName;
-        dbClientFactory = new DbClientFactory();
-        await dbClientFactory.InitializeAsync(Path.Combine(databaseDirectory, "testdb.db"));
+        dbClientFactory = await TestDatabase.CreateAsync(Path.Combine(databaseDirectory, "testdb.db"));
 
         tempRoot = Path.Combine(Path.GetTempPath(), "bsh3-system-folder-exclusion-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempRoot);

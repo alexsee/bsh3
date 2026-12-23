@@ -15,6 +15,7 @@ using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Models;
 using BSH.MainApp.Services;
 using BSH.Test.Fakes;
+using BSH.Test.Helpers;
 using NUnit.Framework;
 
 namespace BSH.Test;
@@ -45,8 +46,7 @@ public class SwitchStorageServiceTests
             File.Delete(databasePath);
         }
 
-        dbClientFactory = new DbClientFactory();
-        await dbClientFactory.InitializeAsync(databasePath);
+        dbClientFactory = await TestDatabase.CreateAsync(databasePath);
 
         configurationManager = new ConfigurationManager(dbClientFactory);
         await configurationManager.InitializeAsync();

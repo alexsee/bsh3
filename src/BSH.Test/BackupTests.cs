@@ -44,8 +44,7 @@ public class BackupTests
         rootDir = Path.Combine(Path.GetTempPath(), "BSH.Test", $"backup-{Guid.NewGuid():N}");
         Directory.CreateDirectory(rootDir);
 
-        dbClientFactory = new DbClientFactory();
-        await dbClientFactory.InitializeAsync(Path.Combine(rootDir, "testdb.db"));
+        dbClientFactory = await TestDatabase.CreateAsync(Path.Combine(rootDir, "testdb.db"));
 
         configurationManager = new ConfigurationManager(dbClientFactory);
         await configurationManager.InitializeAsync();
