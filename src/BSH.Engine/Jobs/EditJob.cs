@@ -173,7 +173,7 @@ public class EditJob : Job
             var file = new EditableFile(
                 reader.GetString("fileName"),
                 reader.GetString("filePath"),
-                reader.GetString("versionDate"),
+                reader.GetString("fileFolder"),
                 reader.GetString("longfilename"),
                 reader.GetInt32("fileType"),
                 Convert.ToInt64(reader["fileversionid"]),
@@ -329,7 +329,7 @@ public class EditJob : Job
         // With a size, the content was decrypted and only storing it failed.
         if (check == null)
         {
-            versionsWithFailedDecryption.Add(file.VersionDate);
+            versionsWithFailedDecryption.Add(file.Folder);
         }
 
         return new IOException($"Storage failed to decrypt '{file.GetRemoteFilePath()}'.");
@@ -356,15 +356,15 @@ public class EditJob : Job
 
         if (padding >= MinimumProvingPadding)
         {
-            versionsWithProvenPassword.Add(file.VersionDate);
+            versionsWithProvenPassword.Add(file.Folder);
         }
 
-        if (versionsWithProvenPassword.Contains(file.VersionDate))
+        if (versionsWithProvenPassword.Contains(file.Folder))
         {
             return SizeCheck.Confirmed;
         }
 
-        if (versionsWithFailedDecryption.Contains(file.VersionDate))
+        if (versionsWithFailedDecryption.Contains(file.Folder))
         {
             // Other files of this backup have another password, so this result can be a coincidence.
             // The answer can still change while other files are left.
@@ -395,7 +395,7 @@ public class EditJob : Job
     private sealed record EditableFile(
         string FileName,
         string FilePath,
-        string VersionDate,
+        string Folder,
         string LongFileName,
         int FileType,
         long FileVersionId,
@@ -403,7 +403,7 @@ public class EditJob : Job
     {
         public string GetRemoteFilePath()
         {
-            return StoragePath.BuildRemoteFilePath(VersionDate, FilePath, FileName, LongFileName);
+            return StoragePath.BuildRemoteFilePath(Folder, FilePath, FileName, LongFileName);
         }
     }
 }

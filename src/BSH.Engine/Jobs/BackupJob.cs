@@ -620,7 +620,7 @@ public class BackupJob : Job
         try
         {
             var remoteFile = StoragePath.BuildRemoteFilePath(
-                storedFile.VersionDate, GetDatabaseFilePath(file), file.FileName, storedFile.LongFileName);
+                storedFile.Folder, GetDatabaseFilePath(file), file.FileName, storedFile.LongFileName);
             if (StoragePath.IsStoredCompletely(storage, storedFile.FileType, remoteFile, (long)file.FileSize))
             {
                 return true;

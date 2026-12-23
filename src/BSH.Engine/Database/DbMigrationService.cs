@@ -146,6 +146,29 @@ public class DbMigrationService : IDbMigrationService
 
             configurationManager.DBVersion = "11";
         }
+
+        if (configurationManager.DBVersion == "11")
+        {
+            // Every step can run again if the application stopped before it saved the new schema version.
+            var columnExists = await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM pragma_table_info('fileversiontable') WHERE name = 'fileFolder'");
+            if (Convert.ToInt32(columnExists) == 0)
+            {
+                await dbClient.ExecuteNonQueryAsync("ALTER TABLE fileversiontable ADD fileFolder TEXT");
+            }
+
+            await dbClient.ExecuteNonQueryAsync(
+                "UPDATE fileversiontable SET fileFolder = (SELECT versionDate FROM versiontable WHERE versionID = filePackage) WHERE fileFolder IS NULL");
+
+            // Schema 11 kept the names of other folders in extra rows. Their negative status is the ID of
+            // the backup that owns the files.
+            await dbClient.ExecuteNonQueryAsync(
+                "UPDATE fileversiontable SET filePackage = (SELECT -versionStatus FROM versiontable WHERE versionID = filePackage) " +
+                "WHERE filePackage IN (SELECT versionID FROM versiontable WHERE versionStatus < 0)");
+
+            // They stay as deleted backups, so their folders are still cleaned up.
+            await dbClient.ExecuteNonQueryAsync("UPDATE versiontable SET versionStatus = 1 WHERE versionStatus < 0");
+            configurationManager.DBVersion = "12";
+        }
     }
 
     private async Task CheckpointAsync()

@@ -48,16 +48,11 @@ public class BackupMutationRepository : IBackupMutationRepository
         const string otherUnfinished = "(SELECT versionID FROM versiontable WHERE versionStatus = 2 AND versionID <> @version)";
 
         // Reused files stay in the folder of the unfinished backup that copied them, but belong to this
-        // backup from now on. A row with the negated version ID as status holds the name of that folder.
+        // backup from now on.
         await dbClient.ExecuteNonQueryAsync(
             CommandType.Text,
-            "INSERT INTO versiontable (versionDate, versionTitle, versionDescription, versionType, versionStatus, versionStable, versionSources) " +
-            "SELECT versionDate, '', '', 1, -@version, 0, '' FROM versiontable WHERE versionID IN " + otherUnfinished +
-            " AND versionID IN (SELECT filePackage FROM fileversiontable WHERE fileversionID IN " + linkedFiles + "); " +
             "DELETE FROM filelink WHERE versionID IN " + otherUnfinished + " AND fileversionID IN " + linkedFiles + "; " +
-            "UPDATE fileversiontable SET filePackage = (SELECT r.versionID FROM versiontable r " +
-            "INNER JOIN versiontable p ON p.versionDate = r.versionDate WHERE p.versionID = fileversiontable.filePackage AND r.versionStatus = -@version) " +
-            "WHERE fileversionID IN " + linkedFiles + " AND filePackage IN " + otherUnfinished + "; " +
+            "UPDATE fileversiontable SET filePackage = @version WHERE fileversionID IN " + linkedFiles + " AND filePackage IN " + otherUnfinished + "; " +
             "UPDATE fileversiontable SET fileStatus = 1, fileHash = '' WHERE fileStatus = 2 AND fileversionID IN " + linkedFiles + "; " +
             "UPDATE versiontable SET versionStatus = 0 WHERE versionID = @version",
             [("version", versionId)]);
@@ -120,8 +115,7 @@ public class BackupMutationRepository : IBackupMutationRepository
         var result = new List<UnfinishedFile>();
         using var reader = await dbClient.ExecuteDataReaderAsync(
             CommandType.Text,
-            "SELECT f.fileversionID, f.fileType, f.longfilename, v.versionDate " +
-            "FROM fileversiontable f INNER JOIN versiontable v ON v.versionID = f.filePackage " +
+            "SELECT f.fileversionID, f.fileType, f.longfilename, f.fileFolder FROM fileversiontable f " +
             "WHERE f.fileID = @fileID AND f.fileStatus = 2 AND f.fileSize = @fileSize " +
             "AND datetime(f.fileDateModified) = datetime(@fileDateModified) AND f.fileHash = @passwordHash " +
             "ORDER BY f.fileversionID DESC",
@@ -132,7 +126,7 @@ public class BackupMutationRepository : IBackupMutationRepository
                 reader.GetInt64(0),
                 reader.GetInt32("fileType").ToFileTypeKind(),
                 reader.GetString("longfilename"),
-                reader.GetString("versionDate")));
+                reader.GetString("fileFolder")));
         }
 
         await reader.CloseAsync();
@@ -213,8 +207,8 @@ public class BackupMutationRepository : IBackupMutationRepository
         await dbClient.ExecuteNonQueryAsync(
             CommandType.Text,
             "INSERT INTO fileversiontable " +
-            "( fileID, filePackage, fileSize, fileDateCreated, fileDateModified, fileHash, fileType, fileStatus, longfilename ) VALUES " +
-            "( @fileID, @filePackage, @fileSize, @fileDateCreated, @fileDateModified, @fileHash, @fileType, @fileStatus, @longfilename )",
+            "( fileID, filePackage, fileSize, fileDateCreated, fileDateModified, fileHash, fileType, fileStatus, longfilename, fileFolder ) VALUES " +
+            "( @fileID, @filePackage, @fileSize, @fileDateCreated, @fileDateModified, @fileHash, @fileType, @fileStatus, @longfilename, (SELECT versionDate FROM versiontable WHERE versionID = @filePackage) )",
             fileVersionParameters);
 
         var fileLinkParameters = new (string, object)[]
@@ -238,12 +232,6 @@ public class BackupMutationRepository : IBackupMutationRepository
 
         await dbClient.ExecuteNonQueryAsync(
             CommandType.Text,
-            // The extra row holds the name of the folder, like in FinishVersionAsync. A backup without own
-            // files has no folder.
-            "INSERT INTO versiontable (versionDate, versionTitle, versionDescription, versionType, versionStatus, versionStable, versionSources) " +
-            "SELECT versionDate, '', '', 1, -@versionID, 0, '' FROM versiontable WHERE versionID = @versionID " +
-            "AND EXISTS (SELECT 1 FROM fileversiontable WHERE filePackage = @versionID); " +
-            "UPDATE fileversiontable SET filePackage = last_insert_rowid() WHERE filePackage = @versionID; " +
             "UPDATE versiontable SET versionValidSince = COALESCE(versionValidSince, versionDate), versionDate = @newVersionDate " +
             "WHERE versionID = @versionID",
             parameters);
@@ -295,8 +283,10 @@ public class BackupMutationRepository : IBackupMutationRepository
         await DeleteVersionMetadataAsync(dbClient, versionId);
         await dbClient.ExecuteNonQueryAsync(
             CommandType.Text,
+            // While other backups use its folder, the backup only counts as deleted. A later cleanup needs its
+            // date to delete the folder, which can also contain files without an entry after a crash.
             "DELETE FROM versiontable WHERE versionID = @version " +
-            "AND NOT EXISTS (SELECT 1 FROM fileversiontable WHERE filePackage = @version)",
+            "AND NOT EXISTS (SELECT 1 FROM fileversiontable WHERE filePackage = @version OR fileFolder = versiontable.versionDate)",
             [("version", versionId)]);
     }
 

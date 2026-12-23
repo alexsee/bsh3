@@ -25,6 +25,7 @@ public class DatabaseSchemaUpgradeTests
     [TestCase("8")]
     [TestCase("9")]
     [TestCase("10")]
+    [TestCase("11")]
     public async Task InitializeAsync_UpgradesPriorSchemaAndKeepsEngineReadable(string schemaVersion)
     {
         await using var fixture = await SchemaUpgradeFixture.CreateAsync(schemaVersion);
@@ -50,6 +51,8 @@ public class DatabaseSchemaUpgradeTests
         Assert.That(versions[0].Description, Is.EqualTo(LegacyBackupDatabaseBuilder.VersionDescription));
         Assert.That(versions[0].CreationDate, Is.EqualTo(new DateTime(2021, 1, 1)));
         Assert.That(versions[0].ValidSince, Is.Null, "The start of an existing backup is unknown.");
+        var file = (await queryManager.GetFilesByVersionAsync("1", @"\Documents\")).Single();
+        Assert.That(queryManager.GetFileNameFromDrive(file), Does.Contain(LegacyBackupDatabaseBuilder.VersionDate));
         await AssertLookupIndexesExistAsync(fixture.DbFactory);
     }
 
@@ -80,6 +83,40 @@ public class DatabaseSchemaUpgradeTests
         Assert.That(versions[0].ValidSince, Is.EqualTo(new DateTime(2021, 1, 2)));
         Assert.That(versions[0].CreationDate, Is.EqualTo(new DateTime(2021, 1, 5)));
         Assert.That(versions[1].ValidSince, Is.Null);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task InitializeAsync_MovesFolderNamesFromExtraRowsToTheFiles(bool stoppedAfterTheFirstChanges)
+    {
+        await using var fixture = await SchemaUpgradeFixture.CreateAsync("11");
+
+        // Backup 2 got a new date, so row 3 holds the name of its folder. Backup 5 has an own file and one from
+        // the folder of an unfinished backup in row 6. Backup 7 is unfinished.
+        await fixture.DbFactory.ExecuteNonQueryAsync(
+            "INSERT INTO versiontable (versionID, versionDate, versionTitle, versionDescription, versionType, versionStatus, versionStable, versionSources, versionValidSince) VALUES " +
+            "(2, '09-01-2021 00-00-00', '', '', 1, 0, 0, '', '02-01-2021 00-00-00'), (3, '02-01-2021 00-00-00', '', '', 1, -2, 0, '', NULL), " +
+            "(5, '05-01-2021 00-00-00', '', '', 1, 0, 0, '', NULL), (6, '04-01-2021 00-00-00', '', '', 1, -5, 0, '', NULL), " +
+            "(7, '10-01-2021 00-00-00', '', '', 1, 2, 0, '', NULL); " +
+            "INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileDateModified, fileDateCreated, fileSize, filePackage, fileID) VALUES " +
+            "(2, 1, 1, '2021-01-01', '2021-01-01', 1, 3, 1), (3, 1, 1, '2021-01-01', '2021-01-01', 1, 5, 1), " +
+            "(4, 1, 1, '2021-01-01', '2021-01-01', 1, 6, 1), (5, 2, 1, '2021-01-01', '2021-01-01', 1, 7, 1)");
+        if (stoppedAfterTheFirstChanges)
+        {
+            await fixture.DbFactory.ExecuteNonQueryAsync(
+                "ALTER TABLE fileversiontable ADD fileFolder TEXT; " +
+                "UPDATE fileversiontable SET fileFolder = (SELECT versionDate FROM versiontable WHERE versionID = filePackage); " +
+                "UPDATE fileversiontable SET filePackage = 2 WHERE filePackage = 3");
+        }
+
+        await new DbMigrationService(fixture.DbFactory, fixture.ConfigurationManager).InitializeAsync();
+
+        using var dbClient = fixture.DbFactory.CreateDbClient();
+        Assert.That(
+            await dbClient.ExecuteScalarAsync("SELECT GROUP_CONCAT(fileversionID || ':' || filePackage || ':' || substr(fileFolder, 1, 2)) FROM fileversiontable"),
+            Is.EqualTo("1:1:01,2:2:02,3:5:05,4:5:04,5:7:10"));
+        Assert.That(await dbClient.ExecuteScalarAsync("SELECT GROUP_CONCAT(versionID || ':' || versionStatus) FROM versiontable"), Is.EqualTo("1:0,2:0,3:1,5:0,6:1,7:2"));
+        Assert.That(await dbClient.ExecuteScalarAsync("SELECT versionValidSince FROM versiontable WHERE versionID = 2"), Is.EqualTo("02-01-2021 00-00-00"));
     }
 
     [Test]

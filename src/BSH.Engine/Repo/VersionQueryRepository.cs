@@ -43,17 +43,17 @@ public class VersionQueryRepository : IVersionQueryRepository
         "EXCEPT SELECT fileversionID FROM filelink WHERE versionID = @other",
         ("version", versionId), ("other", otherVersionId ?? -1));
 
-    public Task<bool> IsDirectoryUsedByOtherVersionsAsync(DbClient dbClient, long versionId) => ExistsAsync(
+    public Task<bool> IsFolderUsedByOtherVersionsAsync(DbClient dbClient, long versionId, string folder) => ExistsAsync(
         dbClient,
-        "SELECT 1 FROM fileversiontable f " +
-        "INNER JOIN filelink l ON l.fileversionID = f.fileversionID " +
-        "WHERE f.filePackage = @version AND l.versionID <> @version " +
-        "UNION ALL SELECT 1 FROM versiontable a INNER JOIN versiontable b ON b.versionDate = a.versionDate " +
-        "WHERE a.versionID = @version AND b.versionID <> @version",
-        ("version", versionId));
+        "SELECT 1 FROM fileversiontable f WHERE f.fileFolder = @folder AND (f.filePackage <> @version " +
+        "OR EXISTS (SELECT 1 FROM filelink l WHERE l.fileversionID = f.fileversionID AND l.versionID <> @version))",
+        ("version", versionId), ("folder", folder));
 
     public Task<bool> IsVersionDateUsedAsync(DbClient dbClient, string versionDate) => ExistsAsync(
-        dbClient, "SELECT 1 FROM versiontable WHERE versionDate = @versionDate", ("versionDate", versionDate));
+        dbClient,
+        "SELECT 1 FROM versiontable WHERE versionDate = @versionDate " +
+        "UNION ALL SELECT 1 FROM fileversiontable WHERE fileFolder = @versionDate",
+        ("versionDate", versionDate));
 
     private static async Task<bool> ExistsAsync(DbClient dbClient, string query, params (string, object)[] parameters) =>
         Convert.ToInt32(await dbClient.ExecuteScalarAsync(CommandType.Text, "SELECT EXISTS (" + query + ")", parameters)) == 1;
@@ -120,11 +120,10 @@ public class VersionQueryRepository : IVersionQueryRepository
         return await dbClient.ExecuteDataReaderAsync(
             CommandType.Text,
             "SELECT " +
-            "fileversiontable.*, filetable.*, versiontable.versionDate " +
-            "FROM filetable, fileversiontable, versiontable, filelink " +
+            "fileversiontable.*, filetable.* " +
+            "FROM filetable, fileversiontable, filelink " +
             "WHERE filelink.fileversionID = fileversiontable.fileversionID " +
             "AND filelink.versionID = @version " +
-            "AND fileversiontable.filePackage = versiontable.versionID " +
             "AND filetable.fileName = @fileName " +
             "AND filetable.filePath = @filePath " +
             "AND fileversiontable.fileID = filetable.fileID LIMIT 1",
@@ -141,11 +140,10 @@ public class VersionQueryRepository : IVersionQueryRepository
 
         return await dbClient.ExecuteDataReaderAsync(
             CommandType.Text,
-            "SELECT filetable.*, versiontable.versionDate, fileversiontable.* " +
-            "FROM filetable, versiontable, fileversiontable, filelink " +
+            "SELECT filetable.*, fileversiontable.* " +
+            "FROM filetable, fileversiontable, filelink " +
             "WHERE filelink.fileversionID = fileversiontable.fileversionID " +
             "AND fileversiontable.fileID = filetable.fileID " +
-            "AND filePackage = versiontable.versionID " +
             "AND filelink.versionID = @version " +
             "AND " + DeleteContentFilter.MatchDirectoryPrefix("filetable.filePath"),
             parameters);
@@ -177,27 +175,24 @@ public class VersionQueryRepository : IVersionQueryRepository
 
         return dbClient.ExecuteDataSet(
             CommandType.Text,
-            "SELECT b.fileName, b.filePath, c.fileversionid, c.fileStatus, c.fileType, c.filePackage, d.versionDate, c.longfilename " +
-            "FROM filelink a, filetable b, fileversiontable c, versiontable d " +
+            "SELECT b.fileName, b.filePath, c.fileversionid, c.fileStatus, c.fileType, c.fileFolder, c.longfilename " +
+            "FROM filelink a, filetable b, fileversiontable c " +
             "WHERE a.versionID = @version AND NOT EXISTS " +
             "   (SELECT 1 FROM filelink o WHERE o.fileversionID = a.fileversionID AND o.versionID <> @version) " +
             "AND a.fileversionid = c.fileversionid " +
-            "AND c.fileid = b.fileid " +
-            "AND d.versionid = c.filepackage",
+            "AND c.fileid = b.fileid",
             parameters);
     }
 
-    public async Task<DbDataReader> GetOrphanedVersionDatesAsync(DbClient dbClient, long? deletedVersionId, IReadOnlyCollection<string> versionDates)
+    public async Task<DbDataReader> GetOrphanedFoldersAsync(DbClient dbClient, long? deletedVersionId, IReadOnlyCollection<string> folders)
     {
         return await dbClient.ExecuteDataReaderAsync(
             CommandType.Text,
-            // Another backup with files can have the same date and therefore the same directory.
-            "SELECT versiondate FROM versiontable WHERE versionid NOT IN (SELECT filepackage FROM fileversiontable) " +
-            "AND NOT EXISTS (SELECT 1 FROM versiontable o INNER JOIN fileversiontable f ON f.filePackage = o.versionID " +
-            "WHERE o.versionDate = versiontable.versionDate) " +
-            "AND (@version IS NULL OR versionid = @version OR versionStatus = -@version " +
-            "OR versiondate IN (SELECT value FROM json_each(@dates)))",
-            [("version", deletedVersionId), ("dates", JsonSerializer.Serialize(versionDates))]);
+            // A backup with a new date keeps its first date, which is the name of its folder.
+            "SELECT COALESCE(versionValidSince, versionDate) AS folder FROM versiontable WHERE @version IS NULL OR versionID = @version " +
+            "UNION SELECT value FROM json_each(@folders) " +
+            "EXCEPT SELECT fileFolder FROM fileversiontable",
+            [("version", deletedVersionId), ("folders", JsonSerializer.Serialize(folders))]);
     }
 
     public async Task<IReadOnlyList<int>> GetFileIdsForDeleteSingleAsync(DbClient dbClient, string fileFilter, string pathFilter)
@@ -229,8 +224,6 @@ public class VersionQueryRepository : IVersionQueryRepository
             "SELECT * FROM fileVersionTable AS fvt " +
             "INNER JOIN fileTable AS ft ON " +
             "  ft.fileID = fvt.fileID " +
-            "INNER JOIN versionTable AS vt ON " +
-            "  fvt.filePackage = vt.versionID " +
             "WHERE fvt.fileID = @fileId",
             parameters);
     }
@@ -252,11 +245,10 @@ public class VersionQueryRepository : IVersionQueryRepository
         // Physical payloads that are linked only within the target version set (no remaining outside links).
         return await dbClient.ExecuteDataReaderAsync(
             CommandType.Text,
-            "SELECT DISTINCT ft.fileName, ft.filePath, fvt.fileversionid, fvt.fileStatus, fvt.fileType, vt.versionDate, fvt.longfilename " +
+            "SELECT DISTINCT ft.fileName, ft.filePath, fvt.fileversionid, fvt.fileStatus, fvt.fileType, fvt.fileFolder, fvt.longfilename " +
             "FROM filelink AS fl " +
             "INNER JOIN fileversiontable AS fvt ON fl.fileversionID = fvt.fileversionID " +
             "INNER JOIN filetable AS ft ON fvt.fileID = ft.fileID " +
-            "INNER JOIN versiontable AS vt ON fvt.filePackage = vt.versionID " +
             "WHERE fvt.fileID = @fileId " +
             "AND fl.versionID IN (" + inClause + ") " +
             "AND fvt.fileversionid NOT IN (" +
@@ -269,7 +261,7 @@ public class VersionQueryRepository : IVersionQueryRepository
     {
         return await dbClient.ExecuteDataReaderAsync(
             CommandType.Text,
-            "SELECT ft.fileName, ft.filePath, fvt.fileversionid, fvt.fileStatus, fvt.fileType, vt.versionDate, fvt.longfilename, fvt.fileSize " +
+            "SELECT ft.fileName, ft.filePath, fvt.fileversionid, fvt.fileStatus, fvt.fileType, fvt.fileFolder, fvt.longfilename, fvt.fileSize " +
             "FROM fileversiontable AS fvt " +
             "INNER JOIN filetable AS ft ON ft.fileID = fvt.fileID " +
             "INNER JOIN versiontable AS vt ON vt.versionID = fvt.filePackage " +
@@ -283,10 +275,9 @@ public class VersionQueryRepository : IVersionQueryRepository
     {
         return await dbClient.ExecuteDataReaderAsync(
             CommandType.Text,
-            "SELECT ft.fileName, ft.filePath, vt.versionDate, fvt.longfilename " +
+            "SELECT ft.fileName, ft.filePath, fvt.fileFolder, fvt.longfilename " +
             "FROM fileversiontable AS fvt " +
             "INNER JOIN filetable AS ft ON ft.fileID = fvt.fileID " +
-            "INNER JOIN versiontable AS vt ON vt.versionID = fvt.filePackage " +
             "WHERE fvt.fileType IN (2, 4) " +
             "AND fvt.filePackage IN (SELECT filePackage FROM fileversiontable WHERE fileType IN (5, 6))",
             null);

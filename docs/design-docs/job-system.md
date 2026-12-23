@@ -87,7 +87,7 @@ Responsibilities:
 Primary tables touched by jobs:
 - `versiontable`: backup versions (`versionID`, `versionDate`, `versionStatus`, metadata). `versionValidSince` holds the first date of a refreshed backup. It is empty if the backup was never refreshed or if an older release refreshed it.
 - `filetable`: logical file identity (`fileID`, path/name).
-- `fileversiontable`: physical version instances (`fileversionID`, `filePackage`, size, timestamps, `fileType`, `longfilename`).
+- `fileversiontable`: physical version instances (`fileversionID`, `filePackage`, `fileFolder`, size, timestamps, `fileType`, `longfilename`). `filePackage` is the backup that owns the file. `fileFolder` is the name of its folder on the medium and never changes, also if the backup gets another date or another backup takes over the file.
 - `filelink`: many-to-many link from version -> fileversion.
 - `foldertable` + `folderlink`: empty-folder preservation.
 - `folderjunctiontable`: localized/display-name mapping for junction-style folders.
@@ -150,11 +150,11 @@ ignores these exclusions, because removing one later would create a shared root.
   - if a local medium becomes unwritable: stop, save nothing more, keep the version unfinished, and mark error
 - commit behavior:
   - if files were copied, or the stored files or empty folders differ from the last backup (for example after deletions), or it contains a file that the last backup does not: in one transaction, add the links, set `fileStatus = 1` and `versionStatus = 0`
-  - else: remove the new version and give the last backup the new date in one transaction (“refresh”). Its files stay in the folder with the old date, so nothing on the medium has to change together with the database, and a stop at any point leaves the backup usable. The first refresh saves the old date in `versionValidSince`, and later ones keep it
+  - else: remove the new version and give the last backup the new date in one transaction (“refresh”). Its files stay in their folder (`fileFolder`), so nothing on the medium has to change together with the database, and a stop at any point leaves the backup usable. The first refresh saves the old date in `versionValidSince`, and later ones keep it
   - after file errors, or when the sources contain no files at all, missing files do not count as a difference. They may only be unreadable
   - the same applies to a single configured source that has no files now but had some in the last backup, for example an unmounted container. Its missing files and changed empty folders are ignored, and changes in other sources still create a backup, which then lacks the files of the empty source. A source that was removed from the configuration counts as a difference. A whole-drive source is one source: it is empty only if none of its top-level folders contains files
   - then remove older unfinished backups. Files that the new backup reuses stay in their directory. If a source folder could not be read, unfinished backups are kept
-  - reused files of an unfinished backup stay in its folder but move to the new backup: `filePackage` points to an extra version row with the date of that folder and `versionStatus = -<ID of the new backup>`. `QueryManager` shows them as stored by the new backup. A refreshed backup uses the same kind of row for its folder
+  - reused files of an unfinished backup stay in its folder but move to the new backup: only `filePackage` changes. While that folder contains such files, the unfinished backup stays as a deleted one (`versionStatus = 1`), so a later deletion can still remove the whole folder
   - a folder is never deleted while another version has the same date, and a new version never takes a date that is already used
 - after an interruption or crash, the next backup does not copy files of the unfinished version again if they are on the medium with the expected size and match the current encryption setting and password. `fileHash` holds the password hash until the backup finishes. A full backup reuses only those files. Older releases ignore them because of `fileStatus = 2`
 - update configuration counters and free-space info
