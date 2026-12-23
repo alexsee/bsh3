@@ -3,6 +3,7 @@
 
 using Brightbits.BSH.Engine.Contracts.Services;
 using Brightbits.BSH.Engine.Services;
+using Brightbits.BSH.Engine.Storage;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Models;
 
@@ -24,7 +25,7 @@ public sealed class SwitchStorageService : ISwitchStorageService
     public bool LocalTargetContainsBackupData(string driveRoot)
     {
         var backupFolder = setupService.BuildLocalBackupFolder(driveRoot);
-        return File.Exists(Path.Combine(backupFolder, UncTargetProbe.BackupDatabaseFileName));
+        return BackupDatabaseFile.FindInFolder(backupFolder) != null;
     }
 
     public void SyncDatabaseToCurrentMedium(string databaseFile)

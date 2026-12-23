@@ -19,6 +19,9 @@ namespace BSH.Test.Helpers;
 
 internal sealed class VersionMarkerFtpServer : IAsyncDisposable
 {
+    /// <summary>Returned by <see cref="Intercept"/> to end the connection without a reply.</summary>
+    public const string Disconnect = "";
+
     private readonly TcpListener listener = new(IPAddress.Loopback, 0);
     private readonly CancellationTokenSource cancellation = new(TimeSpan.FromSeconds(15));
     private readonly Task session;
@@ -121,7 +124,7 @@ internal sealed class VersionMarkerFtpServer : IAsyncDisposable
                 await writer.WriteLineAsync("220 FTP fixture");
             }
 
-            while (await reader.ReadLineAsync(cancellation.Token) is { } command)
+            while (await ReadCommandAsync(reader, writer) is { } command)
             {
                 var argument = command.Contains(' ') ? command[(command.IndexOf(' ') + 1)..] : "";
                 byte[] content = null;
@@ -217,6 +220,32 @@ internal sealed class VersionMarkerFtpServer : IAsyncDisposable
         {
             dataListener?.Stop();
         }
+    }
+
+    /// <summary>Set to answer a command with another reply. Return null to handle it normally.</summary>
+    public Func<string, string> Intercept { get; init; } = _ => null;
+
+    private async Task<string> ReadCommandAsync(StreamReader reader, StreamWriter writer)
+    {
+        while (await reader.ReadLineAsync(cancellation.Token) is { } command)
+        {
+            var reply = Intercept(command);
+            if (reply == null)
+            {
+                return command;
+            }
+
+            if (reply == Disconnect)
+            {
+                // The client must not be able to connect again.
+                listener.Stop();
+                return null;
+            }
+
+            await writer.WriteLineAsync(reply);
+        }
+
+        return null;
     }
 
     public async ValueTask DisposeAsync()

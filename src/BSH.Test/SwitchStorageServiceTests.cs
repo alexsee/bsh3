@@ -84,13 +84,14 @@ public class SwitchStorageServiceTests
         }
     }
 
-    [Test]
-    public void LocalTargetContainsBackupDataReturnsTrueWhenBackupDatabaseExists()
+    [TestCase("backup.bshdb")]
+    [TestCase("backup.bshdb.old")]
+    public void LocalTargetContainsBackupDataReturnsTrueWhenBackupDatabaseExists(string fileName)
     {
         var driveRoot = Path.Combine(tempRoot, "F") + Path.DirectorySeparatorChar;
         var backupFolder = setupService.BuildLocalBackupFolder(driveRoot);
         Directory.CreateDirectory(backupFolder);
-        File.WriteAllText(Path.Combine(backupFolder, "backup.bshdb"), "existing");
+        File.WriteAllText(Path.Combine(backupFolder, fileName), "existing");
 
         Assert.That(switchStorageService.LocalTargetContainsBackupData(driveRoot), Is.True);
     }

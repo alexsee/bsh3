@@ -116,7 +116,7 @@ public partial class frmChangeMedia
 
         var driveRoot = Convert.ToString(lvBackupDrive.SelectedItems[0].Tag) ?? "";
         var backupFolder = MediaTargetApplier.BuildLocalBackupFolder(driveRoot);
-        if (File.Exists(Path.Combine(backupFolder, UncTargetProbe.BackupDatabaseFileName)))
+        if (BackupDatabaseFile.FindInFolder(backupFolder) != null)
         {
             MessageBox.Show(Resources.DLG_CHANGE_MEDIA_TARGET_CONTAINS_DATA_TEXT, Resources.DLG_CHANGE_MEDIA_TARGET_CONTAINS_DATA_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return null;
@@ -184,7 +184,7 @@ public partial class frmChangeMedia
                 chkFtpAllowUntrustedCertificate.Checked);
             storage.Open();
 
-            if (storage.FileExists(UncTargetProbe.BackupDatabaseFileName))
+            if (storage.FindDatabaseFile() != null)
             {
                 MessageBox.Show(Resources.DLG_CHANGE_MEDIA_TARGET_CONTAINS_DATA_TEXT, Resources.DLG_CHANGE_MEDIA_TARGET_CONTAINS_DATA_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return null;

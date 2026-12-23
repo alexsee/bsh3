@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -303,6 +304,44 @@ public class Win32Stuff
         }
 
         return result;
+    }
+
+    [DllImport("kernel32.dll", EntryPoint = "MoveFileExW", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool MoveFileEx(string existingFileName, string newFileName, uint flags);
+
+    /// <summary>
+    /// Moves a file within a volume, replaces an existing target, and returns only after Windows has
+    /// written the move to the disk. <see cref="File.Move(string, string, bool)"/> does not wait for that.
+    /// </summary>
+    public static void MoveFileWriteThrough(string sourceFile, string targetFile)
+    {
+        const uint MOVEFILE_REPLACE_EXISTING = 0x1;
+        const uint MOVEFILE_WRITE_THROUGH = 0x8;
+
+        if (!MoveFileEx(ToExtendedPath(sourceFile), ToExtendedPath(targetFile), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+        {
+            var error = Marshal.GetLastWin32Error();
+            throw new IOException(
+                $"Could not replace '{targetFile}': {new Win32Exception(error).Message}",
+                unchecked((int)0x80070000) | error);
+        }
+    }
+
+    /// <summary>
+    /// Adds the prefix that allows paths longer than 260 characters.
+    /// </summary>
+    private static string ToExtendedPath(string path)
+    {
+        var fullPath = Path.GetFullPath(path);
+        if (fullPath.StartsWith(@"\\?\", StringComparison.Ordinal) || fullPath.StartsWith(@"\\.\", StringComparison.Ordinal))
+        {
+            return fullPath;
+        }
+
+        return fullPath.StartsWith(@"\\", StringComparison.Ordinal)
+            ? @"\\?\UNC\" + fullPath[2..]
+            : @"\\?\" + fullPath;
     }
 
     public static bool IsDiskFull(Exception ex)

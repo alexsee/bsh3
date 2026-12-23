@@ -19,10 +19,12 @@ public static class BackupDatabaseImport
 {
     public static void DownloadFromStorage(IStorageProvider storage, string destination)
     {
+        var databaseFile = storage.FindDatabaseFile()
+            ?? throw new FileNotFoundException("There is no backup database on the backup medium.");
         var stagingFile = Path.Combine(Path.GetDirectoryName(destination), Path.GetRandomFileName());
         try
         {
-            if (!storage.CopyFileFromStorage(stagingFile, "backup.bshdb"))
+            if (!storage.CopyFileFromStorage(stagingFile, databaseFile))
             {
                 throw new IOException("The backup database could not be downloaded.");
             }

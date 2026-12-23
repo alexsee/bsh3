@@ -168,12 +168,13 @@ public class FileSystemStorageTests
     public async Task CheckMediumComparesVersionMarker(string current, string lastWritten, string marker, bool accepted)
     {
         await File.WriteAllTextAsync(Path.Combine(temporaryDirectory, "backup.bshv"), marker);
-        using var storage = new FileSystemStorage(new FakeConfigurationManager
+        var configuration = new FakeConfigurationManager
         {
             BackupFolder = temporaryDirectory,
             OldBackupPrevent = current,
             StorageVersionOnMedium = lastWritten
-        });
+        };
+        using var storage = new FileSystemStorage(configuration);
 
         if (accepted)
         {
@@ -183,6 +184,9 @@ public class FileSystemStorageTests
         {
             Assert.ThrowsAsync<DeviceContainsWrongStateException>(async () => await storage.CheckMedium());
         }
+
+        Assert.That(storage.AcceptedVersion, Is.EqualTo(accepted ? int.Parse(marker) : null));
+        Assert.That(configuration.StorageVersionOnMedium, Is.EqualTo(lastWritten), "Only a job may record the version.");
     }
 
     [Test]
@@ -199,6 +203,38 @@ public class FileSystemStorageTests
         Assert.That(File.ReadAllText(Path.Combine(temporaryDirectory, "backup.bshdb")), Is.EqualTo("new"));
         Assert.That(File.ReadAllText(Path.Combine(temporaryDirectory, "backup.bshv")), Is.EqualTo("8"));
         Assert.That(Directory.EnumerateFiles(temporaryDirectory, "*.tmp"), Is.Empty);
+    }
+
+    [Test]
+    public void UploadDatabaseFile_ReplacesExistingDatabaseBelowALongPath()
+    {
+        var databaseFile = Path.Combine(temporaryDirectory, "local.db");
+        File.WriteAllText(databaseFile, "new");
+        var backupFolder = Directory.CreateDirectory(
+            Path.Combine(temporaryDirectory, new string('a', 130), new string('b', 130))).FullName;
+        File.WriteAllText(Path.Combine(backupFolder, "backup.bshdb"), "previous content");
+        using var storage = new FileSystemStorage(new FakeConfigurationManager { BackupFolder = backupFolder });
+
+        storage.UploadDatabaseFile(databaseFile);
+
+        Assert.That(File.ReadAllText(Path.Combine(backupFolder, "backup.bshdb")), Is.EqualTo("new"));
+    }
+
+    [TestCase("backup.bshdb", "backup.bshdb", "backup.bshdb.old", "backup.bshdb.tmp")]
+    [TestCase("backup.bshdb.old", "backup.bshdb.old", "backup.bshdb.tmp")]
+    [TestCase(null, "backup.bshdb.tmp")]
+    public void FindDatabaseFile_UsesThePreviousDatabaseOnlyWhenTheCurrentOneIsMissing(string expected, params string[] files)
+    {
+        foreach (var file in files)
+        {
+            File.WriteAllText(Path.Combine(temporaryDirectory, file), "database");
+        }
+
+        using var storage = CreateStorage();
+
+        Assert.That(storage.FindDatabaseFile(), Is.EqualTo(expected));
+        Assert.That(BackupDatabaseFile.FindInFolder(temporaryDirectory),
+            Is.EqualTo(expected == null ? null : Path.Combine(temporaryDirectory, expected)));
     }
 
     [Test]

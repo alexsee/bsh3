@@ -53,8 +53,9 @@ public class SetupImportRemapTests
         Assert.That(configuration.FtpEncryptionMode, Is.EqualTo("0"));
     }
 
-    [Test]
-    public async Task ImportFromFtpReplacesDatabaseAndUsesSelectedFtpSettings()
+    [TestCase("backup.bshdb")]
+    [TestCase("backup.bshdb.old")]
+    public async Task ImportFromFtpReplacesDatabaseAndUsesSelectedFtpSettings(string remoteFileName)
     {
         var directory = Directory.CreateTempSubdirectory("bsh-test-ftp-import-").FullName;
         try
@@ -64,7 +65,7 @@ public class SetupImportRemapTests
             await sourceFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileType) VALUES (1, 1)");
             DbClientFactory.ClosePool();
             await using var server = new VersionMarkerFtpServer(
-                await File.ReadAllBytesAsync(sourceFactory.DatabaseFile), sessionCount: 2, remoteFileName: "backup.bshdb");
+                await File.ReadAllBytesAsync(sourceFactory.DatabaseFile), sessionCount: 2, remoteFileName: remoteFileName);
 
             var destinationFactory = new DbClientFactory();
             await destinationFactory.InitializeAsync(Path.Combine(directory, "destination.bshdb"));

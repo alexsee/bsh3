@@ -715,7 +715,8 @@ public partial class SetupViewModel : ObservableObject
 
         try
         {
-            var sourceDatabase = Path.Combine(folderPath, "backup.bshdb");
+            var sourceDatabase = BackupDatabaseFile.FindInFolder(folderPath)
+                ?? throw new FileNotFoundException("Setup_Validation_NoDatabaseAtPath".GetLocalizedOrKey());
             setupService.ReplaceDatabaseWithCopy(sourceDatabase, DatabaseFile);
             await ReinitializeAfterImportAsync();
 
@@ -764,7 +765,7 @@ public partial class SetupViewModel : ObservableObject
                 ImportFtpAllowUntrustedCertificate))
             {
                 storage.Open();
-                if (!storage.FileExists("backup.bshdb"))
+                if (storage.FindDatabaseFile() == null)
                 {
                     ValidationErrorMessage = "Setup_Validation_NoDatabaseOnFtp".GetLocalizedOrKey();
                     return;

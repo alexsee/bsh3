@@ -283,7 +283,7 @@ public partial class SwitchStorageViewModel : ObservableObject
                 FtpAllowUntrustedCertificate);
             storage.Open();
 
-            if (requireEmptyTarget && storage.FileExists(UncTargetProbe.BackupDatabaseFileName))
+            if (requireEmptyTarget && storage.FindDatabaseFile() != null)
             {
                 error = "SwitchStorage_MediumNotEmpty".GetLocalizedOrKey();
                 return false;

@@ -79,6 +79,8 @@ public sealed class FtpStorage : Storage, IStorageProvider
 
     public StorageProviderKind Kind => StorageProviderKind.Ftp;
 
+    public int? AcceptedVersion { get; private set; }
+
     private static string Combine(string path1, string path2)
     {
         return path1 + @"/" + path2;
@@ -201,6 +203,8 @@ public sealed class FtpStorage : Storage, IStorageProvider
 
     public async Task<bool> CheckMedium(bool quickCheck = false, bool requireWriteAccess = true)
     {
+        AcceptedVersion = null;
+
         try
         {
             var credentials = new NetworkCredential(userName, password);
@@ -232,12 +236,15 @@ public sealed class FtpStorage : Storage, IStorageProvider
 
                     var versionId = await File.ReadAllTextAsync(localBackupVersionFile);
 
-                    if (!string.IsNullOrEmpty(versionId)
-                        && (!int.TryParse(versionId, out var remoteVersion)
-                            || !storageVersion.Accepts(remoteVersion)))
+                    if (!string.IsNullOrEmpty(versionId))
                     {
-                        _logger.Warning("FTP server contains an inconsistent state. Version file is invalid or differs from the computer's backup version.");
-                        throw new DeviceContainsWrongStateException();
+                        if (!int.TryParse(versionId, out var remoteVersion) || !storageVersion.Accepts(remoteVersion))
+                        {
+                            _logger.Warning("FTP server contains an inconsistent state. Version file is invalid or differs from the computer's backup version.");
+                            throw new DeviceContainsWrongStateException();
+                        }
+
+                        AcceptedVersion = remoteVersion;
                     }
                 }
                 finally
@@ -369,10 +376,22 @@ public sealed class FtpStorage : Storage, IStorageProvider
         }
     }
 
+    public string FindDatabaseFile()
+    {
+        return BackupDatabaseFile.FindName(FileExists);
+    }
+
     public void UploadDatabaseFile(string databaseFile)
     {
-        var remoteFilePath = GetFtpPath(Combine(folderPath, "backup.bshdb"));
+        var remoteFilePath = GetFtpPath(Combine(folderPath, BackupDatabaseFile.Name));
+        var previousRemoteFilePath = GetFtpPath(Combine(folderPath, BackupDatabaseFile.PreviousName));
         var temporaryRemoteFilePath = remoteFilePath + ".tmp";
+
+        if (FindDatabaseFile() == BackupDatabaseFile.PreviousName)
+        {
+            _logger.Warning("The last update of the database on the FTP server was interrupted; restoring the previous database.");
+            ftpClient.Rename(previousRemoteFilePath, remoteFilePath);
+        }
 
         // Upload next to the existing database, so an interrupted transfer leaves it intact.
         var result = ftpClient.UploadFile(databaseFile, temporaryRemoteFilePath, FtpRemoteExists.Overwrite);
@@ -389,14 +408,18 @@ public sealed class FtpStorage : Storage, IStorageProvider
         catch (FtpCommandException ex)
         {
             _logger.Information(ex, "The FTP server does not replace files on rename; moving the old database aside first.");
-            ReplaceRemoteFileInSteps(temporaryRemoteFilePath, remoteFilePath);
+            ReplaceRemoteFileInSteps(temporaryRemoteFilePath, remoteFilePath, previousRemoteFilePath);
         }
     }
 
-    private void ReplaceRemoteFileInSteps(string newFilePath, string remoteFilePath)
+    private void ReplaceRemoteFileInSteps(string newFilePath, string remoteFilePath, string previousFilePath)
     {
-        var previousFilePath = remoteFilePath + ".old";
-        TryDeleteRemoteFile(previousFilePath);
+        // Without the current file, the previous one is the only complete copy.
+        if (ftpClient.FileExists(remoteFilePath))
+        {
+            TryDeleteRemoteFile(previousFilePath);
+        }
+
         ftpClient.Rename(remoteFilePath, previousFilePath);
 
         try

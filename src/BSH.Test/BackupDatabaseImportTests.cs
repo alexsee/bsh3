@@ -1,11 +1,14 @@
 // Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
+using System.Collections.Concurrent;
 using System.Data;
 using System.IO;
+using System.Text;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Models;
+using Brightbits.BSH.Engine.Storage;
 using BSH.Test.Helpers;
 using BSH.Test.Mocks;
 using NUnit.Framework;
@@ -31,6 +34,42 @@ public class BackupDatabaseImportTests
             Assert.That(File.ReadAllText(destination), Is.Empty);
             Assert.That(storage.CopiedFromStorageRemoteFiles, Is.EqualTo(new[] { "backup.bshdb" }));
             Assert.That(Directory.GetFiles(directory), Is.EqualTo(new[] { destination }));
+        }
+        finally
+        {
+            TempDirectory.DeleteBestEffort(directory);
+        }
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task DownloadUsesThePreviousDatabaseButNeverTheIncompleteUpload(bool previousExists)
+    {
+        var directory = Directory.CreateTempSubdirectory("bsh-test-import-").FullName;
+        try
+        {
+            var destination = Path.Combine(directory, "local.bshdb");
+            await File.WriteAllTextAsync(destination, "local");
+            var files = new ConcurrentDictionary<string, byte[]> { ["/backups/backup.bshdb.tmp"] = Encoding.UTF8.GetBytes("incomplete") };
+            if (previousExists)
+            {
+                files["/backups/backup.bshdb.old"] = Encoding.UTF8.GetBytes("previous");
+            }
+
+            await using var server = new VersionMarkerFtpServer("7") { Files = files };
+            using var storage = new FtpStorage("127.0.0.1", server.Port, "user", "pass", "/backups", "UTF-8", false, 0);
+            storage.Open();
+
+            if (previousExists)
+            {
+                BackupDatabaseImport.DownloadFromStorage(storage, destination);
+            }
+            else
+            {
+                Assert.Throws<FileNotFoundException>(() => BackupDatabaseImport.DownloadFromStorage(storage, destination));
+            }
+
+            Assert.That(await File.ReadAllTextAsync(destination), Is.EqualTo(previousExists ? "previous" : "local"));
         }
         finally
         {
