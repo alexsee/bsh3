@@ -185,8 +185,9 @@ public class VersionQueryRepository : IVersionQueryRepository
 
     public DataSet GetLeftoverFiles(DbClient dbClient)
     {
-        const string leftoverDates =
-            "SELECT versionDate FROM versiontable WHERE versionID IN (SELECT -filePackage FROM fileversiontable WHERE filePackage < 0)";
+        var leftoverDates =
+            "SELECT versionDate FROM versiontable WHERE versionID IN " +
+            "(SELECT -filePackage FROM fileversiontable WHERE " + LeftoverFilter.Is("fileversiontable") + ")";
 
         return dbClient.ExecuteDataSet(
             CommandType.Text,

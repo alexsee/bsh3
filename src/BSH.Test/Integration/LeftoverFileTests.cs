@@ -257,7 +257,7 @@ public class LeftoverFileTests
         const int count = 20000;
         await JobSeedHelper.SeedVersionAsync(context.DbFactory, 1, "01-01-2021 00-00-00");
         using var dbClient = context.DbFactory.CreateDbClient();
-        const string numbers = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000) ";
+        var numbers = $"WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < {count}) ";
         await dbClient.ExecuteNonQueryAsync("INSERT INTO filetable (fileID, fileName, filePath) " + numbers + @"SELECT i, 'f' || i, '\docs\' FROM n");
         await dbClient.ExecuteNonQueryAsync(
             "INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, filePackage, fileID, longfilename) " + numbers + "SELECT i, 0, 1, -1, i, '' FROM n");
