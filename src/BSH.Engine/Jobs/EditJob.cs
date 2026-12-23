@@ -91,6 +91,8 @@ public class EditJob : Job
         {
             storage.Open();
 
+            await RemoveLeftoverFilesAsync(dbClient, backupMutationRepository, cancellationToken);
+
             var editableFiles = await GetEditableFilesAsync(dbClient);
             requiredPaths = await GetRequiredPathsAsync(dbClient, editableFiles);
             var fileCount = editableFiles.Count;

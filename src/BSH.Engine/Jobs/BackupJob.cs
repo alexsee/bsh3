@@ -165,6 +165,11 @@ public class BackupJob : Job
 
             storage.Open();
 
+            using (var stop = CancellationTokenSource.CreateLinkedTokenSource(token, InterruptToken))
+            {
+                await RemoveLeftoverFilesAsync(dbClient, backupMutationRepository, stop.Token);
+            }
+
             var newVersionDate = await GetUnusedVersionDateAsync(dbClient);
 
             // Persist a marker so the next startup can report an interrupted backup.

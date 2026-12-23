@@ -78,6 +78,8 @@ public class DeleteSingleJob : Job
         {
             storage.Open();
 
+            await RemoveLeftoverFilesAsync(dbClient, backupMutationRepository, cancellationToken);
+
             var fileIds = await versionQueryRepository.GetFileIdsForDeleteSingleAsync(dbClient, fileFilter, pathFilter);
             cancellationToken.ThrowIfCancellationRequested();
             var storedFiles = await GetStoredFilesAsync(dbClient, fileIds, scopedVersions);
@@ -89,18 +91,19 @@ public class DeleteSingleJob : Job
             var usableFileVersionIds = storedFiles.Where(file => file.Usable).Select(file => file.FileVersionId).ToList();
             await backupMutationRepository.SetFileVersionsUsableAsync(dbClient, usableFileVersionIds, usable: false);
 
-            var deletedFileVersionIds = DeleteStoredFiles(storedFiles, cancellationToken);
+            var (deletedFileVersionIds, failedFileVersionIds) = DeleteStoredFiles(storedFiles, cancellationToken);
             // Once finalization starts, complete it and report the committed outcome.
             canceledBeforeMetadataCleanup = cancellationToken.IsCancellationRequested;
             dbClient.BeginTransaction();
+            // These payloads had no links outside the delete scope.
+            await backupMutationRepository.DeleteFileVersionsAsync(dbClient, deletedFileVersionIds);
             if (canceledBeforeMetadataCleanup)
             {
-                // These payloads had no links outside the delete scope.
-                await backupMutationRepository.DeleteFileVersionsAsync(dbClient, deletedFileVersionIds);
                 await backupMutationRepository.SetFileVersionsUsableAsync(dbClient, usableFileVersionIds, usable: true);
             }
             else
             {
+                await backupMutationRepository.MarkAsLeftoverAsync(dbClient, failedFileVersionIds);
                 await backupMutationRepository.DeleteSingleFileMetadataAsync(dbClient, fileFilter, pathFilter, scopedVersions);
             }
 
@@ -175,12 +178,13 @@ public class DeleteSingleJob : Job
     }
 
     /// <summary>
-    /// Returns the file versions that were deleted. Returns normally on cancellation, so the caller
-    /// can commit the completed deletions.
+    /// Returns the file versions that were deleted and those that could not be deleted. Returns normally
+    /// on cancellation, so the caller can commit the completed deletions.
     /// </summary>
-    private List<long> DeleteStoredFiles(List<StoredFile> storedFiles, CancellationToken cancellationToken)
+    private (List<long> Deleted, List<long> Failed) DeleteStoredFiles(List<StoredFile> storedFiles, CancellationToken cancellationToken)
     {
         var deletedFileVersionIds = new List<long>();
+        var failedFileVersionIds = new List<long>();
         for (var i = 0; i < storedFiles.Count && !cancellationToken.IsCancellationRequested; i++)
         {
             var file = storedFiles[i];
@@ -201,10 +205,11 @@ public class DeleteSingleJob : Job
                 var fileExceptionEntry = AddFileErrorToList(new FileTableRow() { FileName = file.FileName, FilePath = file.FilePath }, ex);
 
                 _logger.Error(ex.InnerException, "File {FileName} could not be deleted. {Exception}", file.FileName, fileExceptionEntry);
+                failedFileVersionIds.Add(file.FileVersionId);
             }
         }
 
-        return deletedFileVersionIds;
+        return (deletedFileVersionIds, failedFileVersionIds);
     }
 
     private sealed record StoredFile(

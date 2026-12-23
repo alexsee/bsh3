@@ -86,6 +86,8 @@ public class DeleteJob : Job
 
             KeepSystemAwake();
 
+            await RemoveLeftoverFilesAsync(dbClient, backupMutationRepository, cancellationToken);
+
             var version = Version == null ? NoVersion
                 : int.TryParse(Version, out var parsedVersion) ? parsedVersion
                 : throw new ArgumentException("Invalid version ID.");
@@ -149,10 +151,6 @@ public class DeleteJob : Job
 
             // Once finalization starts, complete it and report the committed outcome.
             canceledBeforeMetadataCleanup = cancellationToken.IsCancellationRequested;
-            if (!canceledBeforeMetadataCleanup)
-            {
-                deletedFileVersionIds.AddRange(failedFileVersionIds);
-            }
 
             dbClient.BeginTransaction();
             await backupMutationRepository.DeleteFileVersionsAsync(dbClient, deletedFileVersionIds);
@@ -162,6 +160,7 @@ public class DeleteJob : Job
             }
             else
             {
+                await backupMutationRepository.MarkAsLeftoverAsync(dbClient, failedFileVersionIds);
                 await backupMutationRepository.DeleteVersionMetadataAsync(dbClient, version);
             }
 

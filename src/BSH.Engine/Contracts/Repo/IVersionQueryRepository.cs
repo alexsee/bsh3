@@ -47,6 +47,12 @@ public interface IVersionQueryRepository
     Task<DbDataReader> GetRestoreFilesByPathAsync(DbClient dbClient, int versionId, string filePath);
     Task<DbDataReader> GetRestoreFoldersByPathAsync(DbClient dbClient, int versionId, string filePath);
     DataSet GetFilesToDeleteForVersion(DbClient dbClient, int versionId);
+
+    /// <summary>
+    /// Returns files that an earlier job could not delete from the medium. No backup contains them anymore.
+    /// The column pathInUse is 1 if another stored file has the same path, which must not be deleted.
+    /// </summary>
+    DataSet GetLeftoverFiles(DbClient dbClient);
     Task<DbDataReader> GetOrphanedVersionDatesAsync(DbClient dbClient);
     Task<IReadOnlyList<int>> GetFileIdsForDeleteSingleAsync(DbClient dbClient, string fileFilter, string pathFilter);
     Task<DbDataReader> GetFileVersionsForDeleteSingleAsync(DbClient dbClient, int fileId);

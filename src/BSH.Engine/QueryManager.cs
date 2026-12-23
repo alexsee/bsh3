@@ -73,11 +73,12 @@ public class QueryManager : IQueryManager
     }
 
     /// <summary>
-    /// Condition for the rows of fileversiontable that the given backup stored.
+    /// Condition for the rows of fileversiontable that the given backup stored, without deleted files that
+    /// are still on the medium.
     /// </summary>
     private static string StoredBy(string versionId) =>
         "(fileversiontable.filePackage = " + versionId + " OR fileversiontable.filePackage IN " +
-        "(SELECT versionID FROM versiontable WHERE versionStatus = -CAST(" + versionId + " AS INTEGER)))";
+        "(SELECT versionID FROM versiontable WHERE versionStatus = -CAST(" + versionId + " AS INTEGER))) AND NOT " + LeftoverFile.Is("fileversiontable");
 
     public Task<VersionChangeStatistics> GetVersionChangeStatisticsAsync(string versionId) => Task.Run(async () =>
     {
@@ -293,6 +294,7 @@ public class QueryManager : IQueryManager
                 "WHERE versiontable.versionID = fileversiontable.filePackage " +
                 "AND filetable.fileID = fileversiontable.fileID " +
                 "AND versionStatus <> 2 " +
+                "AND NOT " + LeftoverFile.Is("fileversiontable") + " " +
                 "AND fileName = @fileName " +
                 "AND filePath = @filePath",
                 fileSelectParameters);
@@ -709,7 +711,10 @@ public class QueryManager : IQueryManager
     public async Task<int> GetNumberOfFilesAsync()
     {
         using var dbClient = dbClientFactory.CreateDbClient();
-        var result = await dbClient.ExecuteScalarAsync("SELECT COUNT(1) FROM filetable");
+        var result = await dbClient.ExecuteScalarAsync(
+            "SELECT COUNT(1) FROM filetable AS t " +
+            "WHERE NOT EXISTS (SELECT 1 FROM fileversiontable AS f WHERE f.fileID = t.fileID AND " + LeftoverFile.Is("f") + ") " +
+            "OR EXISTS (SELECT 1 FROM fileversiontable AS f WHERE f.fileID = t.fileID AND NOT " + LeftoverFile.Is("f") + ")");
         if (result == null)
         {
             return 0;

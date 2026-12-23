@@ -11,9 +11,11 @@ Windows service handles Volume Shadow Copy (VSS).
   written by older releases when changing timestamps, schema, paths, or version
   lookup. Test that users can still browse and restore the affected files.
 - **Backup files and metadata agree.** Follow the job through success, failure,
-  and cancellation. After a partial delete, record completed deletions and keep
-  restore links for files that remain. A failed restore must preserve existing
-  destination content.
+  and cancellation. After a canceled delete, record completed deletions and keep
+  restore links for files that remain. After a delete with file errors, remove the
+  backup from the history and record the remaining files as leftovers, so a later
+  job deletes them. Leftovers are never shown, restored, or reused. A failed restore
+  must preserve existing destination content.
 - **Both desktop shells share backup semantics.** Put rules for backup, restore,
   deletion, and storage in `BSH.Engine`. Keep orchestration and presentation in the
   owning shell.
@@ -52,7 +54,8 @@ Windows service handles Volume Shadow Copy (VSS).
   even when backup media are offline. Count each stored file version once across
   references. Removing one reference leaves the estimate unchanged while another
   backup still references the version. The estimate drops when deletion removes
-  the file-version record and reaches zero when no versions remain. Use the
+  the file-version record and reaches zero when no versions remain. Leftovers of
+  failed deletions count until a later job removes them. Use the
   original sizes recorded before compression or encryption.
 - **Incremental backups.** Preserve whole-second matching for old modification
   timestamps. A fresh timestamp can have the same stored representation as a legacy

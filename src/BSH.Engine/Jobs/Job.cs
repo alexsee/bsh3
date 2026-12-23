@@ -279,6 +279,14 @@ public abstract class Job : IDisposable
     }
 
     /// <summary>
+    /// Deletes files that an earlier delete job could not remove. Storage must be open.
+    /// </summary>
+    protected Task RemoveLeftoverFilesAsync(
+        DbClient dbClient, IBackupMutationRepository backupMutationRepository, CancellationToken cancellationToken) =>
+        new LeftoverFiles(dbClient, storage, versionQueryRepository, backupMutationRepository, DeleteFileFromDevice)
+            .RemoveAllAsync(cancellationToken);
+
+    /// <summary>
     /// Updates the database on the storage device. Storage must still be open.
     /// </summary>
     /// <exception cref="DatabaseFileNotUpdatedException"></exception>

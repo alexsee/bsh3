@@ -173,7 +173,7 @@ public class BackupService : IBackupService
                 return;
             }
 
-            await RemoveUnfinishedBackupsAsync();
+            await RemoveHiddenFilesAsync();
 
             // The next backup would reuse files of a remaining unfinished backup, which exist only on the old medium.
             await BackupDatabaseImport.ClearBackupHistoryAsync(dbClientFactory);
@@ -186,14 +186,16 @@ public class BackupService : IBackupService
     }
 
     /// <summary>
-    /// Removes hidden files of unfinished backups from the current medium. The user cannot see these backups,
+    /// Removes files of unfinished backups and earlier deletions from the current medium. The user cannot see them,
     /// so a missing medium must not prevent the change of the target.
     /// </summary>
-    private async Task RemoveUnfinishedBackupsAsync()
+    private async Task RemoveHiddenFilesAsync()
     {
         using (var dbClient = dbClientFactory.CreateDbClient())
         {
-            if ((await versionQueryRepository.GetUnfinishedVersionsAsync(dbClient)).Count == 0)
+            using var leftoverFiles = versionQueryRepository.GetLeftoverFiles(dbClient);
+            if (leftoverFiles.Tables[0].Rows.Count == 0
+                && (await versionQueryRepository.GetUnfinishedVersionsAsync(dbClient)).Count == 0)
             {
                 return;
             }
@@ -216,7 +218,7 @@ public class BackupService : IBackupService
         }
         catch (Exception ex)
         {
-            _logger.Warning(ex, "Files of unfinished backups could not be removed from the current backup medium.");
+            _logger.Warning(ex, "Hidden files could not be removed from the current backup medium.");
         }
     }
 

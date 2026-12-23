@@ -50,6 +50,17 @@ public interface IBackupMutationRepository
     /// </summary>
     Task SetFileVersionsUsableAsync(DbClient dbClient, IReadOnlyList<long> fileVersionIds, bool usable);
     Task DeleteFileVersionsAsync(DbClient dbClient, IReadOnlyList<long> fileVersionIds);
+
+    /// <summary>
+    /// Removes files that could not be deleted from the medium from all backups. Their entries stay, so
+    /// <see cref="IVersionQueryRepository.GetLeftoverFiles"/> finds them.
+    /// </summary>
+    Task MarkAsLeftoverAsync(DbClient dbClient, IReadOnlyList<long> fileVersionIds);
+
+    /// <summary>
+    /// Deletes the entries of leftover files that are no longer on the medium.
+    /// </summary>
+    Task DeleteLeftoverFilesAsync(DbClient dbClient, IReadOnlyList<long> fileVersionIds);
     Task DeleteVersionMetadataAsync(DbClient dbClient, long versionId);
 
     /// <summary>

@@ -185,6 +185,7 @@ ignores these exclusions, because removing one later would create a shared root.
 - delete metadata rows (`fileversiontable`, `filelink`, orphan cleanup in `filetable`/folders)
 - mark `versionStatus = 1`
 - after cancellation, keep the version and mark the remaining files as usable again
+- files that could not be deleted become leftovers (see “Leftover files”), and the job ends with an error
 - commit
 - if no finished backup is left, remove unfinished backups too
 - for file-system storage, attempt cleanup of unreferenced version directories
@@ -198,7 +199,7 @@ ignores these exclusions, because removing one later would create a shared root.
 - resolves `fileID` set by exact file or path filter
 - marks the corresponding physical versions as not usable, as in the delete version flow
 - deletes them from storage
-- removes linked DB metadata
+- removes linked DB metadata, and keeps files that could not be deleted as leftovers
 - commits and uploads DB file
 - emits aggregated errors
 
@@ -254,6 +255,14 @@ ignores these exclusions, because removing one later would create a shared root.
 - after a crash or power loss, the next backup reuses the saved files and removes the ones it does not need. Up to about a minute of copied files is copied again
 - a cancel by the user removes everything that unfinished backups copied
 - upload DB to storage only after local DB writes are finalized
+
+### Leftover files
+- If a file cannot be deleted, for example because the medium was disconnected, the deleted backup or file still disappears for the user. The `fileversiontable` row stays with `fileStatus = 3` and without links (`LeftoverFile`).
+- `BackupJob`, `DeleteJob`, `DeleteSingleJob`, and `EditJob` first try to delete all leftovers (`LeftoverFiles`), on every storage type. If that fails again, the row stays for the next job. It is only logged, because the user already saw the error of the original delete.
+- No backup shows, restores, or reuses a leftover. Older releases open the same schema and only reuse files with `fileStatus = 1`. They can still list a leftover in the history of a single file.
+- The row keeps the version folder referenced, so renaming the folder of a refreshed backup also moves its leftovers. The estimated backup size includes them until they are removed.
+- If another stored file has the same path, only the row is removed. This happens when `x` is a leftover (`x.enc`) and `EditJob` decrypts `x.enc`, or when backups of older releases share a date.
+- Leftovers of deletes that ran before this rule was introduced are not tracked.
 
 ### Media availability gating
 - `CheckMedia` performs backend-specific checks and includes short caching for non-FTP checks.
