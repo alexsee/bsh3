@@ -46,8 +46,7 @@ public static class StoragePath
     }
 
     /// <summary>
-    /// Builds the version-qualified long-file storage path used for
-    /// local-storage kinds (1/2/6).
+    /// Builds the version-qualified long-file storage path.
     /// </summary>
     public static string BuildLongFilePath(string versionFolder, string longFileName)
     {

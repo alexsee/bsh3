@@ -46,13 +46,4 @@ public static class FileTypeKindExtensions
     {
         return int.TryParse(value, out var number) ? number.ToFileTypeKind() : FileTypeKind.Unknown;
     }
-
-    /// <summary>
-    /// Whether this kind stores long file names under a "_LONGFILES_" folder
-    /// (applies to the local-storage kinds 1/2/6).
-    /// </summary>
-    public static bool UsesLongFileNameStorage(this FileTypeKind kind)
-    {
-        return kind is FileTypeKind.RegularCopy or FileTypeKind.Compressed or FileTypeKind.Encrypted;
-    }
 }

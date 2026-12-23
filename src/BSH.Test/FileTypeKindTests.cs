@@ -35,14 +35,4 @@ public class FileTypeKindTests
     {
         Assert.That(value!.ToFileTypeKind(), Is.EqualTo(expected));
     }
-
-    [Test]
-    public void UsesLongFileNameStorageIdentifiesLocalStorageKinds()
-    {
-        Assert.That(FileTypeKind.RegularCopy.UsesLongFileNameStorage(), Is.True);
-        Assert.That(FileTypeKind.Compressed.UsesLongFileNameStorage(), Is.True);
-        Assert.That(FileTypeKind.Encrypted.UsesLongFileNameStorage(), Is.True);
-        Assert.That(FileTypeKind.StoredCopy.UsesLongFileNameStorage(), Is.False);
-        Assert.That(FileTypeKind.Unknown.UsesLongFileNameStorage(), Is.False);
-    }
 }

@@ -261,8 +261,10 @@ public abstract class Job : IDisposable
     {
         var kind = fileType.ToFileTypeKind();
 
+        // An imported backup keeps its _LONGFILES_ folder when its file types are converted, so the
+        // type does not tell where the file is.
         string remoteFile;
-        if (kind.UsesLongFileNameStorage() && !string.IsNullOrEmpty(longFileName))
+        if (!string.IsNullOrEmpty(longFileName))
         {
             remoteFile = StoragePath.BuildLongFilePath(versionDate, longFileName);
         }
