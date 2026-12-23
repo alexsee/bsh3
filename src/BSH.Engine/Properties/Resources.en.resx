@@ -123,6 +123,12 @@
 
 Restore it to a folder you choose instead.</value>
   </data>
+  <data name="ERROR_DECRYPTED_SIZE_MISMATCH" xml:space="preserve">
+    <value>The decrypted file does not have the expected size. The file in the backup was not changed.</value>
+  </data>
+  <data name="ERROR_DECRYPT_TARGET_IN_USE" xml:space="preserve">
+    <value>The file cannot be decrypted because another file of the backup is still stored under its name.</value>
+  </data>
   <data name="ERROR_SOURCE_ROOT_COLLISION" xml:space="preserve">
     <value>The backup didn't start. These folders are all named "{0}":
 {1}

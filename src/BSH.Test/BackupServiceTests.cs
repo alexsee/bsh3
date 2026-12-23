@@ -14,6 +14,7 @@ using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Repo;
+using Brightbits.BSH.Engine.Security;
 using Brightbits.BSH.Engine.Services;
 using BSH.Test.Helpers;
 using BSH.Test.Mocks;
@@ -139,6 +140,45 @@ public class BackupServiceTests
 
         Assert.That(observer.ReportedStates, Does.Contain(JobState.FINISHED));
         Assert.That(storage.CopyFileToStorageEncryptedCalls, Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task NewEncryptionPasswordInTheSameSession_ReplacesTheOldOne()
+    {
+        configurationManager.Encrypt = 1;
+        configurationManager.EncryptPassMD5 = Hash.GetMD5Hash("old");
+        backupService.SetPassword("old");
+
+        // Encryption was removed and set up again.
+        configurationManager.EncryptPassMD5 = Hash.GetMD5Hash("new");
+
+        Assert.That(backupService.HasPassword(), Is.False);
+        Assert.That(backupService.GetPassword(), Is.Null);
+        Assert.Throws<PasswordRequiredException>(() =>
+            _ = backupService.StartBackup("t", "", new JobReportStub(), CancellationToken.None));
+        Assert.Throws<PasswordRequiredException>(() =>
+            _ = backupService.StartRestore("1", "", "", new JobReportStub(), CancellationToken.None));
+        Assert.Throws<PasswordRequiredException>(() =>
+            _ = backupService.StartEdit(new JobReportStub(), CancellationToken.None));
+
+        backupService.SetPassword("new");
+        await backupService.StartBackup("encrypted", "", new JobReportStub(), CancellationToken.None);
+
+        Assert.That(storage.EncryptedPasswords, Is.EqualTo(new[] { "new" }));
+    }
+
+    [Test]
+    public async Task StartEdit_ForgetsThePasswordWhenEncryptionIsRemoved()
+    {
+        const string password = "test123";
+        configurationManager.Encrypt = 1;
+        configurationManager.EncryptPassMD5 = Hash.GetMD5Hash(password);
+        backupService.SetPassword(password);
+
+        await backupService.StartEdit(new JobReportStub(), CancellationToken.None);
+        configurationManager.EncryptPassMD5 = Hash.GetMD5Hash(password);
+
+        Assert.That(backupService.HasPassword(), Is.False);
     }
 
     [Test]

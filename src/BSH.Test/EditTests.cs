@@ -349,7 +349,7 @@ public class EditTests
         public bool CopyFileFromStorageCompressed(string localFile, string remoteFile) => true;
         public bool CopyFileFromStorageEncrypted(string localFile, string remoteFile, string password) => true;
 
-        public bool DecryptOnStorage(string remoteFile, string password)
+        public bool DecryptOnStorage(string remoteFile, string password, Func<DecryptedFileSize, bool> verify)
         {
             if (filesToFail.Contains(remoteFile))
             {

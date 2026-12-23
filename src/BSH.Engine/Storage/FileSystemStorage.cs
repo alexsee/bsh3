@@ -431,15 +431,17 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
         return true;
     }
 
-    public bool DecryptOnStorage(string remoteFile, string password)
+    public bool DecryptOnStorage(string remoteFile, string password, Func<DecryptedFileSize, bool> verify)
     {
+        ArgumentNullException.ThrowIfNull(verify);
+
         var remoteFilePath = Path.Combine(backupFolder, CleanRemoteFileName(remoteFile) + ".enc");
         var remoteFilePathDecrypted = Path.Combine(backupFolder, CleanRemoteFileName(remoteFile));
 
         if (!File.Exists(remoteFilePath) && File.Exists(remoteFilePathDecrypted))
         {
             _logger.Information("File {File} was already decrypted by an earlier run.", remoteFilePathDecrypted);
-            return true;
+            return verify(new DecryptedFileSize(new FileInfo(remoteFilePathDecrypted).Length, null));
         }
 
         var temporaryFile = Path.Combine(Path.GetDirectoryName(remoteFilePathDecrypted), Path.GetRandomFileName() + ".tmp");
@@ -448,6 +450,19 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
         {
             var crypto = new Encryption();
             if (!crypto.Decode(remoteFilePath, temporaryFile, password))
+            {
+                return false;
+            }
+
+            long decryptedSize;
+            using (var stream = new FileStream(temporaryFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                // The encrypted file is deleted next, so the content must not only be in the cache.
+                stream.Flush(flushToDisk: true);
+                decryptedSize = stream.Length;
+            }
+
+            if (!verify(new DecryptedFileSize(decryptedSize, new FileInfo(remoteFilePath).Length)))
             {
                 return false;
             }

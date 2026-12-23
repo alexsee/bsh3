@@ -819,7 +819,7 @@ public class DeleteTests
         public bool CopyFileFromStorage(string localFile, string remoteFile) => true;
         public bool CopyFileFromStorageCompressed(string localFile, string remoteFile) => true;
         public bool CopyFileFromStorageEncrypted(string localFile, string remoteFile, string password) => true;
-        public bool DecryptOnStorage(string remoteFile, string password) => true;
+        public bool DecryptOnStorage(string remoteFile, string password, Func<DecryptedFileSize, bool> verify) => true;
 
         public void DeleteFileFromStorage(string remoteFile)
         {

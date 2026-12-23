@@ -61,6 +61,24 @@ namespace Brightbits.BSH.Engine.Properties {
         }
         
         /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Die Datei kann nicht entschlüsselt werden, weil unter ihrem Namen noch eine andere Datei des Backups gespeichert ist. ähnelt.
+        /// </summary>
+        internal static string ERROR_DECRYPT_TARGET_IN_USE {
+            get {
+                return ResourceManager.GetString("ERROR_DECRYPT_TARGET_IN_USE", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Die entschlüsselte Datei hat nicht die erwartete Größe. Die Datei im Backup wurde nicht geändert. ähnelt.
+        /// </summary>
+        internal static string ERROR_DECRYPTED_SIZE_MISMATCH {
+            get {
+                return ResourceManager.GetString("ERROR_DECRYPTED_SIZE_MISMATCH", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Der ursprüngliche Ort ist nicht eindeutig, weil mehrere gesicherte Ordner denselben Namen haben. ähnelt.
         /// </summary>
         internal static string ERROR_RESTORE_LOCATION_AMBIGUOUS {

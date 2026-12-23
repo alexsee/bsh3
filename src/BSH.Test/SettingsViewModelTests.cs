@@ -175,16 +175,18 @@ public class SettingsViewModelTests
         });
     }
 
-    [Test]
-    public async Task TurningEncryptionOff_OnLocal_RunsMediaCheckPasswordAndDecryptJob()
+    [TestCase(MediaType.LocalDevice)]
+    [TestCase(MediaType.FileTransferServer)]
+    public async Task TurningEncryptionOff_DecryptsBackupsAndDeletesNothing(MediaType mediumType)
     {
         var configuration = new FakeConfigurationManager
         {
-            MediumType = MediaType.LocalDevice,
+            MediumType = mediumType,
             Encrypt = 1,
             EncryptPassMD5 = "existing-hash"
         };
         var harness = CreateHarness(configuration);
+        harness.QueryManager.Versions = [new VersionDetails { Id = "1" }];
         harness.JobService.ClearEncryptionOnModify = true;
         harness.ViewModel.OnNavigatedTo(null);
 
@@ -201,42 +203,13 @@ public class SettingsViewModelTests
         });
     }
 
-    [Test]
-    public async Task TurningEncryptionOff_OnFtp_DeletesAllBackupsWithoutDecryptJob()
-    {
-        var configuration = new FakeConfigurationManager
-        {
-            MediumType = MediaType.FileTransferServer,
-            Encrypt = 1,
-            EncryptPassMD5 = "existing-hash",
-            FtpHost = "ftp.example.com",
-            FtpEncryptionMode = "3"
-        };
-        var harness = CreateHarness(configuration);
-        harness.QueryManager.Versions =
-        [
-            new VersionDetails { Id = "1" },
-            new VersionDetails { Id = "2" }
-        ];
-        harness.ViewModel.OnNavigatedTo(null);
-
-        await harness.ViewModel.DisableEncryptionCommand.ExecuteAsync(null);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(harness.JobService.CheckMediaCalls, Is.EqualTo(new[] { ActionType.Delete }));
-            Assert.That(harness.JobService.RequestPasswordCallCount, Is.EqualTo(0));
-            Assert.That(harness.JobService.ModifyBackupCalls, Is.EqualTo(0));
-            Assert.That(harness.JobService.DeleteBackupsCalls, Has.Count.EqualTo(1));
-            Assert.That(harness.JobService.DeleteBackupsCalls[0], Is.EqualTo(new[] { "1", "2" }));
-            Assert.That(configuration.Encrypt, Is.EqualTo(0));
-            Assert.That(configuration.EncryptPassMD5, Is.EqualTo(""));
-            Assert.That(harness.ViewModel.ModeType, Is.EqualTo(ModeType.RegularCopy));
-        });
-    }
-
-    [Test]
-    public async Task TurningEncryptionOff_OnFtp_WhenMediaCheckFails_KeepsEncryption()
+    [TestCase(false, true, 0)]
+    [TestCase(true, false, 0)]
+    [TestCase(true, true, 1, TestName = "TurningEncryptionOff_OnFtp_WhenDecryptionDoesNotComplete_KeepsEncryption")]
+    public async Task TurningEncryptionOff_OnFtp_WhenItCannotFinish_KeepsEncryption(
+        bool mediaAvailable,
+        bool passwordProvided,
+        int modifyCalls)
     {
         var configuration = new FakeConfigurationManager
         {
@@ -246,132 +219,39 @@ public class SettingsViewModelTests
         };
         var harness = CreateHarness(configuration);
         harness.QueryManager.Versions = [new VersionDetails { Id = "1" }];
-        harness.JobService.CheckMediaResult = false;
+        harness.JobService.CheckMediaResult = mediaAvailable;
+        harness.JobService.RequestPasswordResult = passwordProvided;
         harness.ViewModel.OnNavigatedTo(null);
 
         await harness.ViewModel.DisableEncryptionCommand.ExecuteAsync(null);
 
         Assert.Multiple(() =>
         {
-            Assert.That(harness.JobService.CheckMediaCalls, Is.EqualTo(new[] { ActionType.Delete }));
+            Assert.That(harness.JobService.ModifyBackupCalls, Is.EqualTo(modifyCalls));
             Assert.That(harness.JobService.DeleteBackupsCalls, Is.Empty);
-            Assert.That(harness.JobService.ModifyBackupCalls, Is.EqualTo(0));
             Assert.That(configuration.Encrypt, Is.EqualTo(1));
             Assert.That(configuration.EncryptPassMD5, Is.EqualTo("existing-hash"));
             Assert.That(harness.ViewModel.ModeType, Is.EqualTo(ModeType.Encryption));
         });
     }
 
-    [TestCase(JobSessionStartFailure.TaskRunning, false, false)]
-    [TestCase(JobSessionStartFailure.None, true, false)]
-    [TestCase(JobSessionStartFailure.None, false, true)]
-    public async Task TurningEncryptionOff_OnFtp_WhenDeletionDoesNotComplete_KeepsEncryption(
-        JobSessionStartFailure failure,
-        bool canceled,
-        bool hasErrors)
-    {
-        var configuration = new FakeConfigurationManager
-        {
-            MediumType = MediaType.FileTransferServer,
-            Encrypt = 1,
-            EncryptPassMD5 = "existing-hash"
-        };
-        var harness = CreateHarness(configuration);
-        harness.QueryManager.Versions = [new VersionDetails { Id = "1" }];
-        harness.JobService.DeleteBackupsResult = new JobSessionResult
-        {
-            Started = failure == JobSessionStartFailure.None,
-            Failure = failure,
-            Canceled = canceled,
-            HasErrors = hasErrors
-        };
-        harness.ViewModel.OnNavigatedTo(null);
-
-        await harness.ViewModel.DisableEncryptionCommand.ExecuteAsync(null);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(harness.JobService.DeleteBackupsCalls, Has.Count.EqualTo(1));
-            Assert.That(configuration.Encrypt, Is.EqualTo(1));
-            Assert.That(configuration.EncryptPassMD5, Is.EqualTo("existing-hash"));
-            Assert.That(harness.ViewModel.ModeType, Is.EqualTo(ModeType.Encryption));
-            Assert.That(harness.PresentationService.MessageBoxCalls, Is.EqualTo(canceled ? 1 : 0));
-        });
-    }
-
     [Test]
-    public async Task EnforcingUnencryptedFtp_DeletesAllBackups()
-    {
-        var configuration = CreateFtpConfiguration();
-        var harness = CreateHarness(configuration);
-        harness.QueryManager.Versions =
-        [
-            new VersionDetails { Id = "10" },
-            new VersionDetails { Id = "11" }
-        ];
-        harness.ViewModel.OnNavigatedTo(null);
-
-        await harness.ViewModel.ChangeFtpRemoteEnforceUnencryptedAsync(true);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(harness.JobService.CheckMediaCalls, Is.EqualTo(new[] { ActionType.Delete }));
-            Assert.That(harness.JobService.DeleteBackupsCalls, Has.Count.EqualTo(1));
-            Assert.That(harness.JobService.DeleteBackupsCalls[0], Is.EqualTo(new[] { "10", "11" }));
-            Assert.That(harness.JobService.ModifyBackupCalls, Is.EqualTo(0));
-            Assert.That(configuration.FtpEncryptionMode, Is.EqualTo("0"));
-            Assert.That(harness.ViewModel.FtpRemoteEnforceUnencrypted, Is.True);
-        });
-    }
-
-    [Test]
-    public async Task EnforcingUnencryptedFtp_WhenMediaCheckFails_DoesNotDeleteOrPersist()
+    public void ChangingUnencryptedFtp_PersistsAndDeletesNothing()
     {
         var configuration = CreateFtpConfiguration();
         var harness = CreateHarness(configuration);
         harness.QueryManager.Versions = [new VersionDetails { Id = "10" }];
-        harness.JobService.CheckMediaResult = false;
         harness.ViewModel.OnNavigatedTo(null);
 
-        await harness.ViewModel.ChangeFtpRemoteEnforceUnencryptedAsync(true);
+        harness.ViewModel.FtpRemoteEnforceUnencrypted = true;
+        var enforced = configuration.FtpEncryptionMode;
+        harness.ViewModel.FtpRemoteEnforceUnencrypted = false;
 
         Assert.Multiple(() =>
         {
-            Assert.That(harness.JobService.CheckMediaCalls, Is.EqualTo(new[] { ActionType.Delete }));
+            Assert.That(enforced, Is.EqualTo("0"));
+            Assert.That(configuration.FtpEncryptionMode, Is.EqualTo("3"));
             Assert.That(harness.JobService.DeleteBackupsCalls, Is.Empty);
-            Assert.That(configuration.FtpEncryptionMode, Is.EqualTo("3"));
-            Assert.That(harness.ViewModel.FtpRemoteEnforceUnencrypted, Is.False);
-        });
-    }
-
-    [TestCase(JobSessionStartFailure.TaskRunning, false, false)]
-    [TestCase(JobSessionStartFailure.None, true, false)]
-    [TestCase(JobSessionStartFailure.None, false, true)]
-    public async Task EnforcingUnencryptedFtp_WhenDeletionDoesNotComplete_DoesNotPersist(
-        JobSessionStartFailure failure,
-        bool canceled,
-        bool hasErrors)
-    {
-        var configuration = CreateFtpConfiguration();
-        var harness = CreateHarness(configuration);
-        harness.QueryManager.Versions = [new VersionDetails { Id = "10" }];
-        harness.JobService.DeleteBackupsResult = new JobSessionResult
-        {
-            Started = failure == JobSessionStartFailure.None,
-            Failure = failure,
-            Canceled = canceled,
-            HasErrors = hasErrors
-        };
-        harness.ViewModel.OnNavigatedTo(null);
-
-        await harness.ViewModel.ChangeFtpRemoteEnforceUnencryptedAsync(true);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(harness.JobService.DeleteBackupsCalls, Has.Count.EqualTo(1));
-            Assert.That(configuration.FtpEncryptionMode, Is.EqualTo("3"));
-            Assert.That(harness.ViewModel.FtpRemoteEnforceUnencrypted, Is.False);
-            Assert.That(harness.PresentationService.MessageBoxCalls, Is.EqualTo(canceled ? 1 : 0));
         });
     }
 

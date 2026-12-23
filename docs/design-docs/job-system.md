@@ -206,6 +206,8 @@ ignores these exclusions, because removing one later would create a shared root.
 1. `JobService.ModifyBackupAsync` and `BackupController.ModifyBackupAsync` call `JobSessionRunner.RunSingleModifyAsync`, which resolves the password during preflight and then calls `StartEdit`.
 2. `EditJob` iterates all backup files and decrypts encrypted payloads next to the encrypted file (`storage.DecryptOnStorage`).
 3. For each file it commits the plain `fileType` first and deletes the encrypted file afterwards, so the metadata always points to a complete file.
+   - Before the commit it checks the size. The recorded size can be wrong, because a source file can change between the listing and the copy. The job therefore also accepts a file whose padding proves the password (at least 4 bytes), or if another file of the same backup proved it. Without any proof it uses the decrypted file and keeps the encrypted one. If another file of that backup could not be decrypted, the file stays encrypted and is reported.
+   - `x` is stored as `x.enc`, which is also the target of the decrypted `x.enc`. The job decrypts `x` first and never overwrites a stored file that another file version still needs.
 4. If every file succeeded, it disables the configuration encryption flags. After cancellation or file errors the flags stay set, and the backup holds plain and encrypted files that both restore. Running the job again continues with the remaining files.
 5. Uploads the DB update, also after cancellation.
 

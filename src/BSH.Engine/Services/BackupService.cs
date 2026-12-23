@@ -15,6 +15,7 @@ using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Providers.Ports;
+using Brightbits.BSH.Engine.Security;
 using Serilog;
 
 namespace Brightbits.BSH.Engine.Services;
@@ -108,21 +109,36 @@ public class BackupService : IBackupService
     }
 
     /// <summary>
-    /// Returns the current password.
+    /// Returns the current password, or null if it does not belong to the configured encryption.
+    /// Every job and preview takes the password from here.
     /// </summary>
     /// <returns></returns>
     public string GetPassword()
     {
+        DiscardStalePassword();
         return this.password;
     }
 
     /// <summary>
-    /// Returns if a password has been set.
+    /// Returns if a password has been set that belongs to the configured encryption.
     /// </summary>
     /// <returns></returns>
     public bool HasPassword()
     {
-        return this.password != null && this.password.Length > 0;
+        return !string.IsNullOrEmpty(GetPassword());
+    }
+
+    /// <summary>
+    /// Forgets the password after encryption was removed or set up again with another password.
+    /// Files encrypted with the old password could not be restored after a restart.
+    /// </summary>
+    private void DiscardStalePassword()
+    {
+        if (password != null
+            && !string.Equals(Hash.GetMD5Hash(password), configurationManager.EncryptPassMD5, StringComparison.Ordinal))
+        {
+            password = null;
+        }
     }
 
     /// <summary>
@@ -200,7 +216,7 @@ public class BackupService : IBackupService
             FullBackup = fullBackup,
             Sources = sources,
             SourceFolder = configurationManager.SourceFolder,
-            Password = password,
+            Password = GetPassword(),
             InterruptToken = interruptToken
         };
 
@@ -231,7 +247,7 @@ public class BackupService : IBackupService
             File = file,
             Destination = destination,
             FileOverwrite = overwrite,
-            Password = password
+            Password = GetPassword()
         };
 
         return StartJob(jobReport, ActionType.Restore, restoreJob, () => restoreJob.RestoreAsync(cancellationToken), cancellationToken, silent, requirePassword: true);
@@ -297,10 +313,16 @@ public class BackupService : IBackupService
             versionQueryRepository,
             backupMutationRepository)
         {
-            Password = password
+            Password = GetPassword()
         };
 
-        return StartJob(jobReport, ActionType.Modify, editJob, () => editJob.EditAsync(cancellationToken), cancellationToken, silent, requirePassword: true);
+        return StartJob(jobReport, ActionType.Modify, editJob, EditAsync, cancellationToken, silent, requirePassword: true);
+
+        async Task EditAsync()
+        {
+            await editJob.EditAsync(cancellationToken);
+            DiscardStalePassword();
+        }
     }
 
     private Task StartJob(
@@ -324,7 +346,7 @@ public class BackupService : IBackupService
                 throw new TaskRunningException();
             }
 
-            if (requirePassword && configurationManager.Encrypt == 1 && string.IsNullOrEmpty(password))
+            if (requirePassword && configurationManager.Encrypt == 1 && !HasPassword())
             {
                 job.Dispose();
                 throw new PasswordRequiredException();

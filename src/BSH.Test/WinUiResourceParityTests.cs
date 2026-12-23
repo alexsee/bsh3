@@ -34,8 +34,6 @@ public class WinUiResourceParityTests
         "Nav_Overview",
         "Nav_BackupBrowser",
         "Settings_Title",
-        "Settings_SecurityChangeCancelled_Title",
-        "Settings_SecurityChangeCancelled_Text",
         "MainView_BackupMode_Automatic",
         "MainView_BackupMode_Manual",
         "MainView_BackupMode_Scheduled",

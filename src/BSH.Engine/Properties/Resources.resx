@@ -123,6 +123,12 @@
 
 Stellen Sie es stattdessen in einem Ordner Ihrer Wahl wieder her.</value>
   </data>
+  <data name="ERROR_DECRYPTED_SIZE_MISMATCH" xml:space="preserve">
+    <value>Die entschlüsselte Datei hat nicht die erwartete Größe. Die Datei im Backup wurde nicht geändert.</value>
+  </data>
+  <data name="ERROR_DECRYPT_TARGET_IN_USE" xml:space="preserve">
+    <value>Die Datei kann nicht entschlüsselt werden, weil unter ihrem Namen noch eine andere Datei des Backups gespeichert ist.</value>
+  </data>
   <data name="ERROR_SOURCE_ROOT_COLLISION" xml:space="preserve">
     <value>Die Sicherung wurde nicht gestartet. Diese Ordner heißen alle „{0}“:
 {1}

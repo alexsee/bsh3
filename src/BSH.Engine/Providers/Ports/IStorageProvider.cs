@@ -40,7 +40,11 @@ public interface IStorageProvider : IDisposable
     /// Writes a decrypted copy next to the encrypted file and keeps the encrypted file.
     /// Returns true if only the decrypted file exists, because an earlier run already finished it.
     /// </summary>
-    bool DecryptOnStorage(string remoteFile, string password);
+    /// <param name="verify">
+    /// Checks the sizes before the decrypted file is published. If it returns false, nothing on the
+    /// medium changes and the method returns false.
+    /// </param>
+    bool DecryptOnStorage(string remoteFile, string password, Func<DecryptedFileSize, bool> verify);
 
     void DeleteFileFromStorage(string remoteFile);
 

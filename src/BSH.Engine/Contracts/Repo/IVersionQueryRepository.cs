@@ -52,5 +52,10 @@ public interface IVersionQueryRepository
     Task<DbDataReader> GetFileVersionsForDeleteSingleAsync(DbClient dbClient, int fileId);
     Task<DbDataReader> GetFileVersionsExclusiveToVersionsForDeleteSingleAsync(DbClient dbClient, int fileId, IReadOnlyList<int> versionIds);
     Task<DbDataReader> GetEditableFilesAsync(DbClient dbClient);
+
+    /// <summary>
+    /// Returns the compressed files of all backups that also contain encrypted files.
+    /// </summary>
+    Task<DbDataReader> GetCompressedFilesOfEncryptedVersionsAsync(DbClient dbClient);
     Task<double> GetTotalBackupFileSizeAsync(DbClient dbClient);
 }
