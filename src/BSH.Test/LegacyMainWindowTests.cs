@@ -6,9 +6,14 @@ using System.Reflection;
 using System.Threading;
 using System.Windows.Forms;
 using Brightbits.BSH.Engine;
+using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Jobs;
+using Brightbits.BSH.Engine.Repo;
+using Brightbits.BSH.Engine.Services;
+using Brightbits.BSH.Engine.Storage;
 using Brightbits.BSH.Main;
 using BSH.Test.Fakes;
+using BSH.Test.Mocks;
 using NUnit.Framework;
 
 namespace BSH.Test;
@@ -22,6 +27,8 @@ public class LegacyMainWindowTests
     {
         var configurationProperty = typeof(BackupLogic).GetProperty(nameof(BackupLogic.ConfigurationManager));
         var previousConfiguration = BackupLogic.ConfigurationManager;
+        var backupServiceProperty = typeof(BackupLogic).GetProperty(nameof(BackupLogic.BackupService));
+        var previousBackupService = BackupLogic.BackupService;
         var status = StatusController.Current;
         var previousStatus = status.SystemStatus;
         var previousJobState = status.JobState;
@@ -32,6 +39,18 @@ public class LegacyMainWindowTests
             RemindSpace = "-1"
         };
         configurationProperty.SetValue(null, configuration);
+
+        // Closing waits for the real service, so this also shows that saving does not block the window.
+        var dbClientFactory = new DbClientFactory();
+        backupServiceProperty.SetValue(null, new BackupService(
+            configuration,
+            new FakeQueryManager(),
+            dbClientFactory,
+            new StorageFactory(configuration),
+            new VssClientMock(),
+            new FileCollectorServiceFactoryMock([], []),
+            new VersionQueryRepository(),
+            new BackupMutationRepository(dbClientFactory)));
         status.SystemStatus = SystemStatus.ACTIVATED;
         status.JobState = JobState.NOT_STARTED;
 
@@ -59,6 +78,7 @@ public class LegacyMainWindowTests
         finally
         {
             configurationProperty.SetValue(null, previousConfiguration);
+            backupServiceProperty.SetValue(null, previousBackupService);
             status.SystemStatus = previousStatus;
             status.JobState = previousJobState;
         }
