@@ -69,8 +69,7 @@ public class FileSystemEngineLifecycleTests
         Directory.CreateDirectory(backupDir);
         Directory.CreateDirectory(restoreDir);
 
-        dbClientFactory = new DbClientFactory();
-        await dbClientFactory.InitializeAsync(dbPath);
+        dbClientFactory = await TestDatabase.CreateAsync(dbPath);
 
         configurationManager = new ConfigurationManager(dbClientFactory);
         await configurationManager.InitializeAsync();

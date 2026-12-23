@@ -56,8 +56,7 @@ public class BackupServiceTests
             File.Delete(dbPath);
         }
 
-        dbClientFactory = new DbClientFactory();
-        await dbClientFactory.InitializeAsync(dbPath);
+        dbClientFactory = await TestDatabase.CreateAsync(dbPath);
 
         configurationManager = new ConfigurationManager(dbClientFactory);
         await configurationManager.InitializeAsync();

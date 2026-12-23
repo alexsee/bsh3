@@ -8,6 +8,7 @@ using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Models;
 using BSH.Test.Fakes;
+using BSH.Test.Helpers;
 using BSH.Test.Mocks;
 using NUnit.Framework;
 
@@ -22,8 +23,7 @@ public class QueryManagerVersionStatisticsTests
     public async Task Setup()
     {
         databaseFile = Path.Combine(Path.GetTempPath(), $"bsh-version-statistics-{Guid.NewGuid():N}.db");
-        factory = new DbClientFactory();
-        await factory.InitializeAsync(databaseFile);
+        factory = await TestDatabase.CreateAsync(databaseFile);
         await factory.ExecuteNonQueryAsync("""
             INSERT INTO versiontable (versionID, versionStatus) VALUES (1, 0), (2, 1), (3, 0), (4, 0), (5, 0);
             INSERT INTO filetable (fileID, fileName, filePath) VALUES

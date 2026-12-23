@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Models;
 using BSH.Test.Fakes;
+using BSH.Test.Helpers;
 using NUnit.Framework;
 
 namespace BSH.Test;
@@ -38,8 +39,7 @@ public class ImportVersionSourcesTests
     [Test]
     public async Task QuotedSourcePathIsStoredWithoutRewritingTheRow()
     {
-        var factory = new DbClientFactory();
-        await factory.InitializeAsync(databaseFile);
+        var factory = await TestDatabase.CreateAsync(databaseFile);
         await factory.ExecuteNonQueryAsync("INSERT INTO versiontable (versionID, versionTitle, versionSources) VALUES (1, 'keep', 'C:\\Old')");
         await factory.ExecuteNonQueryAsync("INSERT INTO versiontable (versionID, versionTitle, versionSources) VALUES (2, 'other', 'C:\\Other')");
 
@@ -66,8 +66,7 @@ public class ImportVersionSourcesTests
     [Test]
     public async Task RemappedSourceMovesVersionsConfigurationAndExclusions()
     {
-        var factory = new DbClientFactory();
-        await factory.InitializeAsync(databaseFile);
+        var factory = await TestDatabase.CreateAsync(databaseFile);
         await factory.ExecuteNonQueryAsync("INSERT INTO versiontable (versionID, versionSources) VALUES (1, 'D:\\')");
         var configuration = new FakeConfigurationManager
         {
@@ -93,8 +92,7 @@ public class ImportVersionSourcesTests
     [Test]
     public async Task ConvertFileTypesRoundTripsBetweenLocalAndFtpStorageKinds()
     {
-        var factory = new DbClientFactory();
-        await factory.InitializeAsync(databaseFile);
+        var factory = await TestDatabase.CreateAsync(databaseFile);
         await factory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileType) VALUES (1, 1)");
         await factory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileType) VALUES (2, 2)");
         await factory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileType) VALUES (3, 6)");
@@ -133,8 +131,7 @@ public class ImportVersionSourcesTests
     [Test]
     public async Task ClearBackupHistoryRemovesVersionsLinksAndFileVersions()
     {
-        var factory = new DbClientFactory();
-        await factory.InitializeAsync(databaseFile);
+        var factory = await TestDatabase.CreateAsync(databaseFile);
         await factory.ExecuteNonQueryAsync("INSERT INTO versiontable (versionID, versionDate) VALUES (1, '01-01-2021 00-00-00')");
         await factory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileType) VALUES (1, 1)");
         await factory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (1, 1)");

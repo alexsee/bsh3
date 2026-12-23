@@ -43,8 +43,7 @@ public class RestoreTests
         Directory.CreateDirectory(defaultDestination);
 
         databaseDirectory = Directory.CreateTempSubdirectory("bsh-test-restore-").FullName;
-        dbClientFactory = new DbClientFactory();
-        await dbClientFactory.InitializeAsync(Path.Combine(databaseDirectory, "testdb.db"));
+        dbClientFactory = await TestDatabase.CreateAsync(Path.Combine(databaseDirectory, "testdb.db"));
 
         configurationManager = new ConfigurationManager(dbClientFactory);
         await configurationManager.InitializeAsync();

@@ -54,8 +54,7 @@ public sealed class EngineJobTestContext : IAsyncDisposable
     {
         DbClientFactory.ClosePool();
 
-        DbFactory = new DbClientFactory();
-        await DbFactory.InitializeAsync(DbPath);
+        DbFactory = await TestDatabase.CreateAsync(DbPath);
 
         ConfigurationManager = new ConfigurationManager(DbFactory);
         await ConfigurationManager.InitializeAsync();

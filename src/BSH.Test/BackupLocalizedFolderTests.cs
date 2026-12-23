@@ -43,8 +43,7 @@ public class BackupLocalizedFolderTests
         Directory.CreateDirectory(sourceDir);
         Directory.CreateDirectory(backupDir);
 
-        dbClientFactory = new DbClientFactory();
-        await dbClientFactory.InitializeAsync(Path.Combine(rootDir, "testdb.db"));
+        dbClientFactory = await TestDatabase.CreateAsync(Path.Combine(rootDir, "testdb.db"));
         configurationManager = new ConfigurationManager(dbClientFactory);
         await configurationManager.InitializeAsync();
         configurationManager.BackupFolder = backupDir;

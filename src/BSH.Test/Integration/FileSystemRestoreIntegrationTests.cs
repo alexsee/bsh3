@@ -17,6 +17,7 @@ using Brightbits.BSH.Engine.Repo;
 using Brightbits.BSH.Engine.Security;
 using Brightbits.BSH.Engine.Services.FileCollector;
 using Brightbits.BSH.Engine.Storage;
+using BSH.Test.Helpers;
 using BSH.Test.Mocks;
 using NUnit.Framework;
 
@@ -65,8 +66,7 @@ public class FileSystemRestoreIntegrationTests
         Directory.CreateDirectory(backupDir);
         Directory.CreateDirectory(restoreDir);
 
-        dbClientFactory = new DbClientFactory();
-        await dbClientFactory.InitializeAsync(dbPath);
+        dbClientFactory = await TestDatabase.CreateAsync(dbPath);
 
         configurationManager = new ConfigurationManager(dbClientFactory);
         await configurationManager.InitializeAsync();
