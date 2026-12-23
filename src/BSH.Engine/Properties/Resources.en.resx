@@ -141,4 +141,64 @@ Restore it to a folder you choose instead.</value>
 
 Two folders with the same name can't be backed up together, because their files would overwrite each other in the backup. Rename one of the folders, or remove it from the backup in the settings.</value>
   </data>
+  <data name="EXCEPTION_NEWER_DATABASE" xml:space="preserve">
+    <value>The database was created by a newer version of Backup Service Home than the one installed. Install a newer version of Backup Service Home.</value>
+  </data>
+  <data name="STATUS_BACKUP_COPY_SHORT" xml:space="preserve">
+    <value>Backing up files...</value>
+  </data>
+  <data name="STATUS_BACKUP_COPY_TEXT" xml:space="preserve">
+    <value>New files are being backed up to the backup medium...</value>
+  </data>
+  <data name="STATUS_BACKUP_FINISHED_SHORT" xml:space="preserve">
+    <value>Finishing backup...</value>
+  </data>
+  <data name="STATUS_BACKUP_FINISHED_TEXT" xml:space="preserve">
+    <value>The backup is being finished...</value>
+  </data>
+  <data name="STATUS_BACKUP_PREPARE" xml:space="preserve">
+    <value>Determining the files to back up...</value>
+  </data>
+  <data name="STATUS_CANCELLED_ERROR" xml:space="preserve">
+    <value>Cancelling because of errors...</value>
+  </data>
+  <data name="STATUS_CANCELLED_SHORT" xml:space="preserve">
+    <value>Cancelling</value>
+  </data>
+  <data name="STATUS_CANCELLED_TEXT" xml:space="preserve">
+    <value>The current action is being cancelled...</value>
+  </data>
+  <data name="STATUS_DELETE_PREPARE" xml:space="preserve">
+    <value>Determining the files to delete...</value>
+  </data>
+  <data name="STATUS_DELETE_REMOVE_SHORT" xml:space="preserve">
+    <value>Deleting files...</value>
+  </data>
+  <data name="STATUS_DELETE_REMOVE_TEXT" xml:space="preserve">
+    <value>Files are being deleted from the backup medium...</value>
+  </data>
+  <data name="STATUS_DELETE_SINGLE_PREPARE" xml:space="preserve">
+    <value>Deleting individual files from the backup...</value>
+  </data>
+  <data name="STATUS_EDIT_FINISHED_SHORT" xml:space="preserve">
+    <value>Finishing changes...</value>
+  </data>
+  <data name="STATUS_EDIT_FINISHED_TEXT" xml:space="preserve">
+    <value>The changes to the backup are being finished...</value>
+  </data>
+  <data name="STATUS_EDIT_PREPARE" xml:space="preserve">
+    <value>Changing the backup...</value>
+  </data>
+  <data name="STATUS_PREPARE" xml:space="preserve">
+    <value>Preparing...</value>
+  </data>
+  <data name="STATUS_RESTORE_COPY_SHORT" xml:space="preserve">
+    <value>Restoring files...</value>
+  </data>
+  <data name="STATUS_RESTORE_COPY_TEXT" xml:space="preserve">
+    <value>Files are being restored from the backup medium...</value>
+  </data>
+  <data name="STATUS_RESTORE_PREPARE" xml:space="preserve">
+    <value>Preparing the restore...</value>
+  </data>
 </root>

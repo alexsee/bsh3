@@ -152,6 +152,32 @@ public class DeleteTests
         Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM filetable")), Is.Zero);
     }
 
+    [TestCase(1, "stored-long-id.txt")]
+    [TestCase(1, "")]
+    [TestCase(2, "stored-long-id.txt")]
+    [TestCase(2, "")]
+    [TestCase(6, "stored-long-id.txt")]
+    [TestCase(6, "")]
+    public async Task DeletionFindsLongFilesOfABackupImportedOverFtp(int localFileType, string longFileName)
+    {
+        const string versionDate = "01-01-2021 00-00-00";
+        await SeedVersionAsync(1, versionDate);
+        await SeedFileForVersionAsync(1, 1, 1, "file.txt", @"\docs\", localFileType, longFileName);
+        await BackupDatabaseImport.ConvertFileTypesForFtpImportAsync(dbClientFactory);
+
+        var storage = new RecordingDeleteStorage();
+        using var deleteJob = CreateDeleteSingleJob(storage);
+
+        await deleteJob.DeleteSingleAsync("file.txt", @"\docs\");
+
+        var expected = longFileName == ""
+            ? versionDate + @"\docs\file.txt"
+            : Path.Combine(versionDate, "_LONGFILES_", longFileName);
+        Assert.That(
+            storage.DeletedPlain.Concat(storage.DeletedCompressed).Concat(storage.DeletedEncrypted),
+            Is.EqualTo(new[] { expected }));
+    }
+
     [Test]
     public async Task TestDeleteSingleUsesLongFileDirectoryForEncryptedLongFiles()
     {

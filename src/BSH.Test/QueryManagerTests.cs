@@ -357,6 +357,18 @@ public class QueryManagerTests
     }
 
     [Test]
+    public async Task GetFileNameFromDriveAsync_LongNamedRegularCopyIsReadFromLongFilesFolder()
+    {
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filetable (fileID, fileName, filePath) VALUES (4, 'very-long-name.txt', '\\source_1\\')");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (4, 1)");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, longfilename) VALUES (4, 0, 1, 'hash4', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '4', 'stored-long-id.txt')");
+
+        var result = await queryManager.GetFileNameFromDriveAsync(1, "very-long-name.txt", "\\source_1\\", null);
+
+        Assert.That(result, Is.EqualTo(("X:\\Backups\\01-01-2021 00-00-00\\_LONGFILES_\\stored-long-id.txt", false)));
+    }
+
+    [Test]
     public async Task GetFileNameFromDriveAsync_LeavesUnrelatedTempFileWithSameNameUnchanged([Values] bool copySucceeds)
     {
         var fileName = $"bsh-preview-{Guid.NewGuid():N}.txt";
@@ -622,6 +634,15 @@ public class QueryManagerTests
     {
         var result = await queryManager.GetNumberOfFilesAsync();
         Assert.That(result, Is.EqualTo(3));
+    }
+
+    [Test]
+    public async Task NumberOfFilesIgnoresFilesWithoutStoredVersionAndCountsEachFileOnce()
+    {
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filetable (fileID, fileName, filePath) VALUES (4, 'leftover.txt', '\\source_1\\')");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, filePackage, fileID) VALUES (4, 1, 1, 2, 1)");
+
+        Assert.That(await queryManager.GetNumberOfFilesAsync(), Is.EqualTo(3));
     }
 
     [Test]

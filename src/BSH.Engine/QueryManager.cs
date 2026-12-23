@@ -557,7 +557,7 @@ public class QueryManager : IQueryManager
         var fileType = reader.GetInt32("fileType").ToFileTypeKind();
         if (fileType == FileTypeKind.RegularCopy)
         {
-            return (GetFileNameFromDrive(FileTableRow.FromReaderFileVersion(reader)), false);
+            return (GetFileNameFromDrive(FileTableRow.FromReaderFile(reader)), false);
         }
 
         if (fileType == FileTypeKind.Unknown)
@@ -702,7 +702,9 @@ public class QueryManager : IQueryManager
     public async Task<int> GetNumberOfFilesAsync()
     {
         using var dbClient = dbClientFactory.CreateDbClient();
-        var result = await dbClient.ExecuteScalarAsync("SELECT COUNT(1) FROM filetable");
+        // Older releases left rows in filetable when they cleared the history, so only files with a
+        // stored version count.
+        var result = await dbClient.ExecuteScalarAsync("SELECT COUNT(DISTINCT fileID) FROM fileversiontable");
         return Convert.ToInt32(result);
     }
 
