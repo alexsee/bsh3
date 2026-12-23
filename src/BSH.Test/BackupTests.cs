@@ -135,6 +135,16 @@ public class BackupTests
     [Test]
     public async Task TestSimpleFullAndIncremental()
     {
+        var file = new FileTableRow
+        {
+            FileName = "test.txt",
+            FilePath = "",
+            FileRoot = @"D:\Meine Dokumente",
+            FileSize = 1024,
+            FileDateCreated = DateTime.Now,
+            FileDateModified = DateTime.Now,
+        };
+        fileCollectorServiceFactory = new FileCollectorServiceFactoryMock([], [file]);
         var fs = new StorageMock();
         using var backupJob = new BackupJob(fs, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository);
         backupJob.SourceFolder = "D:\\Meine Dokumente";
@@ -149,7 +159,8 @@ public class BackupTests
         var version = await this.queryManager.GetLastBackupAsync();
         Assert.That(version.Id, Is.EqualTo("1"));
 
-        // start second backup
+        // start second backup with a changed file
+        file.FileSize = 2048;
         await backupJob.BackupAsync(token);
 
         // check version
@@ -670,7 +681,6 @@ public class BackupTests
         var version1 = await queryManager.GetLastBackupAsync();
         Assert.That(version1, Is.Not.Null);
 
-        // Fresh row instances: BackupJob mutates FilePath on the collected rows.
         await Task.Delay(1100);
         fileCollectorServiceFactory = new FileCollectorServiceFactoryMock([], [UnchangedFile()]);
         using var second = new BackupJob(storage, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository)
