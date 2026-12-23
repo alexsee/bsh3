@@ -108,7 +108,7 @@ public sealed class ScheduledBackupRunner
 
         try
         {
-            versionsToDelete = policy.GetVersionsToDelete(queryManager.GetVersions(), DateTime.Now);
+            versionsToDelete = GetVersionsToDelete(policy);
         }
         catch (Exception ex)
         {
@@ -124,9 +124,24 @@ public sealed class ScheduledBackupRunner
     }
 
     /// <summary>
-    /// Deletes expired backups, oldest first. Interval retention stops once the backup fits.
+    /// Applies the policy so that a partly deleted backup never replaces an older, complete one.
     /// </summary>
-    /// <returns>True when a retry makes sense: something was deleted and no deletion failed.</returns>
+    private List<VersionDetails> GetVersionsToDelete(SchedulePolicy policy)
+    {
+        var now = DateTime.Now;
+        var versions = queryManager.GetVersions();
+        return
+        [
+            .. policy.GetVersionsToDelete(versions.Where(version => !version.HasUnusableFiles), now),
+            .. policy.GetVersionsToDelete(versions, now).Where(version => version.HasUnusableFiles)
+        ];
+    }
+
+    /// <summary>
+    /// Deletes expired backups, oldest first. Interval retention stops once the backup fits. A backup
+    /// that cannot be deleted stays in the list, so it must not keep the others from being deleted.
+    /// </summary>
+    /// <returns>True when a retry makes sense: a backup was deleted and nothing stopped the cleanup.</returns>
     private async Task<bool> DeleteExpiredBackupsForSpaceAsync(Func<SchedulePolicy> loadPolicy, long requiredBytes)
     {
         var deletedAny = false;
@@ -135,7 +150,7 @@ public sealed class ScheduledBackupRunner
         {
             var policy = loadPolicy();
             var stopWhenBackupFits = policy.RetentionMode == ScheduleRetentionMode.Interval;
-            var expiredVersions = policy.GetVersionsToDelete(queryManager.GetVersions(), DateTime.Now)
+            var expiredVersions = GetVersionsToDelete(policy)
                 .OrderBy(version => version.CreationDate);
 
             foreach (var version in expiredVersions)
@@ -146,10 +161,16 @@ public sealed class ScheduledBackupRunner
                 }
 
                 var deletion = await deleteBackupAsync(version.Id);
-                if (!deletion.Succeeded)
+                if (!deletion.Started || deletion.Canceled)
                 {
-                    _logger.Warning("Backup {Version} could not be deleted to free space. The backup is not retried.", version.Id);
+                    _logger.Warning("The deletion of backup {Version} did not run to the end. The backup is not retried.", version.Id);
                     return false;
+                }
+
+                if (deletion.HasErrors)
+                {
+                    _logger.Warning("Backup {Version} could not be deleted completely to free space.", version.Id);
+                    continue;
                 }
 
                 deletedAny = true;

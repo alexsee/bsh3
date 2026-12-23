@@ -535,7 +535,7 @@ public sealed class FtpStorage : Storage, IStorageProvider
         {
             ftpClient.DeleteFile(remoteFilePath);
         }
-        catch (FtpCommandException ex) when (!ftpClient.FileExists(remoteFilePath))
+        catch (FtpCommandException ex) when (!FileExists(remoteFile))
         {
             // An interrupted deletion can be repeated, like on a local medium.
             _logger.Warning(ex, "File {RemoteFile} was already deleted from the FTP server.", remoteFilePath);
@@ -659,7 +659,15 @@ public sealed class FtpStorage : Storage, IStorageProvider
     public bool FileExists(string remoteFile)
     {
         var remoteFilePath = GetFtpPath(Combine(folderPath, remoteFile));
-        return ftpClient.FileExists(remoteFilePath);
+        if (ftpClient.FileExists(remoteFilePath))
+        {
+            return true;
+        }
+
+        // The server can be reachable although the disk with the backups is not.
+        return ftpClient.DirectoryExists(GetFtpPath(folderPath))
+            ? false
+            : throw new DirectoryNotFoundException($"Backup folder '{folderPath}' is not available on the FTP server.");
     }
 
     public bool IsPathTooLong(string path, bool compression, bool encryption)

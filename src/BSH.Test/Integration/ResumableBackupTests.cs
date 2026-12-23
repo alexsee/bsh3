@@ -158,7 +158,7 @@ public class ResumableBackupTests
         await RunBackupAsync();
         await RunBackupAsync();
 
-        Assert.That(await CountAsync("versiontable"), Is.EqualTo(1));
+        Assert.That(await CountAsync("versiontable WHERE versionStatus >= 0"), Is.EqualTo(1));
         Assert.That(await CountAsync("filelink"), Is.EqualTo(3));
         await AssertRestoreMatchesSourceAsync();
     }

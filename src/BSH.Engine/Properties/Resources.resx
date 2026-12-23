@@ -129,6 +129,9 @@ Stellen Sie es stattdessen in einem Ordner Ihrer Wahl wieder her.</value>
   <data name="ERROR_DECRYPTED_SIZE_MISMATCH" xml:space="preserve">
     <value>Die entschlüsselte Datei hat nicht die erwartete Größe. Die Datei im Backup wurde nicht geändert.</value>
   </data>
+  <data name="ERROR_DELETE_FILE" xml:space="preserve">
+    <value>Die Datei konnte nicht gelöscht werden und bleibt im Backup, bis erneutes Löschen gelingt: {0}</value>
+  </data>
   <data name="ERROR_DECRYPT_TARGET_IN_USE" xml:space="preserve">
     <value>Die Datei kann nicht entschlüsselt werden, weil unter ihrem Namen noch eine andere Datei des Backups gespeichert ist.</value>
   </data>

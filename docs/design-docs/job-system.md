@@ -148,11 +148,11 @@ ignores these exclusions, because removing one later would create a shared root.
   - if a local medium becomes unwritable: stop, save nothing more, keep the version unfinished, and mark error
 - commit behavior:
   - if files were copied, or the stored files or empty folders differ from the last backup (for example after deletions), or it contains a file that the last backup does not: in one transaction, add the links, set `fileStatus = 1` and `versionStatus = 0`
-  - else: remove the new version and attempt “refresh” by directory rename + version date update. A backup that only links files of other backups has no directory, so only its date changes. The first refresh saves the old date in `versionValidSince`, and later ones keep it
+  - else: remove the new version and give the last backup the new date in one transaction (“refresh”). Its files stay in the folder with the old date, so nothing on the medium has to change together with the database, and a stop at any point leaves the backup usable. The first refresh saves the old date in `versionValidSince`, and later ones keep it
   - after file errors, or when the sources contain no files at all, missing files do not count as a difference. They may only be unreadable
   - the same applies to a single configured source that has no files now but had some in the last backup, for example an unmounted container. Its missing files and changed empty folders are ignored, and changes in other sources still create a backup, which then lacks the files of the empty source. A source that was removed from the configuration counts as a difference. A whole-drive source is one source: it is empty only if none of its top-level folders contains files
   - then remove older unfinished backups. Files that the new backup reuses stay in their directory. If a source folder could not be read, unfinished backups are kept
-  - reused files of an unfinished backup stay in its folder but move to the new backup: `filePackage` points to an extra version row with the date of that folder and `versionStatus = -<ID of the new backup>`. `QueryManager` shows them as stored by the new backup
+  - reused files of an unfinished backup stay in its folder but move to the new backup: `filePackage` points to an extra version row with the date of that folder and `versionStatus = -<ID of the new backup>`. `QueryManager` shows them as stored by the new backup. A refreshed backup uses the same kind of row for its folder
   - a folder is never deleted while another version has the same date, and a new version never takes a date that is already used
 - after an interruption or crash, the next backup does not copy files of the unfinished version again if they are on the medium with the expected size and match the current encryption setting and password. `fileHash` holds the password hash until the backup finishes. A full backup reuses only those files. Older releases ignore them because of `fileStatus = 2`
 - update configuration counters and free-space info
@@ -184,11 +184,13 @@ ignores these exclusions, because removing one later would create a shared root.
 - delete physical files from storage
 - begin DB transaction
 - delete metadata rows (`fileversiontable`, `filelink`, orphan cleanup in `filetable`/folders)
-- mark `versionStatus = 1`
-- after cancellation, keep the version and mark the remaining files as usable again
+- mark `versionStatus = 1`, but only if every file was deleted
+- a file that could not be deleted keeps its entry, its link, and `fileStatus = 0`, because it can be damaged. The backup stays in the list with only these files until a later deletion removes them
+- after cancellation, keep the version and mark the files that were not attempted as usable again
 - commit
+- a file that is already missing counts as deleted only if the backup folder is reachable (`IStorageProvider.FileExists`)
 - if no finished backup is left, remove unfinished backups too
-- for file-system storage, attempt cleanup of unreferenced version directories
+- attempt cleanup of unreferenced version directories. On FTP only the directories affected by this deletion are checked, because each check needs several requests
 - bump storage-generation marker (`OldBackupPrevent`)
 - upload updated database to storage
 3. Emit exceptions and terminal state.
@@ -199,7 +201,7 @@ ignores these exclusions, because removing one later would create a shared root.
 - resolves `fileID` set by exact file or path filter
 - marks the corresponding physical versions as not usable, as in the delete version flow
 - deletes them from storage
-- removes linked DB metadata
+- removes linked DB metadata, except for files that could not be deleted. They follow the same rules as in the delete version flow
 - commits and uploads DB file
 - emits aggregated errors
 
@@ -208,6 +210,7 @@ ignores these exclusions, because removing one later would create a shared root.
 2. `EditJob` iterates all backup files and decrypts encrypted payloads next to the encrypted file (`storage.DecryptOnStorage`).
 3. For each file it commits the plain `fileType` first and deletes the encrypted file afterwards, so the metadata always points to a complete file.
    - Before the commit it checks the size. The recorded size can be wrong, because a source file can change between the listing and the copy. The job therefore also accepts a file whose padding proves the password (at least 4 bytes), or if another file of the same backup proved it. Without any proof it uses the decrypted file and keeps the encrypted one. If another file of that backup could not be decrypted, the file stays encrypted and is reported.
+   - A file that is marked as not usable is skipped with a warning if neither the encrypted nor the decrypted file exists on a reachable medium. An interrupted deletion can leave such entries. Every other missing file is an error.
    - `x` is stored as `x.enc`, which is also the target of the decrypted `x.enc`. The job decrypts `x` first and never overwrites a stored file that another file version still needs.
 4. If every file succeeded, it disables the configuration encryption flags. After cancellation or file errors the flags stay set, and the backup holds plain and encrypted files that both restore. Running the job again continues with the remaining files.
 5. Uploads the DB update, also after cancellation.
@@ -229,7 +232,8 @@ ignores these exclusions, because removing one later would create a shared root.
 - Old backups are removed after a backup that succeeded without errors. Interval retention always keeps the newest backup.
 - Automatic retention keeps the newest backup of each day, and of each week once a backup is older than about a month. A refreshed backup covers the time from `versionValidSince` to its date. It is also kept if it was the newest backup at the end of any day or week in that time, so at most one more backup per period stays. Days use the daily or weekly rule by their own age.
 - Automatic retention also runs when a new version was saved with file errors (`JobSessionResult.SavedWithFileErrors`). `BackupJob` reports this only after the database upload, and not when a whole source folder could not be read. Interval retention does not run in this case.
-- If the backup medium is too full (`JobSessionResult.InsufficientDiskSpace`), backups that are already expired are deleted, oldest first, and the backup is retried once. Interval retention stops deleting once the estimated space is available. There is no retry when nothing was deleted or a deletion failed or was canceled.
+- If the backup medium is too full (`JobSessionResult.InsufficientDiskSpace`), backups that are already expired are deleted, oldest first, and the backup is retried once. Interval retention stops deleting once the estimated space is available. A backup that cannot be deleted completely does not keep the others from being deleted. There is no retry when no backup was deleted completely, or when a deletion did not start or was canceled.
+- A partly deleted backup (`VersionDetails.HasUnusableFiles`) never replaces an older, complete one. Its deletion is tried again whenever retention would remove it.
 - The first attempt defers the insufficient-space error. It is shown once, and only if the run finally fails for that reason.
 - Any other failure or cancellation deletes nothing.
 - Manual, tray, command-line, and first backups never run retention.

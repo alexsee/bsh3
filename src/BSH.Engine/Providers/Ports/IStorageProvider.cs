@@ -58,6 +58,12 @@ public interface IStorageProvider : IDisposable
     void DeleteFileFromStorageEncrypted(string remoteFile);
 
     /// <summary>
+    /// Returns whether a stored file exists. Throws if that cannot be determined, for example because
+    /// the medium is not available.
+    /// </summary>
+    bool FileExists(string remoteFile);
+
+    /// <summary>
     /// Returns the size of a stored file in bytes, or null if it does not exist or its size is unknown.
     /// </summary>
     long? GetFileSize(string remoteFile);

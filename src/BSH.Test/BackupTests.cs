@@ -207,7 +207,8 @@ public class BackupTests
         Assert.That(incrementalStorage.CopyFileToStorageCalls, Is.EqualTo(expectedIncrementalCopies));
         var expectedVersions = 1 + expectedIncrementalCopies;
         Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM fileversiontable")), Is.EqualTo(expectedVersions));
-        Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM versiontable")), Is.EqualTo(expectedVersions));
+        // An unchanged backup is refreshed; the extra row with a negative status only keeps the folder it is stored in.
+        Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM versiontable WHERE versionStatus = 0")), Is.EqualTo(expectedVersions));
     }
 
     [Test]
@@ -643,7 +644,7 @@ public class BackupTests
     }
 
     [Test]
-    public async Task Backup_NoChanges_RefreshesVersionDirectoryViaRename()
+    public async Task Backup_NoChanges_RefreshesTheDateWithoutRenamingTheDirectory()
     {
         var modified = new DateTime(2024, 5, 1, 12, 0, 0, DateTimeKind.Local);
         FileTableRow UnchangedFile() => new()
@@ -681,7 +682,8 @@ public class BackupTests
         await second.BackupAsync(CancellationToken.None);
 
         Assert.That(storage.CopyFileToStorageCalls, Is.EqualTo(1), "Unchanged file must not be recopied.");
-        Assert.That(storage.RenamedDirectories, Has.Count.EqualTo(1));
+        Assert.That(storage.RenamedDirectories, Is.Empty, "A stop after a rename would lose the link to the files.");
+        Assert.That((await queryManager.GetLastBackupAsync()).CreationDate, Is.GreaterThan(version1.CreationDate));
 
         using var dbClient = dbClientFactory.CreateDbClient();
         Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM versiontable WHERE versionStatus = 0")), Is.EqualTo(1));

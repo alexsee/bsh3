@@ -219,6 +219,7 @@ namespace BSH.Test.Mocks
             return true;
         }
 
+        public bool FileExists(string remoteFile) => true;
         public long? GetFileSize(string remoteFile) => null;
 
         public bool DeleteDirectory(string remoteDirectory)

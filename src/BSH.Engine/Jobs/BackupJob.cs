@@ -493,15 +493,14 @@ public class BackupJob : Job
 
         try
         {
-            var versionId = long.Parse(version.Id);
-            if (!await versionQueryRepository.HasOwnFilesAsync(dbClient, versionId)
-                || storage.RenameDirectory(FormatVersionDate(version.CreationDate), newVersionDate))
-            {
-                await backupMutationRepository.RenameVersionDateAsync(dbClient, versionId, newVersionDate);
-            }
+            // Only the database changes, so a stop at any point leaves the backup usable.
+            dbClient.BeginTransaction();
+            await backupMutationRepository.RenameVersionDateAsync(dbClient, long.Parse(version.Id), newVersionDate);
+            dbClient.CommitTransaction();
         }
         catch (Exception ex)
         {
+            dbClient.RollbackTransaction();
             _logger.Error(ex, "Backup could not be refreshed. New backup will be ignored.");
         }
     }

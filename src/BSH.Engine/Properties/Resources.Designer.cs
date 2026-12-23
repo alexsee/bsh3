@@ -88,6 +88,15 @@ namespace Brightbits.BSH.Engine.Properties {
         }
         
         /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Die Datei konnte nicht gelöscht werden und bleibt im Backup, bis erneutes Löschen gelingt: {0} ähnelt.
+        /// </summary>
+        internal static string ERROR_DELETE_FILE {
+            get {
+                return ResourceManager.GetString("ERROR_DELETE_FILE", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Der ursprüngliche Ort ist nicht eindeutig, weil mehrere gesicherte Ordner denselben Namen haben. ähnelt.
         /// </summary>
         internal static string ERROR_RESTORE_LOCATION_AMBIGUOUS {

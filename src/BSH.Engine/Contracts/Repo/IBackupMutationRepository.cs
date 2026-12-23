@@ -44,19 +44,33 @@ public interface IBackupMutationRepository
     /// </summary>
     /// <param name="passwordHash">Hash of the password that the file is encrypted with, otherwise empty.</param>
     Task AddFileVersionWithLinkAsync(DbClient dbClient, long fileId, long newVersionId, double fileSize, DateTime fileDateCreated, DateTime fileDateModified, int fileType, string longFileName, string passwordHash);
+
+    /// <summary>
+    /// Gives a backup a new date. Its files stay in the folder with the old date, so nothing on the medium
+    /// has to change together with the database.
+    /// </summary>
     Task RenameVersionDateAsync(DbClient dbClient, long versionId, string newVersionDate);
+
     /// <summary>
     /// New backups only reuse a stored file that is marked as usable.
     /// </summary>
     Task SetFileVersionsUsableAsync(DbClient dbClient, IReadOnlyList<long> fileVersionIds, bool usable);
     Task DeleteFileVersionsAsync(DbClient dbClient, IReadOnlyList<long> fileVersionIds);
-    Task DeleteVersionMetadataAsync(DbClient dbClient, long versionId);
+
+    /// <summary>
+    /// Removes a backup from the list. If files could not be deleted, the backup stays there and contains
+    /// only these files.
+    /// </summary>
+    /// <param name="remainingFileVersionIds">Files that could not be deleted.</param>
+    Task DeleteVersionMetadataAsync(DbClient dbClient, long versionId, IReadOnlyList<long> remainingFileVersionIds = null);
 
     /// <summary>
     /// Deletes the entries of an unfinished backup.
     /// </summary>
     Task DeleteUnfinishedVersionAsync(DbClient dbClient, long versionId);
-    Task DeleteSingleFileMetadataAsync(DbClient dbClient, string fileFilter, string pathFilter, IReadOnlyList<int> versionIds = null);
+
+    /// <param name="remainingFileVersionIds">Files that could not be deleted. Their entries are kept.</param>
+    Task DeleteSingleFileMetadataAsync(DbClient dbClient, string fileFilter, string pathFilter, IReadOnlyList<int> versionIds = null, IReadOnlyList<long> remainingFileVersionIds = null);
     Task UpdateFileVersionTypeAsync(DbClient dbClient, long fileVersionId, int fileType);
     Task SetVersionStableAsync(string version, bool stable);
     Task UpdateVersionDetailsAsync(long versionId, string title, string description);

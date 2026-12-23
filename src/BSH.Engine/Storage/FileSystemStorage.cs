@@ -391,18 +391,12 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
 
     public void DeleteFileFromStorage(string remoteFile)
     {
-        var remoteFilePath = Path.Combine(backupFolder, CleanRemoteFileName(remoteFile));
-
-        if (!File.Exists(remoteFilePath))
+        if (!FileExists(remoteFile))
         {
-            if (!Directory.Exists(backupFolder))
-            {
-                throw new DirectoryNotFoundException($"Backup folder '{backupFolder}' is not available.");
-            }
-
             return;
         }
 
+        var remoteFilePath = Path.Combine(backupFolder, CleanRemoteFileName(remoteFile));
         File.SetAttributes(remoteFilePath, FileAttributes.Normal);
         File.Delete(remoteFilePath);
     }
@@ -415,6 +409,24 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
     public void DeleteFileFromStorageEncrypted(string remoteFile)
     {
         DeleteFileFromStorage(remoteFile + ".enc");
+    }
+
+    public bool FileExists(string remoteFile)
+    {
+        try
+        {
+            // File.Exists also returns false if access is denied or the medium cannot be read.
+            return !File.GetAttributes(Path.Combine(backupFolder, CleanRemoteFileName(remoteFile))).HasFlag(FileAttributes.Directory);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            if (!Directory.Exists(backupFolder))
+            {
+                throw new DirectoryNotFoundException($"Backup folder '{backupFolder}' is not available.", ex);
+            }
+
+            return false;
+        }
     }
 
     public long? GetFileSize(string remoteFile)

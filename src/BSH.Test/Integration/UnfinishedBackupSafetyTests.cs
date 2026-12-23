@@ -12,6 +12,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Database;
+using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Providers.Ports;
 using Brightbits.BSH.Engine.Services.FileCollector;
@@ -622,6 +623,177 @@ public class UnfinishedBackupSafetyTests
         await AssertRestoreAsync();
     }
 
+    [Test]
+    [Category("Smoke")]
+    public async Task StopDuringARefresh_KeepsTheBackupUsable()
+    {
+        await BackupAsync();
+
+        // The stop happens right after the medium was changed, if the job changes it at all.
+        await Task.Delay(1100);
+        var stopped = Storage((method, args) =>
+        {
+            if (method == "RenameDirectory")
+            {
+                Directory.Move(Path.Combine(backupDir, (string)args[0]), Path.Combine(backupDir, (string)args[1]));
+                throw new IOException("The application stopped.");
+            }
+        });
+        await BackupAsync(stopped);
+
+        await AssertAllVersionsIntactAsync("after the stop");
+        await AssertRestoreAsync();
+
+        // The cleanup of a later interrupted backup must not touch the folder of the good backup.
+        Write("d.txt", "new file");
+        await InterruptAsync(4);
+        await CancelAsync(1);
+        await AssertAllVersionsIntactAsync("after the cleanup of an interrupted backup");
+
+        await DeleteAllVisibleAsync();
+        Assert.That(Directory.GetDirectories(backupDir), Is.Empty);
+    }
+
+    [Test]
+    public async Task RefreshedBackups_GetTheNewDateAndKeepTheirFiles()
+    {
+        await BackupAsync();
+        var first = await context.QueryManager.GetLastBackupAsync();
+        await BackupAsync();
+        await BackupAsync();
+
+        var refreshed = context.QueryManager.GetVersions().Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(refreshed.Id, Is.EqualTo(first.Id));
+            Assert.That(refreshed.CreationDate, Is.GreaterThan(first.CreationDate));
+            Assert.That(refreshed.Size, Is.GreaterThan(0));
+        });
+        Assert.That((await context.QueryManager.GetFilesByVersionAsync(refreshed.Id, @"\source\")).Select(file => file.FilePackage),
+            Is.All.EqualTo(refreshed.Id));
+
+        Write("a.txt", "changed content");
+        await BackupAsync();
+        await DeleteAsync(refreshed.Id);
+        await AssertAllVersionsIntactAsync("after deleting the refreshed backup");
+        await AssertRestoreAsync();
+    }
+
+    [Test]
+    public async Task FailedDatabaseUpdateDuringARefresh_KeepsTheBackupUsable()
+    {
+        await BackupAsync();
+        var before = await context.QueryManager.GetLastBackupAsync();
+        await SqlAsync("CREATE TRIGGER failingUpdate BEFORE UPDATE OF versionDate ON versiontable BEGIN SELECT RAISE(ABORT, 'disk I/O error'); END");
+
+        await BackupAsync();
+
+        Assert.That((await context.QueryManager.GetLastBackupAsync()).CreationDate, Is.EqualTo(before.CreationDate));
+        await AssertAllVersionsIntactAsync("after the failed update");
+        await AssertRestoreAsync();
+        await SqlAsync("DROP TRIGGER failingUpdate");
+        await BackupAsync();
+        Assert.That((await context.QueryManager.GetLastBackupAsync()).CreationDate, Is.GreaterThan(before.CreationDate));
+        await AssertRestoreAsync();
+    }
+
+    [Test]
+    [Category("Smoke")]
+    public async Task FileThatCannotBeDeleted_KeepsTheBackupUntilALaterDeletion()
+    {
+        await BackupAsync();
+        Write("a.txt", "second, longer content of a");
+        Write("b.txt", "second, longer content of b");
+        await BackupAsync();
+        var older = context.QueryManager.GetVersions(false)[0].Id;
+        var failing = Storage((method, args) =>
+        {
+            if (method == "DeleteFileFromStorage" && ((string)args[0]).EndsWith("a.txt", StringComparison.Ordinal))
+            {
+                throw new IOException("The file is locked.");
+            }
+        });
+
+        Assert.That(await DeleteAsync(older, failing), Is.EqualTo(JobState.ERROR));
+
+        // c.txt is shared. b.txt is deleted, and only the locked file is left in the older backup.
+        var remaining = await context.QueryManager.GetFilesByVersionAsync(older, @"\source\");
+        Assert.That(context.QueryManager.GetVersions().Single(version => version.Id == older).HasUnusableFiles, Is.True);
+        Assert.That(remaining.Select(file => (file.FileName, file.FileStatus)), Is.EqualTo(new[] { ("a.txt", "0") }));
+        Assert.That(await RestoredContentsAsync("a.txt"), Does.Contain("content of a.txt"));
+        Assert.That(double.Parse(context.ConfigurationManager.BackupSize), Is.EqualTo(StoredSize()));
+        await AssertAllVersionsIntactAsync("after the failed deletion");
+        await AssertRestoreAsync();
+
+        Assert.That(await DeleteAsync(older), Is.EqualTo(JobState.FINISHED));
+
+        Assert.That(context.QueryManager.GetVersions(), Has.Count.EqualTo(1));
+        Assert.That(CopiedFiles(), Is.EquivalentTo(new[] { "a.txt", "b.txt", "c.txt" }));
+        Assert.That(double.Parse(context.ConfigurationManager.BackupSize), Is.EqualTo(StoredSize()));
+        await AssertRestoreAsync();
+    }
+
+    [Test]
+    public async Task DeletingAllBackupsWithALockedFile_LeavesOnlyThatFile()
+    {
+        await BackupAsync();
+        Write("a.txt", "second, longer content of a");
+        await BackupAsync();
+        IStorageProvider Failing() => Storage((method, args) =>
+        {
+            if (method == "DeleteFileFromStorage" && ((string)args[0]).EndsWith("a.txt", StringComparison.Ordinal))
+            {
+                throw new IOException("The file is locked.");
+            }
+        });
+        foreach (var version in context.QueryManager.GetVersions(false))
+        {
+            await DeleteAsync(version.Id, Failing());
+        }
+
+        Assert.That(context.QueryManager.GetVersions(), Has.Count.EqualTo(2));
+        Assert.That(CopiedFiles(), Is.EqualTo(new[] { "a.txt", "a.txt" }), "The shared files are not needed anymore.");
+
+        // The remaining files must not end up in a new backup.
+        await BackupAsync();
+        await AssertRestoreAsync();
+        Assert.That(await CountAsync("filelink l JOIN fileversiontable f ON f.fileversionID = l.fileversionID WHERE f.fileStatus = 0"), Is.EqualTo(2));
+
+        await DeleteAllVisibleAsync();
+        Assert.That(CopiedFiles(), Is.Empty);
+        Assert.That(context.QueryManager.GetVersions(), Is.Empty);
+    }
+
+    [Test]
+    [Category("Smoke")]
+    public async Task MediumRemovedDuringADeletion_OnlyForgetsDeletedFiles()
+    {
+        await BackupAsync();
+        var version = (await context.QueryManager.GetLastBackupAsync()).Id;
+        var unplugged = backupDir + "-unplugged";
+        var deletions = 0;
+        var storage = Storage((method, _) =>
+        {
+            if (method == "DeleteFileFromStorage" && ++deletions == 2)
+            {
+                Directory.Move(backupDir, unplugged);
+            }
+        });
+
+        Assert.ThrowsAsync<DatabaseFileNotUpdatedException>(() => DeleteAsync(version, storage));
+
+        Directory.Move(unplugged, backupDir);
+        Assert.That(context.QueryManager.GetVersions().Select(item => item.Id), Is.EqualTo(new[] { version }));
+        Assert.That(await CountAsync("filelink"), Is.EqualTo(2));
+        Assert.That(CopiedFiles(), Has.Length.EqualTo(2));
+
+        Assert.That(await DeleteAsync(version), Is.EqualTo(JobState.FINISHED));
+        Assert.That(context.QueryManager.GetVersions(), Is.Empty);
+        Assert.That(CopiedFiles(), Is.Empty);
+    }
+
+    private double StoredSize() => CopiedPaths().Sum(path => new FileInfo(path).Length);
+
     private void Write(string name, string content) => File.WriteAllText(Path.Combine(sourceDir, name), content);
 
     private IStorageProvider Storage(Action<string, object[]> before = null)
@@ -694,12 +866,15 @@ public class UnfinishedBackupSafetyTests
         await job.BackupAsync(cancellation.Token);
     }
 
-    private async Task DeleteAsync(string version)
+    private async Task<JobState> DeleteAsync(string version, IStorageProvider storage = null)
     {
-        using var job = new DeleteJob(Storage(), context.DbFactory, context.QueryManager, context.ConfigurationManager,
+        using var job = new DeleteJob(storage ?? Storage(), context.DbFactory, context.QueryManager, context.ConfigurationManager,
             context.VersionQueryRepository, context.BackupMutationRepository)
         { Version = version };
+        var report = new JobReportStub();
+        job.AddObserver(report);
         await job.DeleteAsync();
+        return report.ReportedStates[^1];
     }
 
     private async Task DeleteAllVisibleAsync()
