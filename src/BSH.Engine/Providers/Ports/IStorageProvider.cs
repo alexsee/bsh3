@@ -74,8 +74,6 @@ public interface IStorageProvider : IDisposable
     /// </summary>
     bool DeleteDirectory(string remoteDirectory);
 
-    bool RenameDirectory(string remoteDirectorySource, string remoteDirectoryTarget);
-
     /// <summary>
     /// Returns the name of the backup database on the medium, or null if there is none.
     /// </summary>

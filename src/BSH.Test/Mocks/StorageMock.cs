@@ -80,7 +80,6 @@ namespace BSH.Test.Mocks
         public List<string> DeletedCompressed { get; } = [];
         public List<string> DeletedEncrypted { get; } = [];
         public List<string> DeletedDirectories { get; } = [];
-        public List<(string Source, string Target)> RenamedDirectories { get; } = [];
         public List<string> DecryptedFiles { get; } = [];
         public int UploadDatabaseFileCalls { get; private set; }
         public long FreeSpaceBytes { get; set; }
@@ -279,12 +278,6 @@ namespace BSH.Test.Mocks
 
         public void Open()
         {
-        }
-
-        public bool RenameDirectory(string remoteDirectorySource, string remoteDirectoryTarget)
-        {
-            RenamedDirectories.Add((remoteDirectorySource, remoteDirectoryTarget));
-            return true;
         }
 
         public bool ContainsBackups()

@@ -622,19 +622,21 @@ public class UnfinishedBackupSafetyTests
     public async Task StopDuringARefresh_KeepsTheBackupUsable()
     {
         await BackupAsync();
+        var before = await context.QueryManager.GetLastBackupAsync();
 
-        // The stop happens right after the medium was changed, if the job changes it at all.
-        AdvanceClock();
-        var stopped = Storage((method, args) =>
+        // The backup has its new date, but the database on the medium still has the old one.
+        var stopped = Storage((method, _) =>
         {
-            if (method == "RenameDirectory")
+            if (method == "UploadDatabaseFile")
             {
-                Directory.Move(Path.Combine(backupDir, (string)args[0]), Path.Combine(backupDir, (string)args[1]));
                 throw new IOException("The application stopped.");
             }
         });
-        await BackupAsync(stopped);
+        Assert.ThrowsAsync<DatabaseFileNotUpdatedException>(() => BackupAsync(stopped));
 
+        var refreshed = context.QueryManager.GetVersions().Single();
+        Assert.That(refreshed.Id, Is.EqualTo(before.Id));
+        Assert.That(refreshed.CreationDate, Is.GreaterThan(before.CreationDate), "The stop must happen after the date was changed.");
         await AssertAllVersionsIntactAsync("after the stop");
         await AssertRestoreAsync();
 
