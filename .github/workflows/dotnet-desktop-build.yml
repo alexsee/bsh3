@@ -94,8 +94,11 @@ jobs:
             --no-restore `
             -p:Platform=x64
 
+          $testResults = Join-Path $env:RUNNER_TEMP "test-results"
+          $testCommand = 'dotnet test "Backup Service Home 3.sln" --configuration Release --no-build --no-restore -p:Platform=x64 --blame-hang --blame-hang-timeout 2m --logger trx --results-directory ' + $testResults
+
           dotnet-coverage collect `
-            'dotnet test "Backup Service Home 3.sln" --configuration Release --no-build --no-restore -p:Platform=x64 --blame-hang --blame-hang-timeout 2m' `
+            $testCommand `
             -f xml `
             -o 'coverage.xml'
 
@@ -104,3 +107,13 @@ jobs:
         finally {
           Pop-Location
         }
+
+    # The .trx file records the duration of every test.
+    - name: Upload test results
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: test-results
+        path: ${{ runner.temp }}/test-results
+        if-no-files-found: ignore
+        retention-days: 14
