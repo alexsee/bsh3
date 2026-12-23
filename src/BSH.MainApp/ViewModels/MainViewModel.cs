@@ -38,6 +38,7 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
     private readonly IOrchestrationService orchestrationService;
     private readonly IBackupService? backupService;
     private readonly INavigationService? navigationService;
+    private readonly JobProgressThrottle progressThrottle;
     private bool systemToggleInFlight;
     private int refreshGeneration;
 
@@ -193,6 +194,7 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
         this.orchestrationService = orchestrationService;
         this.backupService = backupService;
         this.navigationService = navigationService;
+        progressThrottle = new JobProgressThrottle(EnqueueUi, ShowProgress, ShowFileProgress, JobProgressThrottle.DefaultInterval);
         this.statusService.AddObserver(this, true);
         // Apply immediately so the overview has status text before the first dispatcher tick.
         ApplySystemStatus(this.statusService.SystemStatus);
@@ -620,6 +622,7 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
 
     public void ReportState(JobState jobState)
     {
+        progressThrottle.DiscardPending();
         EnqueueUi(async () =>
         {
             if (!systemToggleInFlight)
@@ -682,29 +685,33 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
 
     public void ReportProgress(int total, int current)
     {
-        EnqueueUi(() =>
-        {
-            ProgressDisplay.Assign(
-                (int)CurrentProgressMax,
-                (int)CurrentProgressValue,
-                total,
-                current,
-                maximum => CurrentProgressMax = maximum,
-                value => CurrentProgressValue = value);
+        progressThrottle.ReportProgress(total, current);
+    }
 
-            var safeTotal = Math.Max(0, total);
-            var safeCurrent = Math.Clamp(current, 0, safeTotal);
-            ProgressCountText = $"{safeCurrent} / {safeTotal} {"Status_FilesProcessed".GetLocalizedOrKey()}";
-        });
+    private void ShowProgress(int total, int current)
+    {
+        ProgressDisplay.Assign(
+            (int)CurrentProgressMax,
+            (int)CurrentProgressValue,
+            total,
+            current,
+            maximum => CurrentProgressMax = maximum,
+            value => CurrentProgressValue = value);
+
+        var safeTotal = Math.Max(0, total);
+        var safeCurrent = Math.Clamp(current, 0, safeTotal);
+        ProgressCountText = $"{safeCurrent} / {safeTotal} {"Status_FilesProcessed".GetLocalizedOrKey()}";
     }
 
     public void ReportFileProgress(string file)
     {
-        EnqueueUi(() =>
-        {
-            CurrentFilePath = file ?? string.Empty;
-            CurrentFileText = Formatter.ShortenPathMiddleSafe(file, 70, Logger);
-        });
+        progressThrottle.ReportFile(file);
+    }
+
+    private void ShowFileProgress(string file)
+    {
+        CurrentFilePath = file;
+        CurrentFileText = Formatter.ShortenPathMiddleSafe(file, 70, Logger);
     }
 
     public void ReportSystemStatus(SystemStatus systemStatus)

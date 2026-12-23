@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -15,8 +16,10 @@ using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
 using BSH.MainApp.Contracts;
 using BSH.MainApp.Contracts.Services;
+using BSH.MainApp.Helpers;
 using BSH.MainApp.Models;
 using BSH.MainApp.ViewModels;
+using BSH.MainApp.ViewModels.Windows;
 using BSH.Test.Fakes;
 using Microsoft.UI.Dispatching;
 using NUnit.Framework;
@@ -145,6 +148,87 @@ public class MainViewModelSystemToggleTests
         status.JobState = JobState.CANCELED;
         viewModel.ReportState(JobState.CANCELED);
         await WaitUntil(() => viewModel.HasActionItems);
+    }
+
+    [Test]
+    public async Task ManyProcessedFiles_DoNotFloodTheUiAndTheErrorResultIsShown()
+    {
+        const int fileCount = 5000;
+        var configuration = new FakeConfigurationManager { DbStatus = "0" };
+        var status = new ToggleStatusService { SystemStatus = SystemStatus.ACTIVATED, JobState = JobState.RUNNING };
+        var viewModel = Create(configuration, new ScriptedOrchestration(configuration), status);
+        var statusWindow = new StatusViewModel(dispatcher.DispatcherQueue);
+        var overviewUpdates = CountUpdates(viewModel, nameof(MainViewModel.CurrentFilePath));
+        var statusWindowUpdates = CountUpdates(statusWindow, nameof(StatusViewModel.CurrentFilePath));
+        viewModel.ReportState(JobState.RUNNING);
+
+        var elapsed = Stopwatch.StartNew();
+        for (var i = 1; i <= fileCount; i++)
+        {
+            foreach (var observer in new IStatusReport[] { viewModel, statusWindow })
+            {
+                observer.ReportProgress(fileCount, i);
+                observer.ReportFileProgress($@"C:\data\{i}.bin");
+            }
+        }
+
+        var lastFile = $@"C:\data\{fileCount}.bin";
+        await WaitUntil(() => viewModel.CurrentFilePath == lastFile && statusWindow.CurrentFilePath == lastFile);
+        await DrainDispatcherAsync();
+        Assert.That(viewModel.CurrentProgressValue, Is.EqualTo(fileCount));
+        Assert.That(statusWindow.CurrentProgress, Is.EqualTo(fileCount));
+        var allowedUpdates = 3 + (elapsed.ElapsedMilliseconds / JobProgressThrottle.DefaultInterval.TotalMilliseconds);
+        Assert.That(overviewUpdates(), Is.LessThanOrEqualTo(allowedUpdates));
+        Assert.That(statusWindowUpdates(), Is.LessThanOrEqualTo(allowedUpdates));
+
+        configuration.LastBackupResult = new LastBackupResult
+        {
+            CompletedAt = DateTime.Now,
+            Outcome = BackupOutcome.CompletedWithErrors,
+            FailedFileCount = 40
+        }.ToJson();
+        status.JobState = JobState.ERROR;
+        viewModel.ReportState(JobState.ERROR);
+        await WaitUntil(() => viewModel.LastBackupResultSeverity == OverviewSeverity.Warning);
+        await DrainDispatcherAsync();
+        Assert.That(viewModel.ActionItems.Any(item => item.Kind == OverviewIssueKind.FilesSkipped), Is.True);
+        Assert.That(viewModel.ProgressGridVisibility, Is.False);
+        Assert.That(viewModel.NextBackupGridVisibility, Is.True);
+    }
+
+    [Test]
+    public async Task ProgressOfAFinishedJob_IsNotShownForTheNextJob()
+    {
+        var configuration = new FakeConfigurationManager { DbStatus = "0" };
+        var status = new ToggleStatusService { JobState = JobState.RUNNING };
+        var viewModel = Create(configuration, new ScriptedOrchestration(configuration), status);
+        viewModel.ReportState(JobState.RUNNING);
+        viewModel.ReportProgress(10, 1);
+        await DrainDispatcherAsync();
+
+        // This update waits for the next interval while the job ends and another one starts.
+        viewModel.ReportProgress(10, 9);
+        viewModel.ReportFileProgress(@"C:\data\old.bin");
+        viewModel.ReportState(JobState.FINISHED);
+        viewModel.ReportState(JobState.RUNNING);
+        await Task.Delay(JobProgressThrottle.DefaultInterval * 3);
+        await DrainDispatcherAsync();
+
+        Assert.That(viewModel.CurrentProgressValue, Is.Zero);
+        Assert.That(viewModel.CurrentFilePath, Is.Null);
+    }
+
+    private static Func<int> CountUpdates(System.ComponentModel.INotifyPropertyChanged source, string propertyName)
+    {
+        var count = 0;
+        source.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == propertyName)
+            {
+                Interlocked.Increment(ref count);
+            }
+        };
+        return () => Volatile.Read(ref count);
     }
 
     private async Task DrainDispatcherAsync()

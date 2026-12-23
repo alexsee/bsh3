@@ -18,6 +18,7 @@ public partial class StatusViewModel : ObservableObject, IStatusReport
     private static readonly ILogger Logger = Log.ForContext<StatusViewModel>();
 
     private readonly DispatcherQueue? dispatcherQueue;
+    private readonly JobProgressThrottle progressThrottle;
     private int isActive = 1;
 
     [ObservableProperty]
@@ -56,6 +57,12 @@ public partial class StatusViewModel : ObservableObject, IStatusReport
     public StatusViewModel(DispatcherQueue? dispatcherQueue)
     {
         this.dispatcherQueue = dispatcherQueue;
+        // Without a dispatcher, updates are applied directly on the calling thread.
+        progressThrottle = new JobProgressThrottle(
+            UpdateOnUiThread,
+            ShowProgress,
+            ShowFileProgress,
+            dispatcherQueue == null ? TimeSpan.Zero : JobProgressThrottle.DefaultInterval);
     }
 
     public void Detach()
@@ -79,25 +86,29 @@ public partial class StatusViewModel : ObservableObject, IStatusReport
 
     public void ReportFileProgress(string file)
     {
-        UpdateOnUiThread(() =>
-        {
-            CurrentFilePath = file ?? string.Empty;
-            CurrentFileText = Formatter.ShortenPathMiddleSafe(file, 75, Logger);
-        });
+        progressThrottle.ReportFile(file);
+    }
+
+    private void ShowFileProgress(string file)
+    {
+        CurrentFilePath = file;
+        CurrentFileText = Formatter.ShortenPathMiddleSafe(file, 75, Logger);
     }
 
     public void ReportProgress(int total, int current)
     {
-        UpdateOnUiThread(() =>
-        {
-            ProgressDisplay.Assign(
-                TotalProgress,
-                CurrentProgress,
-                total,
-                current,
-                maximum => TotalProgress = maximum,
-                value => CurrentProgress = value);
-        });
+        progressThrottle.ReportProgress(total, current);
+    }
+
+    private void ShowProgress(int total, int current)
+    {
+        ProgressDisplay.Assign(
+            TotalProgress,
+            CurrentProgress,
+            total,
+            current,
+            maximum => TotalProgress = maximum,
+            value => CurrentProgress = value);
     }
 
     public void ReportStatus(string title, string text)
