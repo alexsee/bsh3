@@ -32,6 +32,7 @@ public class UnfinishedBackupSafetyTests
     private string sourceDir;
     private string backupDir;
     private string password;
+    private DateTime now;
 
     [SetUp]
     public async Task Setup()
@@ -40,6 +41,7 @@ public class UnfinishedBackupSafetyTests
         sourceDir = Path.Combine(context.RootDir, "source");
         backupDir = Path.Combine(context.RootDir, "backup");
         password = null;
+        now = new DateTime(2026, 1, 15, 12, 0, 0, DateTimeKind.Local);
         Directory.CreateDirectory(sourceDir);
         Directory.CreateDirectory(backupDir);
         context.ConfigurationManager.BackupFolder = backupDir;
@@ -193,18 +195,10 @@ public class UnfinishedBackupSafetyTests
     {
         // Saving settings stops and starts the backup system. The interrupted backup only linked unchanged files.
         await BackupAsync();
-        var sameSecond = false;
-        for (var attempt = 0; attempt < 10 && !sameSecond; attempt++)
-        {
-            await Task.Delay(1005 - DateTime.Now.Millisecond);
-            var second = DateTime.Now.Second;
-            await InterruptAsync(1, wait: false);
-            Write("new.txt", "new content " + new string('x', attempt));
-            await BackupAsync(wait: false);
-            sameSecond = DateTime.Now.Second == second;
-        }
+        await InterruptAsync(1);
+        Write("new.txt", "new content");
+        await BackupAsync(advanceClock: false);
 
-        Assert.That(sameSecond, Is.True, "Both backups must start in the same second.");
         await AssertAllVersionsIntactAsync("after a restart in the same second");
     }
 
@@ -235,7 +229,7 @@ public class UnfinishedBackupSafetyTests
             }
         })))
         {
-            await Task.Delay(1100);
+            AdvanceClock();
             StopAt(job, 3, () =>
             {
                 Directory.Move(backupDir, unplugged);
@@ -340,7 +334,7 @@ public class UnfinishedBackupSafetyTests
     public async Task OneSourceUnreadable_FileHistoryShowsTheReusedFile()
     {
         await InterruptAsync(3);
-        await Task.Delay(1100);
+        AdvanceClock();
         using (var job = Job(Storage()))
         {
             job.SourceFolder = sourceDir + "|" + Path.Combine(context.RootDir, "missing");
@@ -360,7 +354,7 @@ public class UnfinishedBackupSafetyTests
         Write("e.txt", "new file e");
         await InterruptAsync(5);
         Write("f.txt", "new file f");
-        await Task.Delay(1100);
+        AdvanceClock();
 
         await BackupAsync(Storage((method, args) =>
         {
@@ -419,7 +413,7 @@ public class UnfinishedBackupSafetyTests
 
         // a.txt is copied, then the drive is gone. The remaining files fail for longer than the delay.
         var unplugged = false;
-        await Task.Delay(1100);
+        AdvanceClock();
         var storage = Storage((method, args) =>
         {
             if (method.StartsWith("CopyFileToStorage", StringComparison.Ordinal) && !((string)args[0]).EndsWith("a.txt", StringComparison.Ordinal))
@@ -497,7 +491,7 @@ public class UnfinishedBackupSafetyTests
         await BackupAsync();
         Write("d.txt", "new file d");
         await InterruptAsync(4);
-        await Task.Delay(1100);
+        AdvanceClock();
         using (var job = Job(Storage()))
         {
             job.SourceFolder = sourceDir + "|" + Path.Combine(context.RootDir, "missing");
@@ -630,7 +624,7 @@ public class UnfinishedBackupSafetyTests
         await BackupAsync();
 
         // The stop happens right after the medium was changed, if the job changes it at all.
-        await Task.Delay(1100);
+        AdvanceClock();
         var stopped = Storage((method, args) =>
         {
             if (method == "RenameDirectory")
@@ -794,7 +788,15 @@ public class UnfinishedBackupSafetyTests
 
     private double StoredSize() => CopiedPaths().Sum(path => new FileInfo(path).Length);
 
-    private void Write(string name, string content) => File.WriteAllText(Path.Combine(sourceDir, name), content);
+    /// <summary>Gives the next backup a later date, and files written from now on a later modification time.</summary>
+    private void AdvanceClock() => now = now.AddMinutes(1);
+
+    private void Write(string name, string content)
+    {
+        var path = Path.Combine(sourceDir, name);
+        File.WriteAllText(path, content);
+        File.SetLastWriteTime(path, now);
+    }
 
     private IStorageProvider Storage(Action<string, object[]> before = null)
     {
@@ -816,6 +818,7 @@ public class UnfinishedBackupSafetyTests
             Description = "",
             Password = password,
             ProgressDelay = delay,
+            Clock = () => now,
         };
         return job;
     }
@@ -827,11 +830,11 @@ public class UnfinishedBackupSafetyTests
     }
 
     private async Task<(JobState State, int Errors)> BackupAsync(
-        IStorageProvider storage = null, bool fullBackup = false, bool wait = true, Action prepare = null)
+        IStorageProvider storage = null, bool fullBackup = false, bool advanceClock = true, Action prepare = null)
     {
-        if (wait)
+        if (advanceClock)
         {
-            await Task.Delay(1100);
+            AdvanceClock();
         }
 
         prepare?.Invoke();
@@ -843,13 +846,9 @@ public class UnfinishedBackupSafetyTests
         return (report.ReportedStates[^1], job.FileErrorList.Count);
     }
 
-    private async Task InterruptAsync(int stopAtFile, bool wait = true, TimeSpan delay = default)
+    private async Task InterruptAsync(int stopAtFile, TimeSpan delay = default)
     {
-        if (wait)
-        {
-            await Task.Delay(1100);
-        }
-
+        AdvanceClock();
         using var interruption = new CancellationTokenSource();
         using var job = Job(Storage(), delay: delay);
         job.InterruptToken = interruption.Token;
@@ -859,7 +858,7 @@ public class UnfinishedBackupSafetyTests
 
     private async Task CancelAsync(int stopAtFile)
     {
-        await Task.Delay(1100);
+        AdvanceClock();
         using var cancellation = new CancellationTokenSource();
         using var job = Job(Storage());
         StopAt(job, stopAtFile, cancellation.Cancel);

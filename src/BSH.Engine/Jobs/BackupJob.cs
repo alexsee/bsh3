@@ -82,6 +82,14 @@ public class BackupJob : Job
     } = TimeSpan.FromSeconds(30);
 
     /// <summary>
+    /// Returns the local time that dates a new backup.
+    /// </summary>
+    public Func<DateTime> Clock
+    {
+        get; set;
+    } = () => DateTime.Now;
+
+    /// <summary>
     /// Tells a stop of the application or the backup system from a cancellation by the user. The
     /// copied files are kept for the next backup if this token is cancelled too.
     /// </summary>
@@ -643,7 +651,7 @@ public class BackupJob : Job
     /// </summary>
     private async Task<string> GetUnusedVersionDateAsync(DbClient dbClient)
     {
-        var date = DateTime.Now;
+        var date = Clock();
         while (await versionQueryRepository.IsVersionDateUsedAsync(dbClient, FormatVersionDate(date)))
         {
             date = date.AddSeconds(1);
