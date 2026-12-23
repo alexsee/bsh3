@@ -524,7 +524,7 @@ public class FtpStorageTests
 
     private static T InvokePrivate<T>(string name, params object[] args)
     {
-        var method = typeof(FtpStorage).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static);
+        var method = typeof(FtpStorage).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.FlattenHierarchy);
         Assert.That(method, Is.Not.Null);
         return (T)method.Invoke(null, args);
     }

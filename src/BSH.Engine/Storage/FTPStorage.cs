@@ -92,18 +92,6 @@ public sealed class FtpStorage : Storage, IStorageProvider
         return Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + suffix);
     }
 
-    private static void TryDeleteTempFile(string path)
-    {
-        try
-        {
-            File.Delete(path);
-        }
-        catch (Exception ex)
-        {
-            _logger.Warning(ex, "Could not delete temporary file {TemporaryFile}.", path);
-        }
-    }
-
     private static Encoding GetEncoding(string encoding)
     {
         return string.Equals(encoding, "UTF-8", StringComparison.OrdinalIgnoreCase)
@@ -567,12 +555,6 @@ public sealed class FtpStorage : Storage, IStorageProvider
         }
 
         return true;
-    }
-
-    public bool RenameDirectory(string remoteDirectorySource, string remoteDirectoryTarget)
-    {
-        return ftpClient.MoveDirectory(GetFtpPath(Combine(folderPath, remoteDirectorySource)),
-            GetFtpPath(Combine(folderPath, remoteDirectoryTarget)));
     }
 
     public bool DecryptOnStorage(string remoteFile, string password, Func<DecryptedFileSize, bool> verify)

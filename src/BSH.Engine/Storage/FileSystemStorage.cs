@@ -296,7 +296,7 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
         }
         finally
         {
-            TryDeleteTemporaryFile(temporaryFile);
+            TryDeleteTempFile(temporaryFile);
         }
     }
 
@@ -327,7 +327,7 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
         catch
         {
             // Creating an archive fails if the file exists, so a leftover would block the shadow-copy retry.
-            TryDeleteTemporaryFile(archivePath);
+            TryDeleteTempFile(archivePath);
             throw;
         }
 
@@ -454,12 +454,6 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
         }
     }
 
-    public bool RenameDirectory(string remoteDirectorySource, string remoteDirectoryTarget)
-    {
-        Directory.Move(Path.Combine(backupFolder, CleanRemoteFileName(remoteDirectorySource)), Path.Combine(backupFolder, CleanRemoteFileName(remoteDirectoryTarget)));
-        return true;
-    }
-
     public bool DecryptOnStorage(string remoteFile, string password, Func<DecryptedFileSize, bool> verify)
     {
         ArgumentNullException.ThrowIfNull(verify);
@@ -501,19 +495,7 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
         }
         finally
         {
-            TryDeleteTemporaryFile(temporaryFile);
-        }
-    }
-
-    private static void TryDeleteTemporaryFile(string temporaryFile)
-    {
-        try
-        {
-            File.Delete(temporaryFile);
-        }
-        catch (Exception ex)
-        {
-            _logger.Warning(ex, "Could not delete temporary file {TemporaryFile}.", temporaryFile);
+            TryDeleteTempFile(temporaryFile);
         }
     }
 
