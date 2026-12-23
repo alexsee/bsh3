@@ -1512,7 +1512,7 @@ Das Medium wird automatisch erkannt.</value>
     <value>Alle anderen Dateien wurden gesichert: {0}.</value>
   </data>
   <data name="Overview_FilesSkipped_Action" xml:space="preserve">
-    <value>{0} Dateien konnten nicht gelesen werden. Oft waren sie in einer anderen App geöffnet; schließen Sie diese und sichern Sie erneut.</value>
+    <value>{0} Dateien konnten nicht gelesen werden. Möglicherweise sind sie in einer anderen App geöffnet oder ihr Ordner ist nicht verfügbar. Prüfen Sie dies und sichern Sie erneut.</value>
   </data>
   <data name="Overview_LowSpace_Title" xml:space="preserve">
     <value>Sicherungsziel ist fast voll</value>
