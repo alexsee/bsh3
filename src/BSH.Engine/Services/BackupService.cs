@@ -77,16 +77,15 @@ public class BackupService : IBackupService
     }
 
     /// <inheritdoc />
-    public async Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true)
+    public async Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true, bool useRecentResult = true)
     {
         using (var storage = storageFactory.GetCurrentStorageProvider())
         {
             // have we checked before?
             // A successful read-only check says nothing about write access.
-            var cachedResultApplies = lastMediaCheckResult && (lastMediaCheckRequiredWriteAccess || !requireWriteAccess);
+            var cachedResultApplies = useRecentResult && lastMediaCheckResult && (lastMediaCheckRequiredWriteAccess || !requireWriteAccess);
             if (cachedResultApplies && storage.Kind != StorageProviderKind.Ftp && DateTime.Now.Subtract(lastMediaCheckDate).TotalSeconds < 30)
             {
-                lastMediaCheckDate = DateTime.Now;
                 return lastMediaCheckResult;
             }
 

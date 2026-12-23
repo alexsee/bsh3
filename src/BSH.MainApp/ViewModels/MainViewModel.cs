@@ -309,7 +309,7 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
         bool available;
         try
         {
-            available = await Task.Run(() => backupService.CheckMedia(quickCheck: true));
+            available = await Task.Run(() => backupService.CheckMedia(quickCheck: true, useRecentResult: false));
         }
         catch (Exception ex) when (ex is DeviceNotReadyException or DeviceContainsWrongStateException)
         {

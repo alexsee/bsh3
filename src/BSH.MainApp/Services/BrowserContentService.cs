@@ -34,11 +34,11 @@ public class BrowserContentService : IBrowserContentService
         }
 
         var sourceFavorites = (sources ?? string.Empty).Split("|", StringSplitOptions.RemoveEmptyEntries)
-            .Select(NormalizeBrowserPath)
+            .Select(GetStoredRoot)
             .Where(x => !string.IsNullOrWhiteSpace(x))
             .Select(x => new BrowserFavoriteItem
             {
-                Name = x[(x.LastIndexOf("\\") + 1)..],
+                Name = x,
                 Path = x,
                 IsUserFavorite = false
             });
@@ -223,6 +223,15 @@ public class BrowserContentService : IBrowserContentService
             file.Icon16 = await FileSystemIconHelpers.GetFileIconAsync(file.Name);
             file.Icon64 = await FileSystemIconHelpers.GetFileIconAsync(file.Name, 64);
         }
+    }
+
+    /// <summary>
+    /// A backup stores the files of a source under the name of its last folder, also for network paths.
+    /// </summary>
+    private static string GetStoredRoot(string source)
+    {
+        var path = source.Trim('\\');
+        return path[(path.LastIndexOf('\\') + 1)..];
     }
 
     private static string NormalizeBrowserPath(string path)

@@ -238,6 +238,17 @@ public class BackupServiceTests
     }
 
     [Test]
+    public async Task CheckMedia_WithoutRecentResult_DetectsARemovedMedium()
+    {
+        Assert.That(await backupService.CheckMedia(), Is.True);
+        storage.CheckMediumAsync = () => Task.FromResult(false);
+
+        Assert.That(await backupService.CheckMedia(), Is.True, "A recent result is reused by default.");
+        Assert.That(await backupService.CheckMedia(useRecentResult: false), Is.False);
+        Assert.That(await backupService.CheckMedia(), Is.False, "The failed check replaces the older result.");
+    }
+
+    [Test]
     public async Task CheckMedia_ReusesWritableResultForReading()
     {
         Assert.That(await backupService.CheckMedia(), Is.True);
