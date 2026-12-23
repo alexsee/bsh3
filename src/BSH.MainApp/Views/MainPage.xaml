@@ -151,7 +151,7 @@
                                 <TextBlock Style="{StaticResource OverviewLabelStyle}"
                                            TextWrapping="Wrap"
                                            Text="{helpers:ResourceString Name=Overview_LastBackup_None}"
-                                           Visibility="{x:Bind views:MainPage.Invert(ViewModel.HasLastBackup), Mode=OneWay}" />
+                                           Visibility="{x:Bind ViewModel.HasNoBackupYet, Mode=OneWay}" />
 
                                 <Grid RowSpacing="10"
                                       ColumnSpacing="16"

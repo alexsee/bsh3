@@ -15,8 +15,20 @@ public enum OverviewSeverity
     NotConfigured
 }
 
+/// <summary>
+/// Whether the backup history is known. Only a loaded history can prove that there is no backup.
+/// </summary>
+public enum OverviewHistoryState
+{
+    Loading,
+    Loaded,
+    Unavailable
+}
+
 public enum OverviewIssueKind
 {
+    HistoryLoading,
+    HistoryUnavailable,
     BackupFailed,
     BackupLocationUnavailable,
     BackupOverdue,
@@ -46,12 +58,15 @@ public sealed class OverviewInputs
 {
     public SystemStatus SystemStatus { get; init; }
 
+    public OverviewHistoryState HistoryState { get; init; }
+
     public TaskType TaskType { get; init; }
 
     public LastBackupResult? LastResult { get; init; }
 
     /// <summary>
-    /// Creation date of the newest backup version, or null when there is none.
+    /// Creation date of the newest backup version, or null when there is none. Only meaningful once the
+    /// history is loaded.
     /// </summary>
     public DateTime? LastBackupDate { get; init; }
 

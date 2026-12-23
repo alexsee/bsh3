@@ -4,7 +4,6 @@
 using BSH.MainApp.Models;
 using BSH.MainApp.ViewModels;
 
-using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
 namespace BSH.MainApp.Views;
@@ -27,10 +26,5 @@ public sealed partial class MainPage : Page
             OverviewSeverity.Protected => InfoBarSeverity.Success,
             _ => InfoBarSeverity.Informational,
         };
-    }
-
-    public static Visibility Invert(bool value)
-    {
-        return value ? Visibility.Collapsed : Visibility.Visible;
     }
 }

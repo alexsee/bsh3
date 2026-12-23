@@ -22,6 +22,7 @@ public class OverviewStatusEvaluatorTests
         return new OverviewInputs
         {
             SystemStatus = SystemStatus.ACTIVATED,
+            HistoryState = OverviewHistoryState.Loaded,
             TaskType = TaskType.Auto,
             LastResult = new LastBackupResult { CompletedAt = Now.AddHours(-1), Outcome = BackupOutcome.Succeeded },
             LastBackupDate = Now.AddHours(-1),
@@ -55,12 +56,25 @@ public class OverviewStatusEvaluatorTests
         Assert.That(Kinds(inputs), Is.EqualTo(new[] { OverviewIssueKind.NotConfigured }));
     }
 
+    [TestCase(OverviewHistoryState.Loading, OverviewIssueKind.HistoryLoading)]
+    [TestCase(OverviewHistoryState.Unavailable, OverviewIssueKind.HistoryUnavailable)]
+    public void UnknownHistory_ClaimsNeitherMissingBackupNorProtection(OverviewHistoryState state, OverviewIssueKind expected)
+    {
+        var inputs = new OverviewInputs { SystemStatus = SystemStatus.ACTIVATED, HistoryState = state, TaskType = TaskType.Schedule, Now = Now };
+
+        var issues = OverviewStatusEvaluator.Evaluate(inputs);
+
+        Assert.That(issues.Select(issue => issue.Kind), Is.EqualTo(new[] { expected }));
+        Assert.That(OverviewStatusEvaluator.GetOverallSeverity(issues), Is.Not.EqualTo(OverviewSeverity.Protected));
+    }
+
     [Test]
     public void FailedForDiskSpace_AsksToManageBackups()
     {
         var inputs = new OverviewInputs
         {
             SystemStatus = SystemStatus.ACTIVATED,
+            HistoryState = OverviewHistoryState.Loaded,
             LastBackupDate = Now.AddDays(-1),
             IsBackupLocationAvailable = true,
             LastResult = new LastBackupResult { Outcome = BackupOutcome.Failed, FailureReason = BackupFailureReason.InsufficientDiskSpace },
@@ -80,6 +94,7 @@ public class OverviewStatusEvaluatorTests
         var inputs = new OverviewInputs
         {
             SystemStatus = SystemStatus.ACTIVATED,
+            HistoryState = OverviewHistoryState.Loaded,
             LastResult = new LastBackupResult { Outcome = BackupOutcome.Failed, FailureReason = BackupFailureReason.DeviceNotReady },
             Now = Now,
         };
@@ -93,6 +108,7 @@ public class OverviewStatusEvaluatorTests
         var inputs = new OverviewInputs
         {
             SystemStatus = SystemStatus.ACTIVATED,
+            HistoryState = OverviewHistoryState.Loaded,
             LastBackupDate = Now.AddHours(-1),
             LastResult = new LastBackupResult { Outcome = BackupOutcome.CompletedWithErrors, FailedFileCount = 3 },
             Now = Now,
@@ -114,6 +130,7 @@ public class OverviewStatusEvaluatorTests
         var inputs = new OverviewInputs
         {
             SystemStatus = SystemStatus.ACTIVATED,
+            HistoryState = OverviewHistoryState.Loaded,
             LastBackupDate = Now.AddDays(-daysAgo),
             RemindAfterDays = remindAfterDays,
             Now = Now,
@@ -131,6 +148,7 @@ public class OverviewStatusEvaluatorTests
         var inputs = new OverviewInputs
         {
             SystemStatus = SystemStatus.ACTIVATED,
+            HistoryState = OverviewHistoryState.Loaded,
             LastBackupDate = Now,
             FreeSpaceBytes = freeMegabytes * 1024 * 1024,
             RemindSpaceMegabytes = remindSpaceMegabytes,
@@ -143,7 +161,7 @@ public class OverviewStatusEvaluatorTests
     [Test]
     public void LocationCheckStillRunning_IsNotReportedAsUnavailable()
     {
-        var inputs = new OverviewInputs { SystemStatus = SystemStatus.ACTIVATED, LastBackupDate = Now, IsBackupLocationAvailable = null, Now = Now };
+        var inputs = new OverviewInputs { SystemStatus = SystemStatus.ACTIVATED, HistoryState = OverviewHistoryState.Loaded, LastBackupDate = Now, IsBackupLocationAvailable = null, Now = Now };
 
         Assert.That(Kinds(inputs), Is.Empty);
     }
@@ -154,6 +172,7 @@ public class OverviewStatusEvaluatorTests
         var inputs = new OverviewInputs
         {
             SystemStatus = SystemStatus.DEACTIVATED,
+            HistoryState = OverviewHistoryState.Loaded,
             TaskType = TaskType.Schedule,
             HasScheduleEntries = false,
             LastBackupDate = Now,

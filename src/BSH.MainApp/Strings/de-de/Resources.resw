@@ -1460,6 +1460,18 @@ Das Medium wird automatisch erkannt.</value>
   <data name="Overview_Overdue_Action" xml:space="preserve">
     <value>Sichern Sie jetzt, um Ihre letzten Änderungen zu schützen.</value>
   </data>
+  <data name="Overview_HistoryLoading_Title" xml:space="preserve">
+    <value>Ihre Sicherungen werden geprüft…</value>
+  </data>
+  <data name="Overview_HistoryLoading_Text" xml:space="preserve">
+    <value>Das dauert nur einen Moment.</value>
+  </data>
+  <data name="Overview_HistoryUnavailable_Title" xml:space="preserve">
+    <value>Sicherungsverlauf konnte nicht geladen werden</value>
+  </data>
+  <data name="Overview_HistoryUnavailable_Text" xml:space="preserve">
+    <value>Der Status Ihrer Sicherungen ist unbekannt. Wechseln Sie zu einer anderen Seite und zurück, um es erneut zu versuchen.</value>
+  </data>
   <data name="Overview_NoBackup_Title" xml:space="preserve">
     <value>Noch keine Sicherung</value>
   </data>
