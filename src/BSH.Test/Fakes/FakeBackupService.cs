@@ -40,7 +40,7 @@ public class FakeBackupService : IBackupService
 
     public virtual Task StartRestore(string version, string file, string destination, IJobReport jobReport, CancellationToken cancellationToken, FileOverwrite overwrite = FileOverwrite.Ask, bool silent = false) => Task.CompletedTask;
 
-    public virtual void UpdateDatabaseFile(string databaseFile) { }
+    public virtual Task SwitchMediumAsync(Action<IConfigurationManager> applyTarget, bool updateOldMedium = true) => Task.CompletedTask;
 
-    public virtual Task SwitchMediumAsync(Action<IConfigurationManager> applyTarget) => Task.CompletedTask;
+    public virtual Task<bool> TryChangeTargetWithoutBackupsAsync(Action<IConfigurationManager> applyTarget) => Task.FromResult(true);
 }

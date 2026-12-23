@@ -1,6 +1,7 @@
 // Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
+using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Contracts.Services;
 using Brightbits.BSH.Engine.Services;
 using Brightbits.BSH.Engine.Storage;
@@ -28,30 +29,29 @@ public sealed class SwitchStorageService : ISwitchStorageService
         return BackupDatabaseFile.FindInFolder(backupFolder) != null;
     }
 
-    public void SyncDatabaseToCurrentMedium(string databaseFile)
+    public Task<bool> TryChangeTargetWithoutBackupsAsync(Action<IConfigurationManager> applyTarget)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(databaseFile);
-        backupService.UpdateDatabaseFile(databaseFile);
+        return backupService.TryChangeTargetWithoutBackupsAsync(applyTarget);
     }
 
-    public Task SwitchToLocalAsync(string driveRoot, string? mediaVolumeSerial)
+    public Task SwitchToLocalAsync(string driveRoot, string? mediaVolumeSerial, bool updateOldMedium)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(driveRoot);
 
         var backupFolder = setupService.BuildLocalBackupFolder(driveRoot);
         return backupService.SwitchMediumAsync(configuration =>
-            MediaTargetApplier.ApplyLocalTarget(configuration, backupFolder, mediaVolumeSerial));
+            MediaTargetApplier.ApplyLocalTarget(configuration, backupFolder, mediaVolumeSerial), updateOldMedium);
     }
 
-    public Task SwitchToUncAsync(SwitchStorageUncTarget unc)
+    public Task SwitchToUncAsync(SwitchStorageUncTarget unc, bool updateOldMedium)
     {
         ArgumentNullException.ThrowIfNull(unc);
 
         return backupService.SwitchMediumAsync(configuration =>
-            MediaTargetApplier.ApplyUncTarget(configuration, unc.Path, unc.Username, unc.Password));
+            MediaTargetApplier.ApplyUncTarget(configuration, unc.Path, unc.Username, unc.Password), updateOldMedium);
     }
 
-    public Task SwitchToFtpAsync(SwitchStorageFtpTarget ftp)
+    public Task SwitchToFtpAsync(SwitchStorageFtpTarget ftp, bool updateOldMedium)
     {
         ArgumentNullException.ThrowIfNull(ftp);
 
@@ -65,6 +65,6 @@ public sealed class SwitchStorageService : ISwitchStorageService
                 ftp.Folder,
                 string.IsNullOrWhiteSpace(ftp.Encoding) ? "UTF8" : ftp.Encoding,
                 encryptionMode: ftp.EnforceUnencrypted ? "0" : "3",
-                allowUntrustedCertificate: ftp.AllowUntrustedCertificate));
+                allowUntrustedCertificate: ftp.AllowUntrustedCertificate), updateOldMedium);
     }
 }

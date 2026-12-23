@@ -82,4 +82,10 @@ public interface IStorageProvider : IDisposable
     bool IsPathTooLong(string path, bool compression, bool encryption);
 
     long GetFreeSpace();
+
+    /// <summary>
+    /// Returns true if the medium has a backup database, or a version marker together with backup
+    /// folders. A version marker alone is a leftover.
+    /// </summary>
+    bool ContainsBackups();
 }

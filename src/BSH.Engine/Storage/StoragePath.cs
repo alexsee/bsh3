@@ -3,6 +3,7 @@
 
 using System;
 using System.Data;
+using System.Globalization;
 using System.IO;
 using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Providers.Ports;
@@ -51,6 +52,14 @@ public static class StoragePath
     public static string BuildLongFilePath(string versionFolder, string longFileName)
     {
         return Path.Combine(versionFolder, LongFilesDirectoryName, longFileName);
+    }
+
+    /// <summary>
+    /// Returns true if the name is the version date that every backup uses for its folder on the medium.
+    /// </summary>
+    public static bool IsVersionFolder(string folderName)
+    {
+        return DateTime.TryParseExact(folderName, "dd-MM-yyyy HH-mm-ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
     }
 
     /// <summary>

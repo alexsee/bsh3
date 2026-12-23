@@ -5,6 +5,7 @@ using System;
 using System.ComponentModel;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Contracts;
@@ -525,5 +526,12 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
         {
             return 0;
         }
+    }
+
+    public bool ContainsBackups()
+    {
+        return FindDatabaseFile() != null
+            || (File.Exists(Path.Combine(backupFolder, "backup.bshv"))
+                && Directory.EnumerateDirectories(backupFolder).Any(folder => StoragePath.IsVersionFolder(Path.GetFileName(folder))));
     }
 }

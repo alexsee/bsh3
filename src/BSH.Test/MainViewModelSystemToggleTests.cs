@@ -223,7 +223,6 @@ public class MainViewModelSystemToggleTests
         public override void SetPassword(string password) => throw new NotSupportedException();
         public override Task SetStableAsync(string version, bool stable) => throw new NotSupportedException();
         public override Task UpdateVersionAsync(string version, VersionDetails details) => throw new NotSupportedException();
-        public override void UpdateDatabaseFile(string databaseFile) => throw new NotSupportedException();
         public override Task StartBackup(string title, string description, IJobReport report, CancellationToken token, bool fullBackup = false, string sources = "", bool silent = false, CancellationToken interruptToken = default) => throw new NotSupportedException();
         public override Task StartDelete(string version, IJobReport report, CancellationToken token, bool silent = false) => throw new NotSupportedException();
         public override Task StartDeleteSingle(string fileFilter, string pathFilter, IJobReport report, CancellationToken token, bool silent = false, IReadOnlyList<int> versionIds = null) => throw new NotSupportedException();

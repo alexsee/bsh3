@@ -271,6 +271,13 @@ ignores these exclusions, because removing one later would create a shared root.
 ### Switching to a new medium
 - `BackupService.SwitchMediumAsync` prepares the new target and the empty history in a snapshot and uploads it to the new medium. The local target and history change only after that, in one transaction. A failed switch therefore never leaves the old medium with an empty history.
 - No job can start during the switch, and a switch cannot start during a job.
+- The latest database is first saved on the old medium. If that fails, `OldMediumNotUpdatedException` stops the switch before anything changes. The shell asks the user and can call again with `updateOldMedium: false`. A medium with other backups is never written to, and an empty history is not saved, because it could replace a better database.
+- The new medium must not contain backups (`IStorageProvider.ContainsBackups`): neither a database, nor a `backup.bshv` marker together with version folders. A marker alone is a leftover and is replaced.
+- If the switch fails after the upload started, the new database and marker are deleted again. If the process ends between the upload and the local commit, they stay on the new medium and a retry reports that it already contains backups. The local target and history are still unchanged.
+
+### Changing the media type (local or FTP)
+- The shells first delete all backups. The target changes only if that succeeded completely (`JobSessionResult.Succeeded`). Otherwise, the old type, target, and remaining history stay, and the user is pointed to switching the medium.
+- `BackupService.TryChangeTargetWithoutBackupsAsync` checks again that no finished backup exists and changes the target while no job can start. Unfinished backups are hidden, so their files are removed if the old medium is available, but they do not prevent the change. Their entries are always cleared, because their files exist only on the old medium.
 
 ## Architectural invariants
 - Concrete jobs never directly call UI frameworks; all UI interaction is through `IJobReport` callbacks.

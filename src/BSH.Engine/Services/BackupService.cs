@@ -141,26 +141,124 @@ public class BackupService : IBackupService
         }
     }
 
-    /// <summary>
-    /// Updates the database file on the storage device/system.
-    /// </summary>
-    /// <param name="databaseFile"></param>
-    public void UpdateDatabaseFile(string databaseFile)
-    {
-        DbClientFactory.ClosePool();
-
-        using var storage = storageFactory.GetCurrentStorageProvider();
-        storage.Open();
-
-        using var snapshot = DatabaseSnapshot.Create(databaseFile);
-        storage.UploadDatabaseFile(snapshot.FilePath);
-    }
-
     /// <inheritdoc />
-    public async Task SwitchMediumAsync(Action<IConfigurationManager> applyTarget)
+    public Task SwitchMediumAsync(Action<IConfigurationManager> applyTarget, bool updateOldMedium = true)
     {
         ArgumentNullException.ThrowIfNull(applyTarget);
 
+        return RunWithoutJobsAsync(async () =>
+        {
+            if (updateOldMedium)
+            {
+                await UpdateOldMediumAsync();
+            }
+
+            await new MediumSwitch(configurationManager, dbClientFactory, storageFactory).RunAsync(applyTarget);
+
+            // The cached check belongs to the old medium.
+            lastMediaCheckResult = false;
+        });
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> TryChangeTargetWithoutBackupsAsync(Action<IConfigurationManager> applyTarget)
+    {
+        ArgumentNullException.ThrowIfNull(applyTarget);
+
+        var changed = false;
+        await RunWithoutJobsAsync(async () =>
+        {
+            if (await queryManager.GetNumberOfVersionsAsync() > 0)
+            {
+                return;
+            }
+
+            await RemoveUnfinishedBackupsAsync();
+
+            // The next backup would reuse files of a remaining unfinished backup, which exist only on the old medium.
+            await BackupDatabaseImport.ClearBackupHistoryAsync(dbClientFactory);
+            applyTarget(configurationManager);
+            lastMediaCheckResult = false;
+            changed = true;
+        });
+
+        return changed;
+    }
+
+    /// <summary>
+    /// Removes hidden files of unfinished backups from the current medium. The user cannot see these backups,
+    /// so a missing medium must not prevent the change of the target.
+    /// </summary>
+    private async Task RemoveUnfinishedBackupsAsync()
+    {
+        using (var dbClient = dbClientFactory.CreateDbClient())
+        {
+            if ((await versionQueryRepository.GetUnfinishedVersionsAsync(dbClient)).Count == 0)
+            {
+                return;
+            }
+        }
+
+        try
+        {
+            // A missing medium can block for a long time.
+            await Task.Run(async () =>
+            {
+                using var deleteJob = new DeleteJob(storageFactory.GetCurrentStorageProvider(),
+                    dbClientFactory,
+                    queryManager,
+                    configurationManager,
+                    versionQueryRepository,
+                    backupMutationRepository,
+                    silent: true);
+                await deleteJob.DeleteAsync();
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Files of unfinished backups could not be removed from the current backup medium.");
+        }
+    }
+
+    /// <summary>
+    /// Saves the latest database on the current medium, so the backups there can be imported later.
+    /// </summary>
+    private async Task UpdateOldMediumAsync()
+    {
+        // An empty history has nothing to preserve and could replace a better database on the medium.
+        if (await queryManager.GetNumberOfVersionsAsync() == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            // A missing medium can block for a long time.
+            await Task.Run(async () =>
+            {
+                using var storage = storageFactory.GetCurrentStorageProvider();
+                if (!await storage.CheckMedium())
+                {
+                    throw new DeviceNotReadyException();
+                }
+
+                storage.Open();
+                using var snapshot = DatabaseSnapshot.Create(dbClientFactory.DatabaseFile);
+                storage.UploadDatabaseFile(snapshot.FilePath);
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "The current backup medium could not be updated before the switch.");
+            throw new OldMediumNotUpdatedException(ex);
+        }
+    }
+
+    /// <summary>
+    /// Runs the action while no job is running. A job started during the action would still use the old medium.
+    /// </summary>
+    private async Task RunWithoutJobsAsync(Func<Task> action)
+    {
         lock (currentTaskSync)
         {
             if (jobActive)
@@ -168,16 +266,12 @@ public class BackupService : IBackupService
                 throw new TaskRunningException();
             }
 
-            // A job started now would still write to the old medium.
             jobActive = true;
         }
 
         try
         {
-            await new MediumSwitch(configurationManager, dbClientFactory, storageFactory).RunAsync(applyTarget);
-
-            // The cached check belongs to the old medium.
-            lastMediaCheckResult = false;
+            await action();
         }
         finally
         {

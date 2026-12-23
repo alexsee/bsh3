@@ -10,13 +10,17 @@ namespace BSH.Test.Mocks;
 public class StorageFactoryMock : IStorageFactory
 {
     private readonly IStorageProvider storageProvider;
+    private readonly IStorageProvider currentStorageProvider;
 
-    public StorageFactoryMock(IStorageProvider storageProvider = null)
+    /// <param name="storageProvider">Used for every target.</param>
+    /// <param name="currentStorageProvider">Used for the current target instead, for example before a medium switch.</param>
+    public StorageFactoryMock(IStorageProvider storageProvider = null, IStorageProvider currentStorageProvider = null)
     {
         this.storageProvider = storageProvider ?? new StorageMock();
+        this.currentStorageProvider = currentStorageProvider ?? this.storageProvider;
     }
 
-    public IStorageProvider GetCurrentStorageProvider() => storageProvider;
+    public IStorageProvider GetCurrentStorageProvider() => currentStorageProvider;
 
     public IStorageProvider CreateStorageProvider(IConfigurationManager configuration) => storageProvider;
 }

@@ -2,8 +2,10 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
+using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Exceptions;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Helpers;
@@ -83,15 +85,44 @@ public class SetupViewModelTests
         Assert.That(await viewModel.TaskCompletionSource.Task, Is.True);
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task SwitchContinuesWithoutTheOldMediumOnlyAfterConfirmation(bool confirmed)
+    {
+        var service = new FailingOnceSwitchStorageService(new OldMediumNotUpdatedException(new IOException("Simulated full medium")));
+        var viewModel = new SwitchStorageViewModel(service);
+        var questions = 0;
+        viewModel.ConfirmWithoutOldMediumAsync = () =>
+        {
+            questions++;
+            Assert.That(viewModel.CancelCommand.CanExecute(null), Is.False, "The window must stay open during the switch.");
+            return Task.FromResult(confirmed);
+        };
+        viewModel.SelectedMedium = viewModel.MediumOptions[0];
+        viewModel.SelectedDrive = new SetupDriveItem { DisplayName = "Test", RootPath = Path.GetTempPath(), DriveType = DriveType.Fixed };
+
+        await viewModel.ConfirmCommand.ExecuteAsync(null);
+
+        Assert.That(questions, Is.EqualTo(1));
+        Assert.That(service.OldMediumUpdates, Is.EqualTo(confirmed ? new[] { true, false } : [true]));
+        Assert.That(viewModel.TaskCompletionSource.Task.IsCompleted, Is.EqualTo(confirmed));
+        Assert.That(viewModel.ValidationErrorMessage, Is.Null);
+        Assert.That(viewModel.CancelCommand.CanExecute(null), Is.True);
+    }
+
     private sealed class FailingOnceSwitchStorageService(Exception failure) : ISwitchStorageService
     {
-        private int calls;
+        public List<bool> OldMediumUpdates { get; } = [];
 
         public bool LocalTargetContainsBackupData(string driveRoot) => false;
-        public void SyncDatabaseToCurrentMedium(string databaseFile) => throw new NotSupportedException();
-        public Task SwitchToLocalAsync(string driveRoot, string? mediaVolumeSerial) =>
-            ++calls == 1 ? Task.FromException(failure) : Task.CompletedTask;
-        public Task SwitchToUncAsync(SwitchStorageUncTarget unc) => throw new NotSupportedException();
-        public Task SwitchToFtpAsync(SwitchStorageFtpTarget ftp) => throw new NotSupportedException();
+        public Task<bool> TryChangeTargetWithoutBackupsAsync(Action<IConfigurationManager> applyTarget) => throw new NotSupportedException();
+        public Task SwitchToLocalAsync(string driveRoot, string? mediaVolumeSerial, bool updateOldMedium)
+        {
+            OldMediumUpdates.Add(updateOldMedium);
+            return OldMediumUpdates.Count == 1 ? Task.FromException(failure) : Task.CompletedTask;
+        }
+
+        public Task SwitchToUncAsync(SwitchStorageUncTarget unc, bool updateOldMedium) => throw new NotSupportedException();
+        public Task SwitchToFtpAsync(SwitchStorageFtpTarget ftp, bool updateOldMedium) => throw new NotSupportedException();
     }
 }

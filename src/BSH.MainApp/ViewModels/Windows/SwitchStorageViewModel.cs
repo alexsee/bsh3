@@ -21,6 +21,18 @@ public partial class SwitchStorageViewModel : ObservableObject
 
     public TaskCompletionSource<bool> TaskCompletionSource { get; } = new();
 
+    /// <summary>
+    /// Asks the user to continue although the old medium could not be updated. Set by the window.
+    /// </summary>
+    public Func<Task<bool>> ConfirmWithoutOldMediumAsync { get; set; } = () => Task.FromResult(false);
+
+    /// <summary>
+    /// The window stays open during the switch, because a running switch cannot be canceled.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
+    public partial bool IsSwitching { get; set; }
+
     public ObservableCollection<SetupDriveItem> AvailableDrives { get; } = new();
 
     public IReadOnlyList<MediaTargetOption> MediumOptions
@@ -143,9 +155,10 @@ public partial class SwitchStorageViewModel : ObservableObject
                     return;
                 }
 
-                await SwitchAsync(() => switchStorageService.SwitchToLocalAsync(
+                await SwitchAsync(updateOldMedium => switchStorageService.SwitchToLocalAsync(
                     SelectedDrive.RootPath,
-                    MediaTargetApplier.ResolveVolumeSerial(SelectedDrive.RootPath)));
+                    MediaTargetApplier.ResolveVolumeSerial(SelectedDrive.RootPath),
+                    updateOldMedium));
                 return;
 
             case MediaTargetKind.Unc:
@@ -155,7 +168,7 @@ public partial class SwitchStorageViewModel : ObservableObject
                     return;
                 }
 
-                await SwitchAsync(() => switchStorageService.SwitchToUncAsync(CreateUncTarget()));
+                await SwitchAsync(updateOldMedium => switchStorageService.SwitchToUncAsync(CreateUncTarget(), updateOldMedium));
                 return;
 
             case MediaTargetKind.Ftp:
@@ -165,7 +178,7 @@ public partial class SwitchStorageViewModel : ObservableObject
                     return;
                 }
 
-                await SwitchAsync(() => switchStorageService.SwitchToFtpAsync(CreateFtpTarget()));
+                await SwitchAsync(updateOldMedium => switchStorageService.SwitchToFtpAsync(CreateFtpTarget(), updateOldMedium));
                 return;
 
             default:
@@ -177,15 +190,33 @@ public partial class SwitchStorageViewModel : ObservableObject
     /// <summary>
     /// Closes the window only after a successful switch, so the user can read the error and try again.
     /// </summary>
-    private async Task SwitchAsync(Func<Task> switchMedium)
+    private async Task SwitchAsync(Func<bool, Task> switchMedium)
     {
+        IsSwitching = true;
         try
         {
-            await switchMedium();
+            try
+            {
+                await switchMedium(true);
+            }
+            catch (OldMediumNotUpdatedException)
+            {
+                if (!await ConfirmWithoutOldMediumAsync())
+                {
+                    return;
+                }
+
+                await switchMedium(false);
+            }
         }
         catch (TaskRunningException)
         {
             ValidationErrorMessage = "SwitchStorage_JobRunning".GetLocalizedOrKey();
+            return;
+        }
+        catch (MediumNotEmptyException)
+        {
+            ValidationErrorMessage = "SwitchStorage_MediumNotEmpty".GetLocalizedOrKey();
             return;
         }
         catch (Exception ex)
@@ -193,6 +224,10 @@ public partial class SwitchStorageViewModel : ObservableObject
             Log.Error(ex, "The backup medium could not be switched.");
             ValidationErrorMessage = string.Format("SwitchStorage_Failed".GetLocalizedOrKey(), ex.Message);
             return;
+        }
+        finally
+        {
+            IsSwitching = false;
         }
 
         TaskCompletionSource.TrySetResult(true);
@@ -216,11 +251,13 @@ public partial class SwitchStorageViewModel : ObservableObject
             : error;
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanCancel))]
     private void Cancel()
     {
         TaskCompletionSource.TrySetResult(false);
     }
+
+    private bool CanCancel() => !IsSwitching;
 
     private bool TryValidateUnc(bool requireEmptyTarget, out string? error)
     {

@@ -376,6 +376,7 @@ public class EditTests
         public int? AcceptedVersion => null;
         public string FindDatabaseFile() => "backup.bshdb";
         public bool IsPathTooLong(string path, bool compression, bool encryption) => false;
+        public bool ContainsBackups() => false;
         public long GetFreeSpace() => 42;
         public void Dispose() { }
     }
