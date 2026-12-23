@@ -643,7 +643,7 @@ public class BackupJob : Job
 
     /// <summary>
     /// Returns the current time as version date. The date names the folder on the medium, so it is
-    /// moved forward if another backup already uses it.
+    /// moved forward if another backup or a folder with stored files already uses it.
     /// </summary>
     private async Task<string> GetUnusedVersionDateAsync(DbClient dbClient)
     {

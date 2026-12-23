@@ -15,6 +15,10 @@ namespace Brightbits.BSH.Engine.Repo;
 
 public class VersionQueryRepository : IVersionQueryRepository
 {
+    // A damaged database can contain files without a backup, so their folder is unknown. They cannot be
+    // restored, and an empty folder name would stand for the whole medium.
+    private const string KnownFolder = "fileFolder <> '' ";
+
     public async Task<string> GetLastVersionDateAsync(DbClient dbClient)
     {
         var result = await dbClient.ExecuteScalarAsync("SELECT versionDate FROM versiontable WHERE versionStatus <> 2 ORDER BY versionID DESC LIMIT 1");
@@ -124,6 +128,7 @@ public class VersionQueryRepository : IVersionQueryRepository
             "FROM filetable, fileversiontable, filelink " +
             "WHERE filelink.fileversionID = fileversiontable.fileversionID " +
             "AND filelink.versionID = @version " +
+            "AND " + KnownFolder +
             "AND filetable.fileName = @fileName " +
             "AND filetable.filePath = @filePath " +
             "AND fileversiontable.fileID = filetable.fileID LIMIT 1",
@@ -142,7 +147,8 @@ public class VersionQueryRepository : IVersionQueryRepository
             CommandType.Text,
             "SELECT filetable.*, fileversiontable.* " +
             "FROM filetable, fileversiontable, filelink " +
-            "WHERE filelink.fileversionID = fileversiontable.fileversionID " +
+            "WHERE " + KnownFolder +
+            "AND filelink.fileversionID = fileversiontable.fileversionID " +
             "AND fileversiontable.fileID = filetable.fileID " +
             "AND filelink.versionID = @version " +
             "AND " + DeleteContentFilter.MatchDirectoryPrefix("filetable.filePath"),
@@ -177,7 +183,7 @@ public class VersionQueryRepository : IVersionQueryRepository
             CommandType.Text,
             "SELECT b.fileName, b.filePath, c.fileversionid, c.fileStatus, c.fileType, c.fileFolder, c.longfilename " +
             "FROM filelink a, filetable b, fileversiontable c " +
-            "WHERE a.versionID = @version AND NOT EXISTS " +
+            "WHERE " + KnownFolder + "AND a.versionID = @version AND NOT EXISTS " +
             "   (SELECT 1 FROM filelink o WHERE o.fileversionID = a.fileversionID AND o.versionID <> @version) " +
             "AND a.fileversionid = c.fileversionid " +
             "AND c.fileid = b.fileid",
@@ -224,7 +230,7 @@ public class VersionQueryRepository : IVersionQueryRepository
             "SELECT * FROM fileVersionTable AS fvt " +
             "INNER JOIN fileTable AS ft ON " +
             "  ft.fileID = fvt.fileID " +
-            "WHERE fvt.fileID = @fileId",
+            "WHERE " + KnownFolder + "AND fvt.fileID = @fileId",
             parameters);
     }
 
@@ -249,7 +255,7 @@ public class VersionQueryRepository : IVersionQueryRepository
             "FROM filelink AS fl " +
             "INNER JOIN fileversiontable AS fvt ON fl.fileversionID = fvt.fileversionID " +
             "INNER JOIN filetable AS ft ON fvt.fileID = ft.fileID " +
-            "WHERE fvt.fileID = @fileId " +
+            "WHERE " + KnownFolder + "AND fvt.fileID = @fileId " +
             "AND fl.versionID IN (" + inClause + ") " +
             "AND fvt.fileversionid NOT IN (" +
             "  SELECT fileversionid FROM filelink WHERE versionID NOT IN (" + inClause + ")" +
@@ -278,7 +284,7 @@ public class VersionQueryRepository : IVersionQueryRepository
             "SELECT ft.fileName, ft.filePath, fvt.fileFolder, fvt.longfilename " +
             "FROM fileversiontable AS fvt " +
             "INNER JOIN filetable AS ft ON ft.fileID = fvt.fileID " +
-            "WHERE fvt.fileType IN (2, 4) " +
+            "WHERE " + KnownFolder + "AND fvt.fileType IN (2, 4) " +
             "AND fvt.filePackage IN (SELECT filePackage FROM fileversiontable WHERE fileType IN (5, 6))",
             null);
     }

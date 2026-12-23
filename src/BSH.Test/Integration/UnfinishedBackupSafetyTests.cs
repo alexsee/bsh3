@@ -491,6 +491,23 @@ public class UnfinishedBackupSafetyTests
     }
 
     [Test]
+    public async Task FileWithoutAKnownFolder_IsCopiedAgainAndNeverDeletesTheWholeMedium()
+    {
+        await BackupAsync();
+        var damaged = (await context.QueryManager.GetLastBackupAsync()).Id;
+
+        // The migration leaves the folder empty if the backup of a file is missing in a damaged database.
+        await SqlAsync("UPDATE fileversiontable SET fileFolder = NULL WHERE fileversionID = (SELECT MIN(fileversionID) FROM fileversiontable)");
+        AdvanceClock();
+        await BackupAsync();
+        await AssertRestoreAsync();
+
+        await DeleteAsync(damaged);
+
+        await AssertRestoreAsync();
+    }
+
+    [Test]
     public async Task LeftoverFolderDeletedAfterItsFilesWereReused_NextBackupIsComplete()
     {
         await PrepareReusedFileOfKeptUnfinishedBackupAsync();

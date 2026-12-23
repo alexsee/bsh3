@@ -46,6 +46,15 @@ public class FtpStorageTests
     }
 
     [Test]
+    public void DeleteDirectory_WithoutAName_IsRefused([Values("", " ", null)] string name)
+    {
+        using var storage = new FtpStorage("127.0.0.1", 21, "user", "pass", "/backups", "UTF-8",
+            encryption: false, currentStorageVersion: 7);
+
+        Assert.That(() => storage.DeleteDirectory(name), Throws.InstanceOf<ArgumentException>());
+    }
+
+    [Test]
     public async Task CheckMediumRejectsPlainFtpWhenTlsIsRequired()
     {
         await using var server = new VersionMarkerFtpServer("7");

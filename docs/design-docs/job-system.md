@@ -101,7 +101,7 @@ Primary tables touched by jobs:
 Restore/delete/edit jobs must preserve this mapping.
 
 ### Stored root invariant
-Stored paths (`filetable.filePath`, `<version date>\<root>\...` on the medium) begin with
+Stored paths (`filetable.filePath`, `<fileFolder>\<root>\...` on the medium) begin with
 only the last folder name of the source (`Path.GetFileName`). A whole-drive source such as
 `B:\` is expanded into its top-level folders, and each one becomes its own root. Drive
 letters and parent paths are not stored, so:
@@ -155,7 +155,7 @@ ignores these exclusions, because removing one later would create a shared root.
   - the same applies to a single configured source that has no files now but had some in the last backup, for example an unmounted container. Its missing files and changed empty folders are ignored, and changes in other sources still create a backup, which then lacks the files of the empty source. A source that was removed from the configuration counts as a difference. A whole-drive source is one source: it is empty only if none of its top-level folders contains files
   - then remove older unfinished backups. Files that the new backup reuses stay in their directory. If a source folder could not be read, unfinished backups are kept
   - reused files of an unfinished backup stay in its folder but move to the new backup: only `filePackage` changes. While that folder contains such files, the unfinished backup stays as a deleted one (`versionStatus = 1`), so a later deletion can still remove the whole folder
-  - a folder is never deleted while another version has the same date, and a new version never takes a date that is already used
+  - a folder is never deleted while other stored files name it in `fileFolder`, and a new version never takes a date that another version or a stored file already uses. Files without a known folder (damaged database) are never restored, reused, or deleted, and storage refuses to delete a folder with an empty name
 - after an interruption or crash, the next backup does not copy files of the unfinished version again if they are on the medium with the expected size and match the current encryption setting and password. `fileHash` holds the password hash until the backup finishes. A full backup reuses only those files. Older releases ignore them because of `fileStatus = 2`
 - update configuration counters and free-space info
 - close DB pools and upload DB file to storage (`UpdateDatabaseOnStorage`)
