@@ -38,6 +38,8 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
     private readonly IOrchestrationService orchestrationService;
     private readonly IBackupService? backupService;
     private readonly INavigationService? navigationService;
+    private readonly LatestValueUpdater<(int Total, int Current)> progressUpdater;
+    private readonly LatestValueUpdater<string> fileProgressUpdater;
     private bool systemToggleInFlight;
     private int refreshGeneration;
 
@@ -200,6 +202,9 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
         this.orchestrationService = orchestrationService;
         this.backupService = backupService;
         this.navigationService = navigationService;
+        // The observer below can report progress immediately.
+        progressUpdater = new(TryEnqueueProgress, progress => ShowProgress(progress.Total, progress.Current));
+        fileProgressUpdater = new(TryEnqueueProgress, ShowFileProgress);
         this.statusService.AddObserver(this, true);
         // Apply immediately so the overview has status text before the first dispatcher tick.
         ApplySystemStatus(this.statusService.SystemStatus);
@@ -713,31 +718,29 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
         });
     }
 
-    public void ReportProgress(int total, int current)
-    {
-        EnqueueUi(() =>
-        {
-            ProgressDisplay.Assign(
-                (int)CurrentProgressMax,
-                (int)CurrentProgressValue,
-                total,
-                current,
-                maximum => CurrentProgressMax = maximum,
-                value => CurrentProgressValue = value);
+    public void ReportProgress(int total, int current) => progressUpdater.Report((total, current));
 
-            var safeTotal = Math.Max(0, total);
-            var safeCurrent = Math.Clamp(current, 0, safeTotal);
-            ProgressCountText = $"{safeCurrent} / {safeTotal} {"Status_FilesProcessed".GetLocalizedOrKey()}";
-        });
+    private void ShowProgress(int total, int current)
+    {
+        ProgressDisplay.Assign(
+            (int)CurrentProgressMax,
+            (int)CurrentProgressValue,
+            total,
+            current,
+            maximum => CurrentProgressMax = maximum,
+            value => CurrentProgressValue = value);
+
+        var safeTotal = Math.Max(0, total);
+        var safeCurrent = Math.Clamp(current, 0, safeTotal);
+        ProgressCountText = $"{safeCurrent} / {safeTotal} {"Status_FilesProcessed".GetLocalizedOrKey()}";
     }
 
-    public void ReportFileProgress(string file)
+    public void ReportFileProgress(string file) => fileProgressUpdater.Report(file);
+
+    private void ShowFileProgress(string file)
     {
-        EnqueueUi(() =>
-        {
-            CurrentFilePath = file ?? string.Empty;
-            CurrentFileText = Formatter.ShortenPathMiddleSafe(file, 70, Logger);
-        });
+        CurrentFilePath = file ?? string.Empty;
+        CurrentFileText = Formatter.ShortenPathMiddleSafe(file, 70, Logger);
     }
 
     public void ReportSystemStatus(SystemStatus systemStatus)
@@ -754,9 +757,21 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
         });
     }
 
-    private void EnqueueUi(Func<Task> action)
+    // Drawing, input, and the end of the job go before progress.
+    private bool TryEnqueueProgress(Action action)
     {
-        dispatcherQueue.TryEnqueue(async () =>
+        return EnqueueUi(
+            () =>
+            {
+                action();
+                return Task.CompletedTask;
+            },
+            DispatcherQueuePriority.Low);
+    }
+
+    private bool EnqueueUi(Func<Task> action, DispatcherQueuePriority priority = DispatcherQueuePriority.Normal)
+    {
+        return dispatcherQueue.TryEnqueue(priority, async () =>
         {
             try
             {

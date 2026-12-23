@@ -18,6 +18,8 @@ public partial class StatusViewModel : ObservableObject, IStatusReport
     private static readonly ILogger Logger = Log.ForContext<StatusViewModel>();
 
     private readonly DispatcherQueue? dispatcherQueue;
+    private readonly LatestValueUpdater<(int Total, int Current)> progressUpdater;
+    private readonly LatestValueUpdater<string> fileProgressUpdater;
     private int isActive = 1;
 
     [ObservableProperty]
@@ -56,6 +58,13 @@ public partial class StatusViewModel : ObservableObject, IStatusReport
     public StatusViewModel(DispatcherQueue? dispatcherQueue)
     {
         this.dispatcherQueue = dispatcherQueue;
+        // Drawing, input, and closing the window go before progress.
+        progressUpdater = new(
+            action => UpdateOnUiThread(action, DispatcherQueuePriority.Low),
+            progress => ShowProgress(progress.Total, progress.Current));
+        fileProgressUpdater = new(
+            action => UpdateOnUiThread(action, DispatcherQueuePriority.Low),
+            ShowFileProgress);
     }
 
     public void Detach()
@@ -77,27 +86,25 @@ public partial class StatusViewModel : ObservableObject, IStatusReport
         // not used
     }
 
-    public void ReportFileProgress(string file)
+    public void ReportFileProgress(string file) => fileProgressUpdater.Report(file);
+
+    private void ShowFileProgress(string file)
     {
-        UpdateOnUiThread(() =>
-        {
-            CurrentFilePath = file ?? string.Empty;
-            CurrentFileText = Formatter.ShortenPathMiddleSafe(file, 75, Logger);
-        });
+        CurrentFilePath = file ?? string.Empty;
+        CurrentFileText = Formatter.ShortenPathMiddleSafe(file, 75, Logger);
     }
 
-    public void ReportProgress(int total, int current)
+    public void ReportProgress(int total, int current) => progressUpdater.Report((total, current));
+
+    private void ShowProgress(int total, int current)
     {
-        UpdateOnUiThread(() =>
-        {
-            ProgressDisplay.Assign(
-                TotalProgress,
-                CurrentProgress,
-                total,
-                current,
-                maximum => TotalProgress = maximum,
-                value => CurrentProgress = value);
-        });
+        ProgressDisplay.Assign(
+            TotalProgress,
+            CurrentProgress,
+            total,
+            current,
+            maximum => TotalProgress = maximum,
+            value => CurrentProgress = value);
     }
 
     public void ReportStatus(string title, string text)
@@ -122,20 +129,20 @@ public partial class StatusViewModel : ObservableObject, IStatusReport
 
     private bool IsActive => Volatile.Read(ref isActive) == 1;
 
-    private void UpdateOnUiThread(Action action)
+    private bool UpdateOnUiThread(Action action, DispatcherQueuePriority priority = DispatcherQueuePriority.Normal)
     {
         if (!IsActive)
         {
-            return;
+            return false;
         }
 
         if (dispatcherQueue == null)
         {
             action();
-            return;
+            return true;
         }
 
-        dispatcherQueue.TryEnqueue(() =>
+        return dispatcherQueue.TryEnqueue(priority, () =>
         {
             if (!IsActive)
             {
