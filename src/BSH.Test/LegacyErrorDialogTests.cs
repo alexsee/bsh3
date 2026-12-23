@@ -5,6 +5,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using System.Threading;
+using System.Windows.Forms;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Models;
@@ -61,6 +62,20 @@ public class LegacyErrorDialogTests
 
         Assert.That(dialog.lvFiles.Items[0].Text, Is.EqualTo(file.FileNamePath()));
         Assert.That(dialog.lvFiles.Items[0].SubItems[1].Text, Is.EqualTo("locked"));
+    }
+
+    [TestCase(1, false)]
+    [TestCase(400, true)]
+    public void ProblemColumnWidensOnlyForLongMessages(int messageLength, bool expectWider)
+    {
+        using var dialog = StatusController.CreateExceptionDialog(
+            [new FileExceptionEntry { Exception = new IOException(new string('x', messageLength)) }], ActionType.Delete);
+        var initialWidth = dialog.ColumnHeader2.Width;
+
+        dialog.Show();
+        Application.DoEvents();
+
+        Assert.That(dialog.ColumnHeader2.Width > initialWidth, Is.EqualTo(expectWider));
     }
 
     private static void WithUICulture(string culture, Action action)
