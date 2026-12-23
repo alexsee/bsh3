@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
@@ -43,7 +44,7 @@ internal sealed class UnfinishedBackups(
         using var data = versionQueryRepository.GetFilesToDeleteForVersion(dbClient, (int)versionId);
         var files = data.Tables[0].Rows.Cast<DataRow>().ToList();
         var fileVersionIds = files.Select(file => Convert.ToInt64(file["fileversionid"])).ToList();
-        var directoryInUse = await versionQueryRepository.HasFilesUsedByOtherVersionsAsync(dbClient, versionId);
+        var directoryInUse = await versionQueryRepository.IsDirectoryUsedByOtherVersionsAsync(dbClient, versionId);
 
         // Saved before the first file is gone. After a crash, no new backup reuses a deleted file.
         await backupMutationRepository.SetFileVersionsUsableAsync(dbClient, fileVersionIds, usable: false);
@@ -58,6 +59,7 @@ internal sealed class UnfinishedBackups(
             files.RemoveAll(file => Convert.ToInt64(file["filePackage"]) == versionId);
         }
 
+        var failedFileVersionIds = new HashSet<long>();
         foreach (var file in files)
         {
             try
@@ -67,15 +69,19 @@ internal sealed class UnfinishedBackups(
             catch (Exception ex)
             {
                 _logger.Warning(ex, "File {FileName} of an unfinished backup could not be deleted.", file["fileName"]);
+                failedFileVersionIds.Add(Convert.ToInt64(file["fileversionid"]));
             }
         }
 
         dbClient.BeginTransaction();
-        await backupMutationRepository.DeleteFileVersionsAsync(dbClient, fileVersionIds);
-        await backupMutationRepository.DeleteVersionMetadataAsync(dbClient, versionId);
-        await backupMutationRepository.DeleteVersionIfUnusedAsync(dbClient, versionId);
+        await backupMutationRepository.DeleteFileVersionsAsync(dbClient, [.. fileVersionIds.Where(id => !failedFileVersionIds.Contains(id))]);
+        if (failedFileVersionIds.Count == 0)
+        {
+            await backupMutationRepository.DeleteUnfinishedVersionAsync(dbClient, versionId);
+        }
+
         dbClient.CommitTransaction();
-        return true;
+        return failedFileVersionIds.Count == 0;
     }
 
     private bool TryDeleteDirectory(string versionDate)

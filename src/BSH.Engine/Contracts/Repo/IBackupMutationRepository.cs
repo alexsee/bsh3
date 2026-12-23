@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Database;
+using Brightbits.BSH.Engine.Models;
 
 namespace Brightbits.BSH.Engine.Contracts.Repo;
 
@@ -14,17 +15,35 @@ public interface IBackupMutationRepository
     /// Adds an unfinished backup. It stays hidden until <see cref="FinishVersionAsync"/>.
     /// </summary>
     Task<long> CreateVersionAsync(DbClient dbClient, string newVersionDate, string title, string description, bool fullBackup, string sources);
+
+    /// <summary>
+    /// Makes a backup visible and its files usable for other backups. Files that it reuses from
+    /// unfinished backups belong to it afterwards.
+    /// </summary>
     Task FinishVersionAsync(DbClient dbClient, long versionId);
     Task<long?> GetFileIdAsync(DbClient dbClient, string fileName, string filePath);
     Task<long> CreateFileAsync(DbClient dbClient, string fileName, string filePath);
 
-    /// <param name="onlyUnfinished">Only finds files that an unfinished backup copied.</param>
-    Task<long?> GetMatchingFileVersionIdAsync(DbClient dbClient, long fileId, double fileSize, DateTime fileDateModified, bool onlyUnfinished = false);
+    /// <summary>
+    /// Returns a matching file of a finished backup.
+    /// </summary>
+    Task<long?> GetMatchingFileVersionIdAsync(DbClient dbClient, long fileId, double fileSize, DateTime fileDateModified);
+
+    /// <summary>
+    /// Returns matching files that unfinished backups copied, newest first.
+    /// </summary>
+    /// <param name="passwordHash">Only returns files encrypted with this password, or files without encryption if empty.</param>
+    Task<IReadOnlyList<UnfinishedFile>> GetMatchingUnfinishedFilesAsync(DbClient dbClient, long fileId, double fileSize, DateTime fileDateModified, string passwordHash);
     Task AddFileLinkAsync(DbClient dbClient, long fileVersionId, long versionId);
     Task<long> AddOrGetFolderIdAsync(DbClient dbClient, string folder);
     Task AddFolderLinkAsync(DbClient dbClient, long folderId, long versionId);
     Task AddFolderJunctionAsync(DbClient dbClient, string junctionPath, string displayName);
-    Task AddFileVersionWithLinkAsync(DbClient dbClient, long fileId, long newVersionId, double fileSize, DateTime fileDateCreated, DateTime fileDateModified, int fileType, string longFileName);
+
+    /// <summary>
+    /// Adds a file that an unfinished backup copied.
+    /// </summary>
+    /// <param name="passwordHash">Hash of the password that the file is encrypted with, otherwise empty.</param>
+    Task AddFileVersionWithLinkAsync(DbClient dbClient, long fileId, long newVersionId, double fileSize, DateTime fileDateCreated, DateTime fileDateModified, int fileType, string longFileName, string passwordHash);
     Task RenameVersionDateAsync(DbClient dbClient, long versionId, string newVersionDate);
     /// <summary>
     /// New backups only reuse a stored file that is marked as usable.
@@ -34,9 +53,9 @@ public interface IBackupMutationRepository
     Task DeleteVersionMetadataAsync(DbClient dbClient, long versionId);
 
     /// <summary>
-    /// Deletes the row of a removed backup unless other backups still use its files.
+    /// Deletes the entries of an unfinished backup.
     /// </summary>
-    Task DeleteVersionIfUnusedAsync(DbClient dbClient, long versionId);
+    Task DeleteUnfinishedVersionAsync(DbClient dbClient, long versionId);
     Task DeleteSingleFileMetadataAsync(DbClient dbClient, string fileFilter, string pathFilter, IReadOnlyList<int> versionIds = null);
     Task UpdateFileVersionTypeAsync(DbClient dbClient, long fileVersionId, int fileType);
     Task SetVersionStableAsync(string version, bool stable);

@@ -18,6 +18,7 @@ using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Providers.Ports;
 using Brightbits.BSH.Engine.Properties;
+using Brightbits.BSH.Engine.Security;
 using Brightbits.BSH.Engine.Services.FileCollector;
 using Brightbits.BSH.Engine.Storage;
 using Brightbits.BSH.Engine.Utils;
@@ -164,7 +165,7 @@ public class BackupJob : Job
 
             storage.Open();
 
-            var newVersionDate = FormatVersionDate(DateTime.Now);
+            var newVersionDate = await GetUnusedVersionDateAsync(dbClient);
 
             // Persist a marker so the next startup can report an interrupted backup.
             configurationManager.LastVersionDate = newVersionDate;
@@ -230,7 +231,13 @@ public class BackupJob : Job
 
             var progress = new BackupProgress(dbClient, ProgressDelay);
 
+            // Links to stored files are saved only when the backup finishes. A hidden backup must not
+            // keep files alive that the user deletes in the meantime.
+            var reusedFileVersionIds = new List<long>();
+
             var cancel = false;
+            var mediumLost = false;
+            var checkedErrors = 0;
             for (var i = 0; i < files.Count; i++)
             {
                 var file = files[i];
@@ -246,9 +253,9 @@ public class BackupJob : Job
                     var fileId = await backupMutationRepository.GetFileIdAsync(dbClient, file.FileName, filePath);
                     file.FileId = fileId?.ToString();
 
-                    if (await FindStoredFileAsync(dbClient, fileId, file) is { } fileVersionId)
+                    if (await FindStoredFileAsync(dbClient, fileId, file, checkMedium: true) is { } fileVersionId)
                     {
-                        progress.Add(() => backupMutationRepository.AddFileLinkAsync(dbClient, fileVersionId, newVersionId));
+                        reusedFileVersionIds.Add(fileVersionId);
                         isModifiedFile = false;
                     }
 
@@ -294,7 +301,8 @@ public class BackupJob : Job
                 {
                     _logger.Information("Backup job is interrupted. The next backup reuses the copied files.");
                     ReportStatus(Resources.STATUS_CANCELLED_SHORT, Resources.STATUS_CANCELLED_TEXT);
-                    await progress.SaveAllAsync();
+                    // The medium may be disconnected right now, so recent files may not be on the disk yet.
+                    await progress.SaveSettledAsync();
                     configurationManager.LastVersionDate = "";
                     ReportState(JobState.CANCELED);
                     return;
@@ -313,6 +321,18 @@ public class BackupJob : Job
                     return;
                 }
 
+                if (FileErrorList.Count > checkedErrors)
+                {
+                    checkedErrors = FileErrorList.Count;
+                    if (storage.Kind == StorageProviderKind.LocalFileSystem && !storage.CanWriteToStorage())
+                    {
+                        // Windows may not have written the last files before the medium was removed, so
+                        // their entries must not be saved, even if the medium comes back.
+                        mediumLost = true;
+                        break;
+                    }
+                }
+
                 await progress.SaveDueAsync();
             }
 
@@ -320,7 +340,7 @@ public class BackupJob : Job
             {
                 _logger.Error("{NumFiles} files could not be copied to device.", FileErrorList.Count);
 
-                if (!storage.CanWriteToStorage())
+                if (mediumLost || !storage.CanWriteToStorage())
                 {
                     // The medium was probably removed. The next backup reuses the files that are saved so far.
                     _logger.Error("Cannot write to backup device. The backup is interrupted.");
@@ -332,10 +352,22 @@ public class BackupJob : Job
             }
 
             await progress.SaveAllAsync();
-            newFiles |= await versionQueryRepository.UsesFilesOfUnfinishedVersionAsync(dbClient, newVersionId);
+            var lastVersion = await queryManager.GetLastBackupAsync();
+
+            dbClient.BeginTransaction();
+            foreach (var fileVersionId in reusedFileVersionIds)
+            {
+                await backupMutationRepository.AddFileLinkAsync(dbClient, fileVersionId, newVersionId);
+            }
+
+            // Reused files can be missing in the last backup, for example if an unfinished backup copied them.
+            newFiles |= await versionQueryRepository.HasFilesMissingInAsync(
+                dbClient, newVersionId, lastVersion == null ? null : long.Parse(lastVersion.Id));
 
             if (sourceUnreadable && !newFiles)
             {
+                dbClient.RollbackTransaction();
+
                 // Refreshing the last backup would present it as current although a source was not checked.
                 _logger.Error("Backup failed because a source folder could not be read and there is nothing else to store.");
                 await unfinishedBackups.RemoveAsync(newVersionId, newVersionDate);
@@ -346,19 +378,24 @@ public class BackupJob : Job
                 return;
             }
 
-            var lastVersion = newFiles ? null : await queryManager.GetLastBackupAsync();
             if (newFiles || await IsContentChangedAsync(dbClient, newVersionId, lastVersion, files.Count))
             {
                 await backupMutationRepository.FinishVersionAsync(dbClient, newVersionId);
+                dbClient.CommitTransaction();
 
                 // Without a whole source, this backup cannot stand in for older ones.
                 savedWithFileErrors = FileErrorList.Count > 0 && !sourceUnreadable;
             }
             else
             {
-                // The last backup is still up to date, so only its date changes.
-                await unfinishedBackups.RemoveAsync(newVersionId, newVersionDate);
-                await RefreshVersionAsync(dbClient, lastVersion, newVersionDate);
+                dbClient.RollbackTransaction();
+
+                // The last backup is still up to date, so only its date changes. It must not get
+                // the date of a backup that a later job still has to remove.
+                if (await unfinishedBackups.RemoveAsync(newVersionId, newVersionDate))
+                {
+                    await RefreshVersionAsync(dbClient, lastVersion, newVersionDate);
+                }
             }
 
             // Files of a source that could not be read are still useful for the next backup.
@@ -489,7 +526,7 @@ public class BackupJob : Job
         {
             var filePath = ToDatabaseFilePath(Path.GetFileName(file.FileRoot), file.FilePath);
             var fileId = await backupMutationRepository.GetFileIdAsync(dbClient, file.FileName, filePath);
-            if (await FindStoredFileAsync(dbClient, fileId, file) == null)
+            if (await FindStoredFileAsync(dbClient, fileId, file, checkMedium: false) == null)
             {
                 sizesToCopy.Add(file.FileSize);
             }
@@ -502,21 +539,75 @@ public class BackupJob : Job
     /// Returns the stored file that can be reused instead of copying the file again. A full backup
     /// only reuses files that an unfinished backup already copied.
     /// </summary>
-    private async Task<long?> FindStoredFileAsync(DbClient dbClient, long? fileId, FileTableRow file)
+    /// <param name="checkMedium">
+    /// Checks files of unfinished backups on the medium. The user cannot see these backups and may have
+    /// deleted their folder, changed the medium, or unplugged it before all data was written.
+    /// </param>
+    private async Task<long?> FindStoredFileAsync(DbClient dbClient, long? fileId, FileTableRow file, bool checkMedium)
     {
-        return fileId.HasValue
-            ? await backupMutationRepository.GetMatchingFileVersionIdAsync(dbClient, fileId.Value, file.FileSize, file.FileDateModified, onlyUnfinished: FullBackup)
-            : null;
+        if (!fileId.HasValue)
+        {
+            return null;
+        }
+
+        if (!FullBackup
+            && await backupMutationRepository.GetMatchingFileVersionIdAsync(dbClient, fileId.Value, file.FileSize, file.FileDateModified) is { } finished)
+        {
+            return finished;
+        }
+
+        var candidates = await backupMutationRepository.GetMatchingUnfinishedFilesAsync(
+            dbClient, fileId.Value, file.FileSize, file.FileDateModified, GetPasswordHash(file));
+        foreach (var candidate in candidates)
+        {
+            if (!checkMedium || IsCompleteOnMedium(candidate, file))
+            {
+                return candidate.FileVersionId;
+            }
+        }
+
+        return null;
     }
 
-    private void DeleteFileFromDevice(DataRow file)
+    private bool IsCompleteOnMedium(UnfinishedFile storedFile, FileTableRow file)
     {
-        DeleteFileFromDevice(
-            file["fileName"].ToString(),
-            file["filePath"].ToString(),
-            file["longfilename"].ToString(),
-            file["versionDate"].ToString(),
-            file["fileType"].ToString());
+        try
+        {
+            var remoteFile = StoragePath.BuildRemoteFilePath(
+                storedFile.VersionDate, ToDatabaseFilePath(Path.GetFileName(file.FileRoot), file.FilePath), file.FileName, storedFile.LongFileName);
+            if (StoragePath.IsStoredCompletely(storage, storedFile.FileType, remoteFile, (long)file.FileSize))
+            {
+                return true;
+            }
+
+            _logger.Warning("File {FileName} of an unfinished backup is missing or incomplete and is copied again.", file.FileNamePath());
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "File {FileName} of an unfinished backup could not be checked and is copied again.", file.FileNamePath());
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Returns the hash of the password that the file is encrypted with in this backup, or an empty string.
+    /// </summary>
+    private string GetPasswordHash(FileTableRow file) => ShouldEncrypt(file) ? Hash.GetMD5Hash(Password ?? "") : "";
+
+    /// <summary>
+    /// Returns the current time as version date. The date names the folder on the medium, so it is
+    /// moved forward if another backup already uses it.
+    /// </summary>
+    private async Task<string> GetUnusedVersionDateAsync(DbClient dbClient)
+    {
+        var date = DateTime.Now;
+        while (await versionQueryRepository.IsVersionDateUsedAsync(dbClient, FormatVersionDate(date)))
+        {
+            date = date.AddSeconds(1);
+        }
+
+        return FormatVersionDate(date);
     }
 
     private async Task ProcessEmptyFolders(DbClient dbClient, long newVersionId, List<FolderTableRow> emptyFolder)
@@ -802,6 +893,7 @@ public class BackupJob : Job
             file.FileDateCreated,
             file.FileDateModified,
             (int)fileType,
-            longFileName);
+            longFileName,
+            GetPasswordHash(file));
     }
 }

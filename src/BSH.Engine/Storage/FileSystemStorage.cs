@@ -378,6 +378,11 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
 
         if (!File.Exists(remoteFilePath))
         {
+            if (!Directory.Exists(backupFolder))
+            {
+                throw new DirectoryNotFoundException($"Backup folder '{backupFolder}' is not available.");
+            }
+
             return;
         }
 
@@ -410,7 +415,8 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
         }
         catch (DirectoryNotFoundException)
         {
-            return true;
+            // Without the medium, the directory may still exist.
+            return Directory.Exists(backupFolder);
         }
         catch (Exception ex)
         {
