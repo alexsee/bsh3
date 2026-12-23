@@ -49,7 +49,7 @@ public interface IVersionQueryRepository
     /// <param name="deletedVersionId">
     /// Only returns directories of this backup and those in <paramref name="versionDates"/>. Null returns all.
     /// </param>
-    Task<DbDataReader> GetOrphanedVersionDatesAsync(DbClient dbClient, long? deletedVersionId = null, IReadOnlyCollection<string> versionDates = null);
+    Task<DbDataReader> GetOrphanedVersionDatesAsync(DbClient dbClient, long? deletedVersionId, IReadOnlyCollection<string> versionDates);
     Task<IReadOnlyList<int>> GetFileIdsForDeleteSingleAsync(DbClient dbClient, string fileFilter, string pathFilter);
     Task<DbDataReader> GetFileVersionsForDeleteSingleAsync(DbClient dbClient, int fileId);
     Task<DbDataReader> GetFileVersionsExclusiveToVersionsForDeleteSingleAsync(DbClient dbClient, int fileId, IReadOnlyList<int> versionIds);

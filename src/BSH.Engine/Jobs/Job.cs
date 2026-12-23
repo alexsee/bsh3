@@ -292,6 +292,39 @@ public abstract class Job : IDisposable
     }
 
     /// <summary>
+    /// Updates the storage after the deletions are committed and reports the result of the job.
+    /// </summary>
+    /// <exception cref="DatabaseFileNotUpdatedException"></exception>
+    protected async Task FinishDeletionAsync(bool canceled)
+    {
+        if (FileErrorList.Count > 0)
+        {
+            _logger.Error("{NumFiles} could not be deleted to device.", FileErrorList.Count);
+        }
+
+        await UpdateFreeDiskSpaceAsync();
+
+        BumpStorageVersion();
+
+        DbClientFactory.ClosePool();
+
+        UpdateDatabaseOnStorage();
+
+        if (FileErrorList.Count > 0)
+        {
+            ReportExceptions(FileErrorList);
+        }
+
+        if (canceled)
+        {
+            ReportState(JobState.CANCELED);
+            return;
+        }
+
+        ReportState(FileErrorList.Count > 0 ? JobState.ERROR : JobState.FINISHED);
+    }
+
+    /// <summary>
     /// Updates the database on the storage device. Storage must still be open.
     /// </summary>
     /// <exception cref="DatabaseFileNotUpdatedException"></exception>

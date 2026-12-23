@@ -187,7 +187,7 @@ public class VersionQueryRepository : IVersionQueryRepository
             parameters);
     }
 
-    public async Task<DbDataReader> GetOrphanedVersionDatesAsync(DbClient dbClient, long? deletedVersionId = null, IReadOnlyCollection<string> versionDates = null)
+    public async Task<DbDataReader> GetOrphanedVersionDatesAsync(DbClient dbClient, long? deletedVersionId, IReadOnlyCollection<string> versionDates)
     {
         return await dbClient.ExecuteDataReaderAsync(
             CommandType.Text,
@@ -197,7 +197,7 @@ public class VersionQueryRepository : IVersionQueryRepository
             "WHERE o.versionDate = versiontable.versionDate) " +
             "AND (@version IS NULL OR versionid = @version OR versionStatus = -@version " +
             "OR versiondate IN (SELECT value FROM json_each(@dates)))",
-            [("version", deletedVersionId), ("dates", JsonSerializer.Serialize(versionDates ?? []))]);
+            [("version", deletedVersionId), ("dates", JsonSerializer.Serialize(versionDates))]);
     }
 
     public async Task<IReadOnlyList<int>> GetFileIdsForDeleteSingleAsync(DbClient dbClient, string fileFilter, string pathFilter)

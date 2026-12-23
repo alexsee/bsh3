@@ -270,13 +270,8 @@ public class EditJob : Job
         {
             FileTypeKind.StoredEncrypted => FileTypeKind.StoredCopy,
             FileTypeKind.Encrypted => FileTypeKind.RegularCopy,
-            _ => (FileTypeKind?)null
+            _ => throw new InvalidOperationException($"File type {file.FileType} is not encrypted.")
         };
-
-        if (decryptedFileType == null)
-        {
-            return true;
-        }
 
         if (requiredPaths.Contains(remoteFile))
         {
@@ -302,7 +297,7 @@ public class EditJob : Job
             throw CreateDecryptionError(file, check);
         }
 
-        await backupMutationRepository.UpdateFileVersionTypeAsync(dbClient, file.FileVersionId, (int)decryptedFileType.Value);
+        await backupMutationRepository.UpdateFileVersionTypeAsync(dbClient, file.FileVersionId, (int)decryptedFileType);
 
         if (check == SizeCheck.Unconfirmed)
         {
