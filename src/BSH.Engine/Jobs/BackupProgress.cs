@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Database;
 
@@ -19,10 +20,11 @@ namespace Brightbits.BSH.Engine.Jobs;
 /// </remarks>
 internal sealed class BackupProgress(DbClient dbClient, TimeSpan delay)
 {
-    private readonly Queue<(long AddedAt, Func<Task> Save)> pending = new();
+    private Queue<Entry> pending = new();
 
     /// <param name="save">Writes the entries of one file. It runs inside a transaction.</param>
-    public void Add(Func<Task> save) => pending.Enqueue((Stopwatch.GetTimestamp(), save));
+    /// <param name="flush">Writes the file to the disk. Returns false if the file is lost.</param>
+    public void Add(Func<Task> save, Func<bool> flush = null) => pending.Enqueue(new Entry(Stopwatch.GetTimestamp(), save, flush));
 
     /// <summary>
     /// Saves the entries that waited long enough, at most once per delay.
@@ -40,6 +42,13 @@ internal sealed class BackupProgress(DbClient dbClient, TimeSpan delay)
     /// </summary>
     public Task SaveSettledAsync() => SaveAsync(delay);
 
+    /// <summary>
+    /// Writes the files to the disk that did not wait long enough, so a finished backup survives a power
+    /// loss. Entries of lost files are dropped.
+    /// </summary>
+    public void FlushRecent() => pending = new Queue<Entry>(pending.Where(entry =>
+        entry.Flush == null || Stopwatch.GetElapsedTime(entry.AddedAt) >= delay || entry.Flush()));
+
     public Task SaveAllAsync() => SaveAsync(TimeSpan.Zero);
 
     private async Task SaveAsync(TimeSpan minimumAge)
@@ -52,4 +61,6 @@ internal sealed class BackupProgress(DbClient dbClient, TimeSpan delay)
 
         dbClient.CommitTransaction();
     }
+
+    private sealed record Entry(long AddedAt, Func<Task> Save, Func<bool> Flush);
 }

@@ -140,18 +140,23 @@ public class DeleteJob : Job
                 deletedFileVersionIds.Add(fileVersionId);
             }
 
-            // Once finalization starts, complete it and report the committed outcome.
-            canceledBeforeMetadataCleanup = cancellationToken.IsCancellationRequested;
+            // Once finalization starts, complete it and report the committed outcome. If only shared files are
+            // left, the backup would look complete, so a cancellation after the last own file comes too late.
+            var allFilesAttempted = deletedFileVersionIds.Count + failedFileVersionIds.Count == files.Tables[0].Rows.Count;
+            canceledBeforeMetadataCleanup = cancellationToken.IsCancellationRequested
+                && (deletedFileVersionIds.Count == 0 || !allFilesAttempted);
             dbClient.BeginTransaction();
             await backupMutationRepository.DeleteFileVersionsAsync(dbClient, deletedFileVersionIds);
-            if (canceledBeforeMetadataCleanup)
-            {
-                await backupMutationRepository.SetFileVersionsUsableAsync(dbClient, usableFileVersionIds, usable: true);
-            }
-            else
+            if (!canceledBeforeMetadataCleanup)
             {
                 // The backup stays in the list until all its files are deleted.
                 await backupMutationRepository.DeleteVersionMetadataAsync(dbClient, version, failedFileVersionIds);
+            }
+            else if (deletedFileVersionIds.Count == 0)
+            {
+                // Otherwise the remaining files stay marked, as after a crash. They show retention that
+                // this backup is incomplete, and it must not replace an older, complete one.
+                await backupMutationRepository.SetFileVersionsUsableAsync(dbClient, usableFileVersionIds, usable: true);
             }
 
             // A file can be damaged after a failed deletion.

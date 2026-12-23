@@ -529,6 +529,13 @@ public class DeleteTests
         Assert.That(storage.DeletedPlain, Has.Count.EqualTo(1));
         Assert.That(reusableDuringDelete, Is.Empty);
 
+        if (entireBackup)
+        {
+            // The rest of a partly deleted backup stays marked, so retention knows that it is incomplete.
+            Assert.That(await GetReusableFileVersionsAsync(), Is.Empty);
+            return;
+        }
+
         // Files that a cancelled job did not touch can be reused again.
         var deletedFileVersion = Path.GetFileName(storage.DeletedPlain[0].Replace('\\', '/')) switch
         {
@@ -618,7 +625,7 @@ public class DeleteTests
     [TestCase(false)]
     [TestCase(true)]
     [Category("Smoke")]
-    public async Task DeleteVersion_CanceledDuringFinalPayloadRetainsRemainingRestoreLinks(bool failDelete)
+    public async Task DeleteVersion_CanceledDuringFinalPayloadOnlyKeepsABackupThatCanBeMarked(bool failDelete)
     {
         await SeedVersionAsync(1, "01-01-2021 00-00-00");
         await SeedVersionAsync(2, "02-01-2021 00-00-00");
@@ -636,12 +643,15 @@ public class DeleteTests
         var sharedLinks = await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM filelink WHERE fileversionID = 1");
         var uniqueLinks = await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM filelink WHERE fileversionID = 2");
         var folderLinks = await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM folderlink WHERE versionID = 1");
+
+        // Without unique.txt, only shared files would be left. Such a backup looks complete, and retention
+        // could remove an older one for it. The deletion is therefore finished.
         Assert.Multiple(() =>
         {
-            Assert.That(Convert.ToInt32(status), Is.Zero);
-            Assert.That(Convert.ToInt32(sharedLinks), Is.EqualTo(2));
+            Assert.That(Convert.ToInt32(status), Is.EqualTo(failDelete ? 0 : 1));
+            Assert.That(Convert.ToInt32(sharedLinks), Is.EqualTo(failDelete ? 2 : 1));
             Assert.That(Convert.ToInt32(uniqueLinks), Is.EqualTo(failDelete ? 1 : 0));
-            Assert.That(Convert.ToInt32(folderLinks), Is.EqualTo(1));
+            Assert.That(Convert.ToInt32(folderLinks), Is.EqualTo(failDelete ? 1 : 0));
         });
     }
 
@@ -939,6 +949,7 @@ public class DeleteTests
 
         public bool FileExists(string remoteFile) => true;
         public long? GetFileSize(string remoteFile) => null;
+        public void FlushToDisk(string remoteFile) { }
         public bool DeleteDirectory(string remoteDirectory) => true;
         public void UploadDatabaseFile(string databaseFile)
         {

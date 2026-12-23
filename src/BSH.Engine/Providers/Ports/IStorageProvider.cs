@@ -69,6 +69,13 @@ public interface IStorageProvider : IDisposable
     long? GetFileSize(string remoteFile);
 
     /// <summary>
+    /// Makes sure that a copied file survives a power loss. Does nothing if the backend cannot control that.
+    /// </summary>
+    /// <param name="remoteFile">The stored file, including the extension of an archive or encrypted file.</param>
+    /// <exception cref="System.IO.IOException">The file is missing or could not be written to the medium.</exception>
+    void FlushToDisk(string remoteFile);
+
+    /// <summary>
     /// Returns true if the directory no longer exists. Returns false if it could not be deleted or
     /// the medium is not available.
     /// </summary>

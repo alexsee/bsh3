@@ -220,6 +220,7 @@ namespace BSH.Test.Mocks
 
         public bool FileExists(string remoteFile) => true;
         public long? GetFileSize(string remoteFile) => null;
+        public void FlushToDisk(string remoteFile) { }
 
         public bool DeleteDirectory(string remoteDirectory)
         {

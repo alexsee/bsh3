@@ -13,6 +13,7 @@ using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Providers.Ports;
 using Brightbits.BSH.Engine.Security;
 using Brightbits.BSH.Engine.Services;
+using Brightbits.BSH.Engine.Utils;
 using Serilog;
 
 namespace Brightbits.BSH.Engine.Storage;
@@ -433,6 +434,20 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
     {
         var file = new FileInfo(Path.Combine(backupFolder, CleanRemoteFileName(remoteFile)));
         return file.Exists ? file.Length : null;
+    }
+
+    public void FlushToDisk(string remoteFile)
+    {
+        var remoteFilePath = Path.Combine(backupFolder, CleanRemoteFileName(remoteFile));
+        try
+        {
+            DiskFlush.Flush(remoteFilePath);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException || DiskFlush.IsSharingViolation(ex))
+        {
+            // The file was copied without an error, and Windows writes it to the disk soon.
+            _logger.Warning(ex, "File {File} is in use and could not be flushed to the disk.", remoteFilePath);
+        }
     }
 
     public bool DeleteDirectory(string remoteDirectory)

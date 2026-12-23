@@ -140,6 +140,7 @@ ignores these exclusions, because removing one later would create a shared root.
   - copy to storage (plain/compress/encrypt)
   - fallback path: retry with VSS for difficult I/O cases
   - queue the entries of copied files (`fileStatus = 2`) for the next save. Links to files that are already stored are saved only when the backup finishes, so a hidden backup never keeps files alive that the user deletes. `BackupProgress` saves in short transactions and only entries older than 30 seconds, because Windows can report a file as copied before it is on the disk. No transaction is open while files are copied
+- after the last file, flush the files that are not older than 30 seconds to the disk (`IStorageProvider.FlushToDisk`), so a power loss cannot damage a finished backup. A file that cannot be written is reported and not saved. FTP cannot do this
 - cancellation/error handling:
   - a source folder or subfolder that cannot be read is reported as a file error
   - if a source folder itself cannot be read and there are no new files: remove the new version, mark error, and leave the last backup and its date unchanged
@@ -186,7 +187,7 @@ ignores these exclusions, because removing one later would create a shared root.
 - delete metadata rows (`fileversiontable`, `filelink`, orphan cleanup in `filetable`/folders)
 - mark `versionStatus = 1`, but only if every file was deleted
 - a file that could not be deleted keeps its entry, its link, and `fileStatus = 0`, because it can be damaged. The backup stays in the list with only these files until a later deletion removes them
-- after cancellation, keep the version and mark the files that were not attempted as usable again
+- after cancellation, keep the version. If nothing was deleted yet, its files are usable again. Otherwise the remaining files keep `fileStatus = 0`, as after a crash. They can still be restored, but the backup counts as partly deleted, and new backups copy these files again. If all files of the backup were already attempted and at least one was deleted, the cancellation comes too late and the deletion is finished
 - commit
 - a file that is already missing counts as deleted only if the backup folder is reachable (`IStorageProvider.FileExists`)
 - if no finished backup is left, remove unfinished backups too
@@ -202,6 +203,7 @@ ignores these exclusions, because removing one later would create a shared root.
 - marks the corresponding physical versions as not usable, as in the delete version flow
 - deletes them from storage
 - removes linked DB metadata, except for files that could not be deleted. They follow the same rules as in the delete version flow
+- after cancellation, files that were not attempted are usable again
 - commits and uploads DB file
 - emits aggregated errors
 
@@ -233,7 +235,7 @@ ignores these exclusions, because removing one later would create a shared root.
 - Automatic retention keeps the newest backup of each day, and of each week once a backup is older than about a month. A refreshed backup covers the time from `versionValidSince` to its date. It is also kept if it was the newest backup at the end of any day or week in that time, so at most one more backup per period stays. Days use the daily or weekly rule by their own age.
 - Automatic retention also runs when a new version was saved with file errors (`JobSessionResult.SavedWithFileErrors`). `BackupJob` reports this only after the database upload, and not when a whole source folder could not be read. Interval retention does not run in this case.
 - If the backup medium is too full (`JobSessionResult.InsufficientDiskSpace`), backups that are already expired are deleted, oldest first, and the backup is retried once. Interval retention stops deleting once the estimated space is available. A backup that cannot be deleted completely does not keep the others from being deleted. There is no retry when no backup was deleted completely, or when a deletion did not start or was canceled.
-- A partly deleted backup (`VersionDetails.HasUnusableFiles`) never replaces an older, complete one. Its deletion is tried again whenever retention would remove it.
+- A partly deleted backup (`VersionDetails.HasUnusableFiles`, also after a canceled deletion) never replaces an older, complete one. Its deletion is tried again whenever retention would remove it.
 - The first attempt defers the insufficient-space error. It is shown once, and only if the run finally fails for that reason.
 - Any other failure or cancellation deletes nothing.
 - Manual, tray, command-line, and first backups never run retention.
@@ -288,7 +290,7 @@ ignores these exclusions, because removing one later would create a shared root.
 ### Moving the backups or changing the folder or connection
 - The target must never change while a job runs, because the backup would be split across two places. Both shells therefore change the folder, network credentials, and FTP fields only through `BackupService.ChangeTargetAsync` or `MoveBackupFolderAsync`. During a job, these throw `TaskRunningException` and change nothing. When the WinForms settings close, they wait for the job instead.
 - `MoveBackupFolderAsync` moves the folder and changes the target while no job can start. The new folder must be empty or missing, and not the top level of a drive.
-- On the same drive, the folder is renamed. Otherwise, it is copied, and the old folder is deleted only after the new target is saved. If a step before that fails, the old target stays in use with all its files. If the old folder cannot be deleted completely, a leftover copy stays there.
+- On the same drive, the folder is renamed. Otherwise, it is copied, and the old folder is deleted only after the new target is saved. Before that, every copy is compared by size and flushed to the disk. If a step before that fails, the old target stays in use with all its files. If the old folder cannot be deleted completely, a leftover copy stays there.
 
 ## Architectural invariants
 - Concrete jobs never directly call UI frameworks; all UI interaction is through `IJobReport` callbacks.

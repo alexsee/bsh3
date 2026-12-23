@@ -5,6 +5,7 @@ using System;
 using System.IO;
 using System.Linq;
 using Brightbits.BSH.Engine.Exceptions;
+using Brightbits.BSH.Engine.Utils;
 using Serilog;
 
 namespace Brightbits.BSH.Engine.Services;
@@ -144,12 +145,31 @@ internal sealed class BackupFolderMove
                 File.Copy(file, ToTarget(file));
             }
 
+            EnsureCopyIsOnDisk();
             copied = true;
         }
         catch
         {
             TryDelete(target);
             throw;
+        }
+    }
+
+    /// <summary>
+    /// The old folder is deleted next, so the copy must not only be in the cache. This is a second pass,
+    /// because Windows has written most files by then.
+    /// </summary>
+    private void EnsureCopyIsOnDisk()
+    {
+        foreach (var file in new DirectoryInfo(source).EnumerateFiles("*", SearchOption.AllDirectories))
+        {
+            var copy = new FileInfo(ToTarget(file.FullName));
+            if (!copy.Exists || copy.Length != file.Length)
+            {
+                throw new IOException($"The copy of '{file.FullName}' is incomplete.");
+            }
+
+            DiskFlush.Flush(copy.FullName);
         }
     }
 
