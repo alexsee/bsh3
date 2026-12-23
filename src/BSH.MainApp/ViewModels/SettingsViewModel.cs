@@ -316,8 +316,8 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         }
 
         await this.presentationController.ShowMessageBoxAsync(
-            "MsgBox_LocalPath_Change_Text".GetLocalizedOrKey(),
             "MsgBox_LocalPath_Change_Title".GetLocalizedOrKey(),
+            "MsgBox_LocalPath_Change_Text".GetLocalizedOrKey(),
             [
                 new UICommand("MsgBox_LocalPath_Change_Use".GetLocalizedOrKey(), async (x) =>
                 {
@@ -328,8 +328,8 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
                     await MoveExistingLocalBackupDataAsync(folder.Path);
                 }),
                 new UICommand("MsgBox_Cancel".GetLocalizedOrKey())
-            ]
-        );
+            ],
+            cancelCommandIndex: 2);
     }
 
     public async Task ChangeSelectedMediaTypeAsync(MediaType newValue)
