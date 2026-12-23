@@ -630,6 +630,129 @@ public class FileSystemEngineLifecycleTests
         Assert.That(Directory.GetFiles(backupDir, "other.txt", SearchOption.AllDirectories), Has.Length.EqualTo(1));
     }
 
+    [Test]
+    public async Task RefreshedBackup_KeepsTheDateOfItsFirstRun()
+    {
+        WriteSourceFile("keep.txt", "keep");
+        await RunBackupAsync();
+        var created = await queryManager.GetLastBackupAsync();
+        Assert.That(created.ValidSince, Is.Null);
+
+        for (var i = 0; i < 2; i++)
+        {
+            await Task.Delay(1100);
+            await RunBackupAsync();
+        }
+
+        var refreshed = queryManager.GetVersions().Single();
+        Assert.That(refreshed.CreationDate, Is.GreaterThan(created.CreationDate.AddSeconds(1)));
+        Assert.That(refreshed.ValidSince, Is.EqualTo(created.CreationDate));
+    }
+
+    [TestCase("nothing", false)]
+    [TestCase("empty folder left in the emptied source", false)]
+    [TestCase("added", true)]
+    [TestCase("changed", true)]
+    [TestCase("deleted", true)]
+    [TestCase("emptied source is removed", true)]
+    [TestCase("other source is removed", false)]
+    public async Task EmptiedSource_CreatesABackupOnlyForOtherChanges(string change, bool createsBackup)
+    {
+        var data = CreateDataSource();
+        WriteSourceFile("a.txt", "a");
+        WriteSourceFile("b.txt", "b");
+        await RunBackupOfAsync(sourceDir, data);
+        var before = await queryManager.GetLastBackupAsync();
+
+        await Task.Delay(1100);
+        File.Delete(Path.Combine(data, "photo.jpg"));
+        string[] sources = [sourceDir, data];
+        switch (change)
+        {
+            case "empty folder left in the emptied source":
+                Directory.CreateDirectory(Path.Combine(data, "left"));
+                break;
+            case "added":
+                WriteSourceFile("c.txt", "c");
+                break;
+            case "changed":
+                WriteSourceFile("a.txt", "changed");
+                break;
+            case "deleted":
+                File.Delete(Path.Combine(sourceDir, "b.txt"));
+                break;
+            case "emptied source is removed":
+                sources = [sourceDir];
+                break;
+            case "other source is removed":
+                // No source has any files, so nothing is stored.
+                sources = [data];
+                break;
+        }
+
+        await RunBackupOfAsync(sources);
+
+        var last = await queryManager.GetLastBackupAsync();
+        Assert.That(queryManager.GetVersions(), Has.Count.EqualTo(createsBackup ? 2 : 1));
+        Assert.That(last.Id, createsBackup ? Is.Not.EqualTo(before.Id) : Is.EqualTo(before.Id));
+        Assert.That(last.CreationDate, Is.GreaterThan(before.CreationDate));
+        Assert.That(await CountPhotosAsync(before.Id), Is.EqualTo(1));
+        Assert.That(await CountPhotosAsync(last.Id), Is.EqualTo(createsBackup ? 0 : 1));
+    }
+
+    [Test]
+    public async Task RemovedSourceWithFiles_CreatesABackup()
+    {
+        var data = CreateDataSource();
+        WriteSourceFile("a.txt", "a");
+        await RunBackupOfAsync(sourceDir, data);
+
+        await Task.Delay(1100);
+        await RunBackupOfAsync(sourceDir);
+
+        Assert.That(queryManager.GetVersions(), Has.Count.EqualTo(2));
+        Assert.That(await CountPhotosAsync((await queryManager.GetLastBackupAsync()).Id), Is.Zero);
+    }
+
+    [Test]
+    public async Task SourceThatNeverHadFiles_IsComparedAsUsual()
+    {
+        var data = CreateDataSource();
+        File.Delete(Path.Combine(data, "photo.jpg"));
+        WriteSourceFile("a.txt", "a");
+        await RunBackupOfAsync(sourceDir, data);
+
+        await Task.Delay(1100);
+        await RunBackupOfAsync(sourceDir, data);
+        Assert.That(queryManager.GetVersions(), Has.Count.EqualTo(1));
+
+        await Task.Delay(1100);
+        Directory.CreateDirectory(Path.Combine(data, "new"));
+        await RunBackupOfAsync(sourceDir, data);
+        Assert.That(queryManager.GetVersions(), Has.Count.EqualTo(2));
+    }
+
+    private string CreateDataSource()
+    {
+        var data = Directory.CreateDirectory(Path.Combine(rootDir, "data")).FullName;
+        File.WriteAllText(Path.Combine(data, "photo.jpg"), "photo");
+        return data;
+    }
+
+    private async Task<int> CountPhotosAsync(string versionId)
+    {
+        using var dbClient = dbClientFactory.CreateDbClient();
+        return await versionQueryRepository.CountRestoreFilesByPathAsync(dbClient, int.Parse(versionId), @"\data\");
+    }
+
+    private async Task RunBackupOfAsync(params string[] sources)
+    {
+        using var backupJob = CreateBackupJob(CreateStorage());
+        backupJob.SourceFolder = string.Join("|", sources);
+        await backupJob.BackupAsync(CancellationToken.None);
+        Assert.That(backupJob.FileErrorList, Is.Empty, "Backup reported file errors.");
+    }
+
     private async Task RunBackupAsync(string password = null)
     {
         using var backupJob = CreateBackupJob(CreateStorage());

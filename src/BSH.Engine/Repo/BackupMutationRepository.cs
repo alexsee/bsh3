@@ -236,7 +236,8 @@ public class BackupMutationRepository : IBackupMutationRepository
 
         await dbClient.ExecuteNonQueryAsync(
             CommandType.Text,
-            "UPDATE versiontable SET versionDate = @newVersionDate WHERE versionID = @versionID",
+            "UPDATE versiontable SET versionValidSince = COALESCE(versionValidSince, versionDate), versionDate = @newVersionDate " +
+            "WHERE versionID = @versionID",
             parameters);
     }
 

@@ -22,6 +22,16 @@ public class SourceRootTests
     }
 
     [Test]
+    public void StoredRootNamesOfAWholeDriveAreItsTopLevelFoldersInTheBackup()
+    {
+        string[] backupFolders = [@"D:\Photos", @"d:\Music", @"D:\Work\Docs", @"E:\Videos", ""];
+
+        Assert.That(SourceRoot.GetStoredRootNames(@"D:\", backupFolders), Is.EqualTo(new[] { "Photos", "Music" }));
+        Assert.That(SourceRoot.GetStoredRootNames(@"D:\Work\Docs", []), Is.EqualTo(new[] { "Docs" }));
+        Assert.That(SourceRoot.GetStoredRootNames(@"D:\Docs\", []), Is.Empty);
+    }
+
+    [Test]
     public void FindCollisionsGroupsFoldersWithTheSameNameIgnoringCase()
     {
         var collisions = SourceRoot.FindCollisions([@"B:\Eigene Bilder", @"D:\Docs", @"E:\eigene bilder"]);

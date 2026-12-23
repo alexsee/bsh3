@@ -19,6 +19,15 @@ public class VersionDetails
         get; set;
     }
 
+    /// <summary>
+    /// First date of a backup whose date was refreshed because nothing had changed. Null if it was never
+    /// refreshed, or if the start is unknown because an older release refreshed it.
+    /// </summary>
+    public DateTime? ValidSince
+    {
+        get; set;
+    }
+
     public string Title
     {
         get; set;
@@ -46,10 +55,14 @@ public class VersionDetails
 
     public static VersionDetails FromReader(IDataReader reader)
     {
+        const string dateFormat = "dd-MM-yyyy HH-mm-ss";
         var result = new VersionDetails
         {
             Id = reader.GetInt32("versionID").ToString(),
-            CreationDate = reader.GetDateTimeParsed("versionDate", "dd-MM-yyyy HH-mm-ss"),
+            CreationDate = reader.GetDateTimeParsed("versionDate", dateFormat),
+            ValidSince = reader.IsDBNull(reader.GetOrdinal("versionValidSince"))
+                ? null
+                : reader.GetDateTimeParsed("versionValidSince", dateFormat),
             Title = reader.GetString("versionTitle"),
             Description = reader.GetString("versionDescription"),
             Stable = reader.GetBoolean(reader.GetOrdinal("versionStable")),

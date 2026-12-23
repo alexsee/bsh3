@@ -5,6 +5,8 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
+using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Contracts.Repo;
 using Brightbits.BSH.Engine.Database;
@@ -56,10 +58,21 @@ public class VersionQueryRepository : IVersionQueryRepository
     private static async Task<bool> ExistsAsync(DbClient dbClient, string query, params (string, object)[] parameters) =>
         Convert.ToInt32(await dbClient.ExecuteScalarAsync(CommandType.Text, "SELECT EXISTS (" + query + ")", parameters)) == 1;
 
-    public async Task<bool> HaveSameContentAsync(DbClient dbClient, long versionId, long otherVersionId)
+    public async Task<bool> HaveSameContentAsync(DbClient dbClient, long versionId, long otherVersionId, IReadOnlyCollection<string> ignoredRoots)
     {
-        const string files = "SELECT fileversionID FROM filelink WHERE versionID = ";
-        const string folders = "SELECT folderid FROM folderlink WHERE versionid = ";
+        var files = "SELECT fileversionID FROM filelink WHERE ";
+        var folders = "SELECT folderid FROM folderlink WHERE ";
+        if (ignoredRoots.Count > 0)
+        {
+            const string ignored = "EXISTS (SELECT 1 FROM json_each(@ignoredRoots) r WHERE ";
+            files += "fileversionID NOT IN (SELECT f.fileversionID FROM fileversiontable f INNER JOIN filetable t ON t.fileID = f.fileID " +
+                "WHERE " + ignored + DeleteContentFilter.MatchDirectoryPrefix("t.filePath", "r.value") + ")) AND ";
+            folders += "folderid NOT IN (SELECT id FROM foldertable " +
+                "WHERE " + ignored + DeleteContentFilter.MatchDirectoryPrefix("folder || char(92)", "r.value") + ")) AND ";
+        }
+
+        files += "versionID = ";
+        folders += "versionID = ";
 
         var differs = await dbClient.ExecuteScalarAsync(
             CommandType.Text,
@@ -67,7 +80,11 @@ public class VersionQueryRepository : IVersionQueryRepository
             "OR EXISTS (" + files + "@other EXCEPT " + files + "@version) " +
             "OR EXISTS (" + folders + "@version EXCEPT " + folders + "@other) " +
             "OR EXISTS (" + folders + "@other EXCEPT " + folders + "@version)",
-            [("version", versionId), ("other", otherVersionId)]);
+            [
+                ("version", versionId),
+                ("other", otherVersionId),
+                ("ignoredRoots", JsonSerializer.Serialize(ignoredRoots.Select(DeleteContentFilter.DirectoryPrefix)))
+            ]);
         return Convert.ToInt32(differs) == 0;
     }
 
