@@ -33,5 +33,5 @@ public interface IFileCollectorService
         get; set;
     }
 
-    List<FileTableRow> GetLocalFileList(string root, bool subFolders = true);
+    List<FileTableRow> GetLocalFileList(string root);
 }

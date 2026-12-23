@@ -180,18 +180,15 @@ public class FileCollectorServiceTraversalTests
     }
 
     [Test]
-    public void GetLocalFileListTracksEmptyFoldersAndCanSkipRecursion()
+    public void GetLocalFileListTracksEmptyFolders()
     {
         File.WriteAllText(Path.Combine(root, "root.txt"), "root");
         var nested = Directory.CreateDirectory(Path.Combine(root, "nested"));
         File.WriteAllText(Path.Combine(nested.FullName, "nested.txt"), "nested");
         var empty = Directory.CreateDirectory(Path.Combine(root, "empty"));
 
-        var withoutRecursion = fileCollectorService.GetLocalFileList(root, subFolders: false);
-        Assert.That(withoutRecursion.Select(file => file.FileName), Is.EqualTo(["root.txt"]));
-
-        var withRecursion = fileCollectorService.GetLocalFileList(root);
-        Assert.That(withRecursion.Select(file => file.FileName), Is.EquivalentTo(["root.txt", "nested.txt"]));
+        var result = fileCollectorService.GetLocalFileList(root);
+        Assert.That(result.Select(file => file.FileName), Is.EquivalentTo(["root.txt", "nested.txt"]));
         Assert.That(fileCollectorService.EmptyFolders.Select(folder => folder.Folder), Is.EqualTo([empty.FullName]));
     }
 

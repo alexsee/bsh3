@@ -59,17 +59,11 @@ public class PathFolderExclusion(IConfigurationManager configurationManager) : I
 public class MaskFolderExclusion(IConfigurationManager configurationManager) : IFolderExclusion
 {
     private static readonly ILogger _logger = Log.ForContext<MaskFolderExclusion>();
-    private readonly string pattern = configurationManager.ExcludeMask;
-    private readonly ExclusionMask _mask = new();
+    private readonly ExclusionMask _mask = new(configurationManager.ExcludeMask);
 
     public bool IsFolderFiltered(string root, DirectoryInfo directory)
     {
-        if (string.IsNullOrEmpty(pattern))
-        {
-            return false;
-        }
-
-        if (_mask.IsMatch(pattern, directory.FullName))
+        if (_mask.IsMatch(directory.FullName))
         {
             _logger.Debug("{FolderName} was ignored due to regex path filter.", directory.FullName);
             return true;
