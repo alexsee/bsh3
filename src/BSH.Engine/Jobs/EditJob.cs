@@ -170,20 +170,44 @@ public class EditJob : Job
         using var reader = await versionQueryRepository.GetEditableFilesAsync(dbClient);
         while (await reader.ReadAsync())
         {
-            editableFiles.Add(new EditableFile(
+            var file = new EditableFile(
                 reader.GetString("fileName"),
                 reader.GetString("filePath"),
                 reader.GetString("versionDate"),
                 reader.GetString("longfilename"),
                 reader.GetInt32("fileType"),
                 Convert.ToInt64(reader["fileversionid"]),
-                reader["fileSize"] is DBNull ? null : Convert.ToInt64(reader["fileSize"])));
+                reader["fileSize"] is DBNull ? null : Convert.ToInt64(reader["fileSize"]));
+
+            // An interrupted deletion can leave entries of files that are already gone.
+            if (reader.GetInt32("fileStatus") == 0 && IsMissingOnMedium(file))
+            {
+                _logger.Warning("File {FileName} no longer exists on the backup medium and is skipped.", file.GetRemoteFilePath());
+                continue;
+            }
+
+            editableFiles.Add(file);
         }
 
         await reader.CloseAsync();
 
         // "x" is stored as "x.enc", where the decrypted "x.enc" belongs. "x" must be finished first.
         return editableFiles.OrderBy(file => CountEncryptedExtensions(file.GetRemoteFilePath())).ToList();
+    }
+
+    private bool IsMissingOnMedium(EditableFile file)
+    {
+        var remoteFile = file.GetRemoteFilePath();
+        try
+        {
+            return !storage.FileExists(remoteFile + EncryptedExtension) && !storage.FileExists(remoteFile);
+        }
+        catch (Exception ex)
+        {
+            // The decryption then reports the file as an error.
+            _logger.Warning(ex, "Could not check whether {FileName} exists on the backup medium.", remoteFile);
+            return false;
+        }
     }
 
     private static int CountEncryptedExtensions(string path)

@@ -53,6 +53,15 @@ public class VersionDetails
         get; set;
     }
 
+    /// <summary>
+    /// Some files are deleted or damaged because a deletion failed or was interrupted. Only set by
+    /// <see cref="QueryManager.GetVersions"/>.
+    /// </summary>
+    public bool HasUnusableFiles
+    {
+        get; set;
+    }
+
     public static VersionDetails FromReader(IDataReader reader)
     {
         const string dateFormat = "dd-MM-yyyy HH-mm-ss";
@@ -79,6 +88,7 @@ public class VersionDetails
         // SUM(fileSize) is NULL when the backup stored no files of its own.
         var sizeOrdinal = reader.GetOrdinal("versionSize");
         result.Size = reader.IsDBNull(sizeOrdinal) ? 0 : (long)reader.GetDouble(sizeOrdinal);
+        result.HasUnusableFiles = reader.GetInt32("hasUnusableFiles") == 1;
 
         return result;
     }

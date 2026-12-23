@@ -10,6 +10,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine;
+using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Providers.Ports;
 using Brightbits.BSH.Engine.Security;
@@ -190,6 +191,73 @@ public class EditJobStorageTests
     }
 
     [Test]
+    public async Task FilesOfAnInterruptedDeletion_DoNotBlockRemovingTheEncryption()
+    {
+        await AddEncryptedFileAsync("kept.txt", "not deleted yet");
+        await AddFileAsync("deleted.txt", fileType: 6, fileSize: 10);
+        await MarkAllAsDeletingAsync();
+
+        using var job = await RunAsync(CreateLocalStorage());
+
+        Assert.That(job.FileErrorList, Is.Empty);
+        Assert.That(context.ConfigurationManager.Encrypt, Is.Zero);
+        Assert.That(File.ReadAllText(StoredPath("kept.txt")), Is.EqualTo("not deleted yet"));
+    }
+
+    [Test]
+    public async Task MissingFileThatWasNotBeingDeleted_StillBlocksRemovingTheEncryption()
+    {
+        await AddEncryptedFileAsync("kept.txt", "content");
+        await AddFileAsync("lost.txt", fileType: 6, fileSize: 10);
+
+        using var job = await RunAsync(CreateLocalStorage());
+
+        Assert.That(job.FileErrorList.Single().File.FileName, Is.EqualTo("lost.txt"));
+        Assert.That(context.ConfigurationManager.Encrypt, Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task UnreachableMedium_IsNotTreatedAsMissingFiles()
+    {
+        await AddEncryptedFileAsync("kept.txt", "content");
+        await MarkAllAsDeletingAsync();
+        var storage = System.Reflection.DispatchProxy.Create<IStorageProvider, StorageProxy>();
+        var hook = (StorageProxy)(object)storage;
+        hook.Target = CreateLocalStorage();
+        hook.Before = (method, _) =>
+        {
+            if (method == "FileExists" && Directory.Exists(backupFolder))
+            {
+                Directory.Move(backupFolder, backupFolder + "-unplugged");
+            }
+        };
+
+        using var job = CreateJob(storage);
+        Assert.ThrowsAsync<DatabaseFileNotUpdatedException>(() => job.EditAsync());
+
+        Assert.That(job.FileErrorList, Has.Count.EqualTo(1));
+        Assert.That(await GetFileTypesAsync(), Is.EqualTo(new[] { 6 }));
+        Assert.That(context.ConfigurationManager.Encrypt, Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task Ftp_FilesOfAnInterruptedDeletion_DoNotBlockRemovingTheEncryption([Values] bool serverReportsSizes)
+    {
+        var files = await AddFtpFilesAsync("kept.txt", "deleted.txt");
+        files.TryRemove(FtpPath("deleted.txt.enc"), out _);
+        await MarkAllAsDeletingAsync();
+        await using var server = new VersionMarkerFtpServer(Encoding.UTF8.GetBytes("0"), sessionCount: 2) { Files = files, ReportsSizes = serverReportsSizes };
+
+        using var job = await RunAsync(CreateFtpStorage(server));
+
+        Assert.That(job.FileErrorList, Is.Empty);
+        Assert.That(context.ConfigurationManager.Encrypt, Is.Zero);
+        Assert.That(files.Keys, Does.Contain(FtpPath("kept.txt")));
+    }
+
+    private Task MarkAllAsDeletingAsync() => context.DbFactory.ExecuteNonQueryAsync("UPDATE fileversiontable SET fileStatus = 0");
+
+    [Test]
     public async Task Ftp_DecryptsAllFilesAndContinuesAfterCancellation([Values] bool serverReportsSizes)
     {
         var files = await AddFtpFilesAsync("note.txt", "note.txt.enc", "other.txt");
@@ -241,13 +309,7 @@ public class EditJobStorageTests
 
     private async Task<EditJob> RunAsync(IStorageProvider storage, CancellationTokenSource cancelAfterFirstFile = null)
     {
-        var job = new EditJob(
-            storage, context.DbFactory, context.QueryManager, context.ConfigurationManager,
-            context.VersionQueryRepository, context.BackupMutationRepository)
-        {
-            Password = Password
-        };
-
+        var job = CreateJob(storage);
         if (cancelAfterFirstFile != null)
         {
             job.AddObserver(new JobReportStub { OnReportFileProgress = _ => cancelAfterFirstFile.Cancel() });
@@ -256,6 +318,13 @@ public class EditJobStorageTests
         await job.EditAsync(cancelAfterFirstFile?.Token ?? CancellationToken.None);
         return job;
     }
+
+    private EditJob CreateJob(IStorageProvider storage) => new(
+        storage, context.DbFactory, context.QueryManager, context.ConfigurationManager,
+        context.VersionQueryRepository, context.BackupMutationRepository)
+    {
+        Password = Password
+    };
 
     private FileSystemStorage CreateLocalStorage() => new(context.ConfigurationManager);
 

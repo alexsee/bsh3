@@ -37,18 +37,19 @@ public interface IVersionQueryRepository
     /// </summary>
     /// <param name="ignoredRoots">Names of stored roots that are not compared.</param>
     Task<bool> HaveSameContentAsync(DbClient dbClient, long versionId, long otherVersionId, IReadOnlyCollection<string> ignoredRoots);
-
-    /// <summary>
-    /// Returns whether files were copied for this backup. Otherwise it only links files of
-    /// other backups and has no directory on the medium.
-    /// </summary>
-    Task<bool> HasOwnFilesAsync(DbClient dbClient, long versionId);
     Task<int> CountRestoreFilesByPathAsync(DbClient dbClient, int versionId, string filePath);
     Task<DbDataReader> GetRestoreSingleFileAsync(DbClient dbClient, int versionId, string fileName, string filePath);
     Task<DbDataReader> GetRestoreFilesByPathAsync(DbClient dbClient, int versionId, string filePath);
     Task<DbDataReader> GetRestoreFoldersByPathAsync(DbClient dbClient, int versionId, string filePath);
     DataSet GetFilesToDeleteForVersion(DbClient dbClient, int versionId);
-    Task<DbDataReader> GetOrphanedVersionDatesAsync(DbClient dbClient);
+
+    /// <summary>
+    /// Returns the directories that no stored file uses anymore.
+    /// </summary>
+    /// <param name="deletedVersionId">
+    /// Only returns directories of this backup and those in <paramref name="versionDates"/>. Null returns all.
+    /// </param>
+    Task<DbDataReader> GetOrphanedVersionDatesAsync(DbClient dbClient, long? deletedVersionId = null, IReadOnlyCollection<string> versionDates = null);
     Task<IReadOnlyList<int>> GetFileIdsForDeleteSingleAsync(DbClient dbClient, string fileFilter, string pathFilter);
     Task<DbDataReader> GetFileVersionsForDeleteSingleAsync(DbClient dbClient, int fileId);
     Task<DbDataReader> GetFileVersionsExclusiveToVersionsForDeleteSingleAsync(DbClient dbClient, int fileId, IReadOnlyList<int> versionIds);

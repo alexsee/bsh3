@@ -137,9 +137,7 @@ public class DeleteJob : Job
                 }
                 catch (Exception ex)
                 {
-                    var fileExceptionEntry = AddFileErrorToList(new FileTableRow() { FileName = file["fileName"].ToString(), FilePath = file["filePath"].ToString() }, ex);
-
-                    _logger.Error(ex.InnerException, "File {FileName} could not be deleted. {Exception}", file["fileName"].ToString(), fileExceptionEntry);
+                    AddDeletionErrorToList(file["fileName"].ToString(), file["filePath"].ToString(), ex);
                     failedFileVersionIds.Add(fileVersionId);
                     continue;
                 }
@@ -149,11 +147,6 @@ public class DeleteJob : Job
 
             // Once finalization starts, complete it and report the committed outcome.
             canceledBeforeMetadataCleanup = cancellationToken.IsCancellationRequested;
-            if (!canceledBeforeMetadataCleanup)
-            {
-                deletedFileVersionIds.AddRange(failedFileVersionIds);
-            }
-
             dbClient.BeginTransaction();
             await backupMutationRepository.DeleteFileVersionsAsync(dbClient, deletedFileVersionIds);
             if (canceledBeforeMetadataCleanup)
@@ -162,8 +155,12 @@ public class DeleteJob : Job
             }
             else
             {
-                await backupMutationRepository.DeleteVersionMetadataAsync(dbClient, version);
+                // The backup stays in the list until all its files are deleted.
+                await backupMutationRepository.DeleteVersionMetadataAsync(dbClient, version, failedFileVersionIds);
             }
+
+            // A file can be damaged after a failed deletion.
+            await backupMutationRepository.SetFileVersionsUsableAsync(dbClient, failedFileVersionIds, usable: false);
 
             dbClient.CommitTransaction();
 
@@ -173,16 +170,19 @@ public class DeleteJob : Job
                 await new UnfinishedBackups(dbClient, storage, versionQueryRepository, backupMutationRepository, DeleteFileFromDevice)
                     .RemoveAllAsync();
             }
+
+            if (!cancellationToken.IsCancellationRequested)
+            {
+                // Every check needs several requests on FTP, so only the affected directories are checked there.
+                var versionDates = files.Tables[0].Rows.Cast<DataRow>().Select(file => file["versionDate"].ToString()).ToHashSet();
+                await DeleteOrphanedStorageFoldersAsync(
+                    dbClient, storage.Kind == StorageProviderKind.Ftp ? version : null, versionDates, cancellationToken);
+            }
         }
 
         if (FileErrorList.Count > 0)
         {
             _logger.Error("{NumFiles} could not be deleted to device.", FileErrorList.Count);
-        }
-
-        if (storage.Kind == StorageProviderKind.LocalFileSystem && !cancellationToken.IsCancellationRequested)
-        {
-            await DeleteOrphanedStorageFoldersAsync(cancellationToken);
         }
 
         BumpStorageVersion();
@@ -204,14 +204,14 @@ public class DeleteJob : Job
             return;
         }
 
-        _logger.Information("Deletion of backup {Version} successfully.", Version);
+        _logger.Information("Deletion of backup {Version} finished. {NumFiles} files remain.", Version, FileErrorList.Count);
         ReportState(FileErrorList.Count > 0 ? JobState.ERROR : JobState.FINISHED);
     }
 
-    private async Task DeleteOrphanedStorageFoldersAsync(CancellationToken cancellationToken)
+    private async Task DeleteOrphanedStorageFoldersAsync(
+        DbClient dbClient, long? deletedVersionId, IReadOnlyCollection<string> versionDates, CancellationToken cancellationToken)
     {
-        using var dbClient = dbClientFactory.CreateDbClient();
-        using var reader = await versionQueryRepository.GetOrphanedVersionDatesAsync(dbClient);
+        using var reader = await versionQueryRepository.GetOrphanedVersionDatesAsync(dbClient, deletedVersionId, versionDates);
 
         // Poll between rows so cancellation still reaches the database upload.
         while (!cancellationToken.IsCancellationRequested && await reader.ReadAsync(CancellationToken.None))

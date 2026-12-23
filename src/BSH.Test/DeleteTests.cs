@@ -120,8 +120,36 @@ public class DeleteTests
 
         Assert.That(deleteJob.FileErrorList.Count, Is.EqualTo(1));
 
+        // The backup stays in the list until all its files are deleted.
         using var dbClient = dbClientFactory.CreateDbClient();
-        Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT versionStatus FROM versiontable WHERE versionID = 1")), Is.EqualTo(1));
+        Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT versionStatus FROM versiontable WHERE versionID = 1")), Is.EqualTo(0));
+        Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM filelink WHERE versionID = 1")), Is.EqualTo(1));
+        Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT fileStatus FROM fileversiontable")), Is.EqualTo(0));
+    }
+
+    [TestCase(null)]
+    [TestCase(1)]
+    public async Task DeleteSingle_KeepsAFileThatCannotBeDeletedUntilALaterDeletion(int? versionId)
+    {
+        await SeedVersionAsync(1, "01-01-2021 00-00-00");
+        await SeedFileForVersionAsync(1, 1, 1, "plain.txt", @"\docs\", 1, "");
+        IReadOnlyList<int> versionIds = versionId is { } id ? [id] : null;
+
+        using (var failingJob = CreateDeleteSingleJob(new RecordingDeleteStorage(throwOnDelete: true)))
+        {
+            await failingJob.DeleteSingleAsync("plain.txt", @"\docs\", versionIds);
+            Assert.That(failingJob.FileErrorList, Has.Count.EqualTo(1));
+        }
+
+        var remaining = (await queryManager.GetFilesByVersionAsync("1", @"\docs\")).Single();
+        Assert.That(remaining.FileStatus, Is.EqualTo("0"));
+
+        using var job = CreateDeleteSingleJob(new RecordingDeleteStorage());
+        await job.DeleteSingleAsync("plain.txt", @"\docs\", versionIds);
+
+        using var dbClient = dbClientFactory.CreateDbClient();
+        Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM fileversiontable")), Is.Zero);
+        Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM filetable")), Is.Zero);
     }
 
     [Test]
@@ -355,18 +383,21 @@ public class DeleteTests
         Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM filelink WHERE versionID = 1")), Is.EqualTo(1));
     }
 
-    [Test]
-    public async Task DeleteVersion_CleansOrphanedStorageDirectory()
+    [TestCase(StorageProviderKind.LocalFileSystem)]
+    [TestCase(StorageProviderKind.Ftp)]
+    public async Task DeleteVersion_CleansOrphanedStorageDirectory(StorageProviderKind storageKind)
     {
         const string versionDate = "01-01-2021 00-00-00";
+        await JobSeedHelper.SeedVersionAsync(dbClientFactory, 2, "02-01-2021 00-00-00");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 2, "other.txt", @"\docs\", 1, "");
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
         await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 1, "");
 
-        var storage = new StorageMock();
+        var storage = new StorageMock { Kind = storageKind };
         using var deleteJob = CreateDeleteJob(storage, "1");
         await deleteJob.DeleteAsync();
 
-        Assert.That(storage.DeletedDirectories, Does.Contain(versionDate));
+        Assert.That(storage.DeletedDirectories, Is.EqualTo(new[] { versionDate }));
         Assert.That(storage.UploadDatabaseFileCalls, Is.EqualTo(1));
     }
 
@@ -480,6 +511,35 @@ public class DeleteTests
             _ => 3L
         };
         Assert.That(await GetReusableFileVersionsAsync(), Is.EqualTo(new[] { 1L, 2L }.Where(id => id != deletedFileVersion)));
+    }
+
+    [Test]
+    [Category("Smoke")]
+    public async Task CancelAfterAFailedFile_OnlyMakesUntouchedFilesUsableAgain([Values] bool entireBackup)
+    {
+        await SeedVersionAsync(1, "01-01-2021 00-00-00");
+        await SeedFileForVersionAsync(1, 1, 1, "a.txt", @"\docs\", 1, "");
+        await SeedFileForVersionAsync(2, 2, 1, "b.txt", @"\docs\", 1, "");
+        await SeedFileForVersionAsync(3, 3, 1, "c.txt", @"\docs\", 1, "");
+
+        using var cancellation = new CancellationTokenSource();
+        var storage = new RecordingDeleteStorage(throwOnDelete: true) { OnPlainDelete = cancellation.Cancel };
+        string failedFile;
+        if (entireBackup)
+        {
+            using var job = CreateDeleteJob(storage, "1");
+            await job.DeleteAsync(cancellation.Token);
+            failedFile = job.FileErrorList.Single().File.FileName;
+        }
+        else
+        {
+            using var job = CreateDeleteSingleJob(storage);
+            await job.DeleteSingleAsync(string.Empty, @"\docs\", null, cancellation.Token);
+            failedFile = job.FileErrorList.Single().File.FileName;
+        }
+
+        var failedFileVersion = failedFile[0] - 'a' + 1L;
+        Assert.That(await GetReusableFileVersionsAsync(), Is.EqualTo(new[] { 1L, 2L, 3L }.Where(id => id != failedFileVersion)));
     }
 
     private async Task<List<long>> GetReusableFileVersionsAsync()
@@ -851,6 +911,7 @@ public class DeleteTests
             DeletedEncrypted.Add(remoteFile);
         }
 
+        public bool FileExists(string remoteFile) => true;
         public long? GetFileSize(string remoteFile) => null;
         public bool DeleteDirectory(string remoteDirectory) => true;
         public bool RenameDirectory(string remoteDirectorySource, string remoteDirectoryTarget) => true;

@@ -15,6 +15,7 @@ using Brightbits.BSH.Engine.Contracts.Repo;
 using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Models;
+using Brightbits.BSH.Engine.Properties;
 using Brightbits.BSH.Engine.Providers.Ports;
 using Brightbits.BSH.Engine.Storage;
 using Serilog;
@@ -86,6 +87,18 @@ public abstract class Job : IDisposable
 
         FileErrorList.Add(fileExceptionEntry);
         return fileExceptionEntry;
+    }
+
+    /// <summary>
+    /// Adds a file that could not be deleted. The message tells the user that the file is still in the backup.
+    /// </summary>
+    protected void AddDeletionErrorToList(string fileName, string filePath, Exception ex)
+    {
+        var cause = ex.InnerException ?? ex;
+        _logger.Error(cause, "File {FileName} could not be deleted.", fileName);
+        AddFileErrorToList(
+            new FileTableRow { FileName = fileName, FilePath = filePath },
+            new FileNotProcessedException(new IOException(string.Format(Resources.ERROR_DELETE_FILE, cause.Message), cause)));
     }
 
     private void ForEachObserver(Action<IJobReport> report)

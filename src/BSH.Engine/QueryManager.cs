@@ -28,13 +28,14 @@ public class QueryManager : IQueryManager
 
     /// <summary>
     /// The backup that stored a file, for queries that join versiontable by filePackage. A negative status
-    /// marks a folder of an unfinished backup whose files the backup with that ID took over.
+    /// marks a folder with another date than the backup with that ID, which owns the files in it.
     /// </summary>
     private const string StoringVersion =
         "(CASE WHEN versiontable.versionStatus < 0 THEN -versiontable.versionStatus ELSE fileversiontable.filePackage END)";
 
     private static readonly string VersionsQuery =
-        "SELECT v.*, (SELECT SUM(fileSize) FROM fileversiontable WHERE " + StoredBy("v.versionID") + ") AS versionSize " +
+        "SELECT v.*, (SELECT SUM(fileSize) FROM fileversiontable WHERE " + StoredBy("v.versionID") + ") AS versionSize, " +
+        "v.versionID IN (SELECT l.versionID FROM fileversiontable f INNER JOIN filelink l ON l.fileversionID = f.fileversionID WHERE f.fileStatus = 0) AS hasUnusableFiles " +
         "FROM versiontable AS v WHERE v.versionStatus = 0 ORDER BY v.versionID ";
     private const string FilesByVersionQuery =
         "SELECT " +

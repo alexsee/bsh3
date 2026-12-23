@@ -85,13 +85,49 @@ public class ScheduledBackupRunnerTests
         Assert.That(run.ErrorsShown, Is.EqualTo(1));
     }
 
-    [TestCase(true, false)]
-    [TestCase(false, true)]
-    public async Task InsufficientSpace_StopsWhenADeletionDoesNotSucceed(bool hasErrors, bool canceled)
+    [Test]
+    public async Task InsufficientSpace_ABackupThatCannotBeDeletedDoesNotBlockTheOthers()
+    {
+        var run = new Run(ScheduleRetentionMode.Interval, DiskFull, Success)
+        {
+            DeletionResults = new Queue<JobSessionResult>([Failure, Success, Failure])
+        };
+
+        await run.ExecuteAsync();
+
+        Assert.That(run.Steps.Take(4), Is.EqualTo(new[] { "backup (deferred)", "delete oldest", "delete older", "backup" }));
+        Assert.That(run.ErrorsShown, Is.Zero);
+    }
+
+    [Test]
+    public async Task PartlyDeletedBackup_DoesNotReplaceACompleteOne(
+        [Values(ScheduleRetentionMode.Automatic, ScheduleRetentionMode.Interval)] ScheduleRetentionMode mode)
+    {
+        var run = new Run(mode, Success);
+        run.Versions.Single(version => version.Id == "newest").HasUnusableFiles = true;
+
+        await run.ExecuteAsync();
+
+        Assert.That(run.Steps, Is.EqualTo(new[] { "backup (deferred)", "delete oldest" }));
+    }
+
+    [Test]
+    public async Task PartlyDeletedBackup_IsDeletedAgainWhenItIsExpired()
+    {
+        var run = new Run(ScheduleRetentionMode.Automatic, Success);
+        run.Versions.Single(version => version.Id == "older").HasUnusableFiles = true;
+
+        await run.ExecuteAsync();
+
+        Assert.That(run.Steps, Is.EqualTo(new[] { "backup (deferred)", "delete oldest", "delete older" }));
+    }
+
+    [Test]
+    public async Task InsufficientSpace_StopsWhenADeletionIsCanceled([Values] bool hasErrors)
     {
         var run = new Run(ScheduleRetentionMode.Interval, DiskFull)
         {
-            DeletionResults = new Queue<JobSessionResult>([Success, new() { Started = true, HasErrors = hasErrors, Canceled = canceled }])
+            DeletionResults = new Queue<JobSessionResult>([Success, new() { Started = true, HasErrors = hasErrors, Canceled = true }])
         };
         run.Versions.Add(new VersionDetails { Id = "third", CreationDate = run.Versions[0].CreationDate.AddMinutes(-1) });
 
