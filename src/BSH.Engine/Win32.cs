@@ -8,17 +8,16 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using Brightbits.BSH.Engine.Models;
+using Microsoft.Win32.SafeHandles;
 using Serilog;
 
 namespace Brightbits.BSH.Engine;
 
 public class Win32Stuff
 {
-    [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
-    static extern EXECUTION_STATE SetThreadExecutionState(EXECUTION_STATE esFlags);
-
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
-    private static extern long GetVolumeInformation(
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetVolumeInformation(
         string PathName,
         StringBuilder VolumeNameBuffer,
         UInt32 VolumeNameSize,
@@ -27,23 +26,6 @@ public class Win32Stuff
         ref UInt32 FileSystemFlags,
         StringBuilder FileSystemNameBuffer,
         UInt32 FileSystemNameSize);
-
-    // Single timer used to periodically refresh system required state
-    // Using legacy non-nullable context; avoid nullable annotation for compatibility.
-    private static System.Timers.Timer _awakeTimer;
-    private static readonly object _awakeLock = new();
-    private static int _awakeRefCount = 0; // number of active requests to keep system awake
-
-    [FlagsAttribute]
-    public enum EXECUTION_STATE : uint
-    {
-        ES_AWAYMODE_REQUIRED = 0x00000040,
-        ES_CONTINUOUS = 0x80000000,
-        ES_DISPLAY_REQUIRED = 0x00000002,
-        ES_SYSTEM_REQUIRED = 0x00000001
-        // Legacy flag, should not be used.
-        // ES_USER_PRESENT = 0x00000004
-    }
 
     public const uint FILE_ATTRIBUTE_NORMAL = 0x00000080;
     public const uint SHGFI_DISPLAYNAME = 0x000000200;     // get display name
@@ -182,11 +164,11 @@ public class Win32Stuff
         var file_system_flags = new UInt32();
         var sb_file_system_name = new StringBuilder(256);
 
-        if (GetVolumeInformation(pathName, sb_volume_name,
+        if (!GetVolumeInformation(pathName, sb_volume_name,
             (UInt32)sb_volume_name.Capacity, ref serial_number,
             ref max_component_length, ref file_system_flags,
             sb_file_system_name,
-            (UInt32)sb_file_system_name.Capacity) == 0)
+            (UInt32)sb_file_system_name.Capacity))
         {
             return null;
         }
@@ -196,80 +178,68 @@ public class Win32Stuff
         }
     }
 
-    public static void KeepSystemAwake(bool keepDisplayOn = false, bool awayMode = false)
+    /// <summary>
+    /// Prevents automatic sleep until the returned request is disposed. Unlike SetThreadExecutionState,
+    /// the request does not belong to a thread, so a job can end on another thread than it started on.
+    /// </summary>
+    /// <returns>The request, or null if Windows rejected it.</returns>
+    public static IDisposable KeepSystemAwake()
     {
-        // Reference counting ensures multiple jobs can request wake without interfering.
-        lock (_awakeLock)
+        var context = new REASON_CONTEXT
         {
-            _awakeRefCount++;
+            Version = POWER_REQUEST_CONTEXT_VERSION,
+            Flags = POWER_REQUEST_CONTEXT_SIMPLE_STRING,
+            SimpleReasonString = "Backup Service Home"
+        };
 
-            // Always perform a refresh immediately to reset idle timer for each caller.
-            var flags = EXECUTION_STATE.ES_SYSTEM_REQUIRED | EXECUTION_STATE.ES_CONTINUOUS;
-            if (keepDisplayOn)
-            {
-                flags |= EXECUTION_STATE.ES_DISPLAY_REQUIRED;
-            }
-            if (awayMode)
-            {
-                flags |= EXECUTION_STATE.ES_AWAYMODE_REQUIRED;
-            }
+        var request = PowerCreateRequest(ref context);
+        if (!request.IsInvalid && PowerSetRequest(request, PowerRequestSystemRequired))
+        {
+            return request;
+        }
 
-            SetThreadExecutionState(flags);
+        Log.Warning("Automatic sleep could not be prevented (error {ErrorCode}).", Marshal.GetLastWin32Error());
+        request.Dispose();
+        return null;
+    }
 
-            // Start timer only once when first caller arrives
-            if (_awakeRefCount == 1)
-            {
-                // Refresh more frequently than the shortest conceivable sleep idle (use 30s)
-                _awakeTimer = new System.Timers.Timer(30000);
-                _awakeTimer.AutoReset = true;
-                _awakeTimer.Elapsed += (_, _) =>
-                {
-                    lock (_awakeLock)
-                    {
-                        if (_awakeRefCount > 0)
-                        {
-                            // Refresh just system required; ES_CONTINUOUS keeps previous state.
-                            SetThreadExecutionState(flags);
-                        }
-                    }
-                };
-                _awakeTimer.Start();
-            }
+    private const uint POWER_REQUEST_CONTEXT_VERSION = 0;
+    private const uint POWER_REQUEST_CONTEXT_SIMPLE_STRING = 0x1;
+    private const int PowerRequestSystemRequired = 1;
+
+    // The native structure ends with a union whose larger member is not used here.
+    [StructLayout(LayoutKind.Sequential, Size = 32)]
+    private struct REASON_CONTEXT
+    {
+        public uint Version;
+        public uint Flags;
+        [MarshalAs(UnmanagedType.LPWStr)]
+        public string SimpleReasonString;
+    }
+
+    private sealed class PowerRequestHandle() : SafeHandleMinusOneIsInvalid(ownsHandle: true)
+    {
+        protected override bool ReleaseHandle()
+        {
+            PowerClearRequest(handle, PowerRequestSystemRequired);
+            return CloseHandle(handle);
         }
     }
 
-    public static void AllowSystemSleep()
-    {
-        lock (_awakeLock)
-        {
-            if (_awakeRefCount == 0)
-            {
-                return; // nothing to release
-            }
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern PowerRequestHandle PowerCreateRequest(ref REASON_CONTEXT context);
 
-            _awakeRefCount--;
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool PowerSetRequest(PowerRequestHandle powerRequest, int requestType);
 
-            if (_awakeRefCount == 0)
-            {
-                try
-                {
-                    _awakeTimer?.Stop();
-                    _awakeTimer?.Dispose();
-                }
-                catch (Exception ex)
-                {
-                    Log.Warning(ex, "Win32.AllowSystemSleep ignored an exception.");
-                }
-                finally
-                {
-                    _awakeTimer = null;
-                }
+    [DllImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool PowerClearRequest(IntPtr powerRequest, int requestType);
 
-                // Clear continuous requirement so system can sleep again.
-                SetThreadExecutionState(EXECUTION_STATE.ES_CONTINUOUS);
-            }
-        }
-    }
+    [DllImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseHandle(IntPtr handle);
 
     public static List<ExplorerWindow> GetWindowsExplorerPaths()
     {

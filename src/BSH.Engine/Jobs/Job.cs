@@ -39,7 +39,7 @@ public abstract class Job : IDisposable
 
     private readonly List<IJobReport> observers = new();
     private bool disposed;
-    private bool keepsSystemAwake;
+    private IDisposable awakeRequest;
 
     private static readonly CultureInfo JobCulture = CultureInfo.GetCultureInfo("de-DE");
     private const string VersionDateFormat = "dd-MM-yyyy HH-mm-ss";
@@ -202,11 +202,7 @@ public abstract class Job : IDisposable
         }
         finally
         {
-            if (keepsSystemAwake)
-            {
-                keepsSystemAwake = false;
-                Win32Stuff.AllowSystemSleep();
-            }
+            awakeRequest?.Dispose();
         }
 
         GC.SuppressFinalize(this);
@@ -214,8 +210,7 @@ public abstract class Job : IDisposable
 
     protected void KeepSystemAwake()
     {
-        Win32Stuff.KeepSystemAwake();
-        keepsSystemAwake = true;
+        awakeRequest ??= Win32Stuff.KeepSystemAwake();
     }
 
     /// <summary>
