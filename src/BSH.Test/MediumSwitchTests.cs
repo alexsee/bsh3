@@ -204,6 +204,9 @@ public class MediumSwitchTests
     public async Task ChangingTheTargetWithoutBackupsRemovesUnfinishedBackups(bool oldMediumAvailable)
     {
         await context.DbFactory.ExecuteNonQueryAsync("UPDATE versiontable SET versionStatus = 2");
+
+        // Windows compares the serial number with the real volume and would reject the made-up one.
+        context.ConfigurationManager.MediaVolumeSerial = "";
         var hiddenFolder = Path.Combine(oldFolder, "01-01-2021 00-00-00");
         if (oldMediumAvailable)
         {
