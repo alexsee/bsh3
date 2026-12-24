@@ -26,6 +26,7 @@ namespace BSH.Test.Integration;
 [Category("Smoke")]
 public class ResumableBackupTests
 {
+    private readonly TestClock clock = new();
     private EngineJobTestContext context;
     private string sourceDir;
     private string backupDir;
@@ -242,8 +243,7 @@ public class ResumableBackupTests
 
     private async Task InterruptAsync(IStorageProvider storage, int stopAtFile, bool fullBackup = false)
     {
-        // Backup folders are named by second.
-        await Task.Delay(1100);
+        clock.Advance();
         using var interruption = new CancellationTokenSource();
         using var job = CreateBackupJob(storage);
         job.FullBackup = fullBackup;
@@ -254,8 +254,7 @@ public class ResumableBackupTests
 
     private async Task RunBackupAsync(bool fullBackup = false)
     {
-        // Backup folders are named by second.
-        await Task.Delay(1100);
+        clock.Advance();
         using var job = CreateBackupJob(CreateStorage());
         job.FullBackup = fullBackup;
         await job.BackupAsync(CancellationToken.None);
@@ -276,6 +275,7 @@ public class ResumableBackupTests
         Title = "Resume",
         Description = "",
         ProgressDelay = TimeSpan.Zero,
+        Clock = clock.Now,
     };
 
     private async Task AssertRestoreMatchesSourceAsync()
