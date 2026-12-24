@@ -16,6 +16,7 @@ public sealed partial class BrowserPage : Page
 {
     private XamlRoot? iconXamlRoot;
     private double iconRasterizationScale;
+    private double reloadScrollOffset;
 
     public BrowserViewModel ViewModel { get; } = App.GetService<BrowserViewModel>();
 
@@ -24,6 +25,8 @@ public sealed partial class BrowserPage : Page
         InitializeComponent();
         Loaded += BrowserPage_Loaded;
         Unloaded += BrowserPage_Unloaded;
+        ViewModel.ListingReloading += ViewModel_ListingReloading;
+        ViewModel.ListingReloaded += ViewModel_ListingReloaded;
     }
 
     private async void BrowserPage_Loaded(object sender, RoutedEventArgs e)
@@ -65,6 +68,19 @@ public sealed partial class BrowserPage : Page
         iconRasterizationScale = scale;
         var dpi = (uint)Math.Round(scale * 96);
         await BrowserIconAssignment.AssignAsync(ViewModel.Items.ToArray(), dpi);
+    }
+
+    private void ViewModel_ListingReloading(object? sender, EventArgs e)
+    {
+        reloadScrollOffset = FilesListView.FindDescendant<ScrollViewer>()?.VerticalOffset ?? 0;
+    }
+
+    private void ViewModel_ListingReloaded(object? sender, EventArgs e)
+    {
+        // The reset scrolls the list to the top. Lay out the new rows first, because
+        // ChangeView limits the offset to the current scroll range.
+        FilesListView.UpdateLayout();
+        FilesListView.FindDescendant<ScrollViewer>()?.ChangeView(null, reloadScrollOffset, null, disableAnimation: true);
     }
 
     private ListViewSelectionMode GetFilesSelectionMode(bool isMultiSelectMode) =>

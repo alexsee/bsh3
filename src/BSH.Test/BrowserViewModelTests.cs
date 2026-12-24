@@ -755,6 +755,46 @@ public class BrowserViewModelTests
     }
 
     [Test]
+    public async Task ReloadingTheShownFolderAnnouncesTheReloadAroundTheReset()
+    {
+        var viewModel = CreateViewModel();
+        viewModel.Versions.Add(Version("2"));
+        viewModel.Versions.Add(Version("1"));
+        viewModel.CurrentVersion = viewModel.Versions[0];
+        var events = RecordListingEvents(viewModel);
+
+        await viewModel.LoadVersionCommand.ExecuteAsync(null);
+        Assert.That(events, Is.EqualTo(new[] { "reset" }), "The first listing has no scroll position to keep.");
+
+        events.Clear();
+        viewModel.CurrentVersion = viewModel.Versions[1];
+        await viewModel.LoadVersionCommand.ExecuteAsync(null);
+        Assert.That(events, Is.EqualTo(new[] { "reloading", "reset", "reloaded" }));
+
+        events.Clear();
+        await viewModel.LoadFolderWithParamCommand.ExecuteAsync(
+            new FileOrFolderItem { Name = "docs", FullPath = @"source\docs" });
+        Assert.That(events, Is.EqualTo(new[] { "reset" }), "Another folder starts at the top.");
+    }
+
+    [Test]
+    public async Task RepeatingTheShownSearchAnnouncesTheReload()
+    {
+        var viewModel = CreateViewModel();
+        viewModel.CurrentVersion = Version("1");
+        await viewModel.LoadVersionCommand.ExecuteAsync(null);
+        var events = RecordListingEvents(viewModel);
+
+        viewModel.SearchTerms = "report";
+        await viewModel.CommitSearchCommand.ExecuteAsync(null);
+        await viewModel.CommitSearchCommand.ExecuteAsync(null);
+        viewModel.SearchTerms = "invoice";
+        await viewModel.CommitSearchCommand.ExecuteAsync(null);
+
+        Assert.That(events, Is.EqualTo(new[] { "reset", "reloading", "reset", "reloaded", "reset" }));
+    }
+
+    [Test]
     public async Task HighlightChangesSurvivesNavigationAndRecomputesForNewBackup()
     {
         var queryManager = HighlightQueryManager();
@@ -781,6 +821,15 @@ public class BrowserViewModelTests
         Assert.That(viewModel.CurrentFolderPath.Last().FullPath, Is.EqualTo(@"source\docs"));
         Assert.That(DimmedNames(viewModel), Is.EquivalentTo(new[] { "letters", "new.txt" }));
         Assert.That(queryManager.ChangedFolderCalls.Last(), Is.EqualTo(("1", @"source\docs")));
+    }
+
+    private static List<string> RecordListingEvents(BrowserViewModel viewModel)
+    {
+        var events = new List<string>();
+        viewModel.ListingReloading += (_, _) => events.Add("reloading");
+        viewModel.Items.CollectionChanged += (_, _) => events.Add("reset");
+        viewModel.ListingReloaded += (_, _) => events.Add("reloaded");
+        return events;
     }
 
     private static string[] DimmedNames(BrowserViewModel viewModel) =>
