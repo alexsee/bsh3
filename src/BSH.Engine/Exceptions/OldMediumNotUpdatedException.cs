@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
+using Brightbits.BSH.Engine.Properties;
 
 namespace Brightbits.BSH.Engine.Exceptions;
 
@@ -11,5 +12,5 @@ namespace Brightbits.BSH.Engine.Exceptions;
 public class OldMediumNotUpdatedException : Exception
 {
     public OldMediumNotUpdatedException(Exception innerException)
-        : base("The current backup medium could not be updated.", innerException) { }
+        : base(Resources.ERROR_OLD_MEDIUM_NOT_UPDATED, innerException) { }
 }

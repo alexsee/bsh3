@@ -2,10 +2,11 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
+using Brightbits.BSH.Engine.Properties;
 
 namespace Brightbits.BSH.Engine.Exceptions;
 
 public class PasswordRequiredException : Exception
 {
-    public PasswordRequiredException() : base() { }
+    public PasswordRequiredException() : base(Resources.ERROR_PASSWORD_REQUIRED) { }
 }

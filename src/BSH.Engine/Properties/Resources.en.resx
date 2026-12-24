@@ -141,6 +141,39 @@ Restore it to a folder you choose instead.</value>
 
 Two folders with the same name can't be backed up together, because their files would overwrite each other in the backup. Rename one of the folders, or remove it from the backup in the settings.</value>
   </data>
+  <data name="ERROR_DEVICE_WRONG_STATE" xml:space="preserve">
+    <value>The backup medium is not available because it contains a different backup state than this computer. To protect the backup, Backup Service Home does not write to this medium.</value>
+  </data>
+  <data name="ERROR_DEVICE_NOT_READY" xml:space="preserve">
+    <value>The backup medium is currently not available.</value>
+  </data>
+  <data name="ERROR_FILE_NOT_PROCESSED" xml:space="preserve">
+    <value>The file could not be copied from or to the backup medium.</value>
+  </data>
+  <data name="ERROR_FILE_NOT_PROCESSED_REASON" xml:space="preserve">
+    <value>The file could not be copied from or to the backup medium ({0}).</value>
+  </data>
+  <data name="ERROR_MEDIUM_NOT_EMPTY" xml:space="preserve">
+    <value>The backup medium already contains backups.</value>
+  </data>
+  <data name="ERROR_NO_SOURCE_FOLDER" xml:space="preserve">
+    <value>No folder is selected for the backup.</value>
+  </data>
+  <data name="ERROR_OLD_MEDIUM_NOT_UPDATED" xml:space="preserve">
+    <value>The current backup medium could not be updated.</value>
+  </data>
+  <data name="ERROR_PASSWORD_REQUIRED" xml:space="preserve">
+    <value>This backup needs its password.</value>
+  </data>
+  <data name="ERROR_TARGET_FOLDER_NOT_EMPTY" xml:space="preserve">
+    <value>The new backup folder already contains files.</value>
+  </data>
+  <data name="ERROR_TARGET_IS_DRIVE_ROOT" xml:space="preserve">
+    <value>Backups cannot be moved to the top level of a drive.</value>
+  </data>
+  <data name="ERROR_TASK_RUNNING" xml:space="preserve">
+    <value>A backup task is already running.</value>
+  </data>
   <data name="EXCEPTION_NEWER_DATABASE" xml:space="preserve">
     <value>The database was created by a newer version of Backup Service Home than the one installed. Install a newer version of Backup Service Home.</value>
   </data>

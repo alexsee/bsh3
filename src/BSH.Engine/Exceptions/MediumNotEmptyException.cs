@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
+using Brightbits.BSH.Engine.Properties;
 
 namespace Brightbits.BSH.Engine.Exceptions;
 
@@ -10,5 +11,5 @@ namespace Brightbits.BSH.Engine.Exceptions;
 /// </summary>
 public class MediumNotEmptyException : Exception
 {
-    public MediumNotEmptyException() : base("The backup medium already contains backups.") { }
+    public MediumNotEmptyException() : base(Resources.ERROR_MEDIUM_NOT_EMPTY) { }
 }
