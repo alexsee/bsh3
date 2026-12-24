@@ -472,7 +472,6 @@ namespace MRG.Controls.UI
         /// <param name="_objCircleCenter">The Circle center.</param>
         /// <param name="_intRadius">The radius.</param>
         /// <param name="_dblAngle">The angle.</param>
-        /// <returns></returns>
         private static PointF GetCoordinate(PointF _objCircleCenter, int _intRadius, double _dblAngle)
         {
             double dblAngle = Math.PI * _dblAngle / NumberOfDegreesInHalfCircle;
