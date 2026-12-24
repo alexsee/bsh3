@@ -79,7 +79,7 @@ public partial class frmDeleteSingleScope
         lstVersions.Items.Clear();
         foreach (var version in versions)
         {
-            lstVersions.Items.Add(new ListViewItem(version.CreationDate.ToLocalTime().ToString("g"))
+            lstVersions.Items.Add(new ListViewItem(version.CreationDate.ToString("g"))
             {
                 Tag = version.Id
             });
