@@ -9,8 +9,7 @@ using System.Runtime.InteropServices.WindowsRuntime;
 using System.Text;
 using System.Threading.Tasks;
 using BSH.MainApp.Utils;
-using Microsoft.UI.Dispatching;
-using Microsoft.UI.Xaml.Hosting;
+using BSH.Test.Helpers;
 using Microsoft.UI.Xaml.Media.Imaging;
 using NUnit.Framework;
 
@@ -108,13 +107,13 @@ public class FileSystemIconHelperTests
     [Test]
     public async Task GetFileIconAsync_DoesNotCreateOrDeleteExtensionNamedAppDataFile()
     {
-        await RunOnXamlThreadAsync(ProbeAppDataFile);
+        await XamlThread.RunAsync(ProbeAppDataFile);
     }
 
     [Test]
     public async Task GetFileIconAsync_DisplayDpiChangesResolutionAndCacheEntry()
     {
-        await RunOnXamlThreadAsync(() =>
+        await XamlThread.RunAsync(() =>
         {
             FileSystemIconHelpers.ClearIconCache();
             var standard = FileSystemIconHelpers.GetFileIconAsync("notes.txt", 16, 96).GetAwaiter().GetResult();
@@ -133,7 +132,7 @@ public class FileSystemIconHelperTests
     [Test]
     public async Task GetFileIconAsync_UncachedLookupsReleaseNativeHandles()
     {
-        await RunOnXamlThreadAsync(() =>
+        await XamlThread.RunAsync(() =>
         {
             using var process = Process.GetCurrentProcess();
             // Warm each shell list before measuring handles owned by our conversions.
@@ -158,30 +157,6 @@ public class FileSystemIconHelperTests
             var icon = FileSystemIconHelpers.GetFileIconAsync("notes.txt", size).GetAwaiter().GetResult();
             Assert.That(icon, Is.Not.Null);
             Assert.That(HasVisiblePixel(icon), Is.True);
-        }
-    }
-
-    private static async Task RunOnXamlThreadAsync(Action action)
-    {
-        var controller = DispatcherQueueController.CreateOnDedicatedThread();
-        try
-        {
-            await InvokeAsync(controller.DispatcherQueue, () =>
-            {
-                using var xaml = WindowsXamlManager.InitializeForCurrentThread();
-                try
-                {
-                    action();
-                }
-                finally
-                {
-                    FileSystemIconHelpers.ClearIconCache();
-                }
-            });
-        }
-        finally
-        {
-            await controller.ShutdownQueueAsync();
         }
     }
 
@@ -297,28 +272,6 @@ public class FileSystemIconHelperTests
         }
 
         return true;
-    }
-
-    private static Task InvokeAsync(DispatcherQueue queue, Action action)
-    {
-        var source = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        if (!queue.TryEnqueue(() =>
-            {
-                try
-                {
-                    action();
-                    source.SetResult();
-                }
-                catch (Exception ex)
-                {
-                    source.SetException(ex);
-                }
-            }))
-        {
-            source.SetException(new InvalidOperationException("Could not enqueue the icon probe."));
-        }
-
-        return source.Task;
     }
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

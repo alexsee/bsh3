@@ -10,6 +10,7 @@ using System.Xml.Linq;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Models;
 using BSH.MainApp.Services;
+using BSH.Test.Helpers;
 using NUnit.Framework;
 
 namespace BSH.Test;
@@ -19,7 +20,7 @@ namespace BSH.Test;
 /// </summary>
 public class WinUiResourceParityTests
 {
-    private static readonly string MainAppRoot = LocateMainAppRoot();
+    private static readonly string MainAppRoot = SourceTree.LocateMainAppRoot();
 
     private static readonly string EnglishResourcesPath =
         Path.Combine(MainAppRoot, "Strings", "en-us", "Resources.resw");
@@ -305,36 +306,5 @@ public class WinUiResourceParityTests
         }
 
         return keys.OrderBy(x => x).ToList();
-    }
-
-    private static string LocateMainAppRoot()
-    {
-        var dir = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
-        while (dir != null)
-        {
-            var candidate = Path.Combine(dir.FullName, "BSH.MainApp");
-            if (Directory.Exists(candidate))
-            {
-                return candidate;
-            }
-
-            var sibling = Path.Combine(dir.FullName, "..", "BSH.MainApp");
-            var siblingFull = Path.GetFullPath(sibling);
-            if (Directory.Exists(siblingFull))
-            {
-                return siblingFull;
-            }
-
-            dir = dir.Parent;
-        }
-
-        // Fallback for source-tree relative layout used by IDE runners.
-        var fromCwd = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "..", "BSH.MainApp"));
-        if (Directory.Exists(fromCwd))
-        {
-            return fromCwd;
-        }
-
-        throw new DirectoryNotFoundException("Could not locate BSH.MainApp directory for resource parity tests.");
     }
 }

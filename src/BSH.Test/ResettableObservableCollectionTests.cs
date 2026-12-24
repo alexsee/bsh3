@@ -15,7 +15,7 @@ public class ResettableObservableCollectionTests
     public void ReplaceAll_RaisesOneResetAndKeepsTheNewItems()
     {
         var collection = new ResettableObservableCollection<string> { "old" };
-        var actions = new System.Collections.Generic.List<NotifyCollectionChangedAction>();
+        var actions = new List<NotifyCollectionChangedAction>();
         collection.CollectionChanged += (_, e) => actions.Add(e.Action);
 
         collection.ReplaceAll(["a", "b", "c"]);

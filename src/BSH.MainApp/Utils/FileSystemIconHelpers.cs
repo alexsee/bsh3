@@ -209,7 +209,10 @@ public static class FileSystemIconHelpers
         return string.Concat(extension.ToLowerInvariant(), "_", size.ToString(CultureInfo.InvariantCulture));
     }
 
-    private static uint CurrentDisplayDpi()
+    /// <summary>
+    /// DPI of the active window, or the system DPI when no window is active.
+    /// </summary>
+    internal static uint CurrentDisplayDpi()
     {
         var dpi = GetDpiForWindow(GetActiveWindow());
         return dpi == 0 ? GetDpiForSystem() : dpi;

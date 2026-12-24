@@ -1,13 +1,10 @@
 // Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
-using System;
-using System.Collections.Generic;
 using System.Threading.Tasks;
 using BSH.MainApp.Models;
 using BSH.MainApp.Utils;
-using Microsoft.UI.Dispatching;
-using Microsoft.UI.Xaml.Hosting;
+using BSH.Test.Helpers;
 using NUnit.Framework;
 
 namespace BSH.Test;
@@ -17,7 +14,7 @@ public class BrowserIconAssignmentTests
     [Test]
     public async Task AssignAsync_ReusesIconsPerExtensionAndClearsFilesWithoutOne()
     {
-        await RunOnXamlThreadAsync(async () =>
+        await XamlThread.RunAsync(async () =>
         {
             FileSystemIconHelpers.ClearIconCache();
             var firstTxt = File("notes.txt");
@@ -45,7 +42,7 @@ public class BrowserIconAssignmentTests
     [Test]
     public async Task AssignAsync_WithDisplayDpi_ReusesIconsPerExtension()
     {
-        await RunOnXamlThreadAsync(async () =>
+        await XamlThread.RunAsync(async () =>
         {
             FileSystemIconHelpers.ClearIconCache();
             var first = File("notes.txt");
@@ -61,50 +58,4 @@ public class BrowserIconAssignmentTests
     }
 
     private static FileOrFolderItem File(string name) => new() { Name = name, IsFile = true };
-
-    private static async Task RunOnXamlThreadAsync(Func<Task> action)
-    {
-        var controller = DispatcherQueueController.CreateOnDedicatedThread();
-        try
-        {
-            await InvokeAsync(controller.DispatcherQueue, async () =>
-            {
-                using var xaml = WindowsXamlManager.InitializeForCurrentThread();
-                try
-                {
-                    await action();
-                }
-                finally
-                {
-                    FileSystemIconHelpers.ClearIconCache();
-                }
-            });
-        }
-        finally
-        {
-            await controller.ShutdownQueueAsync();
-        }
-    }
-
-    private static Task InvokeAsync(DispatcherQueue queue, Func<Task> action)
-    {
-        var source = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        if (!queue.TryEnqueue(async () =>
-            {
-                try
-                {
-                    await action();
-                    source.SetResult();
-                }
-                catch (Exception ex)
-                {
-                    source.SetException(ex);
-                }
-            }))
-        {
-            source.SetException(new InvalidOperationException("Could not enqueue the icon assignment."));
-        }
-
-        return source.Task;
-    }
 }

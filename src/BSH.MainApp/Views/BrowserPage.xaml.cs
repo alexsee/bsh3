@@ -77,6 +77,11 @@ public sealed partial class BrowserPage : Page
 
     private void ViewModel_ListingReloaded(object? sender, EventArgs e)
     {
+        if (reloadScrollOffset <= 0)
+        {
+            return;
+        }
+
         // The reset scrolls the list to the top. Lay out the new rows first, because
         // ChangeView limits the offset to the current scroll range.
         FilesListView.UpdateLayout();

@@ -8,7 +8,7 @@ namespace BSH.MainApp.Utils;
 
 /// <summary>
 /// Assigns shell icons to browser file rows. One lookup per extension keeps a large folder
-/// from repeating the same shell call for every file.
+/// from repeating a failed shell call for every file; the shared icon cache keeps only successes.
 /// </summary>
 internal static class BrowserIconAssignment
 {
@@ -18,42 +18,21 @@ internal static class BrowserIconAssignment
     /// </summary>
     public static async Task AssignAsync(IEnumerable<FileOrFolderItem> items, uint? displayDpi = null)
     {
-        var icons16 = new Dictionary<string, BitmapSource?>(StringComparer.OrdinalIgnoreCase);
-        var icons64 = new Dictionary<string, BitmapSource?>(StringComparer.OrdinalIgnoreCase);
+        var dpi = displayDpi ?? FileSystemIconHelpers.CurrentDisplayDpi();
+        var icons = new Dictionary<string, (BitmapSource? Icon16, BitmapSource? Icon64)>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var item in items)
+        foreach (var item in items.Where(x => x.IsFile))
         {
-            if (!item.IsFile)
+            var extension = Path.GetExtension(item.Name) ?? string.Empty;
+            if (!icons.TryGetValue(extension, out var pair))
             {
-                continue;
+                pair = (
+                    await FileSystemIconHelpers.GetFileIconAsync(item.Name, 16, dpi),
+                    await FileSystemIconHelpers.GetFileIconAsync(item.Name, 64, dpi));
+                icons[extension] = pair;
             }
 
-            var extension = Path.GetExtension(item.Name);
-            if (string.IsNullOrEmpty(extension))
-            {
-                item.Icon16 = null;
-                item.Icon64 = null;
-                continue;
-            }
-
-            if (!icons16.TryGetValue(extension, out var icon16))
-            {
-                icon16 = displayDpi is uint dpi
-                    ? await FileSystemIconHelpers.GetFileIconAsync(item.Name, 16, dpi)
-                    : await FileSystemIconHelpers.GetFileIconAsync(item.Name);
-                icons16[extension] = icon16;
-            }
-
-            if (!icons64.TryGetValue(extension, out var icon64))
-            {
-                icon64 = displayDpi is uint dpi
-                    ? await FileSystemIconHelpers.GetFileIconAsync(item.Name, 64, dpi)
-                    : await FileSystemIconHelpers.GetFileIconAsync(item.Name, 64);
-                icons64[extension] = icon64;
-            }
-
-            item.Icon16 = icon16;
-            item.Icon64 = icon64;
+            (item.Icon16, item.Icon64) = pair;
         }
     }
 }
