@@ -4,7 +4,7 @@ The Preview app checks this URL only:
 
 `https://updates.brightbits.de/backup_service_home/v4/auto_updater_beta.xml`
 
-That URL returned HTTP 404 when this feed was added. Upload `tools/updates/auto_updater_beta.xml` to that path after each Preview release.
+Upload `tools/updates/auto_updater_beta.xml` to that path after each Preview release.
 
 The `<url>` value must point to the Preview installer built by `tools/setup/Setup-WinUI.iss`, named `backupservicehome-<version>-win64.exe` and attached to the `preview-v<version>` GitHub release. Host the executable on `download.brightbits.de` or another public URL, then put that URL in `<url>`. Stable and Preview installers use the same filename format, so select the artifact from the Preview release.
 

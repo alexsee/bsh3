@@ -6,6 +6,9 @@
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RestoreLockedMode Condition="'$(ContinuousIntegrationBuild)' == 'true' Or '$(CI)' == 'true'">true</RestoreLockedMode>
+    <!-- NETSDK1100: lets Linux and macOS compile the Windows projects except BSH.MainApp and BSH.Test,
+         which need the Windows-only XAML compiler. -->
+    <EnableWindowsTargeting Condition="!$([MSBuild]::IsOSPlatform('Windows'))">true</EnableWindowsTargeting>
     <!-- CS9057: the compiler skips an analyzer built against a newer Roslyn. Fail the build
          instead of silently dropping the BSH async completion rules. -->
     <WarningsAsErrors>$(WarningsAsErrors);CS9057</WarningsAsErrors>
