@@ -34,9 +34,9 @@ public class EditJob : Job
 
     private readonly IBackupMutationRepository backupMutationRepository;
 
-    // All files of one backup are encrypted with the same password, so one file can prove it for the others.
-    private readonly HashSet<string> versionsWithProvenPassword = new(StringComparer.OrdinalIgnoreCase);
-    private readonly HashSet<string> versionsWithFailedDecryption = new(StringComparer.OrdinalIgnoreCase);
+    // All files in one folder come from the same backup run and are encrypted with the same password, so one file can prove it for the others.
+    private readonly HashSet<string> foldersWithProvenPassword = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> foldersWithFailedDecryption = new(StringComparer.OrdinalIgnoreCase);
 
     // Stored files that a decrypted file must not overwrite, because the backup still needs them.
     private HashSet<string> requiredPaths = [];
@@ -173,7 +173,7 @@ public class EditJob : Job
             var file = new EditableFile(
                 reader.GetString("fileName"),
                 reader.GetString("filePath"),
-                reader.GetString("versionDate"),
+                reader.GetString("fileFolder"),
                 reader.GetString("longfilename"),
                 reader.GetInt32("fileType"),
                 Convert.ToInt64(reader["fileversionid"]),
@@ -329,7 +329,7 @@ public class EditJob : Job
         // With a size, the content was decrypted and only storing it failed.
         if (check == null)
         {
-            versionsWithFailedDecryption.Add(file.VersionDate);
+            foldersWithFailedDecryption.Add(file.Folder);
         }
 
         return new IOException($"Storage failed to decrypt '{file.GetRemoteFilePath()}'.");
@@ -356,17 +356,17 @@ public class EditJob : Job
 
         if (padding >= MinimumProvingPadding)
         {
-            versionsWithProvenPassword.Add(file.VersionDate);
+            foldersWithProvenPassword.Add(file.Folder);
         }
 
-        if (versionsWithProvenPassword.Contains(file.VersionDate))
+        if (foldersWithProvenPassword.Contains(file.Folder))
         {
             return SizeCheck.Confirmed;
         }
 
-        if (versionsWithFailedDecryption.Contains(file.VersionDate))
+        if (foldersWithFailedDecryption.Contains(file.Folder))
         {
-            // Other files of this backup have another password, so this result can be a coincidence.
+            // Other files in this folder have another password, so this result can be a coincidence.
             // The answer can still change while other files are left.
             return SizeCheck.Doubtful;
         }
@@ -395,7 +395,7 @@ public class EditJob : Job
     private sealed record EditableFile(
         string FileName,
         string FilePath,
-        string VersionDate,
+        string Folder,
         string LongFileName,
         int FileType,
         long FileVersionId,
@@ -403,7 +403,7 @@ public class EditJob : Job
     {
         public string GetRemoteFilePath()
         {
-            return StoragePath.BuildRemoteFilePath(VersionDate, FilePath, FileName, LongFileName);
+            return StoragePath.BuildRemoteFilePath(Folder, FilePath, FileName, LongFileName);
         }
     }
 }

@@ -165,7 +165,7 @@ public class RestoreFileSafetyTests
         var table = new DataTable();
         table.Columns.Add("fileName", typeof(string));
         table.Columns.Add("filePath", typeof(string));
-        table.Columns.Add("versionDate", typeof(string));
+        table.Columns.Add("fileFolder", typeof(string));
         table.Columns.Add("longfilename", typeof(string));
         table.Columns.Add("fileType", typeof(int));
         table.Columns.Add("fileDateCreated", typeof(DateTime));

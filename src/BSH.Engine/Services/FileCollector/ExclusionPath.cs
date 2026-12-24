@@ -68,7 +68,7 @@ public static class ExclusionPath
         var isAmbiguous = segments.Length == 1
             || allSources.Any(source => source != owner
                 && !SourceRoot.IsDriveRoot(source)
-                && string.Equals(GetFolderName(source), segments[0], StringComparison.OrdinalIgnoreCase));
+                && string.Equals(SourceRoot.GetFolderName(source), segments[0], StringComparison.OrdinalIgnoreCase));
         if (!isAmbiguous)
         {
             return rule;
@@ -139,11 +139,5 @@ public static class ExclusionPath
     {
         return (path.TrimEnd(Separator) + Separator)
             .StartsWith(parent.TrimEnd(Separator) + Separator, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static string GetFolderName(string source)
-    {
-        var trimmed = source.TrimEnd(Separator);
-        return trimmed[(trimmed.LastIndexOf(Separator) + 1)..];
     }
 }

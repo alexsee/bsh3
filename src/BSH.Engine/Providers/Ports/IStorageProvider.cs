@@ -79,6 +79,7 @@ public interface IStorageProvider : IDisposable
     /// Returns true if the directory no longer exists. Returns false if it could not be deleted or
     /// the medium is not available.
     /// </summary>
+    /// <exception cref="System.ArgumentException">The name is empty.</exception>
     bool DeleteDirectory(string remoteDirectory);
 
     /// <summary>

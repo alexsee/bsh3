@@ -876,8 +876,8 @@ public class DeleteTests
         int fileType = 1)
     {
         await dbClientFactory.ExecuteNonQueryAsync(
-            "INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, longfilename) VALUES " +
-            $"({fileVersionId}, 1, {fileType}, '', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 123, {packageVersionId}, {fileId}, '{longFileName}')");
+            "INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, longfilename, fileFolder) VALUES " +
+            $"({fileVersionId}, 1, {fileType}, '', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 123, {packageVersionId}, {fileId}, '{longFileName}', (SELECT versionDate FROM versiontable WHERE versionID = {packageVersionId}))");
         await SeedFileLinkAsync(fileVersionId, packageVersionId);
     }
 

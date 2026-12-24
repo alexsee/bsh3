@@ -468,6 +468,46 @@ public class UnfinishedBackupSafetyTests
     }
 
     [Test]
+    public async Task FolderOfAReusedFile_IsDeletedWithFilesThatHaveNoEntry()
+    {
+        await InterruptAsync(stopAtFile: 2);
+        var folder = Directory.GetDirectories(backupDir).Single();
+
+        // A crash can leave a copied file without an entry.
+        await File.WriteAllTextAsync(Path.Combine(folder, "unknown.txt"), "copied before a crash");
+        await BackupAsync();
+        Assert.That(File.Exists(Path.Combine(folder, "unknown.txt")), Is.True, "This folder contains reused files.");
+
+        // Deleting single files does not delete folders. The next deletion must still find this one.
+        using (var job = new DeleteSingleJob(Storage(), context.DbFactory, context.QueryManager, context.ConfigurationManager,
+            context.VersionQueryRepository, context.BackupMutationRepository))
+        {
+            await job.DeleteSingleAsync("", @"\source\");
+        }
+
+        await DeleteAllVisibleAsync();
+
+        Assert.That(Directory.GetDirectories(backupDir), Is.Empty);
+    }
+
+    [Test]
+    public async Task FileWithoutAKnownFolder_IsCopiedAgainAndNeverDeletesTheWholeMedium()
+    {
+        await BackupAsync();
+        var damaged = (await context.QueryManager.GetLastBackupAsync()).Id;
+
+        // The migration leaves the folder empty if the backup of a file is missing in a damaged database.
+        await SqlAsync("UPDATE fileversiontable SET fileFolder = NULL WHERE fileversionID = (SELECT MIN(fileversionID) FROM fileversiontable)");
+        AdvanceClock();
+        await BackupAsync();
+        await AssertRestoreAsync();
+
+        await DeleteAsync(damaged);
+
+        await AssertRestoreAsync();
+    }
+
+    [Test]
     public async Task LeftoverFolderDeletedAfterItsFilesWereReused_NextBackupIsComplete()
     {
         await PrepareReusedFileOfKeptUnfinishedBackupAsync();
@@ -1096,9 +1136,9 @@ public class UnfinishedBackupSafetyTests
         var broken = new List<string>();
         using var dbClient = context.DbFactory.CreateDbClient();
         using var reader = await dbClient.ExecuteDataReaderAsync(CommandType.Text,
-            "SELECT v.versionID AS version, p.versionDate AS dir, t.filePath AS path, t.fileName AS name, f.fileSize AS size FROM versiontable v " +
+            "SELECT v.versionID AS version, f.fileFolder AS dir, t.filePath AS path, t.fileName AS name, f.fileSize AS size FROM versiontable v " +
             "JOIN filelink l ON l.versionID = v.versionID JOIN fileversiontable f ON f.fileversionID = l.fileversionID " +
-            "LEFT JOIN versiontable p ON p.versionID = f.filePackage JOIN filetable t ON t.fileID = f.fileID WHERE v.versionStatus = 0", null);
+            "JOIN filetable t ON t.fileID = f.fileID WHERE v.versionStatus = 0", null);
         while (await reader.ReadAsync())
         {
             var path = Path.Combine(backupDir, reader["dir"] + reader["path"].ToString().Replace('\\', '/') + reader["name"]);

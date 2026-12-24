@@ -553,6 +553,9 @@ public sealed class FtpStorage : Storage, IStorageProvider
 
     public bool DeleteDirectory(string remoteDirectory)
     {
+        // An empty name would delete the whole backup folder.
+        ArgumentException.ThrowIfNullOrWhiteSpace(remoteDirectory);
+
         var remotePath = GetFtpPath(Combine(folderPath, remoteDirectory));
         if (ftpClient.DirectoryExists(remotePath))
         {

@@ -53,6 +53,18 @@ public class BrowserContentServiceTests
         Assert.That(favorites.Select(x => x.Path), Is.EqualTo(new[] { "photos" }));
     }
 
+    [TestCase(@"\\server\share\data")]
+    [TestCase(@"\\server\share\projects\data")]
+    public async Task GetFavoritesAsync_NetworkSource_OpensTheStoredFolder(string source)
+    {
+        var service = CreateService(sourceFolder: "");
+        var version = new VersionDetails { Id = "1", Sources = source };
+
+        var favorites = await service.GetFavoritesAsync(version);
+
+        Assert.That(favorites.Select(x => (x.Name, x.Path)), Is.EqualTo(new[] { ("data", "data") }));
+    }
+
     [Test]
     public async Task GetUnchangedItemsAsync_ResolvesFoldersWithOneQueryPerListing()
     {

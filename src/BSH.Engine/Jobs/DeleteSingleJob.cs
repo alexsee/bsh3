@@ -149,7 +149,7 @@ public class DeleteSingleJob : Job
                     reader.GetString("fileName"),
                     reader.GetString("filePath"),
                     reader.GetString("longfilename"),
-                    reader.GetString("versionDate"),
+                    reader.GetString("fileFolder"),
                     reader.GetInt32("fileType").ToString()));
             }
 
@@ -179,7 +179,7 @@ public class DeleteSingleJob : Job
 
             try
             {
-                DeleteFileFromDevice(file.FileName, file.FilePath, file.LongFileName, file.VersionDate, file.FileType);
+                DeleteFileFromDevice(file.FileName, file.FilePath, file.LongFileName, file.Folder, file.FileType);
                 deletedFileVersionIds.Add(file.FileVersionId);
             }
             catch (FileNotProcessedException ex)
@@ -198,6 +198,6 @@ public class DeleteSingleJob : Job
         string FileName,
         string FilePath,
         string LongFileName,
-        string VersionDate,
+        string Folder,
         string FileType);
 }

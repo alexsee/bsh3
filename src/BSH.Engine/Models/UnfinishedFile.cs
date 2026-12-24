@@ -6,5 +6,5 @@ namespace Brightbits.BSH.Engine.Models;
 /// <summary>
 /// A file that an unfinished backup copied to the medium.
 /// </summary>
-/// <param name="VersionDate">Names the folder of the unfinished backup on the medium.</param>
-public sealed record UnfinishedFile(long FileVersionId, FileTypeKind FileType, string LongFileName, string VersionDate);
+/// <param name="Folder">The folder of the unfinished backup on the medium.</param>
+public sealed record UnfinishedFile(long FileVersionId, FileTypeKind FileType, string LongFileName, string Folder);

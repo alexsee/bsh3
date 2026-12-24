@@ -26,15 +26,8 @@ public class QueryManager : IQueryManager
 {
     private static readonly ILogger Logger = Log.ForContext<QueryManager>();
 
-    /// <summary>
-    /// The backup that stored a file, for queries that join versiontable by filePackage. A negative status
-    /// marks a folder with another date than the backup with that ID, which owns the files in it.
-    /// </summary>
-    private const string StoringVersion =
-        "(CASE WHEN versiontable.versionStatus < 0 THEN -versiontable.versionStatus ELSE fileversiontable.filePackage END)";
-
-    private static readonly string VersionsQuery =
-        "SELECT v.*, (SELECT SUM(fileSize) FROM fileversiontable WHERE " + StoredBy("v.versionID") + ") AS versionSize, " +
+    private const string VersionsQuery =
+        "SELECT v.*, (SELECT SUM(fileSize) FROM fileversiontable WHERE filePackage = v.versionID) AS versionSize, " +
         "v.versionID IN (SELECT l.versionID FROM fileversiontable f INNER JOIN filelink l ON l.fileversionID = f.fileversionID WHERE f.fileStatus = 0) AS hasUnusableFiles " +
         "FROM versiontable AS v WHERE v.versionStatus = 0 ORDER BY v.versionID ";
     private const string FilesByVersionQuery =
@@ -44,19 +37,19 @@ public class QueryManager : IQueryManager
         "fileversiontable.fileDateModified, " +
         "fileversiontable.fileDateCreated, " +
         "fileversiontable.fileSize, " +
-        StoringVersion + " AS filePackage, " +
+        "fileversiontable.filePackage, " +
         "fileversiontable.longfilename, " +
         "filetable.fileName, " +
         "filetable.filePath, " +
-        "versiontable.versionDate, " +
+        "fileversiontable.fileFolder, " +
         "filelink.versionID, " +
         "filetable.fileID " +
         "FROM " +
         "filelink " +
         "INNER JOIN fileversiontable On (filelink.fileversionID = fileversiontable.fileversionID) " +
         "INNER JOIN filetable On (fileversiontable.fileID = filetable.fileID) " +
-        "INNER JOIN versiontable On (versiontable.versionID = fileversiontable.filePackage) " +
-        "WHERE filelink.versionID = @versionID ";
+        // The folder is unknown if a damaged database has no entry for the backup that stored the file.
+        "WHERE filelink.versionID = @versionID AND fileversiontable.fileFolder IS NOT NULL ";
 
     private readonly IDbClientFactory dbClientFactory;
 
@@ -72,13 +65,6 @@ public class QueryManager : IQueryManager
         this.configurationManager = configurationManager;
         this.storageFactory = storageFactory;
     }
-
-    /// <summary>
-    /// Condition for the rows of fileversiontable that the given backup stored.
-    /// </summary>
-    private static string StoredBy(string versionId) =>
-        "(fileversiontable.filePackage = " + versionId + " OR fileversiontable.filePackage IN " +
-        "(SELECT versionID FROM versiontable WHERE versionStatus = -CAST(" + versionId + " AS INTEGER)))";
 
     public Task<VersionChangeStatistics> GetVersionChangeStatisticsAsync(string versionId) => Task.Run(async () =>
     {
@@ -287,8 +273,7 @@ public class QueryManager : IQueryManager
 
             using var reader = await dbClient.ExecuteDataReaderAsync(
                 CommandType.Text,
-                "SELECT filetable.fileID AS fileID, fileName, filePath, fileSize, fileDateCreated, fileDateModified, " + StoringVersion + " AS filePackage, fileType, fileStatus, versionDate, " +
-                "CASE WHEN versionStatus < 0 THEN (SELECT s.versionStatus FROM versiontable AS s WHERE s.versionID = -versiontable.versionStatus) ELSE versionStatus END AS versionStatus " +
+                "SELECT filetable.fileID AS fileID, fileName, filePath, fileSize, fileDateCreated, fileDateModified, filePackage, fileType, fileStatus, fileFolder, versionStatus " +
                 "FROM filetable, fileversiontable, versiontable " +
                 "WHERE versiontable.versionID = fileversiontable.filePackage " +
                 "AND filetable.fileID = fileversiontable.fileID " +
@@ -530,11 +515,10 @@ public class QueryManager : IQueryManager
         };
 
         using (var reader = await dbClient.ExecuteDataReaderAsync(CommandType.Text,
-            "SELECT fileversiontable.*, filetable.*, versiontable.versionDate, versiontable.versionStatus " +
-            "FROM filetable, fileversiontable, versiontable, filelink " +
+            "SELECT fileversiontable.*, filetable.* " +
+            "FROM filetable, fileversiontable, filelink " +
             "WHERE filelink.fileversionID = fileversiontable.fileversionID " +
             "AND filelink.versionID = @versionId " +
-            "AND fileversiontable.filePackage = versiontable.versionID " +
             "AND filetable.fileName = @fileName " +
             "AND filetable.filePath = @filePath " +
             "AND fileversiontable.fileID = filetable.fileID " +
@@ -594,7 +578,7 @@ public class QueryManager : IQueryManager
         };
         var result = await dbClient.ExecuteScalarAsync(
             CommandType.Text,
-            "SELECT COUNT(1) FROM fileversiontable, filetable WHERE filetable.fileID = fileversiontable.fileID AND " + StoredBy("@versionId") + " AND " + DeleteContentFilter.MatchDirectoryPrefix("filetable.filePath"),
+            "SELECT COUNT(1) FROM fileversiontable, filetable WHERE filetable.fileID = fileversiontable.fileID AND filePackage = @versionId AND " + DeleteContentFilter.MatchDirectoryPrefix("filetable.filePath"),
             parameters);
         return Convert.ToInt32(result) > 0;
     }
@@ -623,7 +607,7 @@ public class QueryManager : IQueryManager
             "FROM (SELECT substr(filetable.filePath, length(@folderPrefix) + 1) AS remainder " +
             "FROM fileversiontable " +
             "INNER JOIN filetable ON filetable.fileID = fileversiontable.fileID " +
-            "WHERE " + StoredBy("@versionId") + " " +
+            "WHERE fileversiontable.filePackage = @versionId " +
             "AND " + DeleteContentFilter.MatchDirectoryPrefix("filetable.filePath") + ") " +
             "WHERE instr(remainder, '\\') > 1",
             parameters);

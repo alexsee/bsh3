@@ -39,6 +39,12 @@ public class BackupService : IBackupService
     private readonly object currentTaskSync = new();
     private bool jobActive;
 
+    // Held by a medium check and by a job. A check writes a test file and closes the network connection,
+    // so it must not run while a job uses the medium.
+    private readonly SemaphoreSlim mediumAccess = new(1, 1);
+
+    private readonly Func<DateTime> clock;
+
     private string password;
 
     private DateTime lastMediaCheckDate;
@@ -55,7 +61,8 @@ public class BackupService : IBackupService
         IVssClient vssClient,
         IFileCollectorServiceFactory fileCollectorServiceFactory,
         IVersionQueryRepository versionQueryRepository,
-        IBackupMutationRepository backupMutationRepository)
+        IBackupMutationRepository backupMutationRepository,
+        Func<DateTime> clock = null)
     {
         ArgumentNullException.ThrowIfNull(configurationManager);
         ArgumentNullException.ThrowIfNull(queryManager);
@@ -74,29 +81,37 @@ public class BackupService : IBackupService
         this.fileCollectorServiceFactory = fileCollectorServiceFactory;
         this.versionQueryRepository = versionQueryRepository;
         this.backupMutationRepository = backupMutationRepository;
+        this.clock = clock ?? (() => DateTime.Now);
     }
 
     /// <inheritdoc />
-    public async Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true)
+    public async Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true, bool useRecentResult = true)
     {
-        using (var storage = storageFactory.GetCurrentStorageProvider())
+        await mediumAccess.WaitAsync();
+        try
         {
+            using var storage = storageFactory.GetCurrentStorageProvider();
+
             // have we checked before?
             // A successful read-only check says nothing about write access.
-            var cachedResultApplies = lastMediaCheckResult && (lastMediaCheckRequiredWriteAccess || !requireWriteAccess);
-            if (cachedResultApplies && storage.Kind != StorageProviderKind.Ftp && DateTime.Now.Subtract(lastMediaCheckDate).TotalSeconds < 30)
+            var cachedResultApplies = useRecentResult && lastMediaCheckResult && (lastMediaCheckRequiredWriteAccess || !requireWriteAccess);
+            if (cachedResultApplies && storage.Kind != StorageProviderKind.Ftp && clock().Subtract(lastMediaCheckDate).TotalSeconds < 30)
             {
-                lastMediaCheckDate = DateTime.Now;
-                return lastMediaCheckResult;
+                return true;
             }
 
-            // check
-            lastMediaCheckDate = DateTime.Now;
-            lastMediaCheckResult = await storage.CheckMedium(quickCheck, requireWriteAccess);
+            // The check can throw, for example for the wrong medium. An older success must not stay valid then.
+            lastMediaCheckResult = false;
+            var available = await storage.CheckMedium(quickCheck, requireWriteAccess);
+            lastMediaCheckDate = clock();
             lastMediaCheckRequiredWriteAccess = requireWriteAccess;
+            lastMediaCheckResult = available;
+            return available;
         }
-
-        return lastMediaCheckResult;
+        finally
+        {
+            mediumAccess.Release();
+        }
     }
 
     /// <summary>
@@ -502,9 +517,12 @@ public class BackupService : IBackupService
 
                 var task = Task.Run(async () =>
                 {
+                    var hasMediumAccess = false;
                     try
                     {
                         cancellationToken.ThrowIfCancellationRequested();
+                        await mediumAccess.WaitAsync(cancellationToken);
+                        hasMediumAccess = true;
                         await runAsync(job);
                     }
                     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -525,6 +543,11 @@ public class BackupService : IBackupService
                         }
                         finally
                         {
+                            if (hasMediumAccess)
+                            {
+                                mediumAccess.Release();
+                            }
+
                             lock (currentTaskSync)
                             {
                                 jobActive = false;

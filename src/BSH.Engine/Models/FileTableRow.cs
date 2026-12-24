@@ -61,6 +61,9 @@ public class FileTableRow
         get; set;
     }
 
+    /// <summary>
+    /// When the file was stored. This date names its folder on the medium. The backup can have a later date.
+    /// </summary>
     public DateTime FileVersionDate
     {
         get; set;
@@ -107,7 +110,7 @@ public class FileTableRow
             FilePackage = reader.GetInt32("filePackage").ToString(),
             FileType = reader.GetInt32("fileType").ToString(),
             FileStatus = reader.GetInt32("fileStatus").ToString(),
-            FileVersionDate = reader.GetDateTimeParsed("versionDate", "dd-MM-yyyy HH-mm-ss"),
+            FileVersionDate = reader.GetDateTimeParsed("fileFolder", "dd-MM-yyyy HH-mm-ss"),
             VersionStatus = reader.GetInt32("versionStatus").ToString()
         };
     }
@@ -124,7 +127,7 @@ public class FileTableRow
             FilePackage = reader.GetInt32("filePackage").ToString(),
             FileType = reader.GetInt32("fileType").ToString(),
             FileStatus = reader.GetInt32("fileStatus").ToString(),
-            FileVersionDate = reader.GetDateTimeParsed("versionDate", "dd-MM-yyyy HH-mm-ss"),
+            FileVersionDate = reader.GetDateTimeParsed("fileFolder", "dd-MM-yyyy HH-mm-ss"),
             FileLongFileName = reader.GetString("longfilename")
         };
     }

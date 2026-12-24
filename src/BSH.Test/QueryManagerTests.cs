@@ -73,9 +73,9 @@ public class QueryManagerTests
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (3, 2)");
 
         // file versions
-        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID) VALUES (1, 0, 1, 'hash1', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '1')");
-        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID) VALUES (2, 0, 1, 'hash1', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '2')");
-        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID) VALUES (3, 0, 1, 'hash1', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '3')");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, fileFolder) VALUES (1, 0, 1, 'hash1', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '1', (SELECT versionDate FROM versiontable WHERE versionID = 1))");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, fileFolder) VALUES (2, 0, 1, 'hash1', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '2', (SELECT versionDate FROM versiontable WHERE versionID = 1))");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, fileFolder) VALUES (3, 0, 1, 'hash1', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '3', (SELECT versionDate FROM versiontable WHERE versionID = 1))");
 
         // folders
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO foldertable (id, folder) VALUES (1, '\\source_3\\')");
@@ -344,7 +344,7 @@ public class QueryManagerTests
     {
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filetable (fileID, fileName, filePath) VALUES (4, 'very-long-name.txt', '\\source_1\\')");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (4, 1)");
-        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, longfilename) VALUES (4, 0, 3, 'hash4', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '4', 'stored-long-id')");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, longfilename, fileFolder) VALUES (4, 0, 3, 'hash4', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '4', 'stored-long-id', (SELECT versionDate FROM versiontable WHERE versionID = 1))");
 
         var storage = new StorageMock();
         queryManager = new QueryManager(dbClientFactory, configurationManager, new StorageFactoryMock(storage));
@@ -361,7 +361,7 @@ public class QueryManagerTests
     {
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filetable (fileID, fileName, filePath) VALUES (4, 'very-long-name.txt', '\\source_1\\')");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (4, 1)");
-        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, longfilename) VALUES (4, 0, 1, 'hash4', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '4', 'stored-long-id.txt')");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, longfilename, fileFolder) VALUES (4, 0, 1, 'hash4', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '4', 'stored-long-id.txt', (SELECT versionDate FROM versiontable WHERE versionID = 1))");
 
         var result = await queryManager.GetFileNameFromDriveAsync(1, "very-long-name.txt", "\\source_1\\", null);
 
@@ -374,7 +374,7 @@ public class QueryManagerTests
         var fileName = $"bsh-preview-{Guid.NewGuid():N}.txt";
         await dbClientFactory.ExecuteNonQueryAsync($"INSERT INTO filetable (fileID, fileName, filePath) VALUES (4, '{fileName}', '\\source_1\\')");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (4, 1)");
-        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, longfilename) VALUES (4, 0, 2, 'hash4', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '4', '')");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, longfilename, fileFolder) VALUES (4, 0, 2, 'hash4', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '4', '', (SELECT versionDate FROM versiontable WHERE versionID = 1))");
         queryManager = new QueryManager(dbClientFactory, configurationManager, new StorageFactoryMock(new StorageMock(failAllCopies: !copySucceeds)));
 
         var unrelatedFile = Path.Combine(Path.GetTempPath(), fileName);
@@ -415,8 +415,8 @@ public class QueryManagerTests
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (4, 1)");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (5, 1)");
 
-        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID) VALUES (4, 0, 1, 'hash4', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '4')");
-        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID) VALUES (5, 0, 1, 'hash5', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '5')");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, fileFolder) VALUES (4, 0, 1, 'hash4', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '4', (SELECT versionDate FROM versiontable WHERE versionID = 1))");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, fileFolder) VALUES (5, 0, 1, 'hash5', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '5', (SELECT versionDate FROM versiontable WHERE versionID = 1))");
 
         using var dbClient = dbClientFactory.CreateDbClient();
         using var reader = await versionQueryRepository.GetRestoreSingleFileAsync(dbClient, 1, "report_1%.txt", "\\source_%\\");
@@ -437,8 +437,8 @@ public class QueryManagerTests
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (4, 1)");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (5, 1)");
 
-        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID) VALUES (4, 0, 1, 'hash4', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '4')");
-        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID) VALUES (5, 0, 1, 'hash5', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '5')");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, fileFolder) VALUES (4, 0, 1, 'hash4', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '4', (SELECT versionDate FROM versiontable WHERE versionID = 1))");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, fileFolder) VALUES (5, 0, 1, 'hash5', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '5', (SELECT versionDate FROM versiontable WHERE versionID = 1))");
 
         var (path, isTemp) = await queryManager.GetFileNameFromDriveAsync(1, "report_1%.txt", "\\source_%\\", null);
 
@@ -452,8 +452,8 @@ public class QueryManagerTests
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filetable (fileID, fileName, filePath) VALUES (4, 'reportA12.txt', '\\source_X\\')");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filetable (fileID, fileName, filePath) VALUES (5, 'report_1%.txt', '\\source_%\\')");
 
-        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID) VALUES (4, 0, 1, 'hash4', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '4')");
-        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID) VALUES (5, 0, 1, 'hash5', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '5')");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, fileFolder) VALUES (4, 0, 1, 'hash4', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '4', (SELECT versionDate FROM versiontable WHERE versionID = 1))");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, fileFolder) VALUES (5, 0, 1, 'hash5', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '5', (SELECT versionDate FROM versiontable WHERE versionID = 1))");
 
         var versions = await queryManager.GetVersionsByFileAsync("report_1%.txt", "\\source_%\\");
 
@@ -488,7 +488,7 @@ public class QueryManagerTests
                 });
             await dbClient.ExecuteNonQueryAsync(
                 CommandType.Text,
-                "INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID) VALUES (@id, 0, 1, 'hashq', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, @fileId)",
+                "INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, fileFolder) VALUES (@id, 0, 1, 'hashq', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, @fileId, (SELECT versionDate FROM versiontable WHERE versionID = 1))",
                 new (string, object)[]
                 {
                     ("id", 99),
@@ -571,8 +571,8 @@ public class QueryManagerTests
             new (string, object)[] { ("id", id), ("name", fileName), ("path", filePath) });
         await dbClient.ExecuteNonQueryAsync(
             CommandType.Text,
-            "INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID) " +
-            "VALUES (@id, 0, 1, 'hash', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, @version, @fileId)",
+            "INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, fileFolder) " +
+            "VALUES (@id, 0, 1, 'hash', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, @version, @fileId, (SELECT versionDate FROM versiontable WHERE versionID = @version))",
             new (string, object)[] { ("id", id), ("version", versionId), ("fileId", id.ToString()) });
         await dbClient.ExecuteNonQueryAsync(
             CommandType.Text,
@@ -640,7 +640,7 @@ public class QueryManagerTests
     public async Task NumberOfFilesIgnoresFilesWithoutStoredVersionAndCountsEachFileOnce()
     {
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filetable (fileID, fileName, filePath) VALUES (4, 'leftover.txt', '\\source_1\\')");
-        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, filePackage, fileID) VALUES (4, 1, 1, 2, 1)");
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, filePackage, fileID, fileFolder) VALUES (4, 1, 1, 2, 1, (SELECT versionDate FROM versiontable WHERE versionID = 2))");
 
         Assert.That(await queryManager.GetNumberOfFilesAsync(), Is.EqualTo(3));
     }

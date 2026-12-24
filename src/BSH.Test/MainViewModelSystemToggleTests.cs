@@ -19,6 +19,7 @@ using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Helpers;
 using BSH.MainApp.Models;
 using BSH.MainApp.ViewModels;
+using BSH.MainApp.ViewModels.Windows;
 using BSH.Test.Fakes;
 using Microsoft.UI.Dispatching;
 using NUnit.Framework;
@@ -150,10 +151,44 @@ public class MainViewModelSystemToggleTests
         await WaitUntil(() => viewModel.HasActionItems);
     }
 
-    private async Task DrainDispatcherAsync()
+    [Test]
+    public async Task FastJob_UpdatesProgressOnceWhenTheUiIsBusy()
+    {
+        var configuration = new FakeConfigurationManager { DbStatus = "0" };
+        var overview = Create(configuration, new ScriptedOrchestration(configuration), new ToggleStatusService());
+        var statusWindow = new StatusViewModel(dispatcher.DispatcherQueue);
+        await DrainDispatcherAsync();
+
+        var overviewUpdates = 0;
+        var statusWindowUpdates = 0;
+        overview.PropertyChanged += (_, args) => overviewUpdates += args.PropertyName == nameof(MainViewModel.CurrentFilePath) ? 1 : 0;
+        statusWindow.PropertyChanged += (_, args) => statusWindowUpdates += args.PropertyName == nameof(StatusViewModel.CurrentFilePath) ? 1 : 0;
+
+        using var uiIsFree = new ManualResetEventSlim();
+        Assert.That(dispatcher.DispatcherQueue.TryEnqueue(() => uiIsFree.Wait(TimeSpan.FromSeconds(5))), Is.True);
+        for (var i = 1; i <= 1000; i++)
+        {
+            overview.ReportProgress(1000, i);
+            overview.ReportFileProgress($"file{i}.txt");
+            statusWindow.ReportProgress(1000, i);
+            statusWindow.ReportFileProgress($"file{i}.txt");
+        }
+
+        uiIsFree.Set();
+        await DrainDispatcherAsync(DispatcherQueuePriority.Low);
+
+        Assert.That(overviewUpdates, Is.EqualTo(1));
+        Assert.That(statusWindowUpdates, Is.EqualTo(1));
+        Assert.That(overview.CurrentFilePath, Is.EqualTo("file1000.txt"));
+        Assert.That(statusWindow.CurrentFilePath, Is.EqualTo("file1000.txt"));
+        Assert.That(overview.CurrentProgressValue, Is.EqualTo(1000));
+        Assert.That(statusWindow.CurrentProgress, Is.EqualTo(1000));
+    }
+
+    private async Task DrainDispatcherAsync(DispatcherQueuePriority priority = DispatcherQueuePriority.Normal)
     {
         var drained = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Assert.That(dispatcher.DispatcherQueue.TryEnqueue(() => drained.SetResult()), Is.True);
+        Assert.That(dispatcher.DispatcherQueue.TryEnqueue(priority, () => drained.SetResult()), Is.True);
         await drained.Task.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
@@ -197,6 +232,18 @@ public class MainViewModelSystemToggleTests
 
         status.JobState = JobState.FINISHED;
         viewModel.ReportState(JobState.FINISHED);
+        await WaitUntil(() => viewModel.LocationConnectionSeverity == OverviewSeverity.Error);
+    }
+
+    [Test]
+    public async Task BackupLocation_IsCheckedWithoutARecentResult()
+    {
+        var configuration = new FakeConfigurationManager { DbStatus = "0" };
+        var viewModel = Create(configuration, new ScriptedOrchestration(configuration),
+            new ToggleStatusService { SystemStatus = SystemStatus.ACTIVATED }, new RemovedMediumBackupService());
+
+        viewModel.OnNavigatedTo(null);
+
         await WaitUntil(() => viewModel.LocationConnectionSeverity == OverviewSeverity.Error);
     }
 
@@ -395,9 +442,15 @@ public class MainViewModelSystemToggleTests
             backupService: backupService);
     }
 
+    /// <summary>The medium was removed shortly after a successful check.</summary>
+    private sealed class RemovedMediumBackupService : FakeBackupService
+    {
+        public override Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true, bool useRecentResult = true) => Task.FromResult(useRecentResult);
+    }
+
     private sealed class WrongStateBackupService : FakeBackupService
     {
-        public override Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true) => throw new DeviceContainsWrongStateException();
+        public override Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true, bool useRecentResult = true) => throw new DeviceContainsWrongStateException();
         public override string GetPassword() => throw new NotSupportedException();
         public override bool HasPassword() => throw new NotSupportedException();
         public override void SetPassword(string password) => throw new NotSupportedException();

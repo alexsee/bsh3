@@ -218,7 +218,7 @@ public class BackupTests
         Assert.That(incrementalStorage.CopyFileToStorageCalls, Is.EqualTo(expectedIncrementalCopies));
         var expectedVersions = 1 + expectedIncrementalCopies;
         Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM fileversiontable")), Is.EqualTo(expectedVersions));
-        // An unchanged backup is refreshed; the extra row with a negative status only keeps the folder it is stored in.
+        // An unchanged backup only gets a new date.
         Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM versiontable WHERE versionStatus = 0")), Is.EqualTo(expectedVersions));
     }
 

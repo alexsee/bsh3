@@ -16,7 +16,7 @@ namespace Brightbits.BSH.Engine.Database;
 /// </summary>
 public static class SchemaCompatibility
 {
-    public const int SupportedSchemaVersion = 11;
+    public const int SupportedSchemaVersion = 12;
 
     public static async Task CheckExistingDatabaseAsync(string databaseFile)
     {

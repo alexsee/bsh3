@@ -174,9 +174,9 @@ public class DeleteJob : Job
             if (!cancellationToken.IsCancellationRequested)
             {
                 // Every check needs several requests on FTP, so only the affected directories are checked there.
-                var versionDates = files.Tables[0].Rows.Cast<DataRow>().Select(file => file["versionDate"].ToString()).ToHashSet();
+                var folders = files.Tables[0].Rows.Cast<DataRow>().Select(file => file["fileFolder"].ToString()).ToHashSet();
                 await DeleteOrphanedStorageFoldersAsync(
-                    dbClient, storage.Kind == StorageProviderKind.Ftp ? version : null, versionDates, cancellationToken);
+                    dbClient, storage.Kind == StorageProviderKind.Ftp ? version : null, folders, cancellationToken);
             }
         }
 
@@ -189,9 +189,9 @@ public class DeleteJob : Job
     }
 
     private async Task DeleteOrphanedStorageFoldersAsync(
-        DbClient dbClient, long? deletedVersionId, IReadOnlyCollection<string> versionDates, CancellationToken cancellationToken)
+        DbClient dbClient, long? deletedVersionId, IReadOnlyCollection<string> folders, CancellationToken cancellationToken)
     {
-        using var reader = await versionQueryRepository.GetOrphanedVersionDatesAsync(dbClient, deletedVersionId, versionDates);
+        using var reader = await versionQueryRepository.GetOrphanedFoldersAsync(dbClient, deletedVersionId, folders);
 
         // Poll between rows so cancellation still reaches the database upload.
         while (!cancellationToken.IsCancellationRequested && await reader.ReadAsync(CancellationToken.None))
@@ -203,7 +203,7 @@ public class DeleteJob : Job
 
             try
             {
-                storage.DeleteDirectory(reader.GetString("versiondate"));
+                storage.DeleteDirectory(reader.GetString("folder"));
             }
             catch (Exception ex)
             {

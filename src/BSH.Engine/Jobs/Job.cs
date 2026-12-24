@@ -252,7 +252,7 @@ public abstract class Job : IDisposable
     /// Deletes a single file from the backup device via the storage provider.
     /// </summary>
     /// <exception cref="FileNotProcessedException"></exception>
-    protected void DeleteFileFromDevice(string fileName, string filePath, string longFileName, string versionDate, string fileType)
+    protected void DeleteFileFromDevice(string fileName, string filePath, string longFileName, string folder, string fileType)
     {
         var kind = fileType.ToFileTypeKind();
 
@@ -261,11 +261,11 @@ public abstract class Job : IDisposable
         string remoteFile;
         if (!string.IsNullOrEmpty(longFileName))
         {
-            remoteFile = StoragePath.BuildLongFilePath(versionDate, longFileName);
+            remoteFile = StoragePath.BuildLongFilePath(folder, longFileName);
         }
         else
         {
-            remoteFile = Path.Combine(versionDate + filePath, fileName);
+            remoteFile = Path.Combine(folder + filePath, fileName);
         }
 
         try
@@ -284,7 +284,7 @@ public abstract class Job : IDisposable
             file["fileName"].ToString(),
             file["filePath"].ToString(),
             file["longfilename"].ToString(),
-            file["versionDate"].ToString(),
+            file["fileFolder"].ToString(),
             file["fileType"].ToString());
     }
 
