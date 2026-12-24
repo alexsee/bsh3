@@ -180,6 +180,40 @@ public class BrowserContentServiceTests
             Is.EqualTo(new[] { ("B", @"A\B", false, 0d), ("readme", @"\A\", true, 12d) }));
     }
 
+    [Test]
+    public async Task LoadFolderAsync_WhenFilesShareAnExtension_ReusesIconsAndClearsFilesWithoutOne()
+    {
+        var queryManager = new BrowseQueryManager(@"\A\");
+        queryManager.Files.Add(new FileTableRow { FileName = "notes.txt", FilePath = @"\A\", FileSize = 12 });
+        queryManager.Files.Add(new FileTableRow { FileName = "copy.TXT", FilePath = @"\A\", FileSize = 8 });
+        queryManager.Files.Add(new FileTableRow { FileName = "README", FilePath = @"\A\", FileSize = 4 });
+        var service = CreateService(queryManager);
+
+        var snapshot = await service.LoadFolderAsync("1", "A");
+        var files = snapshot.Items.Where(x => x.IsFile).ToArray();
+
+        Assert.That(files.Select(x => x.Name), Is.EqualTo(new[] { "notes.txt", "copy.TXT", "README" }));
+        Assert.That(files[1].Icon16, Is.SameAs(files[0].Icon16));
+        Assert.That(files[1].Icon64, Is.SameAs(files[0].Icon64));
+        Assert.That(files[2].Icon16, Is.Null);
+        Assert.That(files[2].Icon64, Is.Null);
+    }
+
+    [Test]
+    public async Task SearchFilesAsync_WhenFilesShareAnExtension_ReusesIcons()
+    {
+        var queryManager = new BrowseQueryManager(@"\A\");
+        queryManager.SearchResults.Add(new FileTableRow { FileName = "notes.txt", FilePath = @"\A\", FileSize = 12 });
+        queryManager.SearchResults.Add(new FileTableRow { FileName = "copy.txt", FilePath = @"\A\", FileSize = 8 });
+        var service = CreateService(queryManager);
+
+        var files = await service.SearchFilesAsync("1", "txt");
+
+        Assert.That(files.Select(x => x.Name), Is.EqualTo(new[] { "notes.txt", "copy.txt" }));
+        Assert.That(files[1].Icon16, Is.SameAs(files[0].Icon16));
+        Assert.That(files[1].Icon64, Is.SameAs(files[0].Icon64));
+    }
+
     private static (string Name, string FullPath)[] Folders(BrowserContentSnapshot snapshot)
     {
         return snapshot.Items.Where(x => !x.IsFile).Select(x => (x.Name, x.FullPath)).ToArray();
@@ -245,6 +279,7 @@ public class BrowserContentServiceTests
     private sealed class BrowseQueryManager(params string[] storedFolders) : FakeQueryManager
     {
         public List<FileTableRow> Files { get; } = [];
+        public List<FileTableRow> SearchResults { get; } = [];
 
         public override Task<List<string>> GetFolderListAsync(string version, string path)
         {
@@ -260,6 +295,11 @@ public class BrowserContentServiceTests
             return Task.FromResult(Files
                 .Where(x => string.Equals(x.FilePath, path, StringComparison.OrdinalIgnoreCase))
                 .ToList());
+        }
+
+        public override Task<List<FileTableRow>> SearchFilesByVersionAsync(string version, string searchTerm, int limit = 500)
+        {
+            return Task.FromResult(SearchResults.Take(limit).ToList());
         }
     }
 
