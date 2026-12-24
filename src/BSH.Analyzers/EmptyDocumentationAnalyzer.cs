@@ -1,6 +1,7 @@
 // Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
+using System;
 using System.Collections.Immutable;
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
@@ -25,7 +26,8 @@ public sealed class EmptyDocumentationAnalyzer : DiagnosticAnalyzer
 
     private static readonly Regex EmptyTagPattern = new(
         @"<(summary|param|typeparam|returns|value|remarks)\b[^<>]*(/>|>[\s/]*</\1>)",
-        RegexOptions.CultureInvariant);
+        RegexOptions.CultureInvariant,
+        TimeSpan.FromSeconds(1));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(EmptyTag);
 
