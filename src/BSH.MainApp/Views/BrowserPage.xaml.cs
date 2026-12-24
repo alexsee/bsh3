@@ -86,6 +86,9 @@ public sealed partial class BrowserPage : Page
         // ChangeView limits the offset to the current scroll range.
         FilesListView.UpdateLayout();
         FilesListView.FindDescendant<ScrollViewer>()?.ChangeView(null, reloadScrollOffset, null, disableAnimation: true);
+
+        // Apply the offset now, so a reload that follows at once does not read the top position.
+        FilesListView.UpdateLayout();
     }
 
     private ListViewSelectionMode GetFilesSelectionMode(bool isMultiSelectMode) =>
