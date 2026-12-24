@@ -236,6 +236,18 @@ public class MainViewModelSystemToggleTests
     }
 
     [Test]
+    public async Task BackupLocation_IsCheckedWithoutARecentResult()
+    {
+        var configuration = new FakeConfigurationManager { DbStatus = "0" };
+        var viewModel = Create(configuration, new ScriptedOrchestration(configuration),
+            new ToggleStatusService { SystemStatus = SystemStatus.ACTIVATED }, new RemovedMediumBackupService());
+
+        viewModel.OnNavigatedTo(null);
+
+        await WaitUntil(() => viewModel.LocationConnectionSeverity == OverviewSeverity.Error);
+    }
+
+    [Test]
     public async Task ExistingBackups_NeverShowNoBackupWhileTheHistoryLoads()
     {
         var queries = new ScriptedQueryManager();
@@ -430,9 +442,15 @@ public class MainViewModelSystemToggleTests
             backupService: backupService);
     }
 
+    /// <summary>The medium was removed shortly after a successful check.</summary>
+    private sealed class RemovedMediumBackupService : FakeBackupService
+    {
+        public override Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true, bool useRecentResult = true) => Task.FromResult(useRecentResult);
+    }
+
     private sealed class WrongStateBackupService : FakeBackupService
     {
-        public override Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true) => throw new DeviceContainsWrongStateException();
+        public override Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true, bool useRecentResult = true) => throw new DeviceContainsWrongStateException();
         public override string GetPassword() => throw new NotSupportedException();
         public override bool HasPassword() => throw new NotSupportedException();
         public override void SetPassword(string password) => throw new NotSupportedException();

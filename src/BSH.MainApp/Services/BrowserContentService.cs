@@ -3,6 +3,7 @@
 
 using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Models;
+using Brightbits.BSH.Engine.Utils;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Models;
 using BSH.MainApp.Utils;
@@ -34,25 +35,24 @@ public class BrowserContentService : IBrowserContentService
         }
 
         var sourceFavorites = (sources ?? string.Empty).Split("|", StringSplitOptions.RemoveEmptyEntries)
-            .Select(NormalizeBrowserPath)
+            .Select(SourceRoot.GetFolderName)
             .Where(x => !string.IsNullOrWhiteSpace(x))
             .Select(x => new BrowserFavoriteItem
             {
-                Name = x[(x.LastIndexOf("\\") + 1)..],
+                Name = x,
                 Path = x,
                 IsUserFavorite = false
             });
 
-        var savedFavorites = await favoritesService.GetFavoritesAsync();
-
-        return sourceFavorites.Concat(savedFavorites)
+        var savedFavorites = (await favoritesService.GetFavoritesAsync())
             .Select(x => new BrowserFavoriteItem
             {
                 Name = x.Name,
                 Path = NormalizeBrowserPath(x.Path),
                 IsUserFavorite = x.IsUserFavorite
-            })
-            .ToList();
+            });
+
+        return sourceFavorites.Concat(savedFavorites).ToList();
     }
 
     public async Task<BrowserContentSnapshot> LoadFolderAsync(string version, string path)

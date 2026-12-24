@@ -679,7 +679,7 @@ public class WinUiOrchestrationParityTests
         public bool? LastRequireWriteAccess { get; private set; }
         public Func<Task<bool>> OnCheckMedia { get; init; } = () => Task.FromResult(false);
 
-        public override Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true)
+        public override Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true, bool useRecentResult = true)
         {
             LastRequireWriteAccess = requireWriteAccess;
             return OnCheckMedia();

@@ -265,7 +265,8 @@ ignores these exclusions, because removing one later would create a shared root.
 - upload DB to storage only after local DB writes are finalized
 
 ### Media availability gating
-- `CheckMedia` performs backend-specific checks and includes short caching for non-FTP checks.
+- `CheckMedia` performs backend-specific checks and includes short caching for non-FTP checks. A successful result is reused for 30 seconds after the real check. A failed or aborted check discards it. The WinUI overview passes `useRecentResult: false`, because the medium can be removed during a job.
+- `BackupService` never runs `CheckMedia` and a job at the same time, because a check writes a test file and closes the network connection. Each waits for the other. A job must therefore never call `CheckMedia`. It checks its own storage provider instead.
 - Write access is checked only for actions that change the medium (`ActionType.RequiresWriteAccess`). Restore and preview accept a write-protected medium. A cached result of a read-only check is never used for a writing action.
 - Optional wait-for-media loops exist in both shells (`WaitForMediaService`).
 

@@ -13,14 +13,18 @@ namespace Brightbits.BSH.Engine.Contracts.Services;
 public interface IBackupService
 {
     /// <summary>
-    /// Checks if the backup medium is available and belongs to this configuration.
+    /// Checks if the backup medium is available and belongs to this configuration. Waits while a job runs.
     /// </summary>
     /// <param name="quickCheck">Use shorter timeouts where the backend supports them.</param>
     /// <param name="requireWriteAccess">
     /// Pass <c>false</c> for actions that only read, so a write-protected medium is accepted.
     /// Not every backend can test write access up front.
     /// </param>
-    Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true);
+    /// <param name="useRecentResult">
+    /// Accept a successful check from the last 30 seconds. Pass <c>false</c> to show the current state to
+    /// the user, because the medium may have been removed since then.
+    /// </param>
+    Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true, bool useRecentResult = true);
     string GetPassword();
     bool HasPassword();
     void SetPassword(string password);

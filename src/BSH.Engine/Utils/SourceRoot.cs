@@ -28,6 +28,16 @@ public static class SourceRoot
     }
 
     /// <summary>
+    /// Returns the last folder name of a source, also for network paths. Trailing separators are ignored,
+    /// unlike in <see cref="GetStoredRootName"/>.
+    /// </summary>
+    public static string GetFolderName(string source)
+    {
+        var trimmed = source.TrimEnd(Separator);
+        return trimmed[(trimmed.LastIndexOf(Separator) + 1)..];
+    }
+
+    /// <summary>
     /// Returns the stored root name of a source folder that is backed up as a unit,
     /// exactly as <c>BackupJob</c> derives it (a trailing separator yields an empty root).
     /// </summary>

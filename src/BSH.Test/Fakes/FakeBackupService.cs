@@ -18,7 +18,7 @@ namespace BSH.Test.Fakes;
 /// </summary>
 public class FakeBackupService : IBackupService
 {
-    public virtual Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true) => Task.FromResult(true);
+    public virtual Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true, bool useRecentResult = true) => Task.FromResult(true);
 
     public virtual string GetPassword() => string.Empty;
 
