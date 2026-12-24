@@ -15,3 +15,4 @@ BSH0008 | Correctness | Error | Open URLs and documents through the Windows shel
 BSH0009 | Correctness | Error | Do not silently swallow every exception
 BSH0010 | Architecture | Error | Do not execute SQL in job or runtime classes
 BSH0011 | Architecture | Error | Do not depend on a concrete storage adapter
+BSH0012 | Correctness | Error | Create a logger for the class that uses it
