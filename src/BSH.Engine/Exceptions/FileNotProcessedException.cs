@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
+using Brightbits.BSH.Engine.Properties;
 
 namespace Brightbits.BSH.Engine.Exceptions;
 
@@ -12,9 +13,9 @@ public class FileNotProcessedException : Exception
         get; set;
     }
 
-    public FileNotProcessedException() : base() { }
+    public FileNotProcessedException() : base(Resources.ERROR_FILE_NOT_PROCESSED) { }
 
-    public FileNotProcessedException(Exception ex, bool cancel = false) : base($"Datei konnte nicht von/nach Backupmedium kopiert werden ({ex.Message}).", ex)
+    public FileNotProcessedException(Exception ex, bool cancel = false) : base(string.Format(Resources.ERROR_FILE_NOT_PROCESSED_REASON, ex.Message), ex)
     {
         this.RequestCancel = cancel;
     }
