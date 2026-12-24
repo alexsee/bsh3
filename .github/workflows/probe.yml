@@ -1,0 +1,26 @@
+name: Scroll probe (temporary)
+on:
+  push:
+    branches: ["claude/friendly-galileo-lix0sy"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+      with:
+        dotnet-version: 10.0.400
+    - shell: pwsh
+      working-directory: probe
+      run: |
+        dotnet build -c Release -p:Platform=x64 -o out
+        if ($LASTEXITCODE) { exit 1 }
+        $env:PROBE_LOG = "$PWD\log.txt"
+        $p = Start-Process .\out\Probe.exe -PassThru
+        if (-not $p.WaitForExit(120000)) { $p.Kill(); "TIMEOUT" }
+        "exit $($p.ExitCode)"
+        Get-Content log.txt
+        if (-not (Select-String -Quiet DONE log.txt)) { exit 1 }
