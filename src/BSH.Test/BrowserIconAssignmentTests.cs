@@ -57,5 +57,23 @@ public class BrowserIconAssignmentTests
         });
     }
 
+    [Test]
+    public async Task AssignForDisplayScaleAsync_ReusesIconsPerExtension()
+    {
+        await XamlThread.RunAsync(async () =>
+        {
+            FileSystemIconHelpers.ClearIconCache();
+            var first = File("notes.txt");
+            var second = File("copy.txt");
+
+            await BrowserIconAssignment.AssignForDisplayScaleAsync([first, second], scale: 1.5);
+
+            Assert.That(first.Icon16, Is.Not.Null);
+            Assert.That(first.Icon64, Is.Not.Null);
+            Assert.That(second.Icon16, Is.SameAs(first.Icon16));
+            Assert.That(second.Icon64, Is.SameAs(first.Icon64));
+        });
+    }
+
     private static FileOrFolderItem File(string name) => new() { Name = name, IsFile = true };
 }

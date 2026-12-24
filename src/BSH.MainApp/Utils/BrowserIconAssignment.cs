@@ -13,6 +13,15 @@ namespace BSH.MainApp.Utils;
 internal static class BrowserIconAssignment
 {
     /// <summary>
+    /// Assigns icons for the current window scale. <paramref name="scale"/> is the XAML rasterization scale.
+    /// </summary>
+    public static Task AssignForDisplayScaleAsync(IEnumerable<FileOrFolderItem> items, double scale)
+    {
+        var dpi = (uint)Math.Round(scale * 96);
+        return AssignAsync(items, dpi);
+    }
+
+    /// <summary>
     /// Sets <see cref="FileOrFolderItem.Icon16"/> and <see cref="FileOrFolderItem.Icon64"/>.
     /// Pass <paramref name="displayDpi"/> when the current window scale is known.
     /// </summary>

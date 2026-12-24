@@ -66,29 +66,17 @@ public sealed partial class BrowserPage : Page
         }
 
         iconRasterizationScale = scale;
-        var dpi = (uint)Math.Round(scale * 96);
-        await BrowserIconAssignment.AssignAsync(ViewModel.Items.ToArray(), dpi);
+        await BrowserIconAssignment.AssignForDisplayScaleAsync(ViewModel.Items.ToArray(), scale);
     }
 
     private void ViewModel_ListingReloading(object? sender, EventArgs e)
     {
-        reloadScrollOffset = FilesListView.FindDescendant<ScrollViewer>()?.VerticalOffset ?? 0;
+        reloadScrollOffset = BrowserListingScroll.CaptureOffset(FilesListView);
     }
 
     private void ViewModel_ListingReloaded(object? sender, EventArgs e)
     {
-        if (reloadScrollOffset <= 0)
-        {
-            return;
-        }
-
-        // The reset scrolls the list to the top. Lay out the new rows first, because
-        // ChangeView limits the offset to the current scroll range.
-        FilesListView.UpdateLayout();
-        FilesListView.FindDescendant<ScrollViewer>()?.ChangeView(null, reloadScrollOffset, null, disableAnimation: true);
-
-        // Apply the offset now, so a reload that follows at once does not read the top position.
-        FilesListView.UpdateLayout();
+        BrowserListingScroll.RestoreOffset(FilesListView, reloadScrollOffset);
     }
 
     private ListViewSelectionMode GetFilesSelectionMode(bool isMultiSelectMode) =>
