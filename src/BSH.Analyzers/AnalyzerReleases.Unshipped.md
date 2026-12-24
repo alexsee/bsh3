@@ -13,3 +13,5 @@ BSH0006 | Maintainability | Error | Centralize long-files storage path construct
 BSH0007 | Correctness | Error | Use exact '=' instead of SQL LIKE for literal file lookups
 BSH0008 | Correctness | Error | Open URLs and documents through the Windows shell
 BSH0009 | Correctness | Error | Do not silently swallow every exception
+BSH0010 | Architecture | Error | Do not execute SQL in job or runtime classes
+BSH0011 | Architecture | Error | Do not depend on a concrete storage adapter

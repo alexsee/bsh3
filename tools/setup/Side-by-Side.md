@@ -2,71 +2,18 @@
 
 ## Release packaging
 
-From `src`, select exactly one application per build:
+From `src`, build one installer at a time. This needs Inno Setup (`iscc.exe` on PATH):
 
 ```powershell
 ./build-release-local.ps1 -Channel stable -BuildVersion 3.9.4 -InfoVersion 3.9.4.0
 ./build-release-local.ps1 -Channel preview -BuildVersion 4.0.0-beta1 -InfoVersion 4.0.0.1
 ```
 
-This requires the .NET SDK and Inno Setup (`iscc.exe` on PATH). CI uses the same
-script with `-NoRestore` after its locked restore and build/test steps.
-`BuildVersion` sets the selected app/helper product version and installer version;
-`InfoVersion` sets the numeric assembly and Windows file versions. The WinUI About
-dialog, startup log, and updater user agent read the assembly version, so
-`4.0.0-beta1` with `InfoVersion` `4.0.0.1` is reported there as `4.0.0.1`.
-Always increase `InfoVersion` for a new release, including successive betas.
-The other application's payload
-and installers are left untouched.
-
-Each build cleans and publishes only its selected payload:
-
-- `output/stable`: `BSH.Main` and its dependencies, the VSS service, and SmartPreview.
-- `output/preview`: `BSH.MainApp` and its dependencies (including the self-contained
-  Windows App Runtime), the VSS service, and SmartPreview.
-
-Only the selected shell and the two helper projects are published; test outputs and
-the other shell never enter the payload. Both installers recursively package their
-own directory, including satellite resources and native dependencies. The preview
-installer also installs `preview-vss.pipe` as `vss.pipe`.
-
-The `Assets` directory is copied into build and publish output as physical files.
-The tray icon library opens `Assets/app_ico.ico` directly even though XAML refers
-to it through an `ms-appx` URI. The payload check requires that icon and the setup
-logo before compiling the installer.
-
-MainApp references the Windows App SDK WinUI, Foundation, Interactive Experiences,
-and Runtime components explicitly. It does not ship the unused AI, ML, Search, or
-Widgets components. The toolkit and tray libraries still depend on the
-`Microsoft.WindowsAppSDK` metapackage ID. MainApp excludes its assets and explicitly
-excludes assets from AI, ML, the Windows ML runtime, Search, and Widgets because
-NuGet applies `ExcludeAssets` to each package independently. The test project
-uses the same exclusions.
-
-The WinUI project copies `Microsoft.WindowsAppRuntime.Insights.Resource.dll` from
-the framework MSIX in the restored Windows App SDK Runtime package into self-contained
-builds and publish output. This works around Windows App SDK 2.5.1 notification
-registration failures (microsoft/WindowsAppSDK#6774) without installing a separate
-runtime. The payload check requires this DLL before compiling the installer.
-
-The payload check runs before Inno Setup and rejects missing helpers, mixed shells,
-test assemblies, debug symbols, AI files, and Windows App Runtime files in the stable payload.
-The selected installer is written to `tools/setup/output` as
-`backupservicehome-<version>-win64.exe` for either channel. Each invocation generates
-only the selected installer. Building both channels with the same version locally
-overwrites that filename; use distinct versions or copy the first installer before
-building the other channel.
-
-CI tags select the application independently of its version number:
-
-- `v3.9.4` builds and uploads only stable version `3.9.4`.
-- `preview-v4.0.0-beta1` builds and uploads only preview version `4.0.0-beta1`.
-
-`v*` tags always select stable; `preview-v*` tags always select preview. Existing
-three-part version and optional `-beta<number>` tag formats are supported. CI derives
-the numeric file version by replacing `-beta` with `.`. Manual workflow runs accept
-a channel choice and a version directly, without deriving a version from the branch
-name. GitHub releases are created or updated only for tag-triggered runs.
+- Always increase `InfoVersion` for a new release, including successive betas. The app and the
+  updater read it instead of `BuildVersion`.
+- Both channels write `tools/setup/output/backupservicehome-<version>-win64.exe`. Use different
+  versions, or copy the first installer before building the other channel.
+- `v3.9.4` tags release stable and `preview-v4.0.0-beta1` tags release Preview.
 
 ## Runtime isolation
 
