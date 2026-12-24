@@ -107,7 +107,7 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
 
     public ObservableCollection<BrowserFavoriteItem> Favorites { get; set; } = [];
 
-    public ObservableCollection<FileOrFolderItem> Items { get; set; } = [];
+    public ResettableObservableCollection<FileOrFolderItem> Items { get; set; } = [];
 
     public ObservableCollection<FileOrFolderItem> SelectedItems { get; } = [];
 
@@ -1082,12 +1082,13 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
         itemsVersionId = version;
         itemsFolderPath = folderPath;
         SelectedItems.Clear();
-        Items.Clear();
         foreach (var item in items)
         {
             item.IsDimmed = dimmedItems.Contains(item);
-            Items.Add(item);
         }
+
+        // One reset keeps a large folder from notifying the list once per file.
+        Items.ReplaceAll(items);
     }
 
     /// <summary>

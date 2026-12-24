@@ -9,6 +9,7 @@ using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace BSH.MainApp.Views;
 
@@ -64,10 +65,32 @@ public sealed partial class BrowserPage : Page
 
         iconRasterizationScale = scale;
         var dpi = (uint)Math.Round(scale * 96);
+        var icons16 = new Dictionary<string, BitmapSource?>(StringComparer.OrdinalIgnoreCase);
+        var icons64 = new Dictionary<string, BitmapSource?>(StringComparer.OrdinalIgnoreCase);
         foreach (var item in ViewModel.Items.Where(item => item.IsFile).ToArray())
         {
-            item.Icon16 = await FileSystemIconHelpers.GetFileIconAsync(item.Name, 16, dpi);
-            item.Icon64 = await FileSystemIconHelpers.GetFileIconAsync(item.Name, 64, dpi);
+            var extension = Path.GetExtension(item.Name);
+            if (string.IsNullOrEmpty(extension))
+            {
+                item.Icon16 = null;
+                item.Icon64 = null;
+                continue;
+            }
+
+            if (!icons16.TryGetValue(extension, out var icon16))
+            {
+                icon16 = await FileSystemIconHelpers.GetFileIconAsync(item.Name, 16, dpi);
+                icons16[extension] = icon16;
+            }
+
+            if (!icons64.TryGetValue(extension, out var icon64))
+            {
+                icon64 = await FileSystemIconHelpers.GetFileIconAsync(item.Name, 64, dpi);
+                icons64[extension] = icon64;
+            }
+
+            item.Icon16 = icon16;
+            item.Icon64 = icon64;
         }
     }
 

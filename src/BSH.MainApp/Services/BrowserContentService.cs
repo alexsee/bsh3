@@ -7,6 +7,7 @@ using Brightbits.BSH.Engine.Utils;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Models;
 using BSH.MainApp.Utils;
+using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace BSH.MainApp.Services;
 
@@ -218,10 +219,33 @@ public class BrowserContentService : IBrowserContentService
 
     private static async Task LoadIconsAsync(IEnumerable<FileOrFolderItem> fileList)
     {
+        var icons16 = new Dictionary<string, BitmapSource?>(StringComparer.OrdinalIgnoreCase);
+        var icons64 = new Dictionary<string, BitmapSource?>(StringComparer.OrdinalIgnoreCase);
+
         foreach (var file in fileList)
         {
-            file.Icon16 = await FileSystemIconHelpers.GetFileIconAsync(file.Name);
-            file.Icon64 = await FileSystemIconHelpers.GetFileIconAsync(file.Name, 64);
+            var extension = Path.GetExtension(file.Name);
+            if (string.IsNullOrEmpty(extension))
+            {
+                file.Icon16 = null;
+                file.Icon64 = null;
+                continue;
+            }
+
+            if (!icons16.TryGetValue(extension, out var icon16))
+            {
+                icon16 = await FileSystemIconHelpers.GetFileIconAsync(file.Name);
+                icons16[extension] = icon16;
+            }
+
+            if (!icons64.TryGetValue(extension, out var icon64))
+            {
+                icon64 = await FileSystemIconHelpers.GetFileIconAsync(file.Name, 64);
+                icons64[extension] = icon64;
+            }
+
+            file.Icon16 = icon16;
+            file.Icon64 = icon64;
         }
     }
 

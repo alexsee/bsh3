@@ -143,6 +143,29 @@ public class BrowserContentServiceTests
     }
 
     [Test]
+    public async Task LoadFolderAsync_WhenFolderHasThousandsOfFiles_ListsEveryFile()
+    {
+        var queryManager = new BrowseQueryManager(@"\case5\");
+        for (var i = 0; i < 5056; i++)
+        {
+            queryManager.Files.Add(new FileTableRow
+            {
+                FileName = $"case5_{i:0000}.bin",
+                FilePath = @"\case5\",
+                FileSize = 1024
+            });
+        }
+
+        var service = CreateService(queryManager);
+        var snapshot = await service.LoadFolderAsync("1", "case5");
+
+        Assert.That(snapshot.Items, Has.Count.EqualTo(5056));
+        Assert.That(snapshot.Items.All(x => x.IsFile), Is.True);
+        Assert.That(snapshot.Items[0].Name, Is.EqualTo("case5_0000.bin"));
+        Assert.That(snapshot.Items[^1].Name, Is.EqualTo("case5_5055.bin"));
+    }
+
+    [Test]
     public async Task LoadFolderAsync_WhenFolderHasFiles_ListsDirectFilesAfterFolders()
     {
         var queryManager = new BrowseQueryManager(@"\A\", @"\A\B\");

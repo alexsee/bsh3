@@ -12,6 +12,7 @@ using BSH.Test.Fakes;
 using NUnit.Framework;
 using System;
 using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -729,6 +730,28 @@ public class BrowserViewModelTests
         viewModel.HighlightChanges = false;
 
         Assert.That(DimmedNames(viewModel), Is.Empty);
+    }
+
+    [Test]
+    public async Task LoadFolderWithThousandsOfFilesReplacesItemsOnce()
+    {
+        var queryManager = new BrowserQueryManager
+        {
+            Files = Enumerable.Range(0, 5056)
+                .Select(i => new FileTableRow { FileName = $"case5_{i:0000}.bin", FilePath = @"\source\case5\" })
+                .ToList()
+        };
+        var viewModel = CreateViewModel(queryManager);
+        viewModel.CurrentVersion = Version("1");
+        var actions = new List<NotifyCollectionChangedAction>();
+        viewModel.Items.CollectionChanged += (_, e) => actions.Add(e.Action);
+
+        await viewModel.LoadFolderWithParamCommand.ExecuteAsync(
+            new FileOrFolderItem { Name = "case5", FullPath = @"source\case5" });
+
+        Assert.That(viewModel.Items, Has.Count.EqualTo(5056));
+        Assert.That(viewModel.Items[0].Name, Is.EqualTo("case5_0000.bin"));
+        Assert.That(actions, Is.EqualTo(new[] { NotifyCollectionChangedAction.Reset }));
     }
 
     [Test]

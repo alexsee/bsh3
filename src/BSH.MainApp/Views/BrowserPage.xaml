@@ -361,8 +361,8 @@
                     </Grid>
 
                     <Grid Grid.Row="1">
-                        <ScrollViewer VerticalScrollMode="Auto">
-                            <ListView
+                        <!-- ListView already scrolls. An outer ScrollViewer disables virtualization and freezes large folders. -->
+                        <ListView
                             x:Name="FilesListView"
                             SelectionMode="{x:Bind GetFilesSelectionMode(ViewModel.IsMultiSelectMode), Mode=OneWay}"
                             IsMultiSelectCheckBoxEnabled="{x:Bind ViewModel.IsMultiSelectMode, Mode=OneWay}"
@@ -418,7 +418,6 @@
                                     </DataTemplate>
                                 </ListView.ItemTemplate>
                             </ListView>
-                        </ScrollViewer>
                         <StackPanel
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
