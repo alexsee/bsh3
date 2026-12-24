@@ -61,8 +61,8 @@ public static class JobSeedHelper
             if (existingVersion == null || System.Convert.ToInt32(existingVersion) == 0)
             {
                 await dbClientFactory.ExecuteNonQueryAsync(
-                    "INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, longfilename) VALUES " +
-                    $"({fileVersionId}, 1, {fileType}, '', '{dateModified}', '{dateCreated}', {fileSize}, {package}, {fileId}, '{escapedLong}')");
+                    "INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, longfilename, fileFolder) VALUES " +
+                    $"({fileVersionId}, 1, {fileType}, '', '{dateModified}', '{dateCreated}', {fileSize}, {package}, {fileId}, '{escapedLong}', (SELECT versionDate FROM versiontable WHERE versionID = {package}))");
             }
         }
 

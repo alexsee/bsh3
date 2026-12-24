@@ -44,7 +44,7 @@ internal sealed class UnfinishedBackups(
         using var data = versionQueryRepository.GetFilesToDeleteForVersion(dbClient, (int)versionId);
         var files = data.Tables[0].Rows.Cast<DataRow>().ToList();
         var fileVersionIds = files.Select(file => Convert.ToInt64(file["fileversionid"])).ToList();
-        var directoryInUse = await versionQueryRepository.IsDirectoryUsedByOtherVersionsAsync(dbClient, versionId);
+        var directoryInUse = await versionQueryRepository.IsFolderUsedByOtherVersionsAsync(dbClient, versionId, versionDate);
 
         // Saved before the first file is gone. After a crash, no new backup reuses a deleted file.
         await backupMutationRepository.SetFileVersionsUsableAsync(dbClient, fileVersionIds, usable: false);
@@ -56,7 +56,7 @@ internal sealed class UnfinishedBackups(
                 return false;
             }
 
-            files.RemoveAll(file => Convert.ToInt64(file["filePackage"]) == versionId);
+            files.RemoveAll(file => file["fileFolder"].ToString() == versionDate);
         }
 
         var failedFileVersionIds = new HashSet<long>();

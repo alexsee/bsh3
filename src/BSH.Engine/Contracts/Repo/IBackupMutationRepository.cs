@@ -46,8 +46,8 @@ public interface IBackupMutationRepository
     Task AddFileVersionWithLinkAsync(DbClient dbClient, long fileId, long newVersionId, double fileSize, DateTime fileDateCreated, DateTime fileDateModified, int fileType, string longFileName, string passwordHash);
 
     /// <summary>
-    /// Gives a backup a new date. Its files stay in the folder with the old date, so nothing on the medium
-    /// has to change together with the database.
+    /// Gives a backup a new date. Its files stay in their folder, so nothing on the medium has to change
+    /// together with the database.
     /// </summary>
     Task RenameVersionDateAsync(DbClient dbClient, long versionId, string newVersionDate);
 
@@ -65,7 +65,8 @@ public interface IBackupMutationRepository
     Task DeleteVersionMetadataAsync(DbClient dbClient, long versionId, IReadOnlyList<long> remainingFileVersionIds = null);
 
     /// <summary>
-    /// Deletes the entries of an unfinished backup.
+    /// Deletes the entries of an unfinished backup. If other backups use files in its folder, it stays as a
+    /// deleted backup.
     /// </summary>
     Task DeleteUnfinishedVersionAsync(DbClient dbClient, long versionId);
 

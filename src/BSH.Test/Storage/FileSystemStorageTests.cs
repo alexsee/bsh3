@@ -53,6 +53,16 @@ public class FileSystemStorageTests
     }
 
     [Test]
+    public void DeleteDirectory_WithoutAName_KeepsTheBackupFolder([Values("", " ", null)] string name)
+    {
+        using var storage = CreateStorage();
+
+        Assert.That(() => storage.DeleteDirectory(name), Throws.InstanceOf<ArgumentException>());
+
+        Assert.That(Directory.Exists(temporaryDirectory), Is.True);
+    }
+
+    [Test]
     public void DecryptOnStorage_WhenDecodeFails_PreservesEncryptedAndExistingPlaintextFiles()
     {
         const string remoteFile = "payload.bin";

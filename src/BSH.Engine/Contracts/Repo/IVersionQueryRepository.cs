@@ -25,11 +25,13 @@ public interface IVersionQueryRepository
     Task<bool> HasFilesMissingInAsync(DbClient dbClient, long versionId, long? otherVersionId);
 
     /// <summary>
-    /// Returns whether the directory of this backup must be kept, because other backups reuse its files
-    /// or have the same date and therefore the same directory.
+    /// Returns whether a folder on the medium contains files that belong to or are reused by other backups.
     /// </summary>
-    Task<bool> IsDirectoryUsedByOtherVersionsAsync(DbClient dbClient, long versionId);
+    Task<bool> IsFolderUsedByOtherVersionsAsync(DbClient dbClient, long versionId, string folder);
 
+    /// <summary>
+    /// Returns whether a backup has this date or a stored file is in the folder with this name.
+    /// </summary>
     Task<bool> IsVersionDateUsedAsync(DbClient dbClient, string versionDate);
 
     /// <summary>
@@ -44,12 +46,12 @@ public interface IVersionQueryRepository
     DataSet GetFilesToDeleteForVersion(DbClient dbClient, int versionId);
 
     /// <summary>
-    /// Returns the directories that no stored file uses anymore.
+    /// Returns the folders that no stored file uses anymore.
     /// </summary>
     /// <param name="deletedVersionId">
-    /// Only returns directories of this backup and those in <paramref name="versionDates"/>. Null returns all.
+    /// Only returns the folder of this backup and those in <paramref name="folders"/>. Null returns all.
     /// </param>
-    Task<DbDataReader> GetOrphanedVersionDatesAsync(DbClient dbClient, long? deletedVersionId, IReadOnlyCollection<string> versionDates);
+    Task<DbDataReader> GetOrphanedFoldersAsync(DbClient dbClient, long? deletedVersionId, IReadOnlyCollection<string> folders);
     Task<IReadOnlyList<int>> GetFileIdsForDeleteSingleAsync(DbClient dbClient, string fileFilter, string pathFilter);
     Task<DbDataReader> GetFileVersionsForDeleteSingleAsync(DbClient dbClient, int fileId);
     Task<DbDataReader> GetFileVersionsExclusiveToVersionsForDeleteSingleAsync(DbClient dbClient, int fileId, IReadOnlyList<int> versionIds);

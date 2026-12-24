@@ -452,6 +452,9 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
 
     public bool DeleteDirectory(string remoteDirectory)
     {
+        // An empty name would delete the whole backup folder.
+        ArgumentException.ThrowIfNullOrWhiteSpace(remoteDirectory);
+
         try
         {
             Directory.Delete(Path.Combine(backupFolder, CleanRemoteFileName(remoteDirectory)), true);

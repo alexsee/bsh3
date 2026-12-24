@@ -21,14 +21,14 @@ public static class StoragePath
     /// <summary>
     /// Builds the remote path of a backed-up file version.
     /// </summary>
-    public static string BuildRemoteFilePath(string versionDate, string filePath, string fileName, string longFileName)
+    public static string BuildRemoteFilePath(string folder, string filePath, string fileName, string longFileName)
     {
         if (!string.IsNullOrEmpty(longFileName))
         {
-            return versionDate + "\\" + LongFilesDirectoryName + "\\" + longFileName;
+            return folder + "\\" + LongFilesDirectoryName + "\\" + longFileName;
         }
 
-        return versionDate + filePath + fileName;
+        return folder + filePath + fileName;
     }
 
     /// <summary>
@@ -39,7 +39,7 @@ public static class StoragePath
         ArgumentNullException.ThrowIfNull(reader);
 
         return BuildRemoteFilePath(
-            reader.GetString("versionDate"),
+            reader.GetString("fileFolder"),
             reader.GetString("filePath"),
             reader.GetString("fileName"),
             reader.GetString("longfilename"));
