@@ -456,6 +456,8 @@ public class QueryManager : IQueryManager
 
         using var dbClient = dbClientFactory.CreateDbClient();
         // SQLite keeps the order of a CROSS JOIN. It must start from the matching files, not scan every filelink.
+        // The LIMIT is the largest possible number of rows, so SQLite stops once every target has every active backup.
+        // Without the status filter, links to inactive or missing backups would use up the LIMIT.
         using var reader = await dbClient.ExecuteDataReaderAsync(
             CommandType.Text,
             $"""
@@ -471,10 +473,14 @@ public class QueryManager : IQueryManager
                 FROM targets AS t CROSS JOIN filetable AS ft
                 WHERE t.fileName IS NULL AND {filePrefix}
             ), matchingVersions AS (
-                SELECT mf.targetIndex, fl.versionID
-                FROM matchingFiles AS mf
-                CROSS JOIN fileversiontable AS fv ON fv.fileID = mf.fileID
-                CROSS JOIN filelink AS fl ON fl.fileversionID = fv.fileversionID
+                SELECT * FROM (
+                    SELECT DISTINCT mf.targetIndex, fl.versionID
+                    FROM matchingFiles AS mf
+                    CROSS JOIN fileversiontable AS fv ON fv.fileID = mf.fileID
+                    CROSS JOIN filelink AS fl ON fl.fileversionID = fv.fileversionID
+                    WHERE fl.versionID IN (SELECT versionID FROM versiontable WHERE versionStatus = 0)
+                    LIMIT (SELECT COUNT(*) FROM targets) * (SELECT COUNT(*) FROM versiontable WHERE versionStatus = 0)
+                )
                 UNION
                 SELECT t.targetIndex, foldersLink.versionID
                 FROM targets AS t CROSS JOIN folderlink AS foldersLink
