@@ -17,6 +17,12 @@ public class BackupMutationRepository : IBackupMutationRepository
 {
     private const string NotRemaining = " AND fileversionID NOT IN (SELECT value FROM json_each(@remaining))";
 
+    private const string SelectFileId = "SELECT fileID FROM filetable WHERE fileName = @fileName AND filePath = @filePath LIMIT 1";
+
+    private const string SelectMatchingFileVersionId =
+        "SELECT fileversionID FROM fileversiontable WHERE" +
+        " fileID = @fileID AND fileStatus = 1 AND fileFolder <> '' AND fileSize = @fileSize AND datetime(fileDateModified) = datetime(@fileDateModified) ORDER BY fileversionID DESC LIMIT 1";
+
     private readonly IDbClientFactory dbClientFactory;
 
     public BackupMutationRepository(IDbClientFactory dbClientFactory)
@@ -68,7 +74,7 @@ public class BackupMutationRepository : IBackupMutationRepository
 
         return (long?)await dbClient.ExecuteScalarAsync(
             CommandType.Text,
-            "SELECT fileID FROM filetable WHERE fileName = @fileName AND filePath = @filePath LIMIT 1",
+            SelectFileId,
             parameters);
     }
 
@@ -97,9 +103,30 @@ public class BackupMutationRepository : IBackupMutationRepository
 
         return (long?)await dbClient.ExecuteScalarAsync(
             CommandType.Text,
-            "SELECT fileversionID FROM fileversiontable WHERE" +
-            " fileID = @fileID AND fileStatus = 1 AND fileFolder <> '' AND fileSize = @fileSize AND datetime(fileDateModified) = datetime(@fileDateModified) ORDER BY fileversionID DESC LIMIT 1",
+            SelectMatchingFileVersionId,
             parameters);
+    }
+
+    public async Task<IReadOnlyList<(long? FileId, long? FileVersionId)>> FindFinishedFilesAsync(
+        DbClient dbClient, IReadOnlyList<(string FileName, string FilePath, double FileSize, DateTime FileDateModified)> files)
+    {
+        var result = new List<(long? FileId, long? FileVersionId)>(files.Count);
+
+        // Preparing these short queries for every file would take longer than running them.
+        using var fileIdQuery = await dbClient.PrepareCommandAsync(SelectFileId, "fileName", "filePath");
+        using var fileVersionIdQuery = await dbClient.PrepareCommandAsync(
+            SelectMatchingFileVersionId, "fileID", "fileSize", "fileDateModified");
+
+        foreach (var file in files)
+        {
+            var fileId = (long?)await fileIdQuery.ExecuteScalarAsync(file.FileName, file.FilePath);
+            var fileVersionId = fileId.HasValue
+                ? (long?)await fileVersionIdQuery.ExecuteScalarAsync(fileId.Value, file.FileSize, file.FileDateModified)
+                : null;
+            result.Add((fileId, fileVersionId));
+        }
+
+        return result;
     }
 
     public async Task<IReadOnlyList<UnfinishedFile>> GetMatchingUnfinishedFilesAsync(DbClient dbClient, long fileId, double fileSize, DateTime fileDateModified, string passwordHash)

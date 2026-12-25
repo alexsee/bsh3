@@ -244,6 +244,22 @@ public class DbClient : IDisposable
     }
 
     /// <summary>
+    /// Creates a command that is prepared once and can run many times. It needs a connection that stays
+    /// open, so call <see cref="KeepConnectionOpen"/> or <see cref="BeginTransaction"/> first.
+    /// </summary>
+    public async Task<PreparedCommand> PrepareCommandAsync(string commandText, params string[] parameterNames)
+    {
+        if (!_keepConnectionOpen && _transaction == null)
+        {
+            throw new InvalidOperationException("A prepared command needs a connection that stays open.");
+        }
+
+        await OpenConnectionAsync();
+        var parameters = Array.ConvertAll(parameterNames, name => (name, (object)null));
+        return new PreparedCommand(CreateCommand(CommandType.Text, commandText, parameters));
+    }
+
+    /// <summary>
     /// Creates a new command bound to the current connection and transaction.
     /// </summary>
     private SQLiteCommand CreateCommand(CommandType commandType, string commandText, (string, object)[] parameters)
