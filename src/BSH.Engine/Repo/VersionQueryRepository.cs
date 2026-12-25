@@ -257,8 +257,10 @@ public class VersionQueryRepository : IVersionQueryRepository
             "INNER JOIN filetable AS ft ON fvt.fileID = ft.fileID " +
             "WHERE " + KnownFolder + "AND fvt.fileID = @fileId " +
             "AND fl.versionID IN (" + inClause + ") " +
-            "AND fvt.fileversionid NOT IN (" +
-            "  SELECT fileversionid FROM filelink WHERE versionID NOT IN (" + inClause + ")" +
+            // A link without a backup (damaged database) also keeps the file.
+            "AND NOT EXISTS (" +
+            "  SELECT 1 FROM filelink o WHERE o.fileversionID = fvt.fileversionID " +
+            "  AND (o.versionID IS NULL OR o.versionID NOT IN (" + inClause + "))" +
             ")",
             parameters);
     }
