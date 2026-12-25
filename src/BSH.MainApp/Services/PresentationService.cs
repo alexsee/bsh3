@@ -194,10 +194,14 @@ public class PresentationService : IPresentationService
 
     public async Task ShowFileExceptionsAsync(IReadOnlyCollection<FileExceptionEntry> files, ActionType action)
     {
-        var items = FileErrorItem.CreateSorted(files.Select(entry => (entry.File?.FileNamePath(), GetExceptionMessage(entry))));
-
-        await ShowFailedFilesDialogAsync(GetFileExceptionsTitleKey(action).GetLocalizedOrKey(), items, null);
+        await ShowFailedFilesDialogAsync(GetFileExceptionsTitleKey(action).GetLocalizedOrKey(), CreateFileErrorItems(files), null);
     }
+
+    internal static IReadOnlyList<FileErrorItem> CreateFileErrorItems(IEnumerable<FileExceptionEntry> files) =>
+        FileErrorItem.CreateSorted(files.Select(entry => (entry.File?.FileNamePath(), GetExceptionMessage(entry))));
+
+    internal static IReadOnlyList<FileErrorItem> CreateFileErrorItems(LastBackupResult result) =>
+        FileErrorItem.CreateSorted(result.FailedFiles.Select(file => ((string?)file.Path, file.Message)));
 
     internal static string GetFileExceptionsTitleKey(ActionType action) => action switch
     {
@@ -210,7 +214,7 @@ public class PresentationService : IPresentationService
 
     public async Task ShowLastBackupFailedFilesAsync(LastBackupResult result)
     {
-        var items = FileErrorItem.CreateSorted(result.FailedFiles.Select(file => ((string?)file.Path, file.Message)));
+        var items = CreateFileErrorItems(result);
         var hidden = result.FailedFileCount - items.Count;
         var footer = hidden > 0
             ? string.Format(CultureInfo.CurrentCulture, "Overview_FailedFiles_More".GetLocalizedOrKey(), hidden)

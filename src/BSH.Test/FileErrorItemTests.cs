@@ -1,9 +1,13 @@
 // Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
+using System.IO;
 using System.Linq;
+using Brightbits.BSH.Engine.Exceptions;
+using Brightbits.BSH.Engine.Models;
 using BSH.MainApp.Helpers;
 using BSH.MainApp.Models;
+using BSH.MainApp.Services;
 using NUnit.Framework;
 
 namespace BSH.Test;
@@ -42,5 +46,51 @@ public class FileErrorItemTests
         Assert.That(items[0].File, Is.EqualTo("Status_Errors_WholeOperation".GetLocalizedOrKey()));
         Assert.That(items[0].Problem, Is.EqualTo("database error"));
         Assert.That(items[1].File, Is.EqualTo(@"C:\source\apple.txt"));
+    }
+
+    [TestCase("locked", @"C:\source\apple.txt, locked")]
+    [TestCase("", @"C:\source\apple.txt")]
+    public void ToString_ReadsPathAndProblemForScreenReaders(string problem, string expected)
+    {
+        Assert.That(new FileErrorItem(@"C:\source\apple.txt", problem).ToString(), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void JobErrorsShowThePathAndTheInnerMessage()
+    {
+        var file = new FileTableRow { FileRoot = @"C:\source", FilePath = @"\", FileName = "apple.txt" };
+
+        var items = PresentationService.CreateFileErrorItems(
+        [
+            new FileExceptionEntry { File = file, Exception = new FileNotProcessedException(new IOException("locked")) },
+            new FileExceptionEntry { Exception = new IOException("no connection") },
+        ]);
+
+        Assert.That(items.Select(item => (item.File, item.Problem)), Is.EqualTo(new[]
+        {
+            ("Status_Errors_WholeOperation".GetLocalizedOrKey(), "no connection"),
+            (@"C:\source\apple.txt", "locked"),
+        }));
+    }
+
+    [Test]
+    public void StoredFailedFilesAreSortedByPath()
+    {
+        var result = new LastBackupResult
+        {
+            FailedFiles =
+            [
+                new LastBackupFailedFile { Path = @"C:\source\zeta.txt", Message = "locked" },
+                new LastBackupFailedFile { Path = @"C:\source\nested\ant.txt", Message = "denied" },
+            ]
+        };
+
+        var items = PresentationService.CreateFileErrorItems(result);
+
+        Assert.That(items.Select(item => (item.File, item.Problem)), Is.EqualTo(new[]
+        {
+            (@"C:\source\nested\ant.txt", "denied"),
+            (@"C:\source\zeta.txt", "locked"),
+        }));
     }
 }
