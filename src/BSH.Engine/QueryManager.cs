@@ -245,6 +245,8 @@ public class QueryManager : IQueryManager
             var result = await dbClient.ExecuteScalarAsync(CommandType.Text, "SELECT a.versionID FROM versiontable a " +
                 $"WHERE a.versionID {comparison} @startVersion " +
                 "AND a.versionStatus = 0 " +
+                // Evaluated once: skips checking every version when no file matches at all.
+                $"AND EXISTS (SELECT 1 FROM filetable WHERE {filter}) " +
                 "AND EXISTS (SELECT 1 FROM fileversiontable, filelink, filetable " +
                 "WHERE fileversiontable.fileversionID = filelink.fileversionID " +
                 "AND filelink.versionID = a.versionID " +
