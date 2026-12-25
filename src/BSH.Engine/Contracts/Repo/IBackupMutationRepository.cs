@@ -34,7 +34,7 @@ public interface IBackupMutationRepository
     /// </summary>
     /// <param name="passwordHash">Only returns files encrypted with this password, or files without encryption if empty.</param>
     Task<IReadOnlyList<UnfinishedFile>> GetMatchingUnfinishedFilesAsync(DbClient dbClient, long fileId, double fileSize, DateTime fileDateModified, string passwordHash);
-    Task AddFileLinkAsync(DbClient dbClient, long fileVersionId, long versionId);
+    Task AddFileLinksAsync(DbClient dbClient, IReadOnlyList<long> fileVersionIds, long versionId);
     Task<long> AddOrGetFolderIdAsync(DbClient dbClient, string folder);
     Task AddFolderLinkAsync(DbClient dbClient, long folderId, long versionId);
     Task AddFolderJunctionAsync(DbClient dbClient, string junctionPath, string displayName);

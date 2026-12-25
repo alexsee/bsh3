@@ -133,18 +133,17 @@ public class BackupMutationRepository : IBackupMutationRepository
         return result;
     }
 
-    public async Task AddFileLinkAsync(DbClient dbClient, long fileVersionId, long versionId)
+    public async Task AddFileLinksAsync(DbClient dbClient, IReadOnlyList<long> fileVersionIds, long versionId)
     {
-        var parameters = new (string, object)[]
+        if (fileVersionIds.Count == 0)
         {
-            ("fileversionID", fileVersionId),
-            ("versionID", versionId)
-        };
+            return;
+        }
 
         await dbClient.ExecuteNonQueryAsync(
             CommandType.Text,
-            "INSERT INTO filelink ( fileversionID, versionID ) VALUES ( @fileversionID, @versionID )",
-            parameters);
+            "INSERT INTO filelink ( fileversionID, versionID ) SELECT value, @versionID FROM json_each(@ids)",
+            [("versionID", versionId), ("ids", JsonSerializer.Serialize(fileVersionIds))]);
     }
 
     public async Task<long> AddOrGetFolderIdAsync(DbClient dbClient, string folder)

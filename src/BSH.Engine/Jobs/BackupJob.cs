@@ -366,10 +366,7 @@ public class BackupJob : Job
             var lastVersion = await queryManager.GetLastBackupAsync();
 
             dbClient.BeginTransaction();
-            foreach (var fileVersionId in reusedFileVersionIds)
-            {
-                await backupMutationRepository.AddFileLinkAsync(dbClient, fileVersionId, newVersionId);
-            }
+            await backupMutationRepository.AddFileLinksAsync(dbClient, reusedFileVersionIds, newVersionId);
 
             // This includes reused files that an unfinished backup copied.
             var newFiles = await versionQueryRepository.HasFilesMissingInAsync(
