@@ -3,6 +3,8 @@
 
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
+using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Models;
 using BSH.MainApp.Helpers;
@@ -92,5 +94,15 @@ public class FileErrorItemTests
             (@"C:\source\nested\ant.txt", "denied"),
             (@"C:\source\zeta.txt", "locked"),
         }));
+    }
+
+    [Test]
+    public async Task NoDialogOpensWithoutErrors()
+    {
+        // Tests cannot create the main window, so opening a dialog would throw.
+        var presentation = new PresentationService(null, null, null);
+
+        await presentation.ShowFileExceptionsAsync([], ActionType.Backup);
+        await presentation.ShowLastBackupFailedFilesAsync(new LastBackupResult());
     }
 }
