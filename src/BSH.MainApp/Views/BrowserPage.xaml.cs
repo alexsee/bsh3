@@ -1,6 +1,7 @@
 ﻿// Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
+using System.Diagnostics.CodeAnalysis;
 using Brightbits.BSH.Engine.Models;
 using BSH.MainApp.Models;
 using BSH.MainApp.Utils;
@@ -72,6 +73,8 @@ public sealed partial class BrowserPage : Page
         }
     }
 
+    // Needs a list laid out in a real window, which the tests do not have.
+    [ExcludeFromCodeCoverage]
     private void ViewModel_ListingReloaded(object? sender, EventArgs e)
     {
         if (FilesListView.FindDescendant<ScrollViewer>() is not { VerticalOffset: > 0 } scrollViewer)
