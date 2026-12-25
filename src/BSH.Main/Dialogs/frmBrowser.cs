@@ -58,6 +58,9 @@ public partial class frmBrowser : IStatusReport
 
     private System.IO.DriveInfo drive;
 
+    // Stays null if the browser was opened while a job was already running.
+    private ActionType? lastAction;
+
     /// <summary>
     /// Checks if the version is available on the medium and accessible directly. Then it jumps to the version.
     /// </summary>
@@ -1694,12 +1697,16 @@ public partial class frmBrowser : IStatusReport
 
     public void ReportAction(ActionType action, bool silent)
     {
-        // not used
+        lastAction = action;
     }
+
+    // A restore changes no backup data, and a reload would switch from the selected backup to the newest one.
+    internal static bool ShouldReloadAfterReport(JobState jobState, ActionType? lastAction) =>
+        (jobState is JobState.FINISHED or JobState.CANCELED) && lastAction != ActionType.Restore;
 
     public void ReportState(JobState jobState)
     {
-        if (!IsHandleCreated || (jobState != JobState.FINISHED && jobState != JobState.CANCELED))
+        if (!IsHandleCreated || !ShouldReloadAfterReport(jobState, lastAction))
         {
             return;
         }
