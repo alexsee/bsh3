@@ -19,7 +19,7 @@ namespace BSH.Test;
 /// </summary>
 public class WinUiResourceParityTests
 {
-    private static readonly string MainAppRoot = LocateMainAppRoot();
+    internal static readonly string MainAppRoot = LocateMainAppRoot();
 
     private static readonly string EnglishResourcesPath =
         Path.Combine(MainAppRoot, "Strings", "en-us", "Resources.resw");

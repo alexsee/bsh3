@@ -732,6 +732,47 @@ public class BrowserViewModelTests
     }
 
     [Test]
+    public async Task ListingReloadedIsRaisedOnlyWhenTheSameFolderIsRefilled()
+    {
+        var viewModel = CreateViewModel();
+        viewModel.CurrentVersion = Version("2");
+        var reloads = 0;
+        viewModel.ListingReloaded += (_, _) => reloads++;
+
+        await viewModel.LoadVersionCommand.ExecuteAsync(null);
+        Assert.That(reloads, Is.Zero, "The first listing has no scroll position to keep.");
+
+        viewModel.CurrentVersion = Version("1");
+        await viewModel.LoadVersionCommand.ExecuteAsync(null);
+        Assert.That(reloads, Is.EqualTo(1));
+
+        await viewModel.LoadFolderWithParamCommand.ExecuteAsync(
+            new FileOrFolderItem { Name = "docs", FullPath = @"source\docs" });
+        Assert.That(reloads, Is.EqualTo(1), "Another folder starts at the top.");
+    }
+
+    [Test]
+    public async Task ListingReloadedIsRaisedOnlyWhenTheSameSearchIsRepeated()
+    {
+        var viewModel = CreateViewModel();
+        viewModel.CurrentVersion = Version("1");
+        await viewModel.LoadVersionCommand.ExecuteAsync(null);
+        var reloads = 0;
+        viewModel.ListingReloaded += (_, _) => reloads++;
+
+        viewModel.SearchTerms = "report";
+        await viewModel.CommitSearchCommand.ExecuteAsync(null);
+        Assert.That(reloads, Is.Zero);
+
+        await viewModel.CommitSearchCommand.ExecuteAsync(null);
+        Assert.That(reloads, Is.EqualTo(1));
+
+        viewModel.SearchTerms = "invoice";
+        await viewModel.CommitSearchCommand.ExecuteAsync(null);
+        Assert.That(reloads, Is.EqualTo(1));
+    }
+
+    [Test]
     public async Task HighlightChangesSurvivesNavigationAndRecomputesForNewBackup()
     {
         var queryManager = HighlightQueryManager();

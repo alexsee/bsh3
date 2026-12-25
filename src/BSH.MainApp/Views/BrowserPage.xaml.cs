@@ -24,6 +24,7 @@ public sealed partial class BrowserPage : Page
         InitializeComponent();
         Loaded += BrowserPage_Loaded;
         Unloaded += BrowserPage_Unloaded;
+        ViewModel.ListingReloaded += ViewModel_ListingReloaded;
     }
 
     private async void BrowserPage_Loaded(object sender, RoutedEventArgs e)
@@ -69,6 +70,19 @@ public sealed partial class BrowserPage : Page
             item.Icon16 = await FileSystemIconHelpers.GetFileIconAsync(item.Name, 16, dpi);
             item.Icon64 = await FileSystemIconHelpers.GetFileIconAsync(item.Name, 64, dpi);
         }
+    }
+
+    private void ViewModel_ListingReloaded(object? sender, EventArgs e)
+    {
+        if (FilesListView.FindDescendant<ScrollViewer>() is not { VerticalOffset: > 0 } scrollViewer)
+        {
+            return;
+        }
+
+        // The next layout scrolls the refilled list to the top, so read the offset before it.
+        var offset = scrollViewer.VerticalOffset;
+        FilesListView.UpdateLayout();
+        scrollViewer.ChangeView(null, offset, null, disableAnimation: true);
     }
 
     private ListViewSelectionMode GetFilesSelectionMode(bool isMultiSelectMode) =>
