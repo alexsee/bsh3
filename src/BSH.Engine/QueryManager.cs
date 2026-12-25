@@ -69,6 +69,9 @@ public class QueryManager : IQueryManager
     public Task<VersionChangeStatistics> GetVersionChangeStatisticsAsync(string versionId) => Task.Run(async () =>
     {
         using var dbClient = dbClientFactory.CreateDbClient();
+
+        // NOT EXISTS would scan the other snapshot for every file. IS NOT 1 keeps the counts right when a
+        // damaged database has a missing fileID; NOT IN would leave files out.
         using var reader = await dbClient.ExecuteDataReaderAsync(CommandType.Text, """
             WITH current_files AS (
                 SELECT DISTINCT f.fileID, f.fileSize, f.fileDateModified
@@ -84,11 +87,11 @@ public class QueryManager : IQueryManager
             )
             SELECT
                 (SELECT COUNT(*) FROM current_files c
-                 WHERE NOT EXISTS (SELECT 1 FROM previous_files p WHERE p.fileID = c.fileID)),
+                 WHERE (c.fileID IN (SELECT fileID FROM previous_files)) IS NOT 1),
                 (SELECT COUNT(*) FROM current_files c JOIN previous_files p ON p.fileID = c.fileID
                  WHERE c.fileSize IS NOT p.fileSize OR c.fileDateModified IS NOT p.fileDateModified),
                 (SELECT COUNT(*) FROM previous_files p
-                 WHERE NOT EXISTS (SELECT 1 FROM current_files c WHERE c.fileID = p.fileID))
+                 WHERE (p.fileID IN (SELECT fileID FROM current_files)) IS NOT 1)
             """, [("version", versionId)]);
 
         await reader.ReadAsync();
