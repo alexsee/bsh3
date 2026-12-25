@@ -80,6 +80,86 @@ public class DbClientTests
         Assert.That(secondReader.GetString(0), Is.EqualTo("first"));
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task OpenReadersKeepWorkingNextToOtherCommands(bool useAsync)
+    {
+        using var dbClient = CreateDbClient();
+        await CreateNumbersAsync(dbClient);
+
+        using var first = await OpenNumbersReaderAsync(dbClient, 1, useAsync);
+        Assert.That(first.Read(), Is.True);
+        using (var second = await OpenNumbersReaderAsync(dbClient, 3, useAsync))
+        {
+            Assert.That(second.Read(), Is.True);
+            Assert.That(second.GetInt32(0), Is.EqualTo(3));
+            Assert.That(second.Read(), Is.False);
+        }
+
+        // A command that is no longer referenced must not take the statement of the open reader with it.
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+
+        Assert.That(first.GetInt32(0), Is.EqualTo(1));
+        Assert.That(first.Read(), Is.True);
+        Assert.That(first.GetInt32(0), Is.EqualTo(2));
+        Assert.That(first.Read(), Is.True);
+        Assert.That(first.GetInt32(0), Is.EqualTo(3));
+        Assert.That(first.Read(), Is.False);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ReaderCanBeDisposedAfterClient(bool useAsync)
+    {
+        var dbClient = CreateDbClient();
+        await CreateNumbersAsync(dbClient);
+        var reader = await OpenNumbersReaderAsync(dbClient, 1, useAsync);
+        Assert.That(reader.Read(), Is.True);
+
+        dbClient.Dispose();
+
+        Assert.DoesNotThrow(() => reader.Dispose());
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task RollbackWithOpenReaderUndoesChanges(bool useAsync)
+    {
+        using var dbClient = CreateDbClient();
+        await CreateNumbersAsync(dbClient);
+
+        dbClient.BeginTransaction();
+        await dbClient.ExecuteNonQueryAsync("DELETE FROM numbers WHERE value = 3");
+        using (var reader = await OpenNumbersReaderAsync(dbClient, 1, useAsync))
+        {
+            Assert.That(reader.Read(), Is.True);
+            dbClient.RollbackTransaction();
+        }
+
+        Assert.That(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM numbers"), Is.EqualTo(3));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ClosedReadersFreeTheirStatements(bool useAsync)
+    {
+        using var dbClient = CreateDbClient();
+        dbClient.KeepConnectionOpen();
+        await CreateNumbersAsync(dbClient);
+
+        // SQLite counts its memory for the whole process, so any open connection can report it.
+        using var connection = new SQLiteConnection("Data Source=:memory:");
+        connection.Open();
+
+        await ReadNumbersAsync(dbClient, 100, useAsync);
+        var before = connection.MemoryUsed;
+        await ReadNumbersAsync(dbClient, 2000, useAsync);
+
+        // A prepared statement needs more than 1 KB, so 2000 of them would exceed this limit.
+        Assert.That(connection.MemoryUsed - before, Is.LessThan(500_000));
+    }
+
     [Test]
     public async Task DisposeRollsBackUncommittedTransaction()
     {
@@ -131,6 +211,31 @@ public class DbClientTests
             : dbClient.ExecuteDataReader(CommandType.Text, "SELECT 42", null);
         Assert.That(reader.Read(), Is.True);
         Assert.That(reader.GetInt32(0), Is.EqualTo(42));
+    }
+
+    private static async Task CreateNumbersAsync(DbClient dbClient)
+    {
+        await dbClient.ExecuteNonQueryAsync("CREATE TABLE numbers (value INTEGER)");
+        await dbClient.ExecuteNonQueryAsync("INSERT INTO numbers (value) VALUES (1), (2), (3)");
+    }
+
+    private static async Task<IDataReader> OpenNumbersReaderAsync(DbClient dbClient, int minimum, bool useAsync)
+    {
+        const string select = "SELECT value FROM numbers WHERE value >= @minimum ORDER BY value";
+        var parameters = new (string, object)[] { ("minimum", minimum) };
+
+        return useAsync
+            ? await dbClient.ExecuteDataReaderAsync(CommandType.Text, select, parameters)
+            : dbClient.ExecuteDataReader(CommandType.Text, select, parameters);
+    }
+
+    private static async Task ReadNumbersAsync(DbClient dbClient, int count, bool useAsync)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            using var reader = await OpenNumbersReaderAsync(dbClient, 1, useAsync);
+            Assert.That(reader.Read(), Is.True);
+        }
     }
 
     private DbClient CreateDbClient()
