@@ -33,6 +33,8 @@ public class FileSystemRestoreIntegrationTests
     private const string SampleContent = "backup-service-home-integration-content-0123456789";
     private const string Password = "test123";
 
+    private readonly TestClock clock = new();
+
     private string rootDir;
     private string sourceDir;
     private string backupDir;
@@ -185,8 +187,7 @@ public class FileSystemRestoreIntegrationTests
         var version1 = await queryManager.GetLastBackupAsync();
         Assert.That(version1, Is.Not.Null);
 
-        // Version dates are second-precision; wait so storage folders stay unique.
-        await Task.Delay(1100);
+        clock.Advance();
 
         File.WriteAllText(sourceFile, "version-two-content-abcdefghijklmnopqrstuvwxyz");
         File.SetLastWriteTimeUtc(sourceFile, DateTime.UtcNow.AddMinutes(1));
@@ -229,6 +230,7 @@ public class FileSystemRestoreIntegrationTests
             Title = "Integration",
             Description = "",
             Password = password,
+            Clock = clock.Now,
         };
 
         await backupJob.BackupAsync(CancellationToken.None);
