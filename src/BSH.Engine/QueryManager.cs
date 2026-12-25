@@ -411,6 +411,7 @@ public class QueryManager : IQueryManager
         var folderPrefix = DeleteContentFilter.MatchDirectoryPrefix("folders.folder || char(92)", "t.path");
 
         using var dbClient = dbClientFactory.CreateDbClient();
+        // SQLite keeps the order of a CROSS JOIN. It must start from the matching files, not scan every filelink.
         using var reader = await dbClient.ExecuteDataReaderAsync(
             CommandType.Text,
             $"""
@@ -428,8 +429,8 @@ public class QueryManager : IQueryManager
             ), matchingVersions AS (
                 SELECT mf.targetIndex, fl.versionID
                 FROM matchingFiles AS mf
-                JOIN fileversiontable AS fv ON fv.fileID = mf.fileID
-                JOIN filelink AS fl ON fl.fileversionID = fv.fileversionID
+                CROSS JOIN fileversiontable AS fv ON fv.fileID = mf.fileID
+                CROSS JOIN filelink AS fl ON fl.fileversionID = fv.fileversionID
                 UNION
                 SELECT t.targetIndex, foldersLink.versionID
                 FROM targets AS t CROSS JOIN folderlink AS foldersLink
