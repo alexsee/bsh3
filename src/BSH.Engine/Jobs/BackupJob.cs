@@ -576,13 +576,16 @@ public class BackupJob : Job
     /// </param>
     private async Task<long> EstimateRequiredCopyBytesAsync(DbClient dbClient, List<FileTableRow> files, long?[] finishedMatches)
     {
+        var matches = await backupMutationRepository.FindFinishedFilesAsync(
+            dbClient,
+            files.ConvertAll(file => (file.FileName, GetDatabaseFilePath(file), file.FileSize, file.FileDateModified)));
+
         var sizesToCopy = new List<double>();
         for (var i = 0; i < files.Count; i++)
         {
             var file = files[i];
-            var filePath = GetDatabaseFilePath(file);
-            var fileId = await backupMutationRepository.GetFileIdAsync(dbClient, file.FileName, filePath);
-            finishedMatches[i] = await FindFinishedFileAsync(dbClient, fileId, file);
+            var (fileId, finishedMatch) = matches[i];
+            finishedMatches[i] = FullBackup ? null : finishedMatch;
             if (finishedMatches[i] == null
                 && await FindUnfinishedFileAsync(dbClient, fileId, file, checkMedium: false) == null)
             {
