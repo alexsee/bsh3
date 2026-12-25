@@ -47,6 +47,7 @@ public class SingleFileLookupTests
     [TearDown]
     public void Cleanup()
     {
+        storage.Dispose();
         DbClientFactory.ClosePool();
         TempDirectory.DeleteBestEffort(databaseDirectory);
     }
