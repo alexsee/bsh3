@@ -89,6 +89,8 @@ public class EditJob : Job
         // so the metadata of finished files must survive cancellation and later failures.
         using (var dbClient = dbClientFactory.CreateDbClient())
         {
+            dbClient.KeepConnectionOpen();
+
             storage.Open();
 
             var editableFiles = await GetEditableFilesAsync(dbClient);
