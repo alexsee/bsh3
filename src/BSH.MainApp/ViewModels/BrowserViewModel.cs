@@ -109,6 +109,12 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
 
     public ObservableCollection<FileOrFolderItem> Items { get; set; } = [];
 
+    /// <summary>
+    /// Raised right after <see cref="Items"/> was refilled for the same folder or search,
+    /// so the page can keep its scroll position.
+    /// </summary>
+    public event EventHandler? ListingReloaded;
+
     public ObservableCollection<FileOrFolderItem> SelectedItems { get; } = [];
 
     public ObservableCollection<VersionDetails> Versions { get; set; } = [];
@@ -999,6 +1005,8 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
             return;
         }
 
+        // A search has no folder path, so leaving it is not a reload.
+        var isReload = itemsFolderPath != null && browserContentService.PathsMatch(itemsFolderPath, path);
         ResetSearchChrome();
         CurrentItem = null;
         CurrentFolderPath.Clear();
@@ -1006,7 +1014,7 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
         {
             CurrentFolderPath.Add(folder);
         }
-        ReplaceItems(snapshot.Items, dimmedItems, version, path);
+        ReplaceItems(snapshot.Items, dimmedItems, version, path, isReload);
         NotifyContentCommandsChanged();
         ReapplyChangeHighlightIfToggled(highlightChanges);
     }
@@ -1026,12 +1034,13 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
             return;
         }
 
+        var isReload = IsSearchMode && CommittedSearchTerms == searchTerms;
         IsSearchMode = true;
         CommittedSearchTerms = searchTerms;
         SearchPathLabel = FormatSearchPathLabel(searchTerms);
         ShowSearchEmptyState = fileList.Count == 0;
         CurrentItem = null;
-        ReplaceItems(fileList, dimmedItems, version, folderPath: null);
+        ReplaceItems(fileList, dimmedItems, version, folderPath: null, isReload);
         NotifyContentCommandsChanged();
         ReapplyChangeHighlightIfToggled(highlightChanges);
     }
@@ -1075,7 +1084,8 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
         IEnumerable<FileOrFolderItem> items,
         IReadOnlySet<FileOrFolderItem> dimmedItems,
         string version,
-        string? folderPath)
+        string? folderPath,
+        bool isReload)
     {
         // A pending highlight update targets the previous listing.
         Interlocked.Increment(ref changeHighlightRequestId);
@@ -1087,6 +1097,11 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
         {
             item.IsDimmed = dimmedItems.Contains(item);
             Items.Add(item);
+        }
+
+        if (isReload)
+        {
+            ListingReloaded?.Invoke(this, EventArgs.Empty);
         }
     }
 

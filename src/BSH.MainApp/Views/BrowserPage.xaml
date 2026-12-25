@@ -361,8 +361,8 @@
                     </Grid>
 
                     <Grid Grid.Row="1">
-                        <ScrollViewer VerticalScrollMode="Auto">
-                            <ListView
+                        <!-- ListView already scrolls. An outer ScrollViewer disables virtualization and freezes large folders. -->
+                        <ListView
                             x:Name="FilesListView"
                             SelectionMode="{x:Bind GetFilesSelectionMode(ViewModel.IsMultiSelectMode), Mode=OneWay}"
                             IsMultiSelectCheckBoxEnabled="{x:Bind ViewModel.IsMultiSelectMode, Mode=OneWay}"
@@ -370,55 +370,54 @@
                             SelectedItem="{x:Bind ViewModel.CurrentItem, Mode=TwoWay}"
                             SelectionChanged="FilesListView_SelectionChanged"
                             RightTapped="FilesListView_RightTapped">
-                                <i:Interaction.Behaviors>
-                                    <i:EventTriggerBehavior EventName="DoubleTapped">
-                                        <i:InvokeCommandAction Command="{x:Bind ViewModel.LoadFolderCommand}" />
-                                    </i:EventTriggerBehavior>
-                                </i:Interaction.Behaviors>
-                                <ListView.ContextFlyout>
-                                    <MenuFlyout>
-                                        <MenuFlyoutItem Command="{x:Bind ViewModel.RestoreFileCommand}" Text="{helpers:ResourceString Name=Browser_Restore}" />
-                                        <MenuFlyoutItem Command="{x:Bind ViewModel.RestoreFileToCommand}" Text="{helpers:ResourceString Name=Browser_RestoreTo}" />
-                                        <MenuFlyoutSeparator />
-                                        <MenuFlyoutItem Command="{x:Bind ViewModel.ShowFilePreviewCommand}" Text="{helpers:ResourceString Name=Browser_QuickPreview}" />
-                                        <MenuFlyoutSeparator />
-                                        <MenuFlyoutItem Command="{x:Bind ViewModel.DeleteSelectedContentCommand}" Text="{helpers:ResourceString Name=Browser_DeleteSelectedFromAllBackups}" />
-                                    </MenuFlyout>
-                                </ListView.ContextFlyout>
-                                <ListView.HeaderTemplate>
-                                    <DataTemplate>
-                                        <Grid Padding="12">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="200"/>
-                                                <ColumnDefinition Width="100"/>
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Text="{helpers:ResourceString Name=Browser_Column_Name}" Style="{ThemeResource CaptionTextBlockStyle}"/>
-                                            <TextBlock Grid.Column="1" Text="{helpers:ResourceString Name=Browser_Column_LastModified}" Style="{ThemeResource CaptionTextBlockStyle}"/>
-                                            <TextBlock Grid.Column="2" Text="{helpers:ResourceString Name=Browser_Column_Size}" Style="{ThemeResource CaptionTextBlockStyle}"/>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ListView.HeaderTemplate>
-                                <ListView.ItemTemplate>
-                                    <DataTemplate x:Name="TableDataTemplate" x:DataType="models:FileOrFolderItem">
-                                        <Grid Height="30" Opacity="{x:Bind IsDimmed, Mode=OneWay, Converter={StaticResource DimmedOpacityConverter}}">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="200"/>
-                                                <ColumnDefinition Width="100"/>
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel Orientation="Horizontal">
-                                                <FontIcon Visibility="{x:Bind IsFile, Mode=OneWay, Converter={StaticResource VisibilityInvertConverter}}" VerticalAlignment="Center" FontSize="16" FontFamily="Segoe MDL2 Assets" Glyph="&#xE8B7;" Margin="0,0,10,0" />
-                                                <Image Visibility="{x:Bind IsFile, Mode=OneWay}" Source="{x:Bind Icon16, Mode=OneWay}" Height="16" Width="16" Margin="0,0,10,0" />
-                                                <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{x:Bind DisplayName, Mode=OneWay}" />
-                                            </StackPanel>
-                                            <TextBlock Visibility="{x:Bind IsFile, Mode=OneWay}" Grid.Column="1" VerticalAlignment="Center" Text="{x:Bind FileDateModified, Mode=OneWay, Converter={StaticResource BrowserDateTimeConverter}}"/>
-                                            <TextBlock Visibility="{x:Bind IsFile, Mode=OneWay}" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{x:Bind FileSize, Mode=OneWay, Converter={StaticResource FileSizeConverter}}"/>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ListView.ItemTemplate>
-                            </ListView>
-                        </ScrollViewer>
+                            <i:Interaction.Behaviors>
+                                <i:EventTriggerBehavior EventName="DoubleTapped">
+                                    <i:InvokeCommandAction Command="{x:Bind ViewModel.LoadFolderCommand}" />
+                                </i:EventTriggerBehavior>
+                            </i:Interaction.Behaviors>
+                            <ListView.ContextFlyout>
+                                <MenuFlyout>
+                                    <MenuFlyoutItem Command="{x:Bind ViewModel.RestoreFileCommand}" Text="{helpers:ResourceString Name=Browser_Restore}" />
+                                    <MenuFlyoutItem Command="{x:Bind ViewModel.RestoreFileToCommand}" Text="{helpers:ResourceString Name=Browser_RestoreTo}" />
+                                    <MenuFlyoutSeparator />
+                                    <MenuFlyoutItem Command="{x:Bind ViewModel.ShowFilePreviewCommand}" Text="{helpers:ResourceString Name=Browser_QuickPreview}" />
+                                    <MenuFlyoutSeparator />
+                                    <MenuFlyoutItem Command="{x:Bind ViewModel.DeleteSelectedContentCommand}" Text="{helpers:ResourceString Name=Browser_DeleteSelectedFromAllBackups}" />
+                                </MenuFlyout>
+                            </ListView.ContextFlyout>
+                            <ListView.HeaderTemplate>
+                                <DataTemplate>
+                                    <Grid Padding="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="200"/>
+                                            <ColumnDefinition Width="100"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{helpers:ResourceString Name=Browser_Column_Name}" Style="{ThemeResource CaptionTextBlockStyle}"/>
+                                        <TextBlock Grid.Column="1" Text="{helpers:ResourceString Name=Browser_Column_LastModified}" Style="{ThemeResource CaptionTextBlockStyle}"/>
+                                        <TextBlock Grid.Column="2" Text="{helpers:ResourceString Name=Browser_Column_Size}" Style="{ThemeResource CaptionTextBlockStyle}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListView.HeaderTemplate>
+                            <ListView.ItemTemplate>
+                                <DataTemplate x:Name="TableDataTemplate" x:DataType="models:FileOrFolderItem">
+                                    <Grid Height="30" Opacity="{x:Bind IsDimmed, Mode=OneWay, Converter={StaticResource DimmedOpacityConverter}}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="200"/>
+                                            <ColumnDefinition Width="100"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Orientation="Horizontal">
+                                            <FontIcon Visibility="{x:Bind IsFile, Mode=OneWay, Converter={StaticResource VisibilityInvertConverter}}" VerticalAlignment="Center" FontSize="16" FontFamily="Segoe MDL2 Assets" Glyph="&#xE8B7;" Margin="0,0,10,0" />
+                                            <Image Visibility="{x:Bind IsFile, Mode=OneWay}" Source="{x:Bind Icon16, Mode=OneWay}" Height="16" Width="16" Margin="0,0,10,0" />
+                                            <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{x:Bind DisplayName, Mode=OneWay}" />
+                                        </StackPanel>
+                                        <TextBlock Visibility="{x:Bind IsFile, Mode=OneWay}" Grid.Column="1" VerticalAlignment="Center" Text="{x:Bind FileDateModified, Mode=OneWay, Converter={StaticResource BrowserDateTimeConverter}}"/>
+                                        <TextBlock Visibility="{x:Bind IsFile, Mode=OneWay}" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{x:Bind FileSize, Mode=OneWay, Converter={StaticResource FileSizeConverter}}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
                         <StackPanel
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
