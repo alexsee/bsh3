@@ -31,8 +31,7 @@ public class QueryManager : IQueryManager
         "SELECT v.*, (SELECT SUM(fileSize) FROM fileversiontable WHERE filePackage = v.versionID) AS versionSize, " +
         "v.versionID IN (SELECT l.versionID FROM fileversiontable f CROSS JOIN filelink l ON l.fileversionID = f.fileversionID WHERE f.fileStatus = 0) AS hasUnusableFiles " +
         "FROM versiontable AS v WHERE v.versionStatus = 0 ORDER BY v.versionID ";
-    private const string FilesByVersionQuery =
-        "SELECT " +
+    private const string FileColumns =
         "fileversiontable.fileStatus, " +
         "fileversiontable.fileType, " +
         "fileversiontable.fileDateModified, " +
@@ -44,7 +43,10 @@ public class QueryManager : IQueryManager
         "filetable.filePath, " +
         "fileversiontable.fileFolder, " +
         "filelink.versionID, " +
-        "filetable.fileID " +
+        "filetable.fileID ";
+    private const string FilesByVersionQuery =
+        "SELECT " +
+        FileColumns +
         "FROM " +
         "filelink " +
         "INNER JOIN fileversiontable On (filelink.fileversionID = fileversiontable.fileversionID) " +
@@ -367,8 +369,14 @@ public class QueryManager : IQueryManager
 
     public async Task<FileDetails> GetFileDetailsAsync(string version, string fileName, string filePath)
     {
-        var files = await GetFilesByVersionAsync(version, filePath);
-        var file = files.Find(x => string.Equals(x.FileName, fileName, StringComparison.OrdinalIgnoreCase));
+        var file = await GetFileByVersionAsync(version, fileName, filePath);
+        if (file == null)
+        {
+            // The name can differ in case, for example after switching to another backup.
+            var files = await GetFilesByVersionAsync(version, filePath);
+            file = files.Find(x => string.Equals(x.FileName, fileName, StringComparison.OrdinalIgnoreCase));
+        }
+
         if (file == null)
         {
             return null;
@@ -384,6 +392,36 @@ public class QueryManager : IQueryManager
             Modified = file.FileDateModified,
             AvailableVersions = (await GetAvailableVersionsForDeleteAsync([new(file.FileName, GetPathWithSlashes(file.FilePath))]))[0]
         };
+    }
+
+    /// <summary>
+    /// Returns the file with exactly this name and path in the given version, or null.
+    /// </summary>
+    private async Task<FileTableRow> GetFileByVersionAsync(string version, string fileName, string filePath)
+    {
+        using var dbClient = dbClientFactory.CreateDbClient();
+        var parameters = new (string, object)[] {
+            ("fileName", fileName),
+            ("filePath", GetPathWithSlashes(filePath)),
+            ("versionID", version)
+        };
+
+        // CROSS JOIN keeps SQLite from reading every file of the backup first.
+        using var reader = await dbClient.ExecuteDataReaderAsync(
+            CommandType.Text,
+            "SELECT " +
+            FileColumns +
+            "FROM filetable " +
+            "CROSS JOIN fileversiontable ON fileversiontable.fileID = filetable.fileID " +
+            "CROSS JOIN filelink ON filelink.fileversionID = fileversiontable.fileversionID " +
+            "WHERE filetable.filePath = @filePath AND filetable.fileName = @fileName " +
+            "AND filelink.versionID = @versionID AND fileversiontable.fileFolder IS NOT NULL " +
+            "ORDER BY filelink.rowid LIMIT 1",
+            parameters);
+
+        var file = await reader.ReadAsync() ? FileTableRow.FromReaderFile(reader) : null;
+        await reader.CloseAsync();
+        return file;
     }
 
     private async Task<string> GetFullRestoreFilePathAsync(string fileName, string filePath, string version)
