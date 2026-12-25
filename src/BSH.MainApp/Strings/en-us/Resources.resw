@@ -1191,6 +1191,12 @@ Two folders with the same name can't be backed up together, because their files 
   <data name="Status_Errors_Backup_Title" xml:space="preserve">
     <value>Errors during backup</value>
   </data>
+  <data name="Status_Errors_Column_File" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="Status_Errors_Column_Problem" xml:space="preserve">
+    <value>Problem</value>
+  </data>
   <data name="Status_Errors_Delete_Title" xml:space="preserve">
     <value>Errors while deleting</value>
   </data>
@@ -1202,6 +1208,9 @@ Two folders with the same name can't be backed up together, because their files 
   </data>
   <data name="Status_Errors_Restore_Title" xml:space="preserve">
     <value>Errors during restore</value>
+  </data>
+  <data name="Status_Errors_WholeOperation" xml:space="preserve">
+    <value>Entire operation</value>
   </data>
   <data name="Status_FilesProcessed" xml:space="preserve">
     <value>files processed</value>

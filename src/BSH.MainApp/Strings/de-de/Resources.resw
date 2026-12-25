@@ -1191,6 +1191,12 @@ Zwei Ordner mit demselben Namen können nicht zusammen gesichert werden, weil si
   <data name="Status_Errors_Backup_Title" xml:space="preserve">
     <value>Fehler bei der Sicherung</value>
   </data>
+  <data name="Status_Errors_Column_File" xml:space="preserve">
+    <value>Datei</value>
+  </data>
+  <data name="Status_Errors_Column_Problem" xml:space="preserve">
+    <value>Problem</value>
+  </data>
   <data name="Status_Errors_Delete_Title" xml:space="preserve">
     <value>Fehler beim Löschen</value>
   </data>
@@ -1202,6 +1208,9 @@ Zwei Ordner mit demselben Namen können nicht zusammen gesichert werden, weil si
   </data>
   <data name="Status_Errors_Restore_Title" xml:space="preserve">
     <value>Fehler bei der Wiederherstellung</value>
+  </data>
+  <data name="Status_Errors_WholeOperation" xml:space="preserve">
+    <value>Gesamter Vorgang</value>
   </data>
   <data name="Status_FilesProcessed" xml:space="preserve">
     <value>Dateien verarbeitet</value>

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BSH.MainApp.Controls.FileErrorList"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:converters="using:BSH.MainApp.Converters"
+    xmlns:helpers="using:BSH.MainApp.Helpers"
+    xmlns:models="using:BSH.MainApp.Models"
+    mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <converters:EmptyStringToVisibilityConverter x:Key="EmptyStringToVisibilityConverter" />
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Kept outside the ListView so the column titles stay visible while scrolling. Padding and columns match the rows. -->
+        <Grid Padding="12,8"
+              BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+              BorderThickness="0,0,0,1"
+              ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="3*" />
+                <ColumnDefinition Width="2*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Style="{ThemeResource CaptionTextBlockStyle}"
+                       Text="{helpers:ResourceString Name=Status_Errors_Column_File}" />
+            <TextBlock Grid.Column="1"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Style="{ThemeResource CaptionTextBlockStyle}"
+                       Text="{helpers:ResourceString Name=Status_Errors_Column_Problem}" />
+        </Grid>
+
+        <ListView Grid.Row="1"
+                  MaxHeight="360"
+                  ItemsSource="{x:Bind Items}"
+                  SelectionMode="None">
+            <ListView.ItemContainerStyle>
+                <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="Padding" Value="12,0" />
+                </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="models:FileErrorItem">
+                    <Grid Padding="0,8" ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="3*" />
+                            <ColumnDefinition Width="2*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{x:Bind File}" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="1"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   Text="{x:Bind Problem}"
+                                   TextWrapping="Wrap" />
+                    </Grid>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+
+        <TextBlock Grid.Row="2"
+                   Margin="12,8,12,0"
+                   Text="{x:Bind Footer}"
+                   TextWrapping="Wrap"
+                   Visibility="{x:Bind Footer, Converter={StaticResource EmptyStringToVisibilityConverter}}" />
+    </Grid>
+</UserControl>

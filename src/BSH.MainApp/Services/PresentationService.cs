@@ -12,12 +12,12 @@ using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
 using BSH.MainApp.Contracts.Services;
+using BSH.MainApp.Controls;
 using BSH.MainApp.Models;
 using BSH.MainApp.ViewModels;
 using BSH.MainApp.ViewModels.Windows;
 using BSH.MainApp.Windows;
 using CommunityToolkit.WinUI;
-using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Windows.UI.Popups;
 using Serilog;
@@ -194,11 +194,7 @@ public class PresentationService : IPresentationService
 
     public async Task ShowFileExceptionsAsync(IReadOnlyCollection<FileExceptionEntry> files, ActionType action)
     {
-        var items = files
-            .Select(entry => entry.File == null
-                ? GetExceptionMessage(entry)
-                : $"{entry.File.FileNamePath()}{Environment.NewLine}{GetExceptionMessage(entry)}")
-            .ToList();
+        var items = FileErrorItem.CreateSorted(files.Select(entry => (entry.File?.FileNamePath(), GetExceptionMessage(entry))));
 
         await ShowFailedFilesDialogAsync(GetFileExceptionsTitleKey(action).GetLocalizedOrKey(), items, null);
     }
@@ -214,9 +210,7 @@ public class PresentationService : IPresentationService
 
     public async Task ShowLastBackupFailedFilesAsync(LastBackupResult result)
     {
-        var items = result.FailedFiles
-            .Select(file => string.IsNullOrWhiteSpace(file.Message) ? file.Path : $"{file.Path}{Environment.NewLine}{file.Message}")
-            .ToList();
+        var items = FileErrorItem.CreateSorted(result.FailedFiles.Select(file => ((string?)file.Path, file.Message)));
         var hidden = result.FailedFileCount - items.Count;
         var footer = hidden > 0
             ? string.Format(CultureInfo.CurrentCulture, "Overview_FailedFiles_More".GetLocalizedOrKey(), hidden)
@@ -225,7 +219,7 @@ public class PresentationService : IPresentationService
         await ShowFailedFilesDialogAsync("Overview_FailedFiles_Title".GetLocalizedOrKey(), items, footer);
     }
 
-    private static async Task ShowFailedFilesDialogAsync(string title, IReadOnlyList<string> items, string? footer)
+    private static async Task ShowFailedFilesDialogAsync(string title, IReadOnlyList<FileErrorItem> items, string? footer)
     {
         if (items.Count == 0)
         {
@@ -234,26 +228,16 @@ public class PresentationService : IPresentationService
 
         await App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
         {
-            var content = new StackPanel { Spacing = 8 };
-            content.Children.Add(new ListView
-            {
-                MaxHeight = 360,
-                SelectionMode = ListViewSelectionMode.None,
-                ItemsSource = items.Select(item => new TextBlock { Text = item, TextWrapping = TextWrapping.Wrap }).ToList()
-            });
-
-            if (footer != null)
-            {
-                content.Children.Add(new TextBlock { Text = footer, TextWrapping = TextWrapping.Wrap });
-            }
-
             var dialog = new ContentDialog
             {
                 XamlRoot = App.MainWindow.Content.XamlRoot,
                 Title = title,
-                Content = content,
+                Content = new FileErrorList { Items = items, Footer = footer ?? "" },
                 PrimaryButtonText = "MsgBox_OK".GetLocalizedOrKey()
             };
+
+            // The default maximum of 548 is too narrow for two columns with full paths.
+            dialog.Resources["ContentDialogMaxWidth"] = 860d;
 
             await dialog.ShowAsync();
         });
