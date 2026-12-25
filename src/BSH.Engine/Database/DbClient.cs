@@ -2,7 +2,6 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
-using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
 using System.Data.SQLite;
@@ -20,7 +19,6 @@ public class DbClient : IDisposable
 
     SQLiteConnection _connection;
     SQLiteTransaction _transaction;
-    readonly List<SQLiteCommand> _readerCommands = new();
     bool _keepConnectionOpen;
     bool _disposed;
 
@@ -121,13 +119,6 @@ public class DbClient : IDisposable
 
         _disposed = true;
 
-        foreach (var command in _readerCommands)
-        {
-            command.Dispose();
-        }
-
-        _readerCommands.Clear();
-
         if (_transaction != null)
         {
             try
@@ -177,18 +168,11 @@ public class DbClient : IDisposable
     {
         OpenConnection();
 
-        var command = CreateCommand(commandType, commandText, parameters);
-        try
-        {
-            var reader = command.ExecuteReader();
-            _readerCommands.Add(command);
-            return reader;
-        }
-        catch
-        {
-            command.Dispose();
-            throw;
-        }
+        // Disposing the command here is safe: with an open reader, System.Data.SQLite only marks the
+        // command, and the reader disposes it when it closes. Keeping the commands instead would
+        // leak them for as long as this client lives.
+        using var command = CreateCommand(commandType, commandText, parameters);
+        return command.ExecuteReader();
     }
 
     /// <summary>
@@ -199,18 +183,9 @@ public class DbClient : IDisposable
     {
         await OpenConnectionAsync();
 
-        var command = CreateCommand(commandType, commandText, parameters);
-        try
-        {
-            var reader = await command.ExecuteReaderAsync();
-            _readerCommands.Add(command);
-            return reader;
-        }
-        catch
-        {
-            await command.DisposeAsync();
-            throw;
-        }
+        // The reader disposes the command when it closes, see ExecuteDataReader.
+        using var command = CreateCommand(commandType, commandText, parameters);
+        return await command.ExecuteReaderAsync();
     }
 
     public async Task<object> ExecuteScalarAsync(string commandText)
