@@ -246,7 +246,6 @@ static class BackupLogic
                     {
                         var now = DateTime.Now;
                         if (now.Subtract(lastBackup.CreationDate).Days > remindAfterDays &&
-                            QueryManager.GetVersions().Count > 0 &&
                             tmrUserReminder == null)
                         {
                             tmrUserReminder = new Timer
