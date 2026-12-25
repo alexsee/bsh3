@@ -193,7 +193,7 @@ public class ResumableBackupTests
         Assert.That(await CountAsync("fileversiontable WHERE fileStatus = 2"), Is.EqualTo(1));
         Assert.That(storage.CopyFileToStorageCalls, Is.EqualTo(4));
 
-        await Task.Delay(1100);
+        clock.Advance();
         storage.IsFull = true;
         using var job = CreateBackupJob(storage);
         await job.BackupAsync(CancellationToken.None);
