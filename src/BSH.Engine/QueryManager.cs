@@ -26,9 +26,10 @@ public class QueryManager : IQueryManager
 {
     private static readonly ILogger Logger = Log.ForContext<QueryManager>();
 
+    // CROSS JOIN makes SQLite start with the few unusable files instead of reading every file link.
     private const string VersionsQuery =
         "SELECT v.*, (SELECT SUM(fileSize) FROM fileversiontable WHERE filePackage = v.versionID) AS versionSize, " +
-        "v.versionID IN (SELECT l.versionID FROM fileversiontable f INNER JOIN filelink l ON l.fileversionID = f.fileversionID WHERE f.fileStatus = 0) AS hasUnusableFiles " +
+        "v.versionID IN (SELECT l.versionID FROM fileversiontable f CROSS JOIN filelink l ON l.fileversionID = f.fileversionID WHERE f.fileStatus = 0) AS hasUnusableFiles " +
         "FROM versiontable AS v WHERE v.versionStatus = 0 ORDER BY v.versionID ";
     private const string FilesByVersionQuery =
         "SELECT " +
