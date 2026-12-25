@@ -151,6 +151,9 @@ public partial class frmBrowser : IStatusReport
             imgFileType.Image = ilBigFolder.Images[1];
         }
 
+        // loaded once for all sub folders, and only if there is one to check
+        IReadOnlySet<string> changedFolders = null;
+
         // retrieve sub folders for this folder
         foreach (var folder in folders)
         {
@@ -183,9 +186,15 @@ public partial class frmBrowser : IStatusReport
 
                     // localize folder
                     newFolder.Text = System.IO.Path.GetFileName(await BackupLogic.QueryManager.GetLocalizedPathAsync(folderTag));
-                    if (chkFilesOfThisVersion.Checked && !await BackupLogic.QueryManager.HasChangesOrNewAsync(folderTag, selectedVersion.Id))
+                    if (chkFilesOfThisVersion.Checked)
                     {
-                        newFolder.ForeColor = Color.Gray;
+                        changedFolders ??= await BackupLogic.QueryManager.GetChangedChildFoldersAsync(selectedVersion.Id, path);
+
+                        // compare the stored name, Text is localized
+                        if (!changedFolders.Contains(newFolder.Name))
+                        {
+                            newFolder.ForeColor = Color.Gray;
+                        }
                     }
 
                     lvFiles.Items.Add(newFolder);
