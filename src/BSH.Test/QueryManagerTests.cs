@@ -248,6 +248,25 @@ public class QueryManagerTests
     }
 
     [Test]
+    public async Task VersionNavigationReturnsNullWhenNoFileMatches()
+    {
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 11, 11, 1, "nested.txt", @"\parent\child\", 1, "");
+
+        Assert.That(await queryManager.GetBackVersionWhereFileAsync("2", "missing.txt"), Is.Null);
+        Assert.That(await queryManager.GetNextVersionWhereFileAsync("0", "missing.txt"), Is.Null);
+
+        // "parent" only contains a subfolder, no file of its own.
+        foreach (var path in new[] { "missing", "parent" })
+        {
+            Assert.That(await queryManager.GetBackVersionWhereFilesInFolderAsync("2", path), Is.Null);
+            Assert.That(await queryManager.GetNextVersionWhereFilesInFolderAsync("0", path), Is.Null);
+        }
+
+        Assert.That(await queryManager.GetBackVersionWhereFilesInFolderAsync("2", @"parent\child"), Is.EqualTo("1"));
+        Assert.That(await queryManager.GetNextVersionWhereFilesInFolderAsync("0", @"parent\child"), Is.EqualTo("1"));
+    }
+
+    [Test]
     public async Task GetVersionsByFileAsyncTest()
     {
         var result = await queryManager.GetVersionsByFileAsync("file1.txt", "\\source_1\\");
