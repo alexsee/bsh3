@@ -48,10 +48,11 @@ public class BackupMutationRepository : IBackupMutationRepository
         const string otherUnfinished = "(SELECT versionID FROM versiontable WHERE versionStatus = 2 AND versionID <> @version)";
 
         // Reused files stay in the folder of the unfinished backup that copied them, but belong to this
-        // backup from now on.
+        // backup from now on. The unary plus keeps SQLite from reading every link of each file in all
+        // backups. It starts from the other unfinished backups instead, and usually there are none.
         await dbClient.ExecuteNonQueryAsync(
             CommandType.Text,
-            "DELETE FROM filelink WHERE versionID IN " + otherUnfinished + " AND fileversionID IN " + linkedFiles + "; " +
+            "DELETE FROM filelink WHERE versionID IN " + otherUnfinished + " AND +fileversionID IN " + linkedFiles + "; " +
             "UPDATE fileversiontable SET filePackage = @version WHERE fileversionID IN " + linkedFiles + " AND filePackage IN " + otherUnfinished + "; " +
             "UPDATE fileversiontable SET fileStatus = 1, fileHash = '' WHERE fileStatus = 2 AND fileversionID IN " + linkedFiles + "; " +
             "UPDATE versiontable SET versionStatus = 0 WHERE versionID = @version",
