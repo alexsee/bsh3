@@ -259,9 +259,13 @@ internal sealed class VersionMarkerFtpServer : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await cancellation.CancelAsync();
-        listener.Stop();
         try { await session; }
         catch (OperationCanceledException) { }
-        cancellation.Dispose();
+        finally
+        {
+            // Stopping earlier could close the socket while the session starts to wait for the next client.
+            listener.Stop();
+            cancellation.Dispose();
+        }
     }
 }
