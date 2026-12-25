@@ -213,8 +213,7 @@ public class OrchestrationService : IOrchestrationService
 
         var lastBackup = await queryManager.GetLastBackupAsync();
         if (lastBackup == null ||
-            DateTime.Now.Subtract(lastBackup.CreationDate).Days <= remindAfterDays ||
-            queryManager.GetVersions().Count == 0)
+            DateTime.Now.Subtract(lastBackup.CreationDate).Days <= remindAfterDays)
         {
             return;
         }
