@@ -162,6 +162,45 @@ public class ConfigurationManagerTests
     }
 
     [Test]
+    public async Task InitializeUsesTheFirstRowOfADuplicateProperty()
+    {
+        // The current schema has a primary key, so duplicates need a table without one.
+        await dbClientFactory.ExecuteNonQueryAsync("""
+            DROP TABLE configuration;
+            CREATE TABLE configuration (confProperty NVARCHAR(20), confValue NVARCHAR(255));
+            INSERT INTO configuration VALUES
+                ('sourcefolder', 'First'), ('sourcefolder', 'Second'),
+                ('remindspace', NULL), ('remindspace', '512');
+            """);
+
+        var configurationManager = new ConfigurationManager(dbClientFactory);
+        await configurationManager.InitializeAsync();
+
+        Assert.That(configurationManager.SourceFolder, Is.EqualTo("First"));
+        Assert.That(configurationManager.RemindSpace, Is.EqualTo("-1"));
+    }
+
+    [Test]
+    public async Task InitializeIgnoresNullValuesAndUnknownProperties()
+    {
+        await dbClientFactory.ExecuteNonQueryAsync("""
+            DELETE FROM configuration;
+            INSERT INTO configuration VALUES
+                (NULL, 'no key'), (x'6d656469756d', 'binary key'), ('unknownsetting', 'unknown'),
+                ('SourceFolder', 'wrong case'), ('remindafterdays', NULL), ('ftpport', NULL), ('backupfolder', 'Backups');
+            """);
+
+        var configurationManager = new ConfigurationManager(dbClientFactory);
+        await configurationManager.InitializeAsync();
+
+        Assert.That(configurationManager.Medium, Is.EqualTo("1"));
+        Assert.That(configurationManager.SourceFolder, Is.Empty);
+        Assert.That(configurationManager.RemindAfterDays, Is.EqualTo("7"));
+        Assert.That(configurationManager.FtpPort, Is.EqualTo("21"));
+        Assert.That(configurationManager.BackupFolder, Is.EqualTo("Backups"));
+    }
+
+    [Test]
     public async Task LoadConfigurationInvalidIntegerBackedValuesKeepDefaults()
     {
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO configuration (confValue, confProperty) VALUES ('invalid-task', 'tasktype');");
