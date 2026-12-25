@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -502,12 +503,12 @@ public class ConfigurationManager : IConfigurationManager
     {
         settings = new Settings();
 
-        using var dbClient = dbClientFactory.CreateDbClient();
+        // Read everything first: a legacy FTP password is written back while the settings are applied.
+        var values = await LoadConfigurationValuesAsync();
 
         foreach (var field in SettingsFields)
         {
-            var result = await LoadConfigurationValueAsync(dbClient, field.Name);
-            if (result == null || result == DBNull.Value)
+            if (!values.TryGetValue(NormalizePropertyName(field.Name), out var result) || result == DBNull.Value)
             {
                 continue;
             }
@@ -582,17 +583,23 @@ public class ConfigurationManager : IConfigurationManager
             : Crypto.EncryptString(password, DataProtectionScope.LocalMachine);
     }
 
-    private static async Task<object> LoadConfigurationValueAsync(DbClient dbClient, string propertyName)
+    private async Task<Dictionary<string, object>> LoadConfigurationValuesAsync()
     {
-        var parameters = new (string, object)[]
-        {
-            ("value", NormalizePropertyName(propertyName))
-        };
+        var values = new Dictionary<string, object>(StringComparer.Ordinal);
 
-        return await dbClient.ExecuteScalarAsync(
+        using var dbClient = dbClientFactory.CreateDbClient();
+        using var reader = await dbClient.ExecuteDataReaderAsync(
             CommandType.Text,
-            "SELECT confValue FROM configuration WHERE confProperty = @value LIMIT 1",
-            parameters);
+            "SELECT confProperty, confValue FROM configuration WHERE typeof(confProperty) = 'text'",
+            null);
+
+        while (await reader.ReadAsync())
+        {
+            // The first row wins if a property is stored more than once.
+            values.TryAdd(reader.GetString(0), reader.GetValue(1));
+        }
+
+        return values;
     }
 
     private void SaveProperty(string property, string value)
