@@ -22,6 +22,9 @@ internal sealed class VersionMarkerFtpServer : IAsyncDisposable
     /// <summary>Returned by <see cref="Intercept"/> to end the connection without a reply.</summary>
     public const string Disconnect = "";
 
+    /// <summary>Like <see cref="Disconnect"/>, but the client can connect again while sessions are left.</summary>
+    public const string DropConnection = "drop";
+
     private readonly TcpListener listener = new(IPAddress.Loopback, 0);
     private readonly CancellationTokenSource cancellation = new(TimeSpan.FromSeconds(15));
     private readonly Task session;
@@ -239,6 +242,11 @@ internal sealed class VersionMarkerFtpServer : IAsyncDisposable
             {
                 // The client must not be able to connect again.
                 listener.Stop();
+                return null;
+            }
+
+            if (reply == DropConnection)
+            {
                 return null;
             }
 
