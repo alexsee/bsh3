@@ -38,7 +38,12 @@ public interface IPresentationService
     Task ShowLastBackupFailedFilesAsync(LastBackupResult result);
     Task ShowMainWindowAsync();
     Task ShowStatusWindowAsync();
-    Task<ContentDialogResult> ShowMessageBoxAsync(string title, string content, IList<IUICommand>? commands, uint defaultCommandIndex = 0, uint cancelCommandIndex = 1);
+    Task<ContentDialogResult> ShowMessageBoxAsync(string title, string content, IList<IUICommand>? commands, uint defaultCommandIndex = 0, uint cancelCommandIndex = 1, MessageSeverity severity = MessageSeverity.Information);
+
+    /// <summary>
+    /// Returns false if the user wants to exit the app.
+    /// </summary>
+    Task<bool> ShowUnexpectedErrorAsync(UnexpectedErrorReport report);
     Task ShowExcludeFileFolderWindowAsync();
     Task ShowScheduleEditorWindowAsync();
     Task<bool> ShowSwitchStorageWindowAsync();

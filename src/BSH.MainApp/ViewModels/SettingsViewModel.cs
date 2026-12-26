@@ -10,6 +10,7 @@ using Brightbits.BSH.Engine.Security;
 using Brightbits.BSH.Engine.Services;
 using Brightbits.BSH.Engine.Storage;
 using BSH.MainApp.Contracts.Services;
+using BSH.MainApp.Models;
 using BSH.MainApp.Contracts.ViewModels;
 using BSH.MainApp.Helpers;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -287,11 +288,11 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
 
         if (connected)
         {
-            await presentationController.ShowMessageBoxAsync("MsgBox_Ftp_Successful_Title".GetLocalizedOrKey(), "MsgBox_Ftp_Successful_Text".GetLocalizedOrKey(), new List<IUICommand> { new UICommand("MsgBox_OK".GetLocalizedOrKey()) });
+            await presentationController.ShowMessageBoxAsync("MsgBox_Ftp_Successful_Title".GetLocalizedOrKey(), "MsgBox_Ftp_Successful_Text".GetLocalizedOrKey(), [new UICommand("MsgBox_OK".GetLocalizedOrKey())], severity: MessageSeverity.Success);
         }
         else
         {
-            await presentationController.ShowMessageBoxAsync("MsgBox_Ftp_Unuccessful_Title".GetLocalizedOrKey(), "MsgBox_Ftp_Unuccessful_Text".GetLocalizedOrKey(), new List<IUICommand> { new UICommand("MsgBox_OK".GetLocalizedOrKey()) });
+            await presentationController.ShowMessageBoxAsync("MsgBox_Ftp_Unuccessful_Title".GetLocalizedOrKey(), "MsgBox_Ftp_Unuccessful_Text".GetLocalizedOrKey(), [new UICommand("MsgBox_OK".GetLocalizedOrKey())], severity: MessageSeverity.Error);
         }
     }
 
@@ -346,7 +347,8 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
             [
                 new UICommand("MsgBox_Yes".GetLocalizedOrKey()),
                 new UICommand("MsgBox_No".GetLocalizedOrKey())
-            ]
+            ],
+            severity: MessageSeverity.Warning
         );
 
         if (result != ContentDialogResult.Primary)
@@ -360,7 +362,8 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
             await this.presentationController.ShowMessageBoxAsync(
                 "MsgBox_MediaType_NotChanged_Title".GetLocalizedOrKey(),
                 string.Format("MsgBox_MediaType_NotChanged_Text".GetLocalizedOrKey(), failureKey.GetLocalizedOrKey()),
-                [new UICommand("MsgBox_OK".GetLocalizedOrKey())]);
+                [new UICommand("MsgBox_OK".GetLocalizedOrKey())],
+                severity: MessageSeverity.Warning);
             return;
         }
 
@@ -523,7 +526,8 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         return this.presentationController.ShowMessageBoxAsync(
             "Settings_Target_NotChanged_Title".GetLocalizedOrKey(),
             reason,
-            [new UICommand("MsgBox_OK".GetLocalizedOrKey())]);
+            [new UICommand("MsgBox_OK".GetLocalizedOrKey())],
+            severity: MessageSeverity.Warning);
     }
 
     private void ApplyTargetFromPage(MediaType mediaType)
@@ -971,7 +975,8 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         _ = presentationController.ShowMessageBoxAsync(
             "Settings_Enhanced_AccessDenied_Title".GetLocalizedOrKey(),
             "Settings_Enhanced_AccessDenied_Text".GetLocalizedOrKey(),
-            [new UICommand("MsgBox_OK".GetLocalizedOrKey())]);
+            [new UICommand("MsgBox_OK".GetLocalizedOrKey())],
+            severity: MessageSeverity.Error);
     }
 
     partial void OnAutomaticallyCheckForUpdatesChanged(bool oldValue, bool newValue)

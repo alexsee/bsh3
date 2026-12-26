@@ -6,6 +6,7 @@ using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Contracts.Services;
 using Brightbits.BSH.Engine.Utils;
 using BSH.MainApp.Contracts.Services;
+using BSH.MainApp.Models;
 using Windows.UI.Popups;
 using Serilog;
 
@@ -62,7 +63,8 @@ public class BrowserPreviewService : IBrowserPreviewService
                 await presentationService.ShowMessageBoxAsync(
                     "Browser_PreviewRetrieveFailed_Title".GetLocalizedOrKey(),
                     "Browser_PreviewRetrieveFailed_Text".GetLocalizedOrKey(),
-                    [new UICommand("MsgBox_OK".GetLocalizedOrKey())]);
+                    [new UICommand("MsgBox_OK".GetLocalizedOrKey())],
+                    severity: MessageSeverity.Error);
                 return;
             }
 
@@ -73,7 +75,8 @@ public class BrowserPreviewService : IBrowserPreviewService
             await presentationService.ShowMessageBoxAsync(
                 "Browser_FeatureNotAvailable_Title".GetLocalizedOrKey(),
                 "Browser_FeatureNotAvailable_Text".GetLocalizedOrKey(),
-                [new UICommand("MsgBox_OK".GetLocalizedOrKey())]);
+                [new UICommand("MsgBox_OK".GetLocalizedOrKey())],
+                severity: MessageSeverity.Warning);
         }
         finally
         {

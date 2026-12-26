@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
+using BSH.MainApp.Models;
 using BSH.MainApp.Services;
 using NUnit.Framework;
 
@@ -30,70 +31,82 @@ public class UnhandledExceptionHandlerTests
     [Test]
     public async Task HandleAsyncShowsNonCrypticContentWithMessageSourceAndStack()
     {
-        string? shownContent = null;
+        UnexpectedErrorReport? shown = null;
         var handler = CreateHandler(
             _ => { },
             askContinue: true,
-            onAsk: (_, content) => shownContent = content);
+            onAsk: report => shown = report);
         var exception = CreateException("database is locked", "BSH.Engine.Database");
 
         await handler.HandleAsync(exception);
 
-        Assert.That(shownContent, Is.Not.Null.And.Not.Empty);
-        Assert.That(shownContent, Does.Contain("database is locked"));
-        Assert.That(shownContent, Does.Contain("BSH.Engine.Database"));
-        Assert.That(shownContent, Does.Contain("CreateException"));
+        Assert.That(shown!.Message, Is.EqualTo("database is locked"));
+        Assert.That(shown.Details, Does.Contain("database is locked"));
+        Assert.That(shown.Details, Does.Contain("BSH.Engine.Database"));
+        Assert.That(shown.Details, Does.Contain("CreateException"));
     }
 
     [Test]
     public async Task HandleAsyncNullExceptionStillLogsAndShowsContent()
     {
         var logged = new List<Exception>();
-        string? shownContent = null;
+        UnexpectedErrorReport? shown = null;
         var handler = CreateHandler(
             logged.Add,
             askContinue: true,
-            onAsk: (_, content) => shownContent = content);
+            onAsk: report => shown = report);
 
         await handler.HandleAsync(null);
 
         Assert.That(logged, Has.Count.EqualTo(1));
-        Assert.That(shownContent, Is.Not.Empty);
+        Assert.That(shown!.Message, Is.Not.Empty);
     }
 
     [Test]
     public async Task HandleAsyncPrefersExplicitMessageWhenProvided()
     {
-        string? shownContent = null;
+        UnexpectedErrorReport? shown = null;
         var handler = CreateHandler(
             _ => { },
             askContinue: true,
-            onAsk: (_, content) => shownContent = content);
+            onAsk: report => shown = report);
 
         await handler.HandleAsync(
             new InvalidOperationException("generic wrapper"),
             preferredMessage: "Original WinUI fault message");
 
-        Assert.That(shownContent, Does.Contain("Original WinUI fault message"));
-        Assert.That(shownContent, Does.Not.Contain("generic wrapper"));
+        Assert.That(shown!.Message, Is.EqualTo("Original WinUI fault message"));
+    }
+
+    [Test]
+    public async Task HandleAsyncShowsShortMessageWhenWinUiMessageRepeatsTheStackTrace()
+    {
+        UnexpectedErrorReport? shown = null;
+        var handler = CreateHandler(_ => { }, askContinue: true, onAsk: report => shown = report);
+        var exception = CreateException("disk I/O failed", "BSH.Engine");
+
+        await handler.HandleAsync(exception, preferredMessage: exception.ToString());
+
+        Assert.That(shown!.Message, Is.EqualTo("disk I/O failed"));
+        Assert.That(shown.Details, Does.Contain("CreateException"));
     }
 
     [Test]
     public async Task HandleAsyncUnwrapsAggregateExceptionForUserContent()
     {
-        string? shownContent = null;
+        UnexpectedErrorReport? shown = null;
         var handler = CreateHandler(
             _ => { },
             askContinue: true,
-            onAsk: (_, content) => shownContent = content);
+            onAsk: report => shown = report);
 
         await handler.HandleAsync(new AggregateException(
             new InvalidOperationException("inner disk failure"),
             new IOException("inner path missing")));
 
-        Assert.That(shownContent, Does.Contain("inner disk failure"));
-        Assert.That(shownContent, Does.Contain("inner path missing"));
-        Assert.That(shownContent, Does.Not.Contain("One or more errors occurred"));
+        Assert.That(shown!.Message, Does.Contain("inner disk failure"));
+        Assert.That(shown.Message, Does.Contain("inner path missing"));
+        Assert.That(shown.Message, Does.Not.Contain("One or more errors occurred"));
     }
 
     [Test]
@@ -119,49 +132,54 @@ public class UnhandledExceptionHandlerTests
     }
 
     [Test]
-    public async Task HandleAsyncExitsWhenPresentationFails()
+    public async Task HandleAsyncShowsFatalErrorAndExitsWhenPresentationFails()
     {
-        var exited = false;
+        var steps = new List<string>();
         var handler = new UnhandledExceptionHandler(
-            askContinueAsync: (_, _) => throw new InvalidOperationException("no UI"),
-            exitApplication: () => exited = true,
+            askContinueAsync: _ => throw new InvalidOperationException("no UI"),
+            exitApplication: () => steps.Add("exit"),
+            showFatalError: (_, _) => steps.Add("message"),
             logError: _ => { });
 
         await handler.HandleAsync(new InvalidOperationException("boom"));
 
-        Assert.That(exited, Is.True);
+        Assert.That(steps, Is.EqualTo(new[] { "message", "exit" }));
     }
 
     [Test]
-    public void HandleTerminatingFlushesLogsWithoutRequiringExit()
+    public void HandleTerminatingShowsFatalErrorWithoutAskingAndFlushesLogs()
     {
-        var flushed = false;
-        var exited = false;
+        var steps = new List<string>();
         var handler = new UnhandledExceptionHandler(
-            askContinueAsync: (_, _) => Task.FromResult(true),
-            exitApplication: () => exited = true,
-            logError: _ => { },
-            flushLogs: () => flushed = true);
+            askContinueAsync: _ =>
+            {
+                steps.Add("ask");
+                return Task.FromResult(true);
+            },
+            exitApplication: () => steps.Add("exit"),
+            showFatalError: (_, _) => steps.Add("message"),
+            logError: _ => steps.Add("log"),
+            flushLogs: () => steps.Add("flush"));
 
         handler.HandleTerminating(new InvalidOperationException("fatal"));
 
-        Assert.That(flushed, Is.True);
-        Assert.That(exited, Is.False);
+        Assert.That(steps, Is.EqualTo(new[] { "log", "message", "flush" }));
     }
 
     private static UnhandledExceptionHandler CreateHandler(
         Action<Exception> logError,
         bool askContinue,
         Action? onExit = null,
-        Action<string, string>? onAsk = null)
+        Action<UnexpectedErrorReport>? onAsk = null)
     {
         return new UnhandledExceptionHandler(
-            askContinueAsync: (title, content) =>
+            askContinueAsync: report =>
             {
-                onAsk?.Invoke(title, content);
+                onAsk?.Invoke(report);
                 return Task.FromResult(askContinue);
             },
             exitApplication: () => onExit?.Invoke(),
+            showFatalError: (_, _) => { },
             logError: logError);
     }
 

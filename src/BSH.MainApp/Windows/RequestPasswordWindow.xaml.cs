@@ -7,8 +7,6 @@ using BSH.MainApp.Helpers;
 using BSH.MainApp.ViewModels.Windows;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
-using Windows.Foundation;
-using Windows.Graphics;
 using Windows.System;
 
 namespace BSH.MainApp.Windows;
@@ -47,19 +45,9 @@ public sealed partial class RequestPasswordWindow : WinUIEx.WindowEx
 
     private void RootGrid_Loaded(object sender, RoutedEventArgs e)
     {
-        FitHeightToContent();
+        this.FitHeightToContent(RootGrid);
         this.CenterOnMainWindow();
         PasswordInput.Focus(FocusState.Programmatic);
-    }
-
-    /// <summary>
-    /// The height depends on the texts, the error message and the text size set in Windows.
-    /// </summary>
-    private void FitHeightToContent()
-    {
-        RootGrid.Measure(new Size(RootGrid.ActualWidth, double.PositiveInfinity));
-        var height = RootGrid.DesiredSize.Height * RootGrid.XamlRoot.RasterizationScale;
-        AppWindow.ResizeClient(new SizeInt32(AppWindow.ClientSize.Width, (int)Math.Ceiling(height)));
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -69,7 +57,7 @@ public sealed partial class RequestPasswordWindow : WinUIEx.WindowEx
         {
             RepeatedPasswordInput.Focus(FocusState.Programmatic);
             // The bindings update the error text first.
-            DispatcherQueue.TryEnqueue(FitHeightToContent);
+            DispatcherQueue.TryEnqueue(() => this.FitHeightToContent(RootGrid));
         }
     }
 

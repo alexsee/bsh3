@@ -5,6 +5,7 @@ using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Utils;
 using BSH.MainApp.Contracts.Services;
+using BSH.MainApp.Models;
 using BSH.MainApp.Services;
 using BSH.Test.Fakes;
 using Microsoft.UI.Xaml.Controls;
@@ -241,7 +242,7 @@ public class BrowserPreviewServiceTests
     {
         public List<(string Title, string Content)> MessageBoxes { get; } = [];
 
-        public override Task<ContentDialogResult> ShowMessageBoxAsync(string title, string content, IList<IUICommand>? commands, uint defaultCommandIndex = 0, uint cancelCommandIndex = 1)
+        public override Task<ContentDialogResult> ShowMessageBoxAsync(string title, string content, IList<IUICommand>? commands, uint defaultCommandIndex = 0, uint cancelCommandIndex = 1, MessageSeverity severity = MessageSeverity.Information)
         {
             MessageBoxes.Add((title, content));
             return Task.FromResult(ContentDialogResult.None);

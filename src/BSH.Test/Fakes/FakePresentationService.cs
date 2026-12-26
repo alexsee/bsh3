@@ -55,7 +55,9 @@ public class FakePresentationService : IPresentationService
 
     public virtual Task ShowStatusWindowAsync() => Task.CompletedTask;
 
-    public virtual Task<ContentDialogResult> ShowMessageBoxAsync(string title, string content, IList<IUICommand>? commands, uint defaultCommandIndex = 0, uint cancelCommandIndex = 1) => Task.FromResult(ContentDialogResult.None);
+    public virtual Task<ContentDialogResult> ShowMessageBoxAsync(string title, string content, IList<IUICommand>? commands, uint defaultCommandIndex = 0, uint cancelCommandIndex = 1, MessageSeverity severity = MessageSeverity.Information) => Task.FromResult(ContentDialogResult.None);
+
+    public virtual Task<bool> ShowUnexpectedErrorAsync(UnexpectedErrorReport report) => Task.FromResult(true);
 
     public virtual Task ShowExcludeFileFolderWindowAsync() => Task.CompletedTask;
 

@@ -19,7 +19,6 @@ using BSH.MainApp.ViewModels.Windows;
 using BSH.MainApp.Windows;
 using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml.Controls;
-using Windows.ApplicationModel.DataTransfer;
 using Windows.UI.Popups;
 using Serilog;
 
@@ -141,7 +140,8 @@ public class PresentationService : IPresentationService
             "Support_ResetConfiguration_Text".GetLocalizedOrKey(),
             [new UICommand("MsgBox_Yes".GetLocalizedOrKey()), new UICommand("MsgBox_No".GetLocalizedOrKey())],
             defaultCommandIndex: 0,
-            cancelCommandIndex: 1);
+            cancelCommandIndex: 1,
+            severity: MessageSeverity.Warning);
 
         if (result != ContentDialogResult.Primary)
         {
@@ -235,7 +235,7 @@ public class PresentationService : IPresentationService
             dialog.PrimaryButtonClick += (_, args) =>
             {
                 args.Cancel = true;
-                if (TryCopyToClipboard(report.ToText()))
+                if (ClipboardHelper.TryCopy(report.ToText()))
                 {
                     dialog.PrimaryButtonText = "Status_FailedFiles_Copied".GetLocalizedOrKey();
                 }
@@ -243,23 +243,6 @@ public class PresentationService : IPresentationService
 
             await dialog.ShowAsync();
         });
-    }
-
-    private static bool TryCopyToClipboard(string text)
-    {
-        try
-        {
-            var package = new DataPackage();
-            package.SetText(text);
-            Clipboard.SetContent(package);
-            return true;
-        }
-        catch (Exception ex)
-        {
-            // Another program can block the clipboard. The button keeps its text, so the user can try again.
-            Log.Warning(ex, "The file error report could not be copied to the clipboard.");
-            return false;
-        }
     }
 
     public async Task<(bool, NewBackupViewModel)> ShowCreateBackupWindowAsync()
@@ -284,108 +267,28 @@ public class PresentationService : IPresentationService
 
     public async Task<bool> ShowDeleteBackupWindowAsync()
     {
-        var messageBoxResult = await ShowMessageBoxAsync("Browser_DeleteBackup_Title".GetLocalizedOrKey(), "Browser_DeleteBackup_Confirm".GetLocalizedOrKey(), new List<IUICommand> { new UICommand("MsgBox_Yes".GetLocalizedOrKey()), new UICommand("MsgBox_No".GetLocalizedOrKey()) });
+        var messageBoxResult = await ShowMessageBoxAsync("Browser_DeleteBackup_Title".GetLocalizedOrKey(), "Browser_DeleteBackup_Confirm".GetLocalizedOrKey(), new List<IUICommand> { new UICommand("MsgBox_Yes".GetLocalizedOrKey()), new UICommand("MsgBox_No".GetLocalizedOrKey()) }, severity: MessageSeverity.Warning);
         return messageBoxResult == ContentDialogResult.Primary;
     }
 
-    public async Task<ContentDialogResult> ShowMessageBoxAsync(string title, string content, IList<IUICommand>? commands, uint defaultCommandIndex = 0, uint cancelCommandIndex = 1)
+    public async Task<ContentDialogResult> ShowMessageBoxAsync(string title, string content, IList<IUICommand>? commands, uint defaultCommandIndex = 0, uint cancelCommandIndex = 1, MessageSeverity severity = MessageSeverity.Information)
     {
+        var viewModel = new MessageViewModel(title, content, commands, defaultCommandIndex, cancelCommandIndex, severity);
         return await App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
         {
-            ValidateCommands(commands);
-
-            // A dialog inside a hidden main window can't be seen or answered, and the job would wait for it.
-            if (commands == null && !App.MainWindow.IsOnScreen())
-            {
-                await Task.Run(() => NativeMessage.Show(title, content));
-                return ContentDialogResult.Primary;
-            }
-
-            var (defaultCommand, secondaryCommand, cancelCommand) = ResolveCommands(commands, defaultCommandIndex, cancelCommandIndex);
-            var dialog = BuildDialog(title, content, defaultCommand, secondaryCommand, cancelCommand);
-            var result = await dialog.ShowAsync();
-            InvokeCommandForResult(result, defaultCommand, secondaryCommand, cancelCommand);
+            var result = await new MessageWindow(viewModel).ShowDialogAsync();
+            viewModel.InvokeCommand(result);
             return result;
         });
     }
 
-    private static void ValidateCommands(IList<IUICommand>? commands)
+    public async Task<bool> ShowUnexpectedErrorAsync(UnexpectedErrorReport report)
     {
-        if (commands != null && commands.Count > 3)
-        {
-            throw new InvalidOperationException("A maximum of 3 commands can be specified");
-        }
+        var viewModel = MessageViewModel.ForUnexpectedError(report);
+        var result = await App.MainWindow.DispatcherQueue.EnqueueAsync(() => new MessageWindow(viewModel).ShowDialogAsync());
+        return result != ContentDialogResult.Secondary;
     }
 
-    private static (IUICommand defaultCommand, IUICommand? secondaryCommand, IUICommand? cancelCommand) ResolveCommands(
-        IList<IUICommand>? commands,
-        uint defaultCommandIndex,
-        uint cancelCommandIndex)
-    {
-        IUICommand defaultCommand = new UICommand("MsgBox_OK".GetLocalizedOrKey());
-        IUICommand? cancelCommand = null;
-
-        if (commands == null)
-        {
-            return (defaultCommand, null, cancelCommand);
-        }
-
-        defaultCommand = commands.Count > defaultCommandIndex
-            ? commands[(int)defaultCommandIndex]
-            : commands.FirstOrDefault() ?? defaultCommand;
-
-        cancelCommand = commands.Count > cancelCommandIndex
-            ? commands[(int)cancelCommandIndex]
-            : null;
-
-        var secondaryCommand = commands.FirstOrDefault(c => c != defaultCommand && c != cancelCommand);
-        return (defaultCommand, secondaryCommand, cancelCommand);
-    }
-
-    private static ContentDialog BuildDialog(
-        string title,
-        string content,
-        IUICommand defaultCommand,
-        IUICommand? secondaryCommand,
-        IUICommand? cancelCommand)
-    {
-        var dialog = new ContentDialog
-        {
-            XamlRoot = App.MainWindow.Content.XamlRoot,
-            Content = new TextBlock { Text = content },
-            Title = title,
-            PrimaryButtonText = defaultCommand.Label
-        };
-
-        if (secondaryCommand != null)
-        {
-            dialog.SecondaryButtonText = secondaryCommand.Label;
-        }
-
-        if (cancelCommand != null)
-        {
-            dialog.CloseButtonText = cancelCommand.Label;
-        }
-
-        return dialog;
-    }
-
-    private static void InvokeCommandForResult(
-        ContentDialogResult result,
-        IUICommand defaultCommand,
-        IUICommand? secondaryCommand,
-        IUICommand? cancelCommand)
-    {
-        var command = result switch
-        {
-            ContentDialogResult.Primary => defaultCommand,
-            ContentDialogResult.Secondary => secondaryCommand,
-            ContentDialogResult.None => cancelCommand,
-            _ => null
-        };
-
-        command?.Invoked?.Invoke(command);
-    }
 
     internal static string GetExceptionMessage(FileExceptionEntry entry)
     {
