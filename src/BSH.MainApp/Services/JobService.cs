@@ -31,8 +31,6 @@ public class JobService : IJobService, IDisposable
     /// Initializes a new instance of the JobService given the BackupService and
     /// ConfigurationManager instance.
     /// </summary>
-    /// <param name="backupService"></param>
-    /// <param name="configurationManager"></param>
     public JobService(
         IBackupService backupService,
         IConfigurationManager configurationManager,
@@ -116,7 +114,6 @@ public class JobService : IJobService, IDisposable
     /// <param name="shutdownPC">Specifies if the computer should be shut down after completion.</param>
     /// <param name="sourceFolders">Specifies the source folders to consider for the backup.</param>
     /// <param name="deferDiskSpaceError">Holds back the error for a full backup medium because the caller may retry.</param>
-    /// <returns></returns>
     public async Task<JobSessionResult> CreateBackupAsync(string title, string description, bool statusDialog = true, bool fullBackup = false, bool shutdownPC = false, string sourceFolders = "", bool deferDiskSpaceError = false)
     {
         _logger.Debug("Backup task is started with title: {Title}, description: {Description}, statusDialog: {StatusDialog}, fullBackup: {FullBackup}",
@@ -147,7 +144,6 @@ public class JobService : IJobService, IDisposable
     /// <param name="file">Specifies the file to restore.</param>
     /// <param name="destination">Specifies the destination to restore the files to.</param>
     /// <param name="statusDialog">Specifies if the user should be shown a status user interface.</param>
-    /// <returns></returns>
     public async Task RestoreBackupAsync(string version, string file, string destination, bool statusDialog = true)
     {
         _logger.Debug("Restore task for version {Version} and file \"{File}\" to \"{Destination}\" started.",
@@ -169,7 +165,6 @@ public class JobService : IJobService, IDisposable
     /// <param name="files">Specifies the files to restore.</param>
     /// <param name="destination">Specifies the destination to restore the files to.</param>
     /// <param name="statusDialog">Specifies if the user should be shown a status user interface.</param>
-    /// <returns></returns>
     public async Task RestoreBackupAsync(string version, List<string> files, string destination, bool statusDialog = true)
     {
         _logger.Debug("Restore task for version {Version} and {Files} files to \"{Destination}\" started.",
@@ -231,7 +226,6 @@ public class JobService : IJobService, IDisposable
     /// <param name="folderFilter">Specifies the folders to delete.</param>
     /// <param name="statusDialog">Specifies if the user should be shown a status user interface.</param>
     /// <param name="versionIds">Optional version IDs to scope the delete.</param>
-    /// <returns></returns>
     public async Task DeleteSingleFileAsync(string fileFilter, string folderFilter, bool statusDialog = true, IReadOnlyList<int>? versionIds = null)
     {
         _logger.Debug("Delete task started for file and folder filter.");
@@ -258,7 +252,6 @@ public class JobService : IJobService, IDisposable
     /// Runs a modify backup task to edit the backup.
     /// </summary>
     /// <param name="statusDialog">Specifies if the user should be shown a status user interface.</param>
-    /// <returns></returns>
     public async Task ModifyBackupAsync(bool statusDialog = true)
     {
         _logger.Debug("Modify task started.");

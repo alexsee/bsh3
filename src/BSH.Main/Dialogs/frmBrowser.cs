@@ -64,8 +64,6 @@ public partial class frmBrowser : IStatusReport
     /// <summary>
     /// Checks if the version is available on the medium and accessible directly. Then it jumps to the version.
     /// </summary>
-    /// <param name="version"></param>
-    /// <returns></returns>
     public async Task ChangeVersionAsync(VersionDetails version)
     {
         CancelSearch();
@@ -99,8 +97,6 @@ public partial class frmBrowser : IStatusReport
     /// <summary>
     /// Checks if the file is directly readable from the storage device.
     /// </summary>
-    /// <param name="fileName"></param>
-    /// <returns></returns>
     private bool IsFileAvailable(string fileName)
     {
         if (!isMedium || string.IsNullOrEmpty(fileName) || fileName.StartsWith('\\'))
@@ -119,8 +115,6 @@ public partial class frmBrowser : IStatusReport
     /// <summary>
     /// Retrieves the list of sub folders for a given folder and adds them to the ListView.
     /// </summary>
-    /// <param name="path"></param>
-    /// <returns></returns>
     private async Task CreateFolderListAsync(string path)
     {
         var folders = await BackupLogic.QueryManager.GetFolderListAsync(selectedVersion.Id, $"\\{path}\\");
@@ -209,8 +203,6 @@ public partial class frmBrowser : IStatusReport
     /// <summary>
     /// Retrieves a list of files of the selected folder and adds them to the ListView.
     /// </summary>
-    /// <param name="path"></param>
-    /// <returns></returns>
     private async Task CreateFilesListAsync(string path)
     {
         var files = await BackupLogic.QueryManager.GetFilesByVersionAsync(selectedVersion.Id, $"\\{path}\\");
@@ -282,8 +274,6 @@ public partial class frmBrowser : IStatusReport
     /// <summary>
     /// Opens the folder by retrieving files and folders of the selected path.
     /// </summary>
-    /// <param name="path"></param>
-    /// <returns></returns>
     public async Task OpenFolderAsync(string path)
     {
         if (path == null)
@@ -363,8 +353,6 @@ public partial class frmBrowser : IStatusReport
     /// <summary>
     /// Retrieves the icon of the given file and sets it to the ListViewItem.
     /// </summary>
-    /// <param name="file"></param>
-    /// <param name="listViewItem"></param>
     private void GetImageKey(FileTableRow file, ListViewItem listViewItem)
     {
         var extensionKey = System.IO.Path.GetExtension(file.FileName).ToUpper();

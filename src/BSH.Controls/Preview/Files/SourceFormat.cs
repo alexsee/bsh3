@@ -34,7 +34,6 @@ namespace Manoli.Utils.CSharpFormat
     /// </summary>
     public abstract class SourceFormat
     {
-        /// <summary/>
         protected SourceFormat()
         {
             TabSpaces = 4;
