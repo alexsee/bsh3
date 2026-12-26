@@ -552,6 +552,12 @@ To keep the existing backups on the old medium and continue on a new one, use th
   <data name="Overwrite_ApplyForAll" xml:space="preserve">
     <value>Apply for all conflicts</value>
   </data>
+  <data name="Overwrite_BackupFile" xml:space="preserve">
+    <value>File from the backup</value>
+  </data>
+  <data name="Overwrite_CurrentFile" xml:space="preserve">
+    <value>Current file</value>
+  </data>
   <data name="Overwrite_LastModified" xml:space="preserve">
     <value>Last modified:</value>
   </data>

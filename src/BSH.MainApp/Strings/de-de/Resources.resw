@@ -552,6 +552,12 @@ Wenn Sie die vorhandenen Sicherungen auf dem alten Medium behalten und auf einem
   <data name="Overwrite_ApplyForAll" xml:space="preserve">
     <value>Für alle Konflikte übernehmen</value>
   </data>
+  <data name="Overwrite_BackupFile" xml:space="preserve">
+    <value>Datei aus der Sicherung</value>
+  </data>
+  <data name="Overwrite_CurrentFile" xml:space="preserve">
+    <value>Vorhandene Datei</value>
+  </data>
   <data name="Overwrite_LastModified" xml:space="preserve">
     <value>Zuletzt geändert:</value>
   </data>

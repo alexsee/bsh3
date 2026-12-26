@@ -1,9 +1,12 @@
 ﻿// Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
+using System.Globalization;
 using Brightbits.BSH.Engine.Jobs;
+using Brightbits.BSH.Engine.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Humanizer;
 
 namespace BSH.MainApp.ViewModels.Windows;
 
@@ -15,19 +18,34 @@ public partial class RequestFileOverwriteViewModel : ObservableObject
     public partial string FileName { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial double DestinationFileSize { get; set; }
+    public partial string BackupFileSize { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial DateTime DestinationLastModified { get; set; }
+    public partial string BackupLastModified { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial double SourceFileSize { get; set; }
+    public partial string CurrentFileSize { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial DateTime SourceLastModified { get; set; }
+    public partial string CurrentLastModified { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial bool ApplyToAll { get; set; } = false;
+
+    /// <summary>
+    /// Shows the file on disk (<paramref name="localFile"/>) next to its backup (<paramref name="remoteFile"/>).
+    /// </summary>
+    public void SetFiles(FileTableRow localFile, FileTableRow remoteFile)
+    {
+        FileName = localFile.FileName;
+        BackupFileSize = remoteFile.FileSize.Bytes().ToString();
+        BackupLastModified = FormatDate(remoteFile.FileDateModified);
+        CurrentFileSize = localFile.FileSize.Bytes().ToString();
+        CurrentLastModified = FormatDate(localFile.FileDateModified);
+    }
+
+    // Keeps the seconds, because the two versions can be close together.
+    private static string FormatDate(DateTime date) => date.ToString("G", CultureInfo.CurrentCulture);
 
     [RelayCommand]
     private void OverwriteFile()
