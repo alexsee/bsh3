@@ -50,8 +50,9 @@ public class AppEventLogTests
             AppEventLog.Initialize(directory, "Backup Service Home", "3.9.0.3");
 
             var handler = new UnhandledExceptionHandler(
-                askContinueAsync: (_, _) => Task.FromResult(true),
-                exitApplication: () => { });
+                askContinueAsync: _ => Task.FromResult(true),
+                exitApplication: () => { },
+                showFatalError: (_, _) => { });
 
             await handler.HandleAsync(new InvalidOperationException("collectable crash for support"));
             await Log.CloseAndFlushAsync();

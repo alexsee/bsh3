@@ -57,6 +57,14 @@ public static class WindowPlacementExtensions
     }
 
     /// <summary>
+    /// Returns true while another window is modal to this window.
+    /// </summary>
+    public static bool IsBlockedByDialog(this WindowEx window)
+    {
+        return !IsWindowEnabled(window.GetWindowHandle());
+    }
+
+    /// <summary>
     /// The height depends on the texts and the text size set in Windows. It never exceeds the screen.
     /// </summary>
     public static void FitHeightToContent(this WindowEx window, FrameworkElement root)
@@ -81,6 +89,10 @@ public static class WindowPlacementExtensions
     {
         return window.AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized };
     }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindowEnabled(nint windowHandle);
 
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
     private static extern nint SetWindowLongPtr(nint windowHandle, int index, nint newValue);

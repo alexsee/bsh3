@@ -212,6 +212,6 @@ public class SetupImportRemapTests
     {
         public override Task<ContentDialogResult> ShowMessageBoxAsync(
             string title, string content, IList<Windows.UI.Popups.IUICommand>? commands,
-            uint defaultCommandIndex = 0, uint cancelCommandIndex = 1) => Task.FromResult(ContentDialogResult.Primary);
+            uint defaultCommandIndex = 0, uint cancelCommandIndex = 1, MessageSeverity severity = MessageSeverity.Information) => Task.FromResult(ContentDialogResult.Primary);
     }
 }

@@ -5,6 +5,7 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using AutoUpdaterDotNET;
 using BSH.MainApp.Contracts.Services;
+using BSH.MainApp.Models;
 using Serilog;
 using Windows.UI.Popups;
 
@@ -122,7 +123,7 @@ public sealed class ApplicationUpdateService : IUpdateService
             Log.Warning(args.Error, "Update check failed.");
             if (notifyWhenUpToDate)
             {
-                ShowMessage("ApplicationUpdate_CheckFailed_Title", "ApplicationUpdate_CheckFailed_Text");
+                ShowMessage("ApplicationUpdate_CheckFailed_Title", "ApplicationUpdate_CheckFailed_Text", MessageSeverity.Error);
             }
 
             return;
@@ -136,16 +137,17 @@ public sealed class ApplicationUpdateService : IUpdateService
 
         if (notifyWhenUpToDate)
         {
-            ShowMessage("MSG_NO_UPDATE_FOUND_TITLE", "ApplicationUpdate_UpToDate_Text");
+            ShowMessage("MSG_NO_UPDATE_FOUND_TITLE", "ApplicationUpdate_UpToDate_Text", MessageSeverity.Success);
         }
     }
 
-    private void ShowMessage(string titleKey, string textKey)
+    private void ShowMessage(string titleKey, string textKey, MessageSeverity severity)
     {
         _ = presentationServiceFactory().ShowMessageBoxAsync(
             titleKey.GetLocalizedOrKey(),
             textKey.GetLocalizedOrKey(),
-            [new UICommand("MsgBox_OK".GetLocalizedOrKey())]);
+            [new UICommand("MsgBox_OK".GetLocalizedOrKey())],
+            severity: severity);
     }
 
     private static string GetApplicationVersion()

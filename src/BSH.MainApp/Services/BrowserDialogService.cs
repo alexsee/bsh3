@@ -393,7 +393,8 @@ public class BrowserDialogService : IBrowserDialogService
                 await presentationService.ShowMessageBoxAsync(
                     "Browser_RestoreDestination_Title".GetLocalizedOrKey(),
                     string.Format("Browser_RestoreDestination_PickerFailed".GetLocalizedOrKey(), ex.Message),
-                    [new UICommand("MsgBox_OK".GetLocalizedOrKey())]);
+                    [new UICommand("MsgBox_OK".GetLocalizedOrKey())],
+                    severity: MessageSeverity.Error);
             }
 
             return null;

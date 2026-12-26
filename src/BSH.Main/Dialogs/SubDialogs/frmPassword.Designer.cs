@@ -88,7 +88,6 @@ namespace Brightbits.BSH.Main
             resources.ApplyResources(txtPassword, "txtPassword");
             txtPassword.Name = "txtPassword";
             txtPassword.UseSystemPasswordChar = true;
-            txtPassword.TextChanged += txtPassword_TextChanged;
             txtPassword.KeyDown += txtPassword_KeyDown;
             // 
             // PictureBox1

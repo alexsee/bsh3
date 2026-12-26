@@ -639,7 +639,8 @@ public partial class SetupViewModel : ObservableObject
                     await presentationService.ShowMessageBoxAsync(
                         "Setup_FtpConnectionSuccessful_Title".GetLocalizedOrKey(),
                         "Setup_FtpConnectionSuccessful_Text".GetLocalizedOrKey(),
-                        [new UICommand("MsgBox_OK".GetLocalizedOrKey())]);
+                        [new UICommand("MsgBox_OK".GetLocalizedOrKey())],
+                        severity: MessageSeverity.Success);
                     return true;
                 }
                 catch (Exception ex)
@@ -841,7 +842,8 @@ public partial class SetupViewModel : ObservableObject
             "Setup_ReplaceDatabase_Text".GetLocalizedOrKey(),
             [new UICommand("MsgBox_Yes".GetLocalizedOrKey()), new UICommand("MsgBox_No".GetLocalizedOrKey())],
             defaultCommandIndex: 0,
-            cancelCommandIndex: 1);
+            cancelCommandIndex: 1,
+            severity: MessageSeverity.Warning);
 
         return result == Microsoft.UI.Xaml.Controls.ContentDialogResult.Primary;
     }

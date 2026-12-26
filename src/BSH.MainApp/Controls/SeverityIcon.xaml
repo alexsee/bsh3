@@ -47,6 +47,13 @@
                         <Setter Target="Icon.Glyph" Value="&#xE713;" />
                     </VisualState.Setters>
                 </VisualState>
+                <VisualState x:Name="Information">
+                    <VisualState.Setters>
+                        <Setter Target="Circle.Fill" Value="{ThemeResource SystemFillColorAttentionBackgroundBrush}" />
+                        <Setter Target="Icon.Foreground" Value="{ThemeResource SystemFillColorAttentionBrush}" />
+                        <Setter Target="Icon.Glyph" Value="&#xE946;" />
+                    </VisualState.Setters>
+                </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
 
