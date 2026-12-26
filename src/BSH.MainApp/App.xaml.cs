@@ -79,7 +79,7 @@ public partial class App : Application
         AppEventLog.Initialize(AppEventLog.GetDirectory(DatabaseFile), "Backup Service Home 4", version);
 
         var shot = Environment.GetEnvironmentVariable("BSH_SHOT");
-        if (shot != null)
+        if (shot != null && shot != "none")
         {
             Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = shot;
         }
@@ -207,6 +207,7 @@ public partial class App : Application
         if (Environment.GetEnvironmentVariable("BSH_SHOT") != null)
         {
             MainWindow.AppWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(0, 0, 1024, 720));
+            ((Microsoft.UI.Windowing.OverlappedPresenter)MainWindow.AppWindow.Presenter).IsAlwaysOnTop = true;
             await Task.Delay(4000);
             var locked = new System.IO.IOException("The process cannot access the file because it is being used by another process.", unchecked((int)0x80070020));
             var entries = new[] { "zeta-last.txt", "apple.txt", @"nested\ant-nested.txt", "mango.txt" }
