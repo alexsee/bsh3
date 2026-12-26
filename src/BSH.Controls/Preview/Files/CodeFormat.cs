@@ -94,7 +94,6 @@ namespace Manoli.Utils.CSharpFormat
             }
         }
 
-        /// <summary/>
         protected CodeFormat()
         {
             //generate the keyword and preprocessor regexes from the keyword lists

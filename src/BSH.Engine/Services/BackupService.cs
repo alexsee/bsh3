@@ -117,7 +117,6 @@ public class BackupService : IBackupService
     /// <summary>
     /// Sets the current password.
     /// </summary>
-    /// <param name="password"></param>
     public void SetPassword(string password)
     {
         this.password = password;
@@ -127,7 +126,6 @@ public class BackupService : IBackupService
     /// Returns the current password, or null if it does not belong to the configured encryption.
     /// Every job and preview takes the password from here.
     /// </summary>
-    /// <returns></returns>
     public string GetPassword()
     {
         DiscardStalePassword();
@@ -137,7 +135,6 @@ public class BackupService : IBackupService
     /// <summary>
     /// Returns if a password has been set that belongs to the configured encryption.
     /// </summary>
-    /// <returns></returns>
     public bool HasPassword()
     {
         return !string.IsNullOrEmpty(GetPassword());
