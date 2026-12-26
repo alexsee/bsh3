@@ -410,10 +410,7 @@ Diese Funktion ist derzeit nicht verfügbar, weil die Schnellvorschau nicht gefu
     <value>Keine Aktualisierungen gefunden</value>
   </data>
   <data name="MSG_PASSWORD_WRONG_TEXT" xml:space="preserve">
-    <value>Das angegebene Kennwort ist falsch.</value>
-  </data>
-  <data name="MSG_PASSWORD_WRONG_TITLE" xml:space="preserve">
-    <value>Kennwort falsch</value>
+    <value>Das Kennwort ist falsch. Bitte versuchen Sie es erneut.</value>
   </data>
   <data name="MSG_TASK_RUNNING_TEXT" xml:space="preserve">
     <value>Eine andere Sicherungsaufgabe wird aktuell bereits ausgeführt, weshalb diese Sicherung abgebrochen wird.</value>
@@ -594,11 +591,8 @@ Wenn Sie die vorhandenen Sicherungen auf dem alten Medium behalten und auf einem
   <data name="Overwrite_Title" xml:space="preserve">
     <value>Dateien überschreiben oder überspringen</value>
   </data>
-  <data name="Password_Description" xml:space="preserve">
-    <value>Backup Service Home erfordert die Eingabe Ihres Kennworts, um den Vorgang fortzusetzen. Nach der Eingabe werden Sie in dieser Sitzung nicht erneut danach gefragt.</value>
-  </data>
   <data name="Password_Label" xml:space="preserve">
-    <value>Kennwort:</value>
+    <value>Kennwort</value>
   </data>
   <data name="Password_Remember" xml:space="preserve">
     <value>Kennwort merken</value>
@@ -610,7 +604,37 @@ Wenn Sie die vorhandenen Sicherungen auf dem alten Medium behalten und auf einem
     <value>Kennwort erforderlich</value>
   </data>
   <data name="Password_Title" xml:space="preserve">
-    <value>Kennwort erforderlich</value>
+    <value>Kennwort eingeben</value>
+  </data>
+  <data name="Password_Continue" xml:space="preserve">
+    <value>Fortsetzen</value>
+  </data>
+  <data name="Password_Backup_Text" xml:space="preserve">
+    <value>Um die Sicherung zu starten, geben Sie das Kennwort für Ihre verschlüsselten Sicherungen ein.</value>
+  </data>
+  <data name="Password_Restore_Text" xml:space="preserve">
+    <value>Um Ihre Dateien wiederherzustellen, geben Sie das Kennwort für Ihre verschlüsselten Sicherungen ein.</value>
+  </data>
+  <data name="Password_Preview_Text" xml:space="preserve">
+    <value>Um diese Datei zu öffnen, geben Sie das Kennwort für Ihre verschlüsselten Sicherungen ein.</value>
+  </data>
+  <data name="Password_RemoveEncryption_Text" xml:space="preserve">
+    <value>Um die Verschlüsselung zu entfernen, geben Sie das Kennwort für Ihre Sicherungen ein.</value>
+  </data>
+  <data name="Password_New_Title" xml:space="preserve">
+    <value>Kennwort festlegen</value>
+  </data>
+  <data name="Password_New_Confirm" xml:space="preserve">
+    <value>Festlegen</value>
+  </data>
+  <data name="Password_New_Repeat" xml:space="preserve">
+    <value>Kennwort bestätigen</value>
+  </data>
+  <data name="Password_New_Mismatch" xml:space="preserve">
+    <value>Die Kennwörter stimmen nicht überein. Bitte prüfen Sie beide.</value>
+  </data>
+  <data name="Password_New_Text" xml:space="preserve">
+    <value>Mit diesem Kennwort werden Ihre Sicherungen verschlüsselt. Bewahren Sie es gut auf, denn ohne das Kennwort können Sie Ihre Dateien nicht wiederherstellen.</value>
   </data>
   <data name="Schedule_CreateFullBackupAfterInterval" xml:space="preserve">
     <value>Vollständige Sicherung nach einem Intervall erstellen</value>

@@ -270,9 +270,9 @@ public class JobService : IJobService, IDisposable
     /// or returning the last used password if stored temporarily.
     /// </summary>
     /// <returns>Returns true, if the password was provided, otherwise false.</returns>
-    public async Task<bool> RequestPassword()
+    public async Task<bool> RequestPassword(ActionType action)
     {
-        return await jobSessionRunner.EnsurePasswordResolvedAsync(presenter);
+        return await jobSessionRunner.EnsurePasswordResolvedAsync(presenter, action);
     }
 
     public void Dispose()

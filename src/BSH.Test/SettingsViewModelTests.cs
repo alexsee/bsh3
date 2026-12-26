@@ -199,7 +199,7 @@ public class SettingsViewModelTests
         Assert.Multiple(() =>
         {
             Assert.That(harness.JobService.CheckMediaCalls, Is.EqualTo(new[] { ActionType.Modify }));
-            Assert.That(harness.JobService.RequestPasswordCallCount, Is.EqualTo(1));
+            Assert.That(harness.JobService.RequestPasswordCalls, Is.EqualTo(new[] { ActionType.Modify }));
             Assert.That(harness.JobService.ModifyBackupCalls, Is.EqualTo(1));
             Assert.That(harness.JobService.DeleteBackupsCalls, Is.Empty);
             Assert.That(configuration.Encrypt, Is.EqualTo(0));
@@ -733,7 +733,7 @@ public class SettingsViewModelTests
             return Task.FromResult(FolderChange);
         }
 
-        public override Task<(string? password, bool persist)> RequestPasswordAsync() => Task.FromResult((Password, false));
+        public override Task<string?> RequestNewPasswordAsync() => Task.FromResult(Password);
 
         public override Task<ContentDialogResult> ShowMessageBoxAsync(string title, string content, IList<IUICommand>? commands, uint defaultCommandIndex = 0, uint cancelCommandIndex = 1)
         {
@@ -754,7 +754,7 @@ public class SettingsViewModelTests
 
         public List<ActionType> CheckMediaCalls { get; } = [];
         public List<List<string>> DeleteBackupsCalls { get; } = [];
-        public int RequestPasswordCallCount { get; private set; }
+        public List<ActionType> RequestPasswordCalls { get; } = [];
         public int ModifyBackupCalls { get; private set; }
         public bool CheckMediaResult { get; set; } = true;
         public JobSessionResult DeleteBackupsResult { get; set; } = new() { Started = true };
@@ -775,9 +775,9 @@ public class SettingsViewModelTests
             return Task.FromResult(DeleteBackupsResult);
         }
 
-        public override Task<bool> RequestPassword()
+        public override Task<bool> RequestPassword(ActionType action)
         {
-            RequestPasswordCallCount++;
+            RequestPasswordCalls.Add(action);
             return Task.FromResult(RequestPasswordResult);
         }
 

@@ -16,7 +16,15 @@ public interface IPresentationService
     Task<TaskCompleteAction> CloseStatusWindowAsync();
     Task OpenCurrentEventLogAsync();
     Task OpenHelpSupportAsync();
-    Task<(string? password, bool persist)> RequestPasswordAsync();
+    /// <summary>
+    /// Asks for the password of the encrypted backups and names the action that needs it.
+    /// </summary>
+    Task<(string? password, bool persist)> RequestPasswordAsync(ActionType action, bool previousWasWrong);
+
+    /// <summary>
+    /// Asks for a password to encrypt future backups. Returns null if the user cancels.
+    /// </summary>
+    Task<string?> RequestNewPasswordAsync();
     Task<RequestOverwriteResult> RequestOverwriteAsync(FileTableRow localFile, FileTableRow remoteFile);
     Task ResetConfigurationAsync();
     Task ShowAboutWindowAsync();

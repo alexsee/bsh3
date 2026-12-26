@@ -410,10 +410,7 @@ This feature is currently not available because the quick preview could not be f
     <value>No updates found</value>
   </data>
   <data name="MSG_PASSWORD_WRONG_TEXT" xml:space="preserve">
-    <value>The given password is wrong.</value>
-  </data>
-  <data name="MSG_PASSWORD_WRONG_TITLE" xml:space="preserve">
-    <value>Password wrong</value>
+    <value>The password is wrong. Please try again.</value>
   </data>
   <data name="MSG_TASK_RUNNING_TEXT" xml:space="preserve">
     <value>A different backup task is currently running, which is why this backup will be interrupted.</value>
@@ -594,11 +591,8 @@ To keep the existing backups on the old medium and continue on a new one, use th
   <data name="Overwrite_Title" xml:space="preserve">
     <value>Overwrite or Skip Files</value>
   </data>
-  <data name="Password_Description" xml:space="preserve">
-    <value>Backup Service Home requires you to enter your password to continue the process. Once entered, you will not be asked for it again during this session.</value>
-  </data>
   <data name="Password_Label" xml:space="preserve">
-    <value>Password:</value>
+    <value>Password</value>
   </data>
   <data name="Password_Remember" xml:space="preserve">
     <value>Remember password</value>
@@ -610,7 +604,37 @@ To keep the existing backups on the old medium and continue on a new one, use th
     <value>Password required</value>
   </data>
   <data name="Password_Title" xml:space="preserve">
-    <value>Password required</value>
+    <value>Enter your password</value>
+  </data>
+  <data name="Password_Continue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="Password_Backup_Text" xml:space="preserve">
+    <value>To start the backup, enter the password for your encrypted backups.</value>
+  </data>
+  <data name="Password_Restore_Text" xml:space="preserve">
+    <value>To restore your files, enter the password for your encrypted backups.</value>
+  </data>
+  <data name="Password_Preview_Text" xml:space="preserve">
+    <value>To open this file, enter the password for your encrypted backups.</value>
+  </data>
+  <data name="Password_RemoveEncryption_Text" xml:space="preserve">
+    <value>To remove the encryption, enter the password for your backups.</value>
+  </data>
+  <data name="Password_New_Title" xml:space="preserve">
+    <value>Choose a password</value>
+  </data>
+  <data name="Password_New_Confirm" xml:space="preserve">
+    <value>Set password</value>
+  </data>
+  <data name="Password_New_Repeat" xml:space="preserve">
+    <value>Confirm password</value>
+  </data>
+  <data name="Password_New_Mismatch" xml:space="preserve">
+    <value>The passwords do not match. Please check both.</value>
+  </data>
+  <data name="Password_New_Text" xml:space="preserve">
+    <value>Your backups will be encrypted with this password. Keep it safe, because you cannot restore your files without it.</value>
   </data>
   <data name="Schedule_CreateFullBackupAfterInterval" xml:space="preserve">
     <value>Create full backup after an interval</value>

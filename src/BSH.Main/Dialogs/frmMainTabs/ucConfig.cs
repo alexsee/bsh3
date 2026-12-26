@@ -559,7 +559,7 @@ public partial class ucConfig : IMainTabs
             return;
         }
 
-        if (!BackupLogic.BackupController.RequestPassword())
+        if (!BackupLogic.BackupController.RequestPassword(ActionType.Modify))
         {
             return;
         }

@@ -26,7 +26,8 @@ public class FakePresentationService : IPresentationService
 
     public virtual Task OpenHelpSupportAsync() => Task.CompletedTask;
 
-    public virtual Task<(string? password, bool persist)> RequestPasswordAsync() => Task.FromResult<(string?, bool)>((null, false));
+    public virtual Task<(string? password, bool persist)> RequestPasswordAsync(ActionType action, bool previousWasWrong) => Task.FromResult<(string?, bool)>((null, false));
+    public virtual Task<string?> RequestNewPasswordAsync() => Task.FromResult<string?>(null);
 
     public virtual Task<RequestOverwriteResult> RequestOverwriteAsync(FileTableRow localFile, FileTableRow remoteFile) => Task.FromResult(RequestOverwriteResult.None);
 

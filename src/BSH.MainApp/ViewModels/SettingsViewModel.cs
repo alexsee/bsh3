@@ -713,7 +713,7 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         else if (newValue == ModeType.Encryption)
         {
             // setup encryption
-            var (password, _) = await presentationController.RequestPasswordAsync();
+            var password = await presentationController.RequestNewPasswordAsync();
             if (password == null)
             {
                 return;
@@ -740,7 +740,7 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
             return;
         }
 
-        if (!await this.jobService.RequestPassword())
+        if (!await this.jobService.RequestPassword(ActionType.Modify))
         {
             return;
         }

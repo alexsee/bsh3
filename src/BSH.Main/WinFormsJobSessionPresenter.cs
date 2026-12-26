@@ -88,7 +88,7 @@ public class WinFormsJobSessionPresenter : IJobSessionPresenter
         return Task.CompletedTask;
     }
 
-    public Task<JobSessionPasswordRequest> RequestPasswordAsync()
+    public Task<JobSessionPasswordRequest> RequestPasswordAsync(ActionType action)
     {
         var request = PresentationController.Current.RequestPassword();
         return Task.FromResult(new JobSessionPasswordRequest(request.password, request.persist));
