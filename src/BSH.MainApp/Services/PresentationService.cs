@@ -296,7 +296,7 @@ public class PresentationService : IPresentationService
     {
         var viewModel = MessageViewModel.ForUnexpectedError(report);
         var result = await App.MainWindow.DispatcherQueue.EnqueueAsync(() => new MessageWindow(viewModel).ShowDialogAsync());
-        return result != ContentDialogResult.Secondary;
+        return report.CanContinue && result != ContentDialogResult.Secondary;
     }
 
 

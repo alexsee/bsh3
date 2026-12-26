@@ -83,14 +83,16 @@ public partial class MessageViewModel : ObservableObject
         (AreDetailsVisible ? "Unhandled_HideDetails" : "Unhandled_ShowDetails").GetLocalizedOrKey();
 
     /// <summary>
-    /// Only the exit button returns <see cref="ContentDialogResult.Secondary"/>, so closing the window does not end the app.
+    /// If the app can continue, only the exit button returns <see cref="ContentDialogResult.Secondary"/>, so closing
+    /// the window does not end the app.
     /// </summary>
     public static MessageViewModel ForUnexpectedError(UnexpectedErrorReport report)
     {
+        var exit = new UICommand("Unhandled_Exit".GetLocalizedOrKey());
         return new MessageViewModel(
-            "Unhandled_Title".GetLocalizedOrKey(),
-            "Unhandled_Text".GetLocalizedOrKey(),
-            [new UICommand("Unhandled_Continue".GetLocalizedOrKey()), new UICommand("Unhandled_Exit".GetLocalizedOrKey())],
+            (report.CanContinue ? "Unhandled_Title" : "Unhandled_Startup_Title").GetLocalizedOrKey(),
+            (report.CanContinue ? "Unhandled_Text" : "Unhandled_Startup_Text").GetLocalizedOrKey(),
+            report.CanContinue ? [new UICommand("Unhandled_Continue".GetLocalizedOrKey()), exit] : [exit],
             cancelCommandIndex: uint.MaxValue >> 1,
             severity: MessageSeverity.Error)
         {

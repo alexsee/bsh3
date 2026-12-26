@@ -1,6 +1,7 @@
 ﻿// Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Contracts;
@@ -37,6 +38,10 @@ using Serilog;
 
 namespace BSH.MainApp;
 
+/// <summary>
+/// Starts the app and shows unexpected errors. Unit tests cannot start a second WinUI application.
+/// </summary>
+[ExcludeFromCodeCoverage]
 public partial class App : Application
 {
     // Built on first GetService call. WinUI can raise OnLaunched before App() assigns fields.
@@ -147,6 +152,33 @@ public partial class App : Application
     {
         base.OnLaunched(args);
 
+        try
+        {
+            if (!await StartAsync())
+            {
+                ExitApplication();
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            await unhandledExceptionHandler.HandleStartupFailureAsync(ex);
+            return;
+        }
+
+        var updateService = App.GetService<IUpdateService>();
+        await updateService.InitializeAsync(OnAutoUpdaterApplicationExit);
+        await updateService.MaybeCheckOnStartupAsync();
+
+        var autoStart = PreviewLaunch.IsAutoStart(Environment.GetCommandLineArgs());
+        App.GetService<IActivationService>().ActivateForLaunch(args, showWindow: !autoStart || foregroundRequested);
+    }
+
+    /// <summary>
+    /// Starts everything the app cannot run without, up to the tray icon. Returns false if the app has to exit.
+    /// </summary>
+    private async Task<bool> StartAsync()
+    {
         var uiQueue = DispatcherQueue.GetForCurrentThread();
         var autoStart = PreviewLaunch.IsAutoStart(Environment.GetCommandLineArgs());
         var startup = PreviewSingleInstanceGate.Acquire(
@@ -159,8 +191,7 @@ public partial class App : Application
             NativeMessage.Show,
             PreviewAppStartup.LocalizedOrFallback))
         {
-            ExitApplication();
-            return;
+            return false;
         }
 
         previewInstance = gate;
@@ -174,8 +205,7 @@ public partial class App : Application
             PreviewAppStartup.LocalizedOrFallback);
         if (!databaseOpened)
         {
-            ExitApplication();
-            return;
+            return false;
         }
 
         // Create the hidden window on the UI thread before background services use its dispatcher.
@@ -187,12 +217,7 @@ public partial class App : Application
         await App.GetService<IOrchestrationService>().InitializeAsync();
 
         InitializeTrayIcon();
-
-        var updateService = App.GetService<IUpdateService>();
-        await updateService.InitializeAsync(OnAutoUpdaterApplicationExit);
-        await updateService.MaybeCheckOnStartupAsync();
-
-        App.GetService<IActivationService>().ActivateForLaunch(args, showWindow: !autoStart || foregroundRequested);
+        return true;
     }
 
     private static void BringPreviewToFront()
