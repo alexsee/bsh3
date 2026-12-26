@@ -618,6 +618,12 @@ To keep the existing backups on the old medium and continue on a new one, use th
   <data name="Password_New_Confirm" xml:space="preserve">
     <value>Set password</value>
   </data>
+  <data name="Password_New_Repeat" xml:space="preserve">
+    <value>Confirm password</value>
+  </data>
+  <data name="Password_New_Mismatch" xml:space="preserve">
+    <value>The passwords do not match. Please check both.</value>
+  </data>
   <data name="Password_New_Text" xml:space="preserve">
     <value>Your backups will be encrypted with this password. Keep it safe, because you cannot restore your files without it.</value>
   </data>

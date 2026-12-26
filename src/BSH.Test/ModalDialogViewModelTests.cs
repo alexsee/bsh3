@@ -237,12 +237,32 @@ public class ModalDialogViewModelTests
     [Test]
     public void PasswordConfirm_NeedsAPassword()
     {
-        var viewModel = RequestPasswordViewModel.ForNewPassword();
+        var viewModel = RequestPasswordViewModel.ForAction(ActionType.Backup, previousWasWrong: false);
         Assert.That(viewModel.ConfirmCommand.CanExecute(null), Is.False);
 
         viewModel.Password = "secret";
 
         Assert.That(viewModel.ConfirmCommand.CanExecute(null), Is.True);
+    }
+
+    [Test]
+    public async Task NewPassword_IsAcceptedOnlyWhenTypedTwiceTheSame()
+    {
+        var viewModel = RequestPasswordViewModel.ForNewPassword();
+        viewModel.Password = "secret";
+        Assert.That(viewModel.ConfirmCommand.CanExecute(null), Is.False);
+
+        viewModel.RepeatedPassword = "secrte";
+        viewModel.ConfirmCommand.Execute(null);
+
+        Assert.That(viewModel.HasError, Is.True);
+        Assert.That(viewModel.TaskCompletionSource.Task.IsCompleted, Is.False);
+
+        viewModel.RepeatedPassword = "secret";
+        Assert.That(viewModel.HasError, Is.False);
+        viewModel.ConfirmCommand.Execute(null);
+
+        Assert.That(await viewModel.TaskCompletionSource.Task, Is.True);
     }
 
     [TestCase(ActionType.Backup, "Password_Backup_Text")]

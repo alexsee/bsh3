@@ -1,6 +1,7 @@
 // Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
+using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using BSH.MainApp.Helpers;
 using BSH.MainApp.ViewModels.Windows;
@@ -27,6 +28,7 @@ public sealed partial class RequestPasswordWindow : WinUIEx.WindowEx
         ViewModel = viewModel;
         InitializeComponent();
         Title = viewModel.Title;
+        viewModel.PropertyChanged += OnViewModelPropertyChanged;
         Closed += OnClosed;
     }
 
@@ -46,6 +48,7 @@ public sealed partial class RequestPasswordWindow : WinUIEx.WindowEx
     private void RootGrid_Loaded(object sender, RoutedEventArgs e)
     {
         FitHeightToContent();
+        this.CenterOnMainWindow();
         PasswordInput.Focus(FocusState.Programmatic);
     }
 
@@ -57,15 +60,34 @@ public sealed partial class RequestPasswordWindow : WinUIEx.WindowEx
         RootGrid.Measure(new Size(RootGrid.ActualWidth, double.PositiveInfinity));
         var height = RootGrid.DesiredSize.Height * RootGrid.XamlRoot.RasterizationScale;
         AppWindow.ResizeClient(new SizeInt32(AppWindow.ClientSize.Width, (int)Math.Ceiling(height)));
-        this.CenterOnMainWindow();
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        // Only grow for a new error. Shrinking while the user corrects the password would move the buttons.
+        if (e.PropertyName == nameof(ViewModel.HasError) && ViewModel.HasError)
+        {
+            RepeatedPasswordInput.Focus(FocusState.Programmatic);
+            // The bindings update the error text first.
+            DispatcherQueue.TryEnqueue(FitHeightToContent);
+        }
     }
 
     private void PasswordInput_KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key == VirtualKey.Enter && ViewModel.ConfirmCommand.CanExecute(null))
+        if (e.Key != VirtualKey.Enter)
         {
-            e.Handled = true;
+            return;
+        }
+
+        e.Handled = true;
+        if (ViewModel.ConfirmCommand.CanExecute(null))
+        {
             ViewModel.ConfirmCommand.Execute(null);
+        }
+        else if (ViewModel.IsNewPassword && !string.IsNullOrEmpty(ViewModel.Password))
+        {
+            RepeatedPasswordInput.Focus(FocusState.Programmatic);
         }
     }
 

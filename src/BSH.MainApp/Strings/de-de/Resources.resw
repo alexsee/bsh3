@@ -618,6 +618,12 @@ Wenn Sie die vorhandenen Sicherungen auf dem alten Medium behalten und auf einem
   <data name="Password_New_Confirm" xml:space="preserve">
     <value>Festlegen</value>
   </data>
+  <data name="Password_New_Repeat" xml:space="preserve">
+    <value>Kennwort bestätigen</value>
+  </data>
+  <data name="Password_New_Mismatch" xml:space="preserve">
+    <value>Die Kennwörter stimmen nicht überein. Bitte prüfen Sie beide.</value>
+  </data>
   <data name="Password_New_Text" xml:space="preserve">
     <value>Mit diesem Kennwort werden Ihre Sicherungen verschlüsselt. Bewahren Sie es gut auf, denn ohne das Kennwort können Sie Ihre Dateien nicht wiederherstellen.</value>
   </data>

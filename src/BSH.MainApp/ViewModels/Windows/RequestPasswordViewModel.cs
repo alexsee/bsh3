@@ -27,15 +27,26 @@ public partial class RequestPasswordViewModel : ObservableObject
 
     public string ConfirmText { get; }
 
-    public string? ErrorMessage { get; private init; }
+    public bool CanPersist { get; private init; }
+
+    /// <summary>
+    /// A new password is typed twice, because a typo would lock the user out of the backups.
+    /// </summary>
+    public bool IsNewPassword { get; private init; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasError))]
+    public partial string? ErrorMessage { get; private set; }
 
     public bool HasError => ErrorMessage != null;
-
-    public bool CanPersist { get; private init; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConfirmCommand))]
     public partial string? Password { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ConfirmCommand))]
+    public partial string? RepeatedPassword { get; set; }
 
     [ObservableProperty]
     public partial bool? Persist { get; set; } = false;
@@ -51,7 +62,10 @@ public partial class RequestPasswordViewModel : ObservableObject
 
     public static RequestPasswordViewModel ForNewPassword()
     {
-        return new RequestPasswordViewModel("Password_New_Title", "Password_New_Text", "Password_New_Confirm");
+        return new RequestPasswordViewModel("Password_New_Title", "Password_New_Text", "Password_New_Confirm")
+        {
+            IsNewPassword = true
+        };
     }
 
     internal static string GetDescriptionKey(ActionType action) => action switch
@@ -72,10 +86,28 @@ public partial class RequestPasswordViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanConfirm))]
     private void Confirm()
     {
+        if (IsNewPassword && Password != RepeatedPassword)
+        {
+            ErrorMessage = "Password_New_Mismatch".GetLocalizedOrKey();
+            return;
+        }
+
         TaskCompletionSource.TrySetResult(true);
     }
 
-    private bool CanConfirm() => !string.IsNullOrEmpty(Password);
+    private bool CanConfirm() => !string.IsNullOrEmpty(Password) && (!IsNewPassword || !string.IsNullOrEmpty(RepeatedPassword));
+
+    partial void OnPasswordChanged(string? value) => ClearMismatch();
+
+    partial void OnRepeatedPasswordChanged(string? value) => ClearMismatch();
+
+    private void ClearMismatch()
+    {
+        if (IsNewPassword)
+        {
+            ErrorMessage = null;
+        }
+    }
 
     [RelayCommand]
     private void Cancel()
