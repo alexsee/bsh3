@@ -11,7 +11,6 @@ namespace BSH.Test;
 
 public class TempScreenshotTests
 {
-    [TestCase("none")]
     [TestCase("en-US")]
     [TestCase("de-DE")]
     public void Shot(string language)
@@ -20,6 +19,9 @@ public class TempScreenshotTests
         var exe = Directory.GetFiles(Path.Combine(root, "bin"), "BSH.MainApp.exe", SearchOption.AllDirectories).First();
         var info = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe) };
         info.Environment["BSH_SHOT"] = language;
+        var folder = Path.Combine(Environment.GetEnvironmentVariable("RUNNER_TEMP") ?? Path.GetTempPath(), "test-results");
+        Directory.CreateDirectory(folder);
+        info.Environment["BSH_SHOT_LOG"] = Path.Combine(folder, $"shot-{language}.log");
         info.RedirectStandardError = true;
         foreach (var name in info.Environment.Keys.Where(key => new[] { "COR_", "CORECLR", "DOTNET_", "COMPlus", "MICROSOFT_", "MSBuild", "VSTEST" }
             .Any(prefix => key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))).ToList())
@@ -33,8 +35,6 @@ public class TempScreenshotTests
 
         using var process = Process.Start(info);
         Thread.Sleep(25000);
-        var folder = Path.Combine(Environment.GetEnvironmentVariable("RUNNER_TEMP") ?? Path.GetTempPath(), "test-results");
-        Directory.CreateDirectory(folder);
         using var bitmap = new Bitmap(1024, 768);
         using (var graphics = Graphics.FromImage(bitmap))
         {
@@ -46,9 +46,6 @@ public class TempScreenshotTests
         if (process.HasExited)
         {
             TestContext.Out.WriteLine($"code {process.ExitCode:X} {process.StandardError.ReadToEnd()}");
-            var log = new ProcessStartInfo("powershell", "-Command \"Get-WinEvent -LogName Application -MaxEvents 6 | Format-List TimeCreated,ProviderName,Message | Out-String -Width 300\"") { UseShellExecute = false, RedirectStandardOutput = true };
-            using var reader = Process.Start(log);
-            TestContext.Out.WriteLine(reader.StandardOutput.ReadToEnd());
         }
 
         if (!process.HasExited)

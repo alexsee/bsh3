@@ -63,6 +63,18 @@ public partial class App : Application
         return service;
     }
 
+    private static void ShotLog(string text)
+    {
+        try
+        {
+            System.IO.File.AppendAllText(Environment.GetEnvironmentVariable("BSH_SHOT_LOG")!, DateTime.Now.ToString("HH:mm:ss.fff ") + text + Environment.NewLine);
+        }
+        catch (System.IO.IOException)
+        {
+            // Temporary.
+        }
+    }
+
     private static MainWindow? mainWindow;
 
     public static MainWindow MainWindow => mainWindow ??= new MainWindow();
@@ -79,6 +91,12 @@ public partial class App : Application
         AppEventLog.Initialize(AppEventLog.GetDirectory(DatabaseFile), "Backup Service Home 4", version);
 
         var shot = Environment.GetEnvironmentVariable("BSH_SHOT");
+        if (shot != null)
+        {
+            AppDomain.CurrentDomain.FirstChanceException += (_, e) => ShotLog(e.Exception.GetType() + " " + e.Exception.HResult.ToString("X") + " " + e.Exception.Message + Environment.NewLine + new System.Diagnostics.StackTrace(1));
+            UnhandledException += (_, e) => ShotLog("UNHANDLED " + e.Message + " " + e.Exception);
+        }
+
         if (shot != null && shot != "none")
         {
             Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = shot;
@@ -188,6 +206,7 @@ public partial class App : Application
             return;
         }
 
+        if (Environment.GetEnvironmentVariable("BSH_SHOT") != null) { ShotLog("STAGE db opened"); }
         // Create the hidden window on the UI thread before background services use its dispatcher.
         _ = MainWindow;
 
@@ -196,6 +215,7 @@ public partial class App : Application
 
         await App.GetService<IOrchestrationService>().InitializeAsync();
 
+        if (Environment.GetEnvironmentVariable("BSH_SHOT") != null) { ShotLog("STAGE orchestration done"); }
         InitializeTrayIcon();
 
         var updateService = App.GetService<IUpdateService>();
@@ -204,6 +224,7 @@ public partial class App : Application
 
         App.GetService<IActivationService>().ActivateForLaunch(args, showWindow: !autoStart || foregroundRequested);
 
+        if (Environment.GetEnvironmentVariable("BSH_SHOT") != null) { ShotLog("STAGE activated"); }
         if (Environment.GetEnvironmentVariable("BSH_SHOT") != null)
         {
             MainWindow.AppWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(0, 0, 1024, 720));
@@ -227,6 +248,7 @@ public partial class App : Application
                     Exception = new System.IO.IOException("Data error (cyclic redundancy check).", unchecked((int)0x80070017))
                 })
                 .ToList();
+        if (Environment.GetEnvironmentVariable("BSH_SHOT") != null) { ShotLog("STAGE showing"); }
             await App.GetService<IPresentationService>().ShowFileExceptionsAsync(entries, Brightbits.BSH.Engine.ActionType.Backup);
         }
     }
