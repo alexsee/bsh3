@@ -78,6 +78,12 @@ public partial class App : Application
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown";
         AppEventLog.Initialize(AppEventLog.GetDirectory(DatabaseFile), "Backup Service Home 4", version);
 
+        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
+        if (shot != null)
+        {
+            Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = shot[0];
+        }
+
         _ = host.Value;
 
         InitializeComponent();
@@ -197,6 +203,34 @@ public partial class App : Application
         await updateService.MaybeCheckOnStartupAsync();
 
         App.GetService<IActivationService>().ActivateForLaunch(args, showWindow: !autoStart || foregroundRequested);
+
+        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
+        if (shot != null)
+        {
+            MainWindow.AppWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(0, 0, 1024, 720));
+            await Task.Delay(4000);
+            if (shot[2] == "tray")
+            {
+                MainWindow.AppWindow.Hide();
+            }
+
+            var service = App.GetService<IPresentationService>();
+            switch (shot[1])
+            {
+                case "new":
+                    await service.RequestNewPasswordAsync();
+                    break;
+                case "required":
+                    await service.ShowMessageBoxAsync("Password_Required_Title".GetLocalizedOrKey(), "Password_Required_Text".GetLocalizedOrKey(), null);
+                    break;
+                case "wrong":
+                    await service.RequestPasswordAsync(ActionType.Restore, true);
+                    break;
+                default:
+                    await service.RequestPasswordAsync(Enum.Parse<ActionType>(shot[1]), false);
+                    break;
+            }
+        }
     }
 
     private static void BringPreviewToFront()
