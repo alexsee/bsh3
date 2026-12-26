@@ -73,6 +73,17 @@ public class WinUIJobSessionPresenterTests
         }));
     }
 
+    [Test]
+    public void ReportInsufficientDiskSpace_ReachesTheStatusService()
+    {
+        var statusService = new StubStatusService();
+        var presenter = new WinUIJobSessionPresenter(new FakePresentationService(), statusService, () => { }, new CompletionActionService());
+
+        presenter.ReportInsufficientDiskSpace(5000);
+
+        Assert.That(statusService.RequiredDiskSpaceBytes, Is.EqualTo(5000));
+    }
+
     private static WinUIJobSessionPresenter CreatePresenter(RequestOverwriteResult overwriteResult, Action cancel)
     {
         return new WinUIJobSessionPresenter(
@@ -117,7 +128,8 @@ public class WinUIJobSessionPresenterTests
         public void ReportState(JobState jobState) => JobState = jobState;
         public void ReportStatus(string title, string text) { }
         public Task<RequestOverwriteResult> RequestOverwrite(FileTableRow localFile, FileTableRow remoteFile) => Task.FromResult(OverwriteResult);
-        public void ReportInsufficientDiskSpace(long requiredBytes) { }
+        public long RequiredDiskSpaceBytes { get; private set; }
+        public void ReportInsufficientDiskSpace(long requiredBytes) => RequiredDiskSpaceBytes = requiredBytes;
         public Task RequestShowErrorInsufficientDiskSpaceAsync() => Task.CompletedTask;
         public void SetSystemStatus(SystemStatus status) => SystemStatus = status;
         public void ShowExceptionDialog() { }

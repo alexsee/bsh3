@@ -78,12 +78,6 @@ public partial class App : Application
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown";
         AppEventLog.Initialize(AppEventLog.GetDirectory(DatabaseFile), "Backup Service Home 4", version);
 
-        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
-        if (shot != null)
-        {
-            Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = shot[0];
-        }
-
         _ = host.Value;
 
         InitializeComponent();
@@ -203,34 +197,6 @@ public partial class App : Application
         await updateService.MaybeCheckOnStartupAsync();
 
         App.GetService<IActivationService>().ActivateForLaunch(args, showWindow: !autoStart || foregroundRequested);
-
-        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
-        if (shot != null)
-        {
-            MainWindow.AppWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(0, 0, 1024, 720));
-            await Task.Delay(4000);
-            if (shot[2] == "tray")
-            {
-                MainWindow.AppWindow.Hide();
-            }
-
-            var service = App.GetService<IPresentationService>();
-            switch (shot[1])
-            {
-                case "full":
-                    await service.ShowErrorInsufficientDiskSpaceAsync(new BSH.MainApp.Models.DiskSpaceShortage(true, 13_314_398_618, 3_328_599_654));
-                    break;
-                case "unknown":
-                    await service.ShowErrorInsufficientDiskSpaceAsync(new BSH.MainApp.Models.DiskSpaceShortage(true, 0, 0));
-                    break;
-                case "computer":
-                    await service.ShowErrorInsufficientDiskSpaceAsync(new BSH.MainApp.Models.DiskSpaceShortage(false, 0, 0));
-                    break;
-                default:
-                    await service.ShowChangeBackupFolderWindowAsync(@"D:\Backups\ANNA-PC\Anna", @"E:\Backups");
-                    break;
-            }
-        }
     }
 
     private static void BringPreviewToFront()
