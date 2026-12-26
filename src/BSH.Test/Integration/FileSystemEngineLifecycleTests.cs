@@ -36,6 +36,8 @@ public class FileSystemEngineLifecycleTests
 {
     private const string Password = "test123";
 
+    private readonly TestClock clock = new();
+
     private string rootDir;
     private string sourceDir;
     private string backupDir;
@@ -156,7 +158,7 @@ public class FileSystemEngineLifecycleTests
         await RunBackupAsync();
         var version1 = await queryManager.GetLastBackupAsync();
 
-        await Task.Delay(1100);
+        clock.Advance();
         File.WriteAllText(Path.Combine(sourceDir, "doc.txt"), "version-two");
         File.SetLastWriteTimeUtc(Path.Combine(sourceDir, "doc.txt"), DateTime.UtcNow.AddMinutes(1));
         await RunBackupAsync();
@@ -181,7 +183,7 @@ public class FileSystemEngineLifecycleTests
         await RunBackupAsync();
         var version1 = await queryManager.GetLastBackupAsync();
 
-        await Task.Delay(1100);
+        clock.Advance();
         File.Delete(Path.Combine(sourceDir, "gone-later.txt"));
         WriteSourceFile("new-in-v2.txt", "only-in-v2");
         await RunBackupAsync();
@@ -205,7 +207,7 @@ public class FileSystemEngineLifecycleTests
         await RunBackupAsync();
         var version1 = await queryManager.GetLastBackupAsync();
 
-        await Task.Delay(1100);
+        clock.Advance();
         WriteSourceFile("extra.txt", "second-version-only");
         await RunBackupAsync();
         var version2 = await queryManager.GetLastBackupAsync();
@@ -342,7 +344,7 @@ public class FileSystemEngineLifecycleTests
         WriteSourceFile("drop.txt", "drop-me");
         await RunBackupAsync();
 
-        await Task.Delay(1100);
+        clock.Advance();
         File.WriteAllText(Path.Combine(sourceDir, "drop.txt"), "drop-me-v2");
         File.SetLastWriteTimeUtc(Path.Combine(sourceDir, "drop.txt"), DateTime.UtcNow.AddMinutes(1));
         await RunBackupAsync();
@@ -376,7 +378,7 @@ public class FileSystemEngineLifecycleTests
         await RunBackupAsync();
         var version1 = await queryManager.GetLastBackupAsync();
 
-        await Task.Delay(1100);
+        clock.Advance();
         WriteSourceFile("b.txt", "beta");
         await RunBackupAsync();
         var version2 = await queryManager.GetLastBackupAsync();
@@ -436,7 +438,7 @@ public class FileSystemEngineLifecycleTests
         WriteSourceFile("same.txt", "payload");
         await RunBackupAsync();
 
-        await Task.Delay(1100);
+        clock.Advance();
         var before = CountFilesRecursive(backupDir);
 
         using var backupJob = CreateBackupJob(CreateStorage());
@@ -459,7 +461,7 @@ public class FileSystemEngineLifecycleTests
         await RunBackupAsync();
         var version1 = await queryManager.GetLastBackupAsync();
 
-        await Task.Delay(1100);
+        clock.Advance();
         File.Delete(Path.Combine(sourceDir, "leave.txt"));
         WriteSourceFile("arrive.txt", "arrive");
         await RunBackupAsync();
@@ -489,12 +491,12 @@ public class FileSystemEngineLifecycleTests
         await RunBackupAsync();
         var version1 = await queryManager.GetLastBackupAsync();
 
-        await Task.Delay(1100);
+        clock.Advance();
         File.Delete(Path.Combine(sourceDir, "leave.txt"));
         await RunBackupAsync();
         var version2 = await queryManager.GetLastBackupAsync();
 
-        await Task.Delay(1100);
+        clock.Advance();
         await RunBackupAsync();
         var refreshed = await queryManager.GetLastBackupAsync();
 
@@ -519,7 +521,7 @@ public class FileSystemEngineLifecycleTests
         var emptyFolder = Directory.CreateDirectory(Path.Combine(sourceDir, "empty"));
         await RunBackupAsync();
 
-        await Task.Delay(1100);
+        clock.Advance();
         emptyFolder.Delete();
         await RunBackupAsync();
 
@@ -533,11 +535,11 @@ public class FileSystemEngineLifecycleTests
         File.SetLastWriteTime(file, new DateTime(2024, 1, 1, 12, 0, 0));
         await RunBackupAsync();
 
-        await Task.Delay(1100);
+        clock.Advance();
         WriteSourceFile("report.txt", "changed");
         await RunBackupAsync();
 
-        await Task.Delay(1100);
+        clock.Advance();
         WriteSourceFile("report.txt", "old");
         File.SetLastWriteTime(file, new DateTime(2024, 1, 1, 12, 0, 0));
         await RunBackupAsync();
@@ -556,7 +558,7 @@ public class FileSystemEngineLifecycleTests
         await RunBackupAsync();
         var before = await queryManager.GetLastBackupAsync();
 
-        await Task.Delay(1100);
+        clock.Advance();
         File.Delete(Path.Combine(sourceDir, "missing.txt"));
         if (sourceIsEmpty)
         {
@@ -593,7 +595,7 @@ public class FileSystemEngineLifecycleTests
         var before = await queryManager.GetLastBackupAsync();
         var lastBackupDone = configurationManager.LastBackupDone;
 
-        await Task.Delay(1100);
+        clock.Advance();
         Directory.Move(sourceDir, sourceDir + "-unplugged");
         using var backupJob = CreateBackupJob(CreateStorage());
         backupJob.SourceFolder = sources;
@@ -640,7 +642,7 @@ public class FileSystemEngineLifecycleTests
 
         for (var i = 0; i < 2; i++)
         {
-            await Task.Delay(1100);
+            clock.Advance();
             await RunBackupAsync();
         }
 
@@ -664,7 +666,7 @@ public class FileSystemEngineLifecycleTests
         await RunBackupOfAsync(sourceDir, data);
         var before = await queryManager.GetLastBackupAsync();
 
-        await Task.Delay(1100);
+        clock.Advance();
         File.Delete(Path.Combine(data, "photo.jpg"));
         string[] sources = [sourceDir, data];
         switch (change)
@@ -707,7 +709,7 @@ public class FileSystemEngineLifecycleTests
         WriteSourceFile("a.txt", "a");
         await RunBackupOfAsync(sourceDir, data);
 
-        await Task.Delay(1100);
+        clock.Advance();
         await RunBackupOfAsync(sourceDir);
 
         Assert.That(queryManager.GetVersions(), Has.Count.EqualTo(2));
@@ -722,11 +724,11 @@ public class FileSystemEngineLifecycleTests
         WriteSourceFile("a.txt", "a");
         await RunBackupOfAsync(sourceDir, data);
 
-        await Task.Delay(1100);
+        clock.Advance();
         await RunBackupOfAsync(sourceDir, data);
         Assert.That(queryManager.GetVersions(), Has.Count.EqualTo(1));
 
-        await Task.Delay(1100);
+        clock.Advance();
         Directory.CreateDirectory(Path.Combine(data, "new"));
         await RunBackupOfAsync(sourceDir, data);
         Assert.That(queryManager.GetVersions(), Has.Count.EqualTo(2));
@@ -800,6 +802,7 @@ public class FileSystemEngineLifecycleTests
             SourceFolder = sourceDir,
             Title = "Lifecycle",
             Description = "",
+            Clock = clock.Now,
         };
     }
 

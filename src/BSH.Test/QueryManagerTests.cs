@@ -248,6 +248,25 @@ public class QueryManagerTests
     }
 
     [Test]
+    public async Task VersionNavigationReturnsNullWhenNoFileMatches()
+    {
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 11, 11, 1, "nested.txt", @"\parent\child\", 1, "");
+
+        Assert.That(await queryManager.GetBackVersionWhereFileAsync("2", "missing.txt"), Is.Null);
+        Assert.That(await queryManager.GetNextVersionWhereFileAsync("0", "missing.txt"), Is.Null);
+
+        // "parent" only contains a subfolder, no file of its own.
+        foreach (var path in new[] { "missing", "parent" })
+        {
+            Assert.That(await queryManager.GetBackVersionWhereFilesInFolderAsync("2", path), Is.Null);
+            Assert.That(await queryManager.GetNextVersionWhereFilesInFolderAsync("0", path), Is.Null);
+        }
+
+        Assert.That(await queryManager.GetBackVersionWhereFilesInFolderAsync("2", @"parent\child"), Is.EqualTo("1"));
+        Assert.That(await queryManager.GetNextVersionWhereFilesInFolderAsync("0", @"parent\child"), Is.EqualTo("1"));
+    }
+
+    [Test]
     public async Task GetVersionsByFileAsyncTest()
     {
         var result = await queryManager.GetVersionsByFileAsync("file1.txt", "\\source_1\\");
@@ -303,6 +322,48 @@ public class QueryManagerTests
         Assert.That(result.Created, Is.EqualTo(new DateTime(2021, 1, 1)));
         Assert.That(result.Modified, Is.EqualTo(new DateTime(2021, 1, 1)));
         Assert.That(result.AvailableVersions.Select(x => x.Id), Is.EqualTo(new[] { "2", "1" }));
+    }
+
+    [TestCase("\\source_1\\")]
+    [TestCase("source_1")]
+    public async Task GetFileDetailsAsyncFindsFileInRequestedVersion(string path)
+    {
+        await AddFileToSource1Async(10, "other.txt", 200, 1);
+
+        Assert.That((await queryManager.GetFileDetailsAsync("1", "other.txt", path)).Size, Is.EqualTo(200d));
+        Assert.That(await queryManager.GetFileDetailsAsync("2", "other.txt", path), Is.Null);
+        Assert.That(await queryManager.GetFileDetailsAsync("1", "missing.txt", path), Is.Null);
+    }
+
+    [TestCase("FILE1.TXT", "file1.txt")]
+    [TestCase("ÜBERSICHT.txt", "übersicht.txt")]
+    public async Task GetFileDetailsAsyncFallsBackToNameWithDifferentCase(string requestedName, string storedName)
+    {
+        await AddFileToSource1Async(10, "übersicht.txt", 200, 2);
+
+        var result = await queryManager.GetFileDetailsAsync("2", requestedName, "\\source_1\\");
+
+        Assert.That(result, Is.Not.Null);
+        Assert.That(result.Name, Is.EqualTo(storedName));
+    }
+
+    [TestCase("file1.txt", 100)]
+    [TestCase("FILE1.txt", 200)]
+    public async Task GetFileDetailsAsyncPrefersExactNameWhenNamesDifferOnlyInCase(string fileName, double expectedSize)
+    {
+        await AddFileToSource1Async(10, "FILE1.txt", 200, 2);
+
+        var result = await queryManager.GetFileDetailsAsync("2", fileName, "\\source_1\\");
+
+        Assert.That(result.Name, Is.EqualTo(fileName));
+        Assert.That(result.Size, Is.EqualTo(expectedSize));
+    }
+
+    private async Task AddFileToSource1Async(int id, string fileName, int size, int versionId)
+    {
+        await dbClientFactory.ExecuteNonQueryAsync($"INSERT INTO filetable (fileID, fileName, filePath) VALUES ({id}, '{fileName}', '\\source_1\\')");
+        await dbClientFactory.ExecuteNonQueryAsync($"INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, fileFolder) VALUES ({id}, 0, 1, '', '2021-01-01 00:00:00', '2021-01-01 00:00:00', {size}, {versionId}, {id}, (SELECT versionDate FROM versiontable WHERE versionID = {versionId}))");
+        await dbClientFactory.ExecuteNonQueryAsync($"INSERT INTO filelink (fileversionID, versionID) VALUES ({id}, {versionId})");
     }
 
     [Test]

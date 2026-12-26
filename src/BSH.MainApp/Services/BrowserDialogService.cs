@@ -299,7 +299,7 @@ public class BrowserDialogService : IBrowserDialogService
             get;
         }
 
-        public string Caption => Version.CreationDate.ToLocalTime().ToString("g");
+        public string Caption => Version.CreationDate.ToString("g");
     }
 
     private static DeleteSingleScopeMode GetSelectedMode(

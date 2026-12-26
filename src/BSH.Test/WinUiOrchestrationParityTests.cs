@@ -315,8 +315,7 @@ public class WinUiOrchestrationParityTests
     {
         var queryManager = new TestQueryManager
         {
-            LastBackup = new VersionDetails { CreationDate = DateTime.Now.AddDays(-3) },
-            Versions = new List<VersionDetails> { new() }
+            LastBackup = new VersionDetails { CreationDate = DateTime.Now.AddDays(-3) }
         };
         var notifications = new TestNotificationService();
         var service = new OrchestrationService(

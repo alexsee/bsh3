@@ -26,6 +26,7 @@ namespace BSH.Test.Integration;
 [Category("Smoke")]
 public class ResumableBackupTests
 {
+    private readonly TestClock clock = new();
     private EngineJobTestContext context;
     private string sourceDir;
     private string backupDir;
@@ -179,6 +180,50 @@ public class ResumableBackupTests
     }
 
     [Test]
+    public async Task UnfinishedBackupRemovedForSpace_LinksUnchangedFilesAndCopiesTheOthersAgain()
+    {
+        var storage = new FullUntilDirectoryDeletedStorage();
+        using (var firstJob = CreateBackupJob(storage))
+        {
+            await firstJob.BackupAsync(CancellationToken.None);
+        }
+
+        WriteSourceFile("b.txt", "changed content of b.txt");
+        await InterruptAsync(storage, stopAtFile: 3);
+        Assert.That(await CountAsync("fileversiontable WHERE fileStatus = 2"), Is.EqualTo(1));
+        Assert.That(storage.CopyFileToStorageCalls, Is.EqualTo(4));
+
+        clock.Advance();
+        storage.IsFull = true;
+        using var job = CreateBackupJob(storage);
+        await job.BackupAsync(CancellationToken.None);
+
+        Assert.That(job.FileErrorList, Is.Empty);
+        Assert.That(storage.DeletedDirectories, Has.Count.EqualTo(1));
+        Assert.That(storage.CopyFileToStorageCalls, Is.EqualTo(5));
+        var version = await context.QueryManager.GetLastBackupAsync();
+        Assert.That(
+            await CountAsync("filelink JOIN fileversiontable USING (fileversionID) WHERE fileStatus = 1 AND versionID = " + version.Id),
+            Is.EqualTo(3));
+        Assert.That(await CountAsync("filelink"), Is.EqualTo(6));
+    }
+
+    [Test]
+    public async Task SourceListedTwice_CopiesEachFileOnce()
+    {
+        var twice = sourceDir + "|" + sourceDir;
+        await RunBackupAsync(source: twice);
+        Assert.That(CopiedFiles(), Has.Length.EqualTo(3));
+
+        WriteSourceFile("b.txt", "changed content of b.txt");
+        await RunBackupAsync(source: twice);
+
+        Assert.That(CopiedFiles(), Has.Length.EqualTo(4));
+        Assert.That(await CountAsync("fileversiontable"), Is.EqualTo(4));
+        await AssertRestoreMatchesSourceAsync();
+    }
+
+    [Test]
     public async Task RemovedMedium_KeepsSavedFilesForNextBackup()
     {
         var storage = new StorageMock(canWrite: false, requireSourceExists: true);
@@ -242,8 +287,7 @@ public class ResumableBackupTests
 
     private async Task InterruptAsync(IStorageProvider storage, int stopAtFile, bool fullBackup = false)
     {
-        // Backup folders are named by second.
-        await Task.Delay(1100);
+        clock.Advance();
         using var interruption = new CancellationTokenSource();
         using var job = CreateBackupJob(storage);
         job.FullBackup = fullBackup;
@@ -252,12 +296,12 @@ public class ResumableBackupTests
         await job.BackupAsync(interruption.Token);
     }
 
-    private async Task RunBackupAsync(bool fullBackup = false)
+    private async Task RunBackupAsync(bool fullBackup = false, string source = null)
     {
-        // Backup folders are named by second.
-        await Task.Delay(1100);
+        clock.Advance();
         using var job = CreateBackupJob(CreateStorage());
         job.FullBackup = fullBackup;
+        job.SourceFolder = source ?? sourceDir;
         await job.BackupAsync(CancellationToken.None);
         Assert.That(job.FileErrorList, Is.Empty);
     }
@@ -276,6 +320,7 @@ public class ResumableBackupTests
         Title = "Resume",
         Description = "",
         ProgressDelay = TimeSpan.Zero,
+        Clock = clock.Now,
     };
 
     private async Task AssertRestoreMatchesSourceAsync()
@@ -324,6 +369,20 @@ public class ResumableBackupTests
             var target = Path.Combine(destination, Path.GetRelativePath(source, file));
             Directory.CreateDirectory(Path.GetDirectoryName(target));
             File.Copy(file, target);
+        }
+    }
+
+    private sealed class FullUntilDirectoryDeletedStorage : StorageMock, IStorageProvider
+    {
+        public bool IsFull { get; set; }
+
+        // 0 means that the free space is unknown.
+        long IStorageProvider.GetFreeSpace() => IsFull ? 1 : 0;
+
+        bool IStorageProvider.DeleteDirectory(string remoteDirectory)
+        {
+            IsFull = false;
+            return DeleteDirectory(remoteDirectory);
         }
     }
 }

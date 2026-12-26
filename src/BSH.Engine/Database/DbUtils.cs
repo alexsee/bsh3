@@ -39,12 +39,16 @@ public static class DbUtils
         return reader.GetDouble(index);
     }
 
+    /// <summary>
+    /// Returns local time. SQLite already converts the stored UTC time but leaves the kind unspecified, and
+    /// <see cref="DateTime.ToLocalTime"/> would then add the UTC offset again.
+    /// </summary>
     public static DateTime GetDateTime(this IDataReader reader, string column)
     {
         ArgumentNullException.ThrowIfNull(reader);
 
         var index = reader.GetOrdinal(column);
-        return reader.GetDateTime(index);
+        return DateTime.SpecifyKind(reader.GetDateTime(index), DateTimeKind.Local);
     }
 
     public static DateTime GetDateTimeParsed(this IDataReader reader, string column, string format)
@@ -52,7 +56,7 @@ public static class DbUtils
         ArgumentNullException.ThrowIfNull(reader);
 
         var value = GetString(reader, column);
-        return DateTime.ParseExact(value, format, CultureInfo.InvariantCulture);
+        return DateTime.ParseExact(value, format, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal);
     }
 
     public static DateTime GetDateTimeParsed(this IDataReader reader, string column)
@@ -60,6 +64,6 @@ public static class DbUtils
         ArgumentNullException.ThrowIfNull(reader);
 
         var value = GetString(reader, column);
-        return DateTime.Parse(value);
+        return DateTime.Parse(value, CultureInfo.CurrentCulture, DateTimeStyles.AssumeLocal);
     }
 }

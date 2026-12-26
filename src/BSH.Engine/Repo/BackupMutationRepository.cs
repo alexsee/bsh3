@@ -17,6 +17,12 @@ public class BackupMutationRepository : IBackupMutationRepository
 {
     private const string NotRemaining = " AND fileversionID NOT IN (SELECT value FROM json_each(@remaining))";
 
+    private const string SelectFileId = "SELECT fileID FROM filetable WHERE fileName = @fileName AND filePath = @filePath LIMIT 1";
+
+    private const string SelectMatchingFileVersionId =
+        "SELECT fileversionID FROM fileversiontable WHERE" +
+        " fileID = @fileID AND fileStatus = 1 AND fileFolder <> '' AND fileSize = @fileSize AND datetime(fileDateModified) = datetime(@fileDateModified) ORDER BY fileversionID DESC LIMIT 1";
+
     private readonly IDbClientFactory dbClientFactory;
 
     public BackupMutationRepository(IDbClientFactory dbClientFactory)
@@ -48,10 +54,11 @@ public class BackupMutationRepository : IBackupMutationRepository
         const string otherUnfinished = "(SELECT versionID FROM versiontable WHERE versionStatus = 2 AND versionID <> @version)";
 
         // Reused files stay in the folder of the unfinished backup that copied them, but belong to this
-        // backup from now on.
+        // backup from now on. The unary plus keeps SQLite from reading every link of each file in all
+        // backups. It starts from the other unfinished backups instead, and usually there are none.
         await dbClient.ExecuteNonQueryAsync(
             CommandType.Text,
-            "DELETE FROM filelink WHERE versionID IN " + otherUnfinished + " AND fileversionID IN " + linkedFiles + "; " +
+            "DELETE FROM filelink WHERE versionID IN " + otherUnfinished + " AND +fileversionID IN " + linkedFiles + "; " +
             "UPDATE fileversiontable SET filePackage = @version WHERE fileversionID IN " + linkedFiles + " AND filePackage IN " + otherUnfinished + "; " +
             "UPDATE fileversiontable SET fileStatus = 1, fileHash = '' WHERE fileStatus = 2 AND fileversionID IN " + linkedFiles + "; " +
             "UPDATE versiontable SET versionStatus = 0 WHERE versionID = @version",
@@ -68,7 +75,7 @@ public class BackupMutationRepository : IBackupMutationRepository
 
         return (long?)await dbClient.ExecuteScalarAsync(
             CommandType.Text,
-            "SELECT fileID FROM filetable WHERE fileName = @fileName AND filePath = @filePath LIMIT 1",
+            SelectFileId,
             parameters);
     }
 
@@ -97,9 +104,30 @@ public class BackupMutationRepository : IBackupMutationRepository
 
         return (long?)await dbClient.ExecuteScalarAsync(
             CommandType.Text,
-            "SELECT fileversionID FROM fileversiontable WHERE" +
-            " fileID = @fileID AND fileStatus = 1 AND fileFolder <> '' AND fileSize = @fileSize AND datetime(fileDateModified) = datetime(@fileDateModified) ORDER BY fileversionID DESC LIMIT 1",
+            SelectMatchingFileVersionId,
             parameters);
+    }
+
+    public async Task<IReadOnlyList<(long? FileId, long? FileVersionId)>> FindFinishedFilesAsync(
+        DbClient dbClient, IReadOnlyList<(string FileName, string FilePath, double FileSize, DateTime FileDateModified)> files)
+    {
+        var result = new List<(long? FileId, long? FileVersionId)>(files.Count);
+
+        // Preparing these short queries for every file would take longer than running them.
+        using var fileIdQuery = await dbClient.PrepareCommandAsync(SelectFileId, "fileName", "filePath");
+        using var fileVersionIdQuery = await dbClient.PrepareCommandAsync(
+            SelectMatchingFileVersionId, "fileID", "fileSize", "fileDateModified");
+
+        foreach (var file in files)
+        {
+            var fileId = (long?)await fileIdQuery.ExecuteScalarAsync(file.FileName, file.FilePath);
+            var fileVersionId = fileId.HasValue
+                ? (long?)await fileVersionIdQuery.ExecuteScalarAsync(fileId.Value, file.FileSize, file.FileDateModified)
+                : null;
+            result.Add((fileId, fileVersionId));
+        }
+
+        return result;
     }
 
     public async Task<IReadOnlyList<UnfinishedFile>> GetMatchingUnfinishedFilesAsync(DbClient dbClient, long fileId, double fileSize, DateTime fileDateModified, string passwordHash)
@@ -133,18 +161,17 @@ public class BackupMutationRepository : IBackupMutationRepository
         return result;
     }
 
-    public async Task AddFileLinkAsync(DbClient dbClient, long fileVersionId, long versionId)
+    public async Task AddFileLinksAsync(DbClient dbClient, IReadOnlyList<long> fileVersionIds, long versionId)
     {
-        var parameters = new (string, object)[]
+        if (fileVersionIds.Count == 0)
         {
-            ("fileversionID", fileVersionId),
-            ("versionID", versionId)
-        };
+            return;
+        }
 
         await dbClient.ExecuteNonQueryAsync(
             CommandType.Text,
-            "INSERT INTO filelink ( fileversionID, versionID ) VALUES ( @fileversionID, @versionID )",
-            parameters);
+            "INSERT INTO filelink ( fileversionID, versionID ) SELECT value, @versionID FROM json_each(@ids)",
+            [("versionID", versionId), ("ids", JsonSerializer.Serialize(fileVersionIds))]);
     }
 
     public async Task<long> AddOrGetFolderIdAsync(DbClient dbClient, string folder)

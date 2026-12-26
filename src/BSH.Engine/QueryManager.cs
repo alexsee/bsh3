@@ -26,12 +26,12 @@ public class QueryManager : IQueryManager
 {
     private static readonly ILogger Logger = Log.ForContext<QueryManager>();
 
+    // CROSS JOIN makes SQLite start with the few unusable files instead of reading every file link.
     private const string VersionsQuery =
         "SELECT v.*, (SELECT SUM(fileSize) FROM fileversiontable WHERE filePackage = v.versionID) AS versionSize, " +
-        "v.versionID IN (SELECT l.versionID FROM fileversiontable f INNER JOIN filelink l ON l.fileversionID = f.fileversionID WHERE f.fileStatus = 0) AS hasUnusableFiles " +
+        "v.versionID IN (SELECT l.versionID FROM fileversiontable f CROSS JOIN filelink l ON l.fileversionID = f.fileversionID WHERE f.fileStatus = 0) AS hasUnusableFiles " +
         "FROM versiontable AS v WHERE v.versionStatus = 0 ORDER BY v.versionID ";
-    private const string FilesByVersionQuery =
-        "SELECT " +
+    private const string FileColumns =
         "fileversiontable.fileStatus, " +
         "fileversiontable.fileType, " +
         "fileversiontable.fileDateModified, " +
@@ -43,7 +43,10 @@ public class QueryManager : IQueryManager
         "filetable.filePath, " +
         "fileversiontable.fileFolder, " +
         "filelink.versionID, " +
-        "filetable.fileID " +
+        "filetable.fileID ";
+    private const string FilesByVersionQuery =
+        "SELECT " +
+        FileColumns +
         "FROM " +
         "filelink " +
         "INNER JOIN fileversiontable On (filelink.fileversionID = fileversiontable.fileversionID) " +
@@ -69,6 +72,9 @@ public class QueryManager : IQueryManager
     public Task<VersionChangeStatistics> GetVersionChangeStatisticsAsync(string versionId) => Task.Run(async () =>
     {
         using var dbClient = dbClientFactory.CreateDbClient();
+
+        // NOT EXISTS would scan the other snapshot for every file. IS NOT 1 keeps the counts right when a
+        // damaged database has a missing fileID; NOT IN would leave files out.
         using var reader = await dbClient.ExecuteDataReaderAsync(CommandType.Text, """
             WITH current_files AS (
                 SELECT DISTINCT f.fileID, f.fileSize, f.fileDateModified
@@ -84,11 +90,11 @@ public class QueryManager : IQueryManager
             )
             SELECT
                 (SELECT COUNT(*) FROM current_files c
-                 WHERE NOT EXISTS (SELECT 1 FROM previous_files p WHERE p.fileID = c.fileID)),
+                 WHERE (c.fileID IN (SELECT fileID FROM previous_files)) IS NOT 1),
                 (SELECT COUNT(*) FROM current_files c JOIN previous_files p ON p.fileID = c.fileID
                  WHERE c.fileSize IS NOT p.fileSize OR c.fileDateModified IS NOT p.fileDateModified),
                 (SELECT COUNT(*) FROM previous_files p
-                 WHERE NOT EXISTS (SELECT 1 FROM current_files c WHERE c.fileID = p.fileID))
+                 WHERE (p.fileID IN (SELECT fileID FROM current_files)) IS NOT 1)
             """, [("version", versionId)]);
 
         await reader.ReadAsync();
@@ -241,6 +247,8 @@ public class QueryManager : IQueryManager
             var result = await dbClient.ExecuteScalarAsync(CommandType.Text, "SELECT a.versionID FROM versiontable a " +
                 $"WHERE a.versionID {comparison} @startVersion " +
                 "AND a.versionStatus = 0 " +
+                // Evaluated once: skips checking every version when no file matches at all.
+                $"AND EXISTS (SELECT 1 FROM filetable WHERE {filter}) " +
                 "AND EXISTS (SELECT 1 FROM fileversiontable, filelink, filetable " +
                 "WHERE fileversiontable.fileversionID = filelink.fileversionID " +
                 "AND filelink.versionID = a.versionID " +
@@ -361,8 +369,14 @@ public class QueryManager : IQueryManager
 
     public async Task<FileDetails> GetFileDetailsAsync(string version, string fileName, string filePath)
     {
-        var files = await GetFilesByVersionAsync(version, filePath);
-        var file = files.Find(x => string.Equals(x.FileName, fileName, StringComparison.OrdinalIgnoreCase));
+        var file = await GetFileByVersionAsync(version, fileName, filePath);
+        if (file == null)
+        {
+            // The name can differ in case, for example after switching to another backup.
+            var files = await GetFilesByVersionAsync(version, filePath);
+            file = files.Find(x => string.Equals(x.FileName, fileName, StringComparison.OrdinalIgnoreCase));
+        }
+
         if (file == null)
         {
             return null;
@@ -378,6 +392,36 @@ public class QueryManager : IQueryManager
             Modified = file.FileDateModified,
             AvailableVersions = (await GetAvailableVersionsForDeleteAsync([new(file.FileName, GetPathWithSlashes(file.FilePath))]))[0]
         };
+    }
+
+    /// <summary>
+    /// Returns the file with exactly this name and path in the given version, or null.
+    /// </summary>
+    private async Task<FileTableRow> GetFileByVersionAsync(string version, string fileName, string filePath)
+    {
+        using var dbClient = dbClientFactory.CreateDbClient();
+        var parameters = new (string, object)[] {
+            ("fileName", fileName),
+            ("filePath", GetPathWithSlashes(filePath)),
+            ("versionID", version)
+        };
+
+        // CROSS JOIN keeps SQLite from reading every file of the backup first.
+        using var reader = await dbClient.ExecuteDataReaderAsync(
+            CommandType.Text,
+            "SELECT " +
+            FileColumns +
+            "FROM filetable " +
+            "CROSS JOIN fileversiontable ON fileversiontable.fileID = filetable.fileID " +
+            "CROSS JOIN filelink ON filelink.fileversionID = fileversiontable.fileversionID " +
+            "WHERE filetable.filePath = @filePath AND filetable.fileName = @fileName " +
+            "AND filelink.versionID = @versionID AND fileversiontable.fileFolder IS NOT NULL " +
+            "ORDER BY filelink.rowid LIMIT 1",
+            parameters);
+
+        var file = await reader.ReadAsync() ? FileTableRow.FromReaderFile(reader) : null;
+        await reader.CloseAsync();
+        return file;
     }
 
     private async Task<string> GetFullRestoreFilePathAsync(string fileName, string filePath, string version)
@@ -411,6 +455,9 @@ public class QueryManager : IQueryManager
         var folderPrefix = DeleteContentFilter.MatchDirectoryPrefix("folders.folder || char(92)", "t.path");
 
         using var dbClient = dbClientFactory.CreateDbClient();
+        // SQLite keeps the order of a CROSS JOIN. It must start from the matching files, not scan every filelink.
+        // The LIMIT is the largest possible number of rows, so SQLite stops once every target has every active backup.
+        // Without the status filter, links to inactive or missing backups would use up the LIMIT.
         using var reader = await dbClient.ExecuteDataReaderAsync(
             CommandType.Text,
             $"""
@@ -426,10 +473,14 @@ public class QueryManager : IQueryManager
                 FROM targets AS t CROSS JOIN filetable AS ft
                 WHERE t.fileName IS NULL AND {filePrefix}
             ), matchingVersions AS (
-                SELECT mf.targetIndex, fl.versionID
-                FROM matchingFiles AS mf
-                JOIN fileversiontable AS fv ON fv.fileID = mf.fileID
-                JOIN filelink AS fl ON fl.fileversionID = fv.fileversionID
+                SELECT * FROM (
+                    SELECT DISTINCT mf.targetIndex, fl.versionID
+                    FROM matchingFiles AS mf
+                    CROSS JOIN fileversiontable AS fv ON fv.fileID = mf.fileID
+                    CROSS JOIN filelink AS fl ON fl.fileversionID = fv.fileversionID
+                    WHERE fl.versionID IN (SELECT versionID FROM versiontable WHERE versionStatus = 0)
+                    LIMIT (SELECT COUNT(*) FROM targets) * (SELECT COUNT(*) FROM versiontable WHERE versionStatus = 0)
+                )
                 UNION
                 SELECT t.targetIndex, foldersLink.versionID
                 FROM targets AS t CROSS JOIN folderlink AS foldersLink
@@ -514,15 +565,17 @@ public class QueryManager : IQueryManager
             ("filePath", filePath)
         };
 
+        // CROSS JOIN makes SQLite start with the file instead of reading every file of the backup.
+        // Without ORDER BY that start would return another version if the backup links the file more than once.
         using (var reader = await dbClient.ExecuteDataReaderAsync(CommandType.Text,
             "SELECT fileversiontable.*, filetable.* " +
-            "FROM filetable, fileversiontable, filelink " +
-            "WHERE filelink.fileversionID = fileversiontable.fileversionID " +
-            "AND filelink.versionID = @versionId " +
+            "FROM filetable " +
+            "CROSS JOIN fileversiontable ON fileversiontable.fileID = filetable.fileID " +
+            "CROSS JOIN filelink ON filelink.fileversionID = fileversiontable.fileversionID " +
+            "WHERE filelink.versionID = @versionId " +
             "AND filetable.fileName = @fileName " +
             "AND filetable.filePath = @filePath " +
-            "AND fileversiontable.fileID = filetable.fileID " +
-            "LIMIT 1",
+            "ORDER BY filelink.rowid LIMIT 1",
             parameters))
         {
             if (await reader.ReadAsync())

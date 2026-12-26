@@ -216,14 +216,15 @@ public class BackupJob : Job
                 dbClient, storage, versionQueryRepository, backupMutationRepository, DeleteFileFromDevice);
 
             var freeSpaceBytes = storage.GetFreeSpace();
-            var estimatedBytes = await EstimateRequiredCopyBytesAsync(dbClient, files);
+            var finishedMatches = new long?[files.Count];
+            var estimatedBytes = await EstimateRequiredCopyBytesAsync(dbClient, files, finishedMatches);
             if (DiskSpacePreflight.IsClearlyInsufficient(freeSpaceBytes, estimatedBytes)
                 && (await versionQueryRepository.GetUnfinishedVersionsAsync(dbClient)).Count > 0)
             {
                 // The user cannot see or delete these files, so they must not block new backups.
                 await unfinishedBackups.RemoveAllAsync();
                 freeSpaceBytes = storage.GetFreeSpace();
-                estimatedBytes = await EstimateRequiredCopyBytesAsync(dbClient, files);
+                estimatedBytes = await EstimateRequiredCopyBytesAsync(dbClient, files, finishedMatches);
             }
 
             if (DiskSpacePreflight.IsClearlyInsufficient(freeSpaceBytes, estimatedBytes))
@@ -260,10 +261,18 @@ public class BackupJob : Job
                 {
                     ReportFileProgress(file.FileNamePath());
 
-                    var filePath = GetDatabaseFilePath(file);
-                    var fileId = await backupMutationRepository.GetFileIdAsync(dbClient, file.FileName, filePath);
+                    // The files of finished backups do not change while this backup runs, so the match of the
+                    // estimate is still valid. Every other result can change when this loop saves files.
+                    long? fileId = null;
+                    var storedFileVersionId = finishedMatches[i];
+                    if (storedFileVersionId == null)
+                    {
+                        fileId = await backupMutationRepository.GetFileIdAsync(dbClient, file.FileName, GetDatabaseFilePath(file));
+                        storedFileVersionId = await FindFinishedFileAsync(dbClient, fileId, file)
+                            ?? await FindUnfinishedFileAsync(dbClient, fileId, file, checkMedium: true);
+                    }
 
-                    if (await FindStoredFileAsync(dbClient, fileId, file, checkMedium: true) is { } fileVersionId)
+                    if (storedFileVersionId is { } fileVersionId)
                     {
                         reusedFileVersionIds.Add(fileVersionId);
                     }
@@ -366,10 +375,7 @@ public class BackupJob : Job
             var lastVersion = await queryManager.GetLastBackupAsync();
 
             dbClient.BeginTransaction();
-            foreach (var fileVersionId in reusedFileVersionIds)
-            {
-                await backupMutationRepository.AddFileLinkAsync(dbClient, fileVersionId, newVersionId);
-            }
+            await backupMutationRepository.AddFileLinksAsync(dbClient, reusedFileVersionIds, newVersionId);
 
             // This includes reused files that an unfinished backup copied.
             var newFiles = await versionQueryRepository.HasFilesMissingInAsync(
@@ -565,14 +571,23 @@ public class BackupJob : Job
     /// Estimates bytes that will be written for this backup. Incremental runs only
     /// count files without a matching existing version; unchanged files are link-only.
     /// </summary>
-    private async Task<long> EstimateRequiredCopyBytesAsync(DbClient dbClient, List<FileTableRow> files)
+    /// <param name="finishedMatches">
+    /// Receives the reusable file of a finished backup for each entry of <paramref name="files"/>, or null.
+    /// </param>
+    private async Task<long> EstimateRequiredCopyBytesAsync(DbClient dbClient, List<FileTableRow> files, long?[] finishedMatches)
     {
+        var matches = await backupMutationRepository.FindFinishedFilesAsync(
+            dbClient,
+            files.ConvertAll(file => (file.FileName, GetDatabaseFilePath(file), file.FileSize, file.FileDateModified)));
+
         var sizesToCopy = new List<double>();
-        foreach (var file in files)
+        for (var i = 0; i < files.Count; i++)
         {
-            var filePath = GetDatabaseFilePath(file);
-            var fileId = await backupMutationRepository.GetFileIdAsync(dbClient, file.FileName, filePath);
-            if (await FindStoredFileAsync(dbClient, fileId, file, checkMedium: false) == null)
+            var file = files[i];
+            var (fileId, finishedMatch) = matches[i];
+            finishedMatches[i] = FullBackup ? null : finishedMatch;
+            if (finishedMatches[i] == null
+                && await FindUnfinishedFileAsync(dbClient, fileId, file, checkMedium: false) == null)
             {
                 sizesToCopy.Add(file.FileSize);
             }
@@ -582,24 +597,31 @@ public class BackupJob : Job
     }
 
     /// <summary>
-    /// Returns the stored file that can be reused instead of copying the file again. A full backup
-    /// only reuses files that an unfinished backup already copied.
+    /// Returns the file of a finished backup that can be reused instead of copying the file again.
+    /// A full backup only reuses files that an unfinished backup already copied.
+    /// </summary>
+    private async Task<long?> FindFinishedFileAsync(DbClient dbClient, long? fileId, FileTableRow file)
+    {
+        if (!fileId.HasValue || FullBackup)
+        {
+            return null;
+        }
+
+        return await backupMutationRepository.GetMatchingFileVersionIdAsync(dbClient, fileId.Value, file.FileSize, file.FileDateModified);
+    }
+
+    /// <summary>
+    /// Returns the file that an unfinished backup already copied and that can be reused.
     /// </summary>
     /// <param name="checkMedium">
     /// Checks files of unfinished backups on the medium. The user cannot see these backups and may have
     /// deleted their folder, changed the medium, or unplugged it before all data was written.
     /// </param>
-    private async Task<long?> FindStoredFileAsync(DbClient dbClient, long? fileId, FileTableRow file, bool checkMedium)
+    private async Task<long?> FindUnfinishedFileAsync(DbClient dbClient, long? fileId, FileTableRow file, bool checkMedium)
     {
         if (!fileId.HasValue)
         {
             return null;
-        }
-
-        if (!FullBackup
-            && await backupMutationRepository.GetMatchingFileVersionIdAsync(dbClient, fileId.Value, file.FileSize, file.FileDateModified) is { } finished)
-        {
-            return finished;
         }
 
         var candidates = await backupMutationRepository.GetMatchingUnfinishedFilesAsync(

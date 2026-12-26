@@ -63,4 +63,25 @@ public class QueryManagerVersionStatisticsTests
 
         Assert.That(changes, Is.EqualTo(new VersionChangeStatistics(added, modified, deleted)));
     }
+
+    // Version 6 holds file 1, version 7 holds file 2, and both hold an entry without a fileID.
+    [TestCase("6", 2, 0, 0, TestName = "MissingFileIdCountsAsAddedAfterEmptyBackup")]
+    [TestCase("7", 2, 0, 2, TestName = "MissingFileIdInBothBackupsDoesNotHideOtherChanges")]
+    [TestCase("8", 0, 0, 1, TestName = "MissingFileIdInPreviousBackupCountsAsDeleted")]
+    [TestCase("9", 2, 0, 0, TestName = "MissingFileIdInCurrentBackupCountsAsAdded")]
+    public async Task ChangesAreCountedWhenDamagedDatabaseHasMissingFileIds(string version, long added, long modified, long deleted)
+    {
+        await factory.ExecuteNonQueryAsync("""
+            INSERT INTO versiontable (versionID, versionStatus) VALUES (6, 0), (7, 0), (8, 0), (9, 0);
+            INSERT INTO fileversiontable (fileversionID, fileID, fileSize, fileDateModified) VALUES
+                (90, NULL, 90, '2027-05-30T15:00:00Z');
+            INSERT INTO filelink (fileversionID, versionID) VALUES
+                (11, 6), (90, 6), (12, 7), (90, 7), (12, 8), (11, 9), (12, 9), (90, 9);
+            """);
+        var queryManager = new QueryManager(factory, new FakeConfigurationManager(), new StorageFactoryMock());
+
+        var changes = await queryManager.GetVersionChangeStatisticsAsync(version);
+
+        Assert.That(changes, Is.EqualTo(new VersionChangeStatistics(added, modified, deleted)));
+    }
 }

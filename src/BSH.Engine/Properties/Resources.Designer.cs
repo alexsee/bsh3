@@ -115,6 +115,105 @@ namespace Brightbits.BSH.Engine.Properties {
         }
         
         /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Das Sicherungsmedium steht nicht zur Verfügung, da es einen anderen Sicherungsstand enthält als dieser Computer. Um die Sicherung nicht zu beschädigen, schreibt Backup Service Home nicht auf dieses Sicherungsmedium. ähnelt.
+        /// </summary>
+        internal static string ERROR_DEVICE_WRONG_STATE {
+            get {
+                return ResourceManager.GetString("ERROR_DEVICE_WRONG_STATE", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Das Sicherungsmedium steht aktuell nicht zur Verfügung. ähnelt.
+        /// </summary>
+        internal static string ERROR_DEVICE_NOT_READY {
+            get {
+                return ResourceManager.GetString("ERROR_DEVICE_NOT_READY", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Die Datei konnte nicht vom oder auf das Sicherungsmedium kopiert werden. ähnelt.
+        /// </summary>
+        internal static string ERROR_FILE_NOT_PROCESSED {
+            get {
+                return ResourceManager.GetString("ERROR_FILE_NOT_PROCESSED", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Die Datei konnte nicht vom oder auf das Sicherungsmedium kopiert werden ({0}). ähnelt.
+        /// </summary>
+        internal static string ERROR_FILE_NOT_PROCESSED_REASON {
+            get {
+                return ResourceManager.GetString("ERROR_FILE_NOT_PROCESSED_REASON", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Das Sicherungsmedium enthält bereits Sicherungen. ähnelt.
+        /// </summary>
+        internal static string ERROR_MEDIUM_NOT_EMPTY {
+            get {
+                return ResourceManager.GetString("ERROR_MEDIUM_NOT_EMPTY", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Es ist kein Ordner für die Sicherung ausgewählt. ähnelt.
+        /// </summary>
+        internal static string ERROR_NO_SOURCE_FOLDER {
+            get {
+                return ResourceManager.GetString("ERROR_NO_SOURCE_FOLDER", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Das bisherige Sicherungsmedium konnte nicht aktualisiert werden. ähnelt.
+        /// </summary>
+        internal static string ERROR_OLD_MEDIUM_NOT_UPDATED {
+            get {
+                return ResourceManager.GetString("ERROR_OLD_MEDIUM_NOT_UPDATED", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Für diese Sicherung wird das Passwort benötigt. ähnelt.
+        /// </summary>
+        internal static string ERROR_PASSWORD_REQUIRED {
+            get {
+                return ResourceManager.GetString("ERROR_PASSWORD_REQUIRED", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Der neue Sicherungsordner enthält bereits Dateien. ähnelt.
+        /// </summary>
+        internal static string ERROR_TARGET_FOLDER_NOT_EMPTY {
+            get {
+                return ResourceManager.GetString("ERROR_TARGET_FOLDER_NOT_EMPTY", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Sicherungen können nicht direkt in das Hauptverzeichnis eines Laufwerks verschoben werden. ähnelt.
+        /// </summary>
+        internal static string ERROR_TARGET_IS_DRIVE_ROOT {
+            get {
+                return ResourceManager.GetString("ERROR_TARGET_IS_DRIVE_ROOT", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Es läuft bereits eine Sicherungsaufgabe. ähnelt.
+        /// </summary>
+        internal static string ERROR_TASK_RUNNING {
+            get {
+                return ResourceManager.GetString("ERROR_TASK_RUNNING", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Datenbankversion ist neuer als die installierte Backup Service Home Version. Installieren Sie eine neuere Version von Backup Service Home. ähnelt.
         /// </summary>
         internal static string EXCEPTION_NEWER_DATABASE {

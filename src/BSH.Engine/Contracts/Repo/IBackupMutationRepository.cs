@@ -30,11 +30,18 @@ public interface IBackupMutationRepository
     Task<long?> GetMatchingFileVersionIdAsync(DbClient dbClient, long fileId, double fileSize, DateTime fileDateModified);
 
     /// <summary>
+    /// Returns the results of <see cref="GetFileIdAsync"/> and <see cref="GetMatchingFileVersionIdAsync"/> for
+    /// many files, in the same order. The client must keep its connection open or have a transaction.
+    /// </summary>
+    Task<IReadOnlyList<(long? FileId, long? FileVersionId)>> FindFinishedFilesAsync(
+        DbClient dbClient, IReadOnlyList<(string FileName, string FilePath, double FileSize, DateTime FileDateModified)> files);
+
+    /// <summary>
     /// Returns matching files that unfinished backups copied, newest first.
     /// </summary>
     /// <param name="passwordHash">Only returns files encrypted with this password, or files without encryption if empty.</param>
     Task<IReadOnlyList<UnfinishedFile>> GetMatchingUnfinishedFilesAsync(DbClient dbClient, long fileId, double fileSize, DateTime fileDateModified, string passwordHash);
-    Task AddFileLinkAsync(DbClient dbClient, long fileVersionId, long versionId);
+    Task AddFileLinksAsync(DbClient dbClient, IReadOnlyList<long> fileVersionIds, long versionId);
     Task<long> AddOrGetFolderIdAsync(DbClient dbClient, string folder);
     Task AddFolderLinkAsync(DbClient dbClient, long folderId, long versionId);
     Task AddFolderJunctionAsync(DbClient dbClient, string junctionPath, string displayName);

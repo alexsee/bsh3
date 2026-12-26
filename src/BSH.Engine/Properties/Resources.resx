@@ -141,6 +141,39 @@ Stellen Sie es stattdessen in einem Ordner Ihrer Wahl wieder her.</value>
 
 Zwei Ordner mit demselben Namen können nicht zusammen gesichert werden, weil sich ihre Dateien in der Sicherung überschreiben würden. Benennen Sie einen der Ordner um oder entfernen Sie ihn in den Einstellungen aus der Sicherung.</value>
   </data>
+  <data name="ERROR_DEVICE_WRONG_STATE" xml:space="preserve">
+    <value>Das Sicherungsmedium steht nicht zur Verfügung, da es einen anderen Sicherungsstand enthält als dieser Computer. Um die Sicherung nicht zu beschädigen, schreibt Backup Service Home nicht auf dieses Sicherungsmedium.</value>
+  </data>
+  <data name="ERROR_DEVICE_NOT_READY" xml:space="preserve">
+    <value>Das Sicherungsmedium steht aktuell nicht zur Verfügung.</value>
+  </data>
+  <data name="ERROR_FILE_NOT_PROCESSED" xml:space="preserve">
+    <value>Die Datei konnte nicht vom oder auf das Sicherungsmedium kopiert werden.</value>
+  </data>
+  <data name="ERROR_FILE_NOT_PROCESSED_REASON" xml:space="preserve">
+    <value>Die Datei konnte nicht vom oder auf das Sicherungsmedium kopiert werden ({0}).</value>
+  </data>
+  <data name="ERROR_MEDIUM_NOT_EMPTY" xml:space="preserve">
+    <value>Das Sicherungsmedium enthält bereits Sicherungen.</value>
+  </data>
+  <data name="ERROR_NO_SOURCE_FOLDER" xml:space="preserve">
+    <value>Es ist kein Ordner für die Sicherung ausgewählt.</value>
+  </data>
+  <data name="ERROR_OLD_MEDIUM_NOT_UPDATED" xml:space="preserve">
+    <value>Das bisherige Sicherungsmedium konnte nicht aktualisiert werden.</value>
+  </data>
+  <data name="ERROR_PASSWORD_REQUIRED" xml:space="preserve">
+    <value>Für diese Sicherung wird das Passwort benötigt.</value>
+  </data>
+  <data name="ERROR_TARGET_FOLDER_NOT_EMPTY" xml:space="preserve">
+    <value>Der neue Sicherungsordner enthält bereits Dateien.</value>
+  </data>
+  <data name="ERROR_TARGET_IS_DRIVE_ROOT" xml:space="preserve">
+    <value>Sicherungen können nicht direkt in das Hauptverzeichnis eines Laufwerks verschoben werden.</value>
+  </data>
+  <data name="ERROR_TASK_RUNNING" xml:space="preserve">
+    <value>Es läuft bereits eine Sicherungsaufgabe.</value>
+  </data>
   <data name="EXCEPTION_NEWER_DATABASE" xml:space="preserve">
     <value>Datenbankversion ist neuer als die installierte Backup Service Home Version. Installieren Sie eine neuere Version von Backup Service Home.</value>
   </data>

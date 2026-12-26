@@ -58,6 +58,9 @@ public partial class frmBrowser : IStatusReport
 
     private System.IO.DriveInfo drive;
 
+    // Stays null if the browser was opened while a job was already running.
+    private ActionType? lastAction;
+
     /// <summary>
     /// Checks if the version is available on the medium and accessible directly. Then it jumps to the version.
     /// </summary>
@@ -145,6 +148,9 @@ public partial class frmBrowser : IStatusReport
             imgFileType.Image = ilBigFolder.Images[1];
         }
 
+        // loaded once for all sub folders, and only if there is one to check
+        IReadOnlySet<string> changedFolders = null;
+
         // retrieve sub folders for this folder
         foreach (var folder in folders)
         {
@@ -177,9 +183,15 @@ public partial class frmBrowser : IStatusReport
 
                     // localize folder
                     newFolder.Text = System.IO.Path.GetFileName(await BackupLogic.QueryManager.GetLocalizedPathAsync(folderTag));
-                    if (chkFilesOfThisVersion.Checked && !await BackupLogic.QueryManager.HasChangesOrNewAsync(folderTag, selectedVersion.Id))
+                    if (chkFilesOfThisVersion.Checked)
                     {
-                        newFolder.ForeColor = Color.Gray;
+                        changedFolders ??= await BackupLogic.QueryManager.GetChangedChildFoldersAsync(selectedVersion.Id, path);
+
+                        // compare the stored name, Text is localized
+                        if (!changedFolders.Contains(newFolder.Name))
+                        {
+                            newFolder.ForeColor = Color.Gray;
+                        }
                     }
 
                     lvFiles.Items.Add(newFolder);
@@ -209,8 +221,8 @@ public partial class frmBrowser : IStatusReport
             // add file attributes
             fileListItem.SubItems.Add(CreateFileSizeListViewSubItem(file.FileSize));
             fileListItem.SubItems.Add(CreateStringListViewSubItem(""));
-            fileListItem.SubItems.Add(CreateDateTimeListViewSubItem(file.FileDateModified.ToLocalTime()));
-            fileListItem.SubItems.Add(CreateDateTimeListViewSubItem(file.FileDateCreated.ToLocalTime()));
+            fileListItem.SubItems.Add(CreateDateTimeListViewSubItem(file.FileDateModified));
+            fileListItem.SubItems.Add(CreateDateTimeListViewSubItem(file.FileDateCreated));
             fileListItem.SubItems.Add(CreateStringListViewSubItem(file.FilePackage + " (" + file.FileVersionDate.ToString(UiFormatUtils.DATE_FORMAT_LONG) + ")"));
             fileListItem.ForeColor = (file.FileStatus == "1" ? Color.Black : Color.Red);
             fileListItem.Tag = file.FilePath;
@@ -1278,8 +1290,8 @@ public partial class frmBrowser : IStatusReport
                     var entry = new ListViewItem(file.FileName);
                     entry.SubItems.Add(CreateFileSizeListViewSubItem(file.FileSize));
                     entry.SubItems.Add(CreateStringListViewSubItem(""));
-                    entry.SubItems.Add(CreateDateTimeListViewSubItem(file.FileDateModified.ToLocalTime()));
-                    entry.SubItems.Add(CreateDateTimeListViewSubItem(file.FileDateCreated.ToLocalTime()));
+                    entry.SubItems.Add(CreateDateTimeListViewSubItem(file.FileDateModified));
+                    entry.SubItems.Add(CreateDateTimeListViewSubItem(file.FileDateCreated));
                     entry.SubItems.Add(CreateStringListViewSubItem(file.FilePackage + " (" + file.FileVersionDate.ToString(UiFormatUtils.DATE_FORMAT_LONG) + ")"));
                     entry.Tag = file.FilePath;
                     GetImageKey(file, entry);
@@ -1454,9 +1466,9 @@ public partial class frmBrowser : IStatusReport
         foreach (var item in versions)
         {
             var newItem = new ListViewItem();
-            newItem.Text = item.FilePackage + " (" + item.FileVersionDate.ToLocalTime().ToString(UiFormatUtils.DATE_FORMAT_LONG) + ")";
+            newItem.Text = item.FilePackage + " (" + item.FileVersionDate.ToString(UiFormatUtils.DATE_FORMAT_LONG) + ")";
             newItem.Tag = item;
-            newItem.SubItems.Add(item.FileDateModified.ToLocalTime().ToString(UiFormatUtils.DATE_FORMAT_LONG));
+            newItem.SubItems.Add(item.FileDateModified.ToString(UiFormatUtils.DATE_FORMAT_LONG));
             dlgFileProperties.lvVersions.Items.Add(newItem);
         }
 
@@ -1500,7 +1512,7 @@ public partial class frmBrowser : IStatusReport
             foreach (var version in BackupLogic.QueryManager.GetVersions())
             {
                 var newItem = new ListViewItem();
-                newItem.Text = version.CreationDate.ToLocalTime().ToString(UiFormatUtils.DATE_FORMAT_LONG);
+                newItem.Text = version.CreationDate.ToString(UiFormatUtils.DATE_FORMAT_LONG);
                 newItem.Tag = version.Id;
                 dlgMultiVersionDelete.lstVersions.Items.Add(newItem);
             }
@@ -1682,12 +1694,16 @@ public partial class frmBrowser : IStatusReport
 
     public void ReportAction(ActionType action, bool silent)
     {
-        // not used
+        lastAction = action;
     }
+
+    // A restore changes no backup data, and a reload would switch from the selected backup to the newest one.
+    internal static bool ShouldReloadAfterReport(JobState jobState, ActionType? lastAction) =>
+        (jobState is JobState.FINISHED or JobState.CANCELED) && lastAction != ActionType.Restore;
 
     public void ReportState(JobState jobState)
     {
-        if (!IsHandleCreated || (jobState != JobState.FINISHED && jobState != JobState.CANCELED))
+        if (!IsHandleCreated || !ShouldReloadAfterReport(jobState, lastAction))
         {
             return;
         }

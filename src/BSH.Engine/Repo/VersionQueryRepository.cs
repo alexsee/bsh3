@@ -121,17 +121,20 @@ public class VersionQueryRepository : IVersionQueryRepository
             ("filePath", filePath)
         };
 
+        // CROSS JOIN makes SQLite start with the file instead of reading every file of the backup.
+        // Without ORDER BY that start would return another version if the backup links the file more than once.
         return await dbClient.ExecuteDataReaderAsync(
             CommandType.Text,
             "SELECT " +
             "fileversiontable.*, filetable.* " +
-            "FROM filetable, fileversiontable, filelink " +
-            "WHERE filelink.fileversionID = fileversiontable.fileversionID " +
-            "AND filelink.versionID = @version " +
+            "FROM filetable " +
+            "CROSS JOIN fileversiontable ON fileversiontable.fileID = filetable.fileID " +
+            "CROSS JOIN filelink ON filelink.fileversionID = fileversiontable.fileversionID " +
+            "WHERE filelink.versionID = @version " +
             "AND " + KnownFolder +
             "AND filetable.fileName = @fileName " +
             "AND filetable.filePath = @filePath " +
-            "AND fileversiontable.fileID = filetable.fileID LIMIT 1",
+            "ORDER BY filelink.rowid LIMIT 1",
             parameters);
     }
 
@@ -257,8 +260,10 @@ public class VersionQueryRepository : IVersionQueryRepository
             "INNER JOIN filetable AS ft ON fvt.fileID = ft.fileID " +
             "WHERE " + KnownFolder + "AND fvt.fileID = @fileId " +
             "AND fl.versionID IN (" + inClause + ") " +
-            "AND fvt.fileversionid NOT IN (" +
-            "  SELECT fileversionid FROM filelink WHERE versionID NOT IN (" + inClause + ")" +
+            // A link without a backup (damaged database) also keeps the file.
+            "AND NOT EXISTS (" +
+            "  SELECT 1 FROM filelink o WHERE o.fileversionID = fvt.fileversionID " +
+            "  AND (o.versionID IS NULL OR o.versionID NOT IN (" + inClause + "))" +
             ")",
             parameters);
     }

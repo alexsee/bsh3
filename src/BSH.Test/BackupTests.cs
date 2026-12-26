@@ -28,6 +28,7 @@ namespace BSH.Test;
 
 public class BackupTests
 {
+    private readonly TestClock clock = new();
     private IDbClientFactory dbClientFactory;
     private IConfigurationManager configurationManager;
     private IQueryManager queryManager;
@@ -676,18 +677,20 @@ public class BackupTests
             SourceFolder = @"D:\Meine Dokumente",
             Title = "first",
             Description = "",
+            Clock = clock.Now,
         };
         await first.BackupAsync(CancellationToken.None);
         var version1 = await queryManager.GetLastBackupAsync();
         Assert.That(version1, Is.Not.Null);
 
-        await Task.Delay(1100);
+        clock.Advance();
         fileCollectorServiceFactory = new FileCollectorServiceFactoryMock([], [UnchangedFile()]);
         using var second = new BackupJob(storage, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository)
         {
             SourceFolder = @"D:\Meine Dokumente",
             Title = "refresh",
             Description = "",
+            Clock = clock.Now,
         };
         await second.BackupAsync(CancellationToken.None);
 
@@ -885,11 +888,11 @@ public class BackupTests
             SourceFolder = @"D:\Meine Dokumente",
             Title = "v1",
             Description = "",
+            Clock = clock.Now,
         };
         await first.BackupAsync(CancellationToken.None);
 
-        // Force a distinct version date so we get a real second version with a new file (plus the unchanged one).
-        await Task.Delay(1100);
+        clock.Advance();
         fileCollectorServiceFactory = new FileCollectorServiceFactoryMock(
             [],
             [
@@ -918,6 +921,7 @@ public class BackupTests
             SourceFolder = @"D:\Meine Dokumente",
             Title = "v2",
             Description = "",
+            Clock = clock.Now,
         };
         await second.BackupAsync(CancellationToken.None);
 

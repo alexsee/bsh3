@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -45,6 +46,8 @@ public sealed class FtpStorage : Storage, IStorageProvider
     private readonly bool encryption;
 
     private readonly bool allowUntrustedCertificate;
+
+    private readonly HashSet<string> knownDirectories = new(StringComparer.Ordinal);
 
     private FtpClient ftpClient;
 
@@ -264,7 +267,7 @@ public sealed class FtpStorage : Storage, IStorageProvider
     public bool CopyFileToStorage(string localFile, string remoteFile)
     {
         var remoteFilePath = GetFtpPath(Combine(folderPath, remoteFile));
-        var result = ftpClient.UploadFile(GetLocalFileName(localFile), remoteFilePath, FtpRemoteExists.Overwrite, true);
+        var result = UploadToBackup(GetLocalFileName(localFile), remoteFilePath);
         return result == FtpStatus.Success;
     }
 
@@ -280,7 +283,7 @@ public sealed class FtpStorage : Storage, IStorageProvider
                 zipFile.CreateEntryFromFile(GetLocalFileName(localFile), Path.GetFileName(localFile), CompressionLevel.Optimal);
             }
 
-            var result = ftpClient.UploadFile(tmpFile, remoteFilePath, FtpRemoteExists.Overwrite, true);
+            var result = UploadToBackup(tmpFile, remoteFilePath);
             return result == FtpStatus.Success;
         }
         finally
@@ -308,7 +311,7 @@ public sealed class FtpStorage : Storage, IStorageProvider
                 return false;
             }
 
-            var result = ftpClient.UploadFile(tmpFile, remoteFilePath, FtpRemoteExists.Overwrite, true);
+            var result = UploadToBackup(tmpFile, remoteFilePath);
             return result == FtpStatus.Success;
         }
         finally
@@ -317,8 +320,39 @@ public sealed class FtpStorage : Storage, IStorageProvider
         }
     }
 
+    /// <summary>
+    /// Uploads a file and creates its directory when needed. FluentFTP checks the directory with two
+    /// extra commands per file, so this is skipped after a successful upload into the same directory.
+    /// </summary>
+    private FtpStatus UploadToBackup(string localFile, string remoteFilePath)
+    {
+        // Only a successful upload makes the directory known (again).
+        var directory = remoteFilePath.GetFtpDirectoryName();
+        var isKnown = knownDirectories.Remove(directory);
+
+        FtpStatus result;
+        try
+        {
+            result = ftpClient.UploadFile(localFile, remoteFilePath, FtpRemoteExists.Overwrite, createRemoteDir: !isKnown);
+        }
+        catch (FtpException ex) when (isKnown && ex.InnerException is FtpCommandException)
+        {
+            _logger.Debug(ex, "Could not upload {RemoteFile}; trying again after checking its directory.", remoteFilePath);
+            result = ftpClient.UploadFile(localFile, remoteFilePath, FtpRemoteExists.Overwrite, createRemoteDir: true);
+        }
+
+        if (result == FtpStatus.Success)
+        {
+            knownDirectories.Add(directory);
+        }
+
+        return result;
+    }
+
     public void Dispose()
     {
+        knownDirectories.Clear();
+
         if (ftpClient != null)
         {
             if (ftpClient.IsConnected)
@@ -333,6 +367,8 @@ public sealed class FtpStorage : Storage, IStorageProvider
 
     public void Open()
     {
+        knownDirectories.Clear();
+
         if (ftpClient == null)
         {
             var credentials = new NetworkCredential(userName, password);
@@ -555,6 +591,7 @@ public sealed class FtpStorage : Storage, IStorageProvider
     {
         // An empty name would delete the whole backup folder.
         ArgumentException.ThrowIfNullOrWhiteSpace(remoteDirectory);
+        knownDirectories.Clear();
 
         var remotePath = GetFtpPath(Combine(folderPath, remoteDirectory));
         if (ftpClient.DirectoryExists(remotePath))
