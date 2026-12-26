@@ -356,7 +356,7 @@ public class BackupTests
     }
 
     [Test]
-    public async Task VssRetry_ShadowCopyFailure_ReportsUnwrappedFileNotProcessedException()
+    public async Task VssRetry_ShadowCopyFailure_ReportsTheFirstErrorOfTheFile()
     {
         var vss = new VssClientMock(shouldCopy: false);
         var fs = new StorageMock(throwIoOnFirstRegularCopy: true, requireSourceExists: true);
@@ -368,7 +368,8 @@ public class BackupTests
         Assert.That(backupJob.FileErrorList, Has.Count.EqualTo(1));
         var error = backupJob.FileErrorList[0].Exception;
         Assert.That(error, Is.TypeOf<FileNotProcessedException>());
-        Assert.That(error.InnerException, Is.Null);
+        Assert.That(error.InnerException, Is.TypeOf<IOException>());
+        Assert.That(error.InnerException.Message, Is.EqualTo("Simulated IO failure"));
     }
 
     [Test]

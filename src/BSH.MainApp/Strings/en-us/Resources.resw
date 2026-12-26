@@ -1203,6 +1203,84 @@ Two folders with the same name can't be backed up together, because their files 
   <data name="Status_Errors_Restore_Title" xml:space="preserve">
     <value>Errors during restore</value>
   </data>
+  <data name="Status_FailedFiles_Backup_Text" xml:space="preserve">
+    <value>Your backup does not contain the current version of the files below. Check the reason, then start another backup to include them.</value>
+  </data>
+  <data name="Status_FailedFiles_Backup_Title" xml:space="preserve">
+    <value>Some files could not be backed up</value>
+  </data>
+  <data name="Status_FailedFiles_Copied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="Status_FailedFiles_Copy" xml:space="preserve">
+    <value>Copy report</value>
+  </data>
+  <data name="Status_FailedFiles_Delete_Text" xml:space="preserve">
+    <value>The files below are still in your backup. Check the reason, then delete them again.</value>
+  </data>
+  <data name="Status_FailedFiles_Delete_Title" xml:space="preserve">
+    <value>Some files could not be deleted</value>
+  </data>
+  <data name="Status_FailedFiles_Modify_Text" xml:space="preserve">
+    <value>The files below stay in your backup as they were. Check the reason, then try again.</value>
+  </data>
+  <data name="Status_FailedFiles_Modify_Title" xml:space="preserve">
+    <value>Some files could not be changed</value>
+  </data>
+  <data name="Status_FailedFiles_Restore_Text" xml:space="preserve">
+    <value>The files below were not restored. Check the reason, then restore them again.</value>
+  </data>
+  <data name="Status_FailedFiles_Restore_Title" xml:space="preserve">
+    <value>Some files could not be restored</value>
+  </data>
+  <data name="Status_FileError_AccessDenied_Text" xml:space="preserve">
+    <value>Windows did not allow access. Check the permissions of these files and folders.</value>
+  </data>
+  <data name="Status_FileError_AccessDenied_Title" xml:space="preserve">
+    <value>Access denied</value>
+  </data>
+  <data name="Status_FileError_DeviceUnavailable_Text" xml:space="preserve">
+    <value>The connection to a drive or network folder was lost. Check the connection, then try again.</value>
+  </data>
+  <data name="Status_FileError_DeviceUnavailable_Title" xml:space="preserve">
+    <value>Drive or network not available</value>
+  </data>
+  <data name="Status_FileError_DiskFull_Text" xml:space="preserve">
+    <value>The drive ran out of space. Free up some space, then try again.</value>
+  </data>
+  <data name="Status_FileError_DiskFull_Title" xml:space="preserve">
+    <value>Not enough disk space</value>
+  </data>
+  <data name="Status_FileError_InUse_Text" xml:space="preserve">
+    <value>Another program has these files open and blocks access to them. Close it, then try again.</value>
+  </data>
+  <data name="Status_FileError_InUse_Title" xml:space="preserve">
+    <value>In use by another program</value>
+  </data>
+  <data name="Status_FileError_NotFound_Text" xml:space="preserve">
+    <value>These files were not where they were expected. They may have been moved or deleted, or a drive was disconnected.</value>
+  </data>
+  <data name="Status_FileError_NotFound_Title" xml:space="preserve">
+    <value>Not found</value>
+  </data>
+  <data name="Status_FileError_Other_Text" xml:space="preserve">
+    <value>The message below each file says what went wrong.</value>
+  </data>
+  <data name="Status_FileError_Other_Title" xml:space="preserve">
+    <value>Other problems</value>
+  </data>
+  <data name="Status_FileError_PathTooLong_Text" xml:space="preserve">
+    <value>Windows cannot handle a path of this length. Shorten the names of the folders or files.</value>
+  </data>
+  <data name="Status_FileError_PathTooLong_Title" xml:space="preserve">
+    <value>Path too long</value>
+  </data>
+  <data name="Status_FileError_WholeOperation_Text" xml:space="preserve">
+    <value>This error affected the whole operation, not a single file.</value>
+  </data>
+  <data name="Status_FileError_WholeOperation_Title" xml:space="preserve">
+    <value>Entire operation</value>
+  </data>
   <data name="Status_FilesProcessed" xml:space="preserve">
     <value>files processed</value>
   </data>
@@ -1633,9 +1711,6 @@ The medium will be automatically detected.</value>
   </data>
   <data name="Overview_ModeAndNext" xml:space="preserve">
     <value>{0} · Next backup: {1}</value>
-  </data>
-  <data name="Overview_FailedFiles_Title" xml:space="preserve">
-    <value>Files that could not be backed up</value>
   </data>
   <data name="Overview_FailedFiles_More" xml:space="preserve">
     <value>…and {0:N0} more. The event log lists all of them.</value>

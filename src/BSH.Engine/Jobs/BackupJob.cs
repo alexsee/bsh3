@@ -729,16 +729,20 @@ public class BackupJob : Job
     /// StorageManager. A locked file is retried once from a volume shadow copy.
     /// The retry keeps the compression and encryption chosen for the backup.
     /// </summary>
-    /// <param name="useVss">True for the retry, which reads from a volume shadow copy. A further failure is reported and not retried.</param>
+    /// <param name="firstError">
+    /// Set for the retry, which reads from a volume shadow copy. A further failure is reported and not retried.
+    /// This error is reported if no shadow copy can be made, because it tells the user what is wrong with the file.
+    /// </param>
     /// <exception cref="FileNotProcessedException"></exception>
-    private async Task CopyFileToDeviceAsync(FileTableRow file, long? fileId, long newVersionId, string newVersionDate, DbClient dbClient, BackupProgress progress, bool useVss = false)
+    private async Task CopyFileToDeviceAsync(FileTableRow file, long? fileId, long newVersionId, string newVersionDate, DbClient dbClient, BackupProgress progress, Exception firstError = null)
     {
+        var useVss = firstError != null;
         var localFileName = file.FileNamePath();
         var remoteFileName = Path.Combine(newVersionDate, Path.GetFileName(file.FileRoot), file.FilePath, file.FileName);
 
         if (useVss)
         {
-            localFileName = PrepareVssTempFile(localFileName, file);
+            localFileName = PrepareVssTempFile(localFileName, file, firstError);
         }
 
         // Protection follows configuration on every attempt, including the shadow-copy retry.
@@ -771,7 +775,7 @@ public class BackupJob : Job
                 throw new FileNotProcessedException(ex, true);
             }
 
-            await CopyFileToDeviceAsync(file, fileId, newVersionId, newVersionDate, dbClient, progress, useVss: true);
+            await CopyFileToDeviceAsync(file, fileId, newVersionId, newVersionDate, dbClient, progress, firstError: ex);
             return;
         }
         catch (Exception ex)
@@ -783,7 +787,7 @@ public class BackupJob : Job
                 throw new FileNotProcessedException(ex);
             }
 
-            await CopyFileToDeviceAsync(file, fileId, newVersionId, newVersionDate, dbClient, progress, useVss: true);
+            await CopyFileToDeviceAsync(file, fileId, newVersionId, newVersionDate, dbClient, progress, firstError: ex);
             return;
         }
         finally
@@ -821,7 +825,7 @@ public class BackupJob : Job
         }
     }
 
-    private string PrepareVssTempFile(string localFileName, FileTableRow file)
+    private string PrepareVssTempFile(string localFileName, FileTableRow file, Exception firstError)
     {
         string vssTempFile = null;
         try
@@ -836,7 +840,7 @@ public class BackupJob : Job
             }
 
             _logger.Warning("File {FileName} could not be copied via Volume Shadow Copy Service.", localFileName);
-            throw new FileNotProcessedException();
+            throw new FileNotProcessedException(firstError);
         }
         catch (Exception ex)
         {
@@ -850,7 +854,8 @@ public class BackupJob : Job
                 throw;
             }
 
-            throw new FileNotProcessedException(ex);
+            _logger.Warning(ex, "The shadow copy of file {FileName} could not be prepared.", localFileName);
+            throw new FileNotProcessedException(firstError);
         }
     }
 
