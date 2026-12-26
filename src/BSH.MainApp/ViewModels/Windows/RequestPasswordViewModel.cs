@@ -29,6 +29,8 @@ public partial class RequestPasswordViewModel : ObservableObject
 
     public string? ErrorMessage { get; private init; }
 
+    public bool HasError => ErrorMessage != null;
+
     public bool CanPersist { get; private init; }
 
     [ObservableProperty]
