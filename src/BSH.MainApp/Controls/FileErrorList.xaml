@@ -44,7 +44,7 @@
                 <ListView.GroupStyle>
                     <GroupStyle>
                         <GroupStyle.HeaderContainerStyle>
-                            <Style BasedOn="{StaticResource DefaultListViewHeaderItemStyle}" TargetType="ListViewHeaderItem">
+                            <Style TargetType="ListViewHeaderItem">
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                                 <Setter Property="Padding" Value="16,16,16,8" />
                             </Style>
