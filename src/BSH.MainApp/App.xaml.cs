@@ -78,12 +78,6 @@ public partial class App : Application
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown";
         AppEventLog.Initialize(AppEventLog.GetDirectory(DatabaseFile), "Backup Service Home 4", version);
 
-        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
-        if (shot != null)
-        {
-            Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = shot[0];
-        }
-
         _ = host.Value;
 
         InitializeComponent();
@@ -203,24 +197,6 @@ public partial class App : Application
         await updateService.MaybeCheckOnStartupAsync();
 
         App.GetService<IActivationService>().ActivateForLaunch(args, showWindow: !autoStart || foregroundRequested);
-
-        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
-        if (shot != null)
-        {
-            MainWindow.AppWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(0, 0, 1024, 720));
-            await Task.Delay(4000);
-            var viewModel = RequestPasswordViewModel.ForNewPassword();
-            var dialog = new BSH.MainApp.Windows.RequestPasswordWindow(viewModel).ShowDialogAsync();
-            if (shot[1] == "mismatch")
-            {
-                await Task.Delay(3000);
-                viewModel.Password = "secret password";
-                viewModel.RepeatedPassword = "secret pasword";
-                viewModel.ConfirmCommand.Execute(null);
-            }
-
-            await dialog;
-        }
     }
 
     private static void BringPreviewToFront()
