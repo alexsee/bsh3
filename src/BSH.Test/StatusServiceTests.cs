@@ -74,7 +74,7 @@ public class StatusServiceTests
     [TestCase(ActionType.Check, "Status_Errors_Other_Title")]
     public void FileExceptionsTitleFitsTheAction(ActionType action, string expectedKey)
     {
-        Assert.That(PresentationService.GetFileExceptionsTitleKey(action), Is.EqualTo(expectedKey));
+        Assert.That(FileErrorReport.GetTitleKey(action), Is.EqualTo(expectedKey));
     }
 
     [Test]

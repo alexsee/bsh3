@@ -9,7 +9,7 @@ using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Models;
-using BSH.MainApp.Services;
+using BSH.MainApp.Models;
 using NUnit.Framework;
 
 namespace BSH.Test;
@@ -200,9 +200,14 @@ public class WinUiResourceParityTests
     }
 
     [Test]
-    public void ErrorDialogTitleKeysArePresentInBothResourceFiles()
+    public void ErrorDialogKeysArePresentInBothResourceFiles()
     {
-        var keys = Enum.GetValues<ActionType>().Select(PresentationService.GetFileExceptionsTitleKey).Distinct().ToList();
+        var fileTextKeys = Enum.GetValues<ActionType>().Select(FileErrorReport.GetFileTextKey).OfType<string>()
+            .Concat(Enum.GetValues<FileErrorReason>().Select(reason => "Status_FileError_" + FileErrorGroup.GetResourceName(false, reason)))
+            .Append("Status_FileError_" + FileErrorGroup.GetResourceName(true, FileErrorReason.Other));
+        var keys = Enum.GetValues<ActionType>().Select(FileErrorReport.GetTitleKey)
+            .Concat(fileTextKeys.SelectMany(key => new[] { key + "_Title", key + "_Text" }))
+            .Distinct().ToList();
 
         Assert.That(LoadResourceKeys(EnglishResourcesPath).Keys, Is.SupersetOf(keys));
         Assert.That(LoadResourceKeys(GermanResourcesPath).Keys, Is.SupersetOf(keys));

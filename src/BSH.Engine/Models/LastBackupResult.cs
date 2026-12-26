@@ -27,6 +27,8 @@ public sealed class LastBackupFailedFile
     public string Path { get; set; } = "";
 
     public string Message { get; set; } = "";
+
+    public FileErrorReason Reason { get; set; }
 }
 
 /// <summary>

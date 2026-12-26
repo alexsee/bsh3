@@ -22,11 +22,7 @@ public sealed partial class RequestFileOverwriteWindow : WinUIEx.WindowEx
 
     public Task<RequestOverwriteResult> ShowDialogAsync(FileTableRow localFile, FileTableRow remoteFile)
     {
-        ViewModel.FileName = localFile.FileName;
-        ViewModel.SourceFileSize = localFile.FileSize;
-        ViewModel.SourceLastModified = localFile.FileDateModified;
-        ViewModel.DestinationFileSize = remoteFile.FileSize;
-        ViewModel.DestinationLastModified = remoteFile.FileDateModified;
+        ViewModel.SetFiles(localFile, remoteFile);
 
         Activate();
         this.CenterOnMainWindow();

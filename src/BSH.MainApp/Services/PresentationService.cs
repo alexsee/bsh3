@@ -2,7 +2,6 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System.Diagnostics;
-using System.Globalization;
 using System.Reflection;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Contracts;
@@ -12,14 +11,15 @@ using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
 using BSH.MainApp.Contracts.Services;
+using BSH.MainApp.Controls;
 using BSH.MainApp.Helpers;
 using BSH.MainApp.Models;
 using BSH.MainApp.ViewModels;
 using BSH.MainApp.ViewModels.Windows;
 using BSH.MainApp.Windows;
 using CommunityToolkit.WinUI;
-using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.UI.Popups;
 using Serilog;
 
@@ -192,69 +192,71 @@ public class PresentationService : IPresentationService
 
     public async Task ShowFileExceptionsAsync(IReadOnlyCollection<FileExceptionEntry> files, ActionType action)
     {
-        var items = files
-            .Select(entry => entry.File == null
-                ? GetExceptionMessage(entry)
-                : $"{entry.File.FileNamePath()}{Environment.NewLine}{GetExceptionMessage(entry)}")
-            .ToList();
-
-        await ShowFailedFilesDialogAsync(GetFileExceptionsTitleKey(action).GetLocalizedOrKey(), items, null);
+        await ShowFileErrorsDialogAsync(new FileErrorReport(action, CreateFileErrorItems(files)));
     }
-
-    internal static string GetFileExceptionsTitleKey(ActionType action) => action switch
-    {
-        ActionType.Backup => "Status_Errors_Backup_Title",
-        ActionType.Restore => "Status_Errors_Restore_Title",
-        ActionType.Delete => "Status_Errors_Delete_Title",
-        ActionType.Modify => "Status_Errors_Modify_Title",
-        _ => "Status_Errors_Other_Title"
-    };
 
     public async Task ShowLastBackupFailedFilesAsync(LastBackupResult result)
     {
-        var items = result.FailedFiles
-            .Select(file => string.IsNullOrWhiteSpace(file.Message) ? file.Path : $"{file.Path}{Environment.NewLine}{file.Message}")
-            .ToList();
-        var hidden = result.FailedFileCount - items.Count;
-        var footer = hidden > 0
-            ? string.Format(CultureInfo.CurrentCulture, "Overview_FailedFiles_More".GetLocalizedOrKey(), hidden)
-            : null;
-
-        await ShowFailedFilesDialogAsync("Overview_FailedFiles_Title".GetLocalizedOrKey(), items, footer);
+        await ShowFileErrorsDialogAsync(new FileErrorReport(ActionType.Backup, CreateFileErrorItems(result), result.FailedFileCount));
     }
 
-    private static async Task ShowFailedFilesDialogAsync(string title, IReadOnlyList<string> items, string? footer)
+    internal static IReadOnlyList<FileErrorItem> CreateFileErrorItems(IEnumerable<FileExceptionEntry> files) =>
+        files.Select(entry => new FileErrorItem(
+            entry.File?.FileNamePath(), GetExceptionMessage(entry), FileErrorClassifier.Classify(entry.Exception))).ToList();
+
+    internal static IReadOnlyList<FileErrorItem> CreateFileErrorItems(LastBackupResult result) =>
+        result.FailedFiles.Select(file => new FileErrorItem(file.Path, file.Message, file.Reason)).ToList();
+
+    private static async Task ShowFileErrorsDialogAsync(FileErrorReport report)
     {
-        if (items.Count == 0)
+        if (report.Groups.Count == 0)
         {
             return;
         }
 
         await App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
         {
-            var content = new StackPanel { Spacing = 8 };
-            content.Children.Add(new ListView
-            {
-                MaxHeight = 360,
-                SelectionMode = ListViewSelectionMode.None,
-                ItemsSource = items.Select(item => new TextBlock { Text = item, TextWrapping = TextWrapping.Wrap }).ToList()
-            });
-
-            if (footer != null)
-            {
-                content.Children.Add(new TextBlock { Text = footer, TextWrapping = TextWrapping.Wrap });
-            }
-
             var dialog = new ContentDialog
             {
                 XamlRoot = App.MainWindow.Content.XamlRoot,
-                Title = title,
-                Content = content,
-                PrimaryButtonText = "MsgBox_OK".GetLocalizedOrKey()
+                Title = report.Title,
+                Content = new FileErrorList(report),
+                PrimaryButtonText = "Status_FailedFiles_Copy".GetLocalizedOrKey(),
+                CloseButtonText = "MsgBox_OK".GetLocalizedOrKey(),
+                DefaultButton = ContentDialogButton.Close
+            };
+
+            // The default maximum of 548 is too narrow for full paths.
+            dialog.Resources["ContentDialogMaxWidth"] = 680d;
+
+            dialog.PrimaryButtonClick += (_, args) =>
+            {
+                args.Cancel = true;
+                if (TryCopyToClipboard(report.ToText()))
+                {
+                    dialog.PrimaryButtonText = "Status_FailedFiles_Copied".GetLocalizedOrKey();
+                }
             };
 
             await dialog.ShowAsync();
         });
+    }
+
+    private static bool TryCopyToClipboard(string text)
+    {
+        try
+        {
+            var package = new DataPackage();
+            package.SetText(text);
+            Clipboard.SetContent(package);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            // Another program can block the clipboard. The button keeps its text, so the user can try again.
+            Log.Warning(ex, "The file error report could not be copied to the clipboard.");
+            return false;
+        }
     }
 
     public async Task<(bool, NewBackupViewModel)> ShowCreateBackupWindowAsync()
