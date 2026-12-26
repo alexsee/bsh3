@@ -5,12 +5,13 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:BSH.MainApp.Windows"
     xmlns:helpers="using:BSH.MainApp.Helpers"
+    xmlns:viewmodels="using:BSH.MainApp.ViewModels.Windows"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d"
     Title="{helpers:ResourceString Name=CreateBackup_Title}"
     TaskBarIcon="{StaticResource AppIcon}"
-    Height="500" Width="600" IsResizable="False" IsMaximizable="False" IsMinimizable="False" IsAlwaysOnTop="True">
+    Height="600" Width="600" IsResizable="False" IsMaximizable="False" IsMinimizable="False" IsAlwaysOnTop="True">
 
     <Grid Background="{ThemeResource AppPageBackgroundBrush}">
         <Grid.RowDefinitions>
@@ -41,6 +42,22 @@
                     <CheckBox Grid.ColumnSpan="2" Grid.Row="2" IsChecked="{x:Bind ViewModel.IsFullBackup, Mode=TwoWay}" Content="{helpers:ResourceString Name=CreateBackup_FullBackup}" />
                     <CheckBox Grid.ColumnSpan="2" Grid.Row="3" IsChecked="{x:Bind ViewModel.IsShutdownPc, Mode=TwoWay}" Content="{helpers:ResourceString Name=CreateBackup_ShutdownAfter}" />
                 </Grid>
+                <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.HasSourceFolders}">
+                    <TextBlock Text="{helpers:ResourceString Name=CreateBackup_SourceFoldersLabel}" />
+                    <ScrollViewer MaxHeight="140" VerticalScrollBarVisibility="Auto">
+                        <ItemsRepeater ItemsSource="{x:Bind ViewModel.SourceFolders}" AutomationProperties.Name="{helpers:ResourceString Name=CreateBackup_SourceFoldersLabel}">
+                            <ItemsRepeater.ItemTemplate>
+                                <DataTemplate x:DataType="viewmodels:SourceFolderSelectionViewModel">
+                                    <CheckBox IsChecked="{x:Bind IsSelected, Mode=TwoWay}"
+                                              AutomationProperties.Name="{x:Bind Path}"
+                                              ToolTipService.ToolTip="{x:Bind Path}">
+                                        <TextBlock Text="{x:Bind Path}" TextTrimming="CharacterEllipsis" />
+                                    </CheckBox>
+                                </DataTemplate>
+                            </ItemsRepeater.ItemTemplate>
+                        </ItemsRepeater>
+                    </ScrollViewer>
+                </StackPanel>
             </StackPanel>
         </Grid>
 

@@ -286,6 +286,9 @@ Diese Funktion ist derzeit nicht verfügbar, weil die Schnellvorschau nicht gefu
   <data name="CreateBackup_ShutdownAfter" xml:space="preserve">
     <value>Computer nach Abschluss herunterfahren</value>
   </data>
+  <data name="CreateBackup_SourceFoldersLabel" xml:space="preserve">
+    <value>Quellordner:</value>
+  </data>
   <data name="CreateBackup_Title" xml:space="preserve">
     <value>Sicherung erstellen</value>
   </data>

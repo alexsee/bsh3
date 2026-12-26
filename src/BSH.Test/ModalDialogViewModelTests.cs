@@ -67,7 +67,7 @@ public class ModalDialogViewModelTests
     [Test]
     public async Task NewBackupWindowClosed_CompletesWaitAsCanceled()
     {
-        var viewModel = new NewBackupViewModel();
+        var viewModel = new NewBackupViewModel(new FakeConfigurationManager());
 
         viewModel.OnWindowClosed();
 
@@ -77,12 +77,65 @@ public class ModalDialogViewModelTests
     [Test]
     public async Task NewBackupWindowClosed_AfterCancel_StillCompletesWait()
     {
-        var viewModel = new NewBackupViewModel();
+        var viewModel = new NewBackupViewModel(new FakeConfigurationManager());
 
         viewModel.CancelCommand.Execute(null);
         viewModel.OnWindowClosed();
 
         Assert.That(await viewModel.TaskCompletionSource.Task, Is.False);
+    }
+
+    [Test]
+    public void NewBackup_SelectsAllSourceFoldersByDefault()
+    {
+        var viewModel = CreateNewBackupViewModel(@"C:\Documents|D:\Photos");
+
+        Assert.That(viewModel.HasSourceFolders, Is.True);
+        Assert.That(viewModel.SelectedSourceFolders, Is.EqualTo(@"C:\Documents|D:\Photos"));
+        Assert.That(viewModel.StartBackupCommand.CanExecute(null), Is.True);
+    }
+
+    [Test]
+    public void NewBackup_ExcludesDeselectedSourceFolders()
+    {
+        var viewModel = CreateNewBackupViewModel(@"C:\Documents|D:\Photos|E:\Music");
+
+        viewModel.SourceFolders[1].IsSelected = false;
+
+        Assert.That(viewModel.SelectedSourceFolders, Is.EqualTo(@"C:\Documents|E:\Music"));
+    }
+
+    [Test]
+    public void NewBackup_CannotStartWithoutASelectedSourceFolder()
+    {
+        var viewModel = CreateNewBackupViewModel(@"C:\Documents|D:\Photos");
+        var notifications = 0;
+        viewModel.StartBackupCommand.CanExecuteChanged += (_, _) => notifications++;
+
+        viewModel.SourceFolders[0].IsSelected = false;
+        Assert.That(viewModel.StartBackupCommand.CanExecute(null), Is.True);
+
+        viewModel.SourceFolders[1].IsSelected = false;
+        Assert.That(viewModel.StartBackupCommand.CanExecute(null), Is.False);
+
+        viewModel.SourceFolders[0].IsSelected = true;
+        Assert.That(viewModel.StartBackupCommand.CanExecute(null), Is.True);
+        Assert.That(notifications, Is.EqualTo(3));
+    }
+
+    [Test]
+    public void NewBackup_WithoutConfiguredSourceFolders_LetsTheEngineReportIt()
+    {
+        var viewModel = CreateNewBackupViewModel("");
+
+        Assert.That(viewModel.HasSourceFolders, Is.False);
+        Assert.That(viewModel.SelectedSourceFolders, Is.Empty);
+        Assert.That(viewModel.StartBackupCommand.CanExecute(null), Is.True);
+    }
+
+    private static NewBackupViewModel CreateNewBackupViewModel(string sourceFolders)
+    {
+        return new NewBackupViewModel(new FakeConfigurationManager { SourceFolder = sourceFolders });
     }
 
     [Test]
