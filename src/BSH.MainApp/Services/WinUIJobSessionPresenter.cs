@@ -22,6 +22,7 @@ public sealed class WinUIJobSessionPresenter : IJobSessionPresenter
     private readonly IPresentationService presentationService;
     private readonly IStatusService statusService;
     private bool statusWindowShown;
+    private bool passwordWasWrong;
 
     public WinUIJobSessionPresenter(
         IPresentationService presentationService,
@@ -99,18 +100,20 @@ public sealed class WinUIJobSessionPresenter : IJobSessionPresenter
             null);
     }
 
-    public async Task<JobSessionPasswordRequest> RequestPasswordAsync()
+    public async Task<JobSessionPasswordRequest> RequestPasswordAsync(ActionType action)
     {
-        var (password, persist) = await presentationService.RequestPasswordAsync();
+        var previousWasWrong = passwordWasWrong;
+        passwordWasWrong = false;
+
+        var (password, persist) = await presentationService.RequestPasswordAsync(action, previousWasWrong);
         return new JobSessionPasswordRequest(password, persist);
     }
 
     public Task ShowErrorPasswordWrongAsync()
     {
-        return presentationService.ShowMessageBoxAsync(
-            "MSG_PASSWORD_WRONG_TITLE".GetLocalizedOrKey(),
-            "MSG_PASSWORD_WRONG_TEXT".GetLocalizedOrKey(),
-            null);
+        // The engine asks again right away, and that prompt shows the error.
+        passwordWasWrong = true;
+        return Task.CompletedTask;
     }
 
     public FileOverwrite ResolveBatchOverwriteChoice(FileOverwrite currentOverwrite)

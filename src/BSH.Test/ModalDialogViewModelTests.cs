@@ -4,6 +4,7 @@
 using System;
 using System.Globalization;
 using System.Threading.Tasks;
+using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
 using BSH.MainApp.ViewModels.Windows;
@@ -140,7 +141,8 @@ public class ModalDialogViewModelTests
     [Test]
     public async Task PasswordConfirm_CompletesWaitAsConfirmed()
     {
-        var viewModel = new RequestPasswordViewModel();
+        var viewModel = RequestPasswordViewModel.ForAction(ActionType.Backup, previousWasWrong: false);
+        viewModel.Password = "secret";
 
         viewModel.ConfirmCommand.Execute(null);
         viewModel.OnWindowClosed();
@@ -149,9 +151,49 @@ public class ModalDialogViewModelTests
     }
 
     [Test]
+    public void PasswordConfirm_NeedsAPassword()
+    {
+        var viewModel = RequestPasswordViewModel.ForNewPassword();
+        Assert.That(viewModel.ConfirmCommand.CanExecute(null), Is.False);
+
+        viewModel.Password = "secret";
+
+        Assert.That(viewModel.ConfirmCommand.CanExecute(null), Is.True);
+    }
+
+    [TestCase(ActionType.Backup, "Password_Backup_Text")]
+    [TestCase(ActionType.Restore, "Password_Restore_Text")]
+    [TestCase(ActionType.Preview, "Password_Preview_Text")]
+    [TestCase(ActionType.Modify, "Password_RemoveEncryption_Text")]
+    public void PasswordPrompt_NamesTheActionThatNeedsIt(ActionType action, string expectedKey)
+    {
+        Assert.That(RequestPasswordViewModel.GetDescriptionKey(action), Is.EqualTo(expectedKey));
+    }
+
+    [Test]
+    public void PasswordPrompt_ShowsAnErrorOnlyAfterAWrongPassword()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(RequestPasswordViewModel.ForAction(ActionType.Backup, previousWasWrong: false).ErrorMessage, Is.Null);
+            Assert.That(RequestPasswordViewModel.ForAction(ActionType.Backup, previousWasWrong: true).ErrorMessage, Is.Not.Empty);
+        });
+    }
+
+    [Test]
+    public void PasswordPrompt_OffersToRememberOnlyAnExistingPassword()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(RequestPasswordViewModel.ForAction(ActionType.Restore, previousWasWrong: false).CanPersist, Is.True);
+            Assert.That(RequestPasswordViewModel.ForNewPassword().CanPersist, Is.False);
+        });
+    }
+
+    [Test]
     public async Task PasswordCancel_CompletesWaitAsCanceled()
     {
-        var viewModel = new RequestPasswordViewModel();
+        var viewModel = RequestPasswordViewModel.ForAction(ActionType.Backup, previousWasWrong: false);
 
         viewModel.CancelCommand.Execute(null);
 
@@ -161,7 +203,7 @@ public class ModalDialogViewModelTests
     [Test]
     public async Task PasswordWindowClosed_CompletesWaitAsCanceled()
     {
-        var viewModel = new RequestPasswordViewModel();
+        var viewModel = RequestPasswordViewModel.ForAction(ActionType.Backup, previousWasWrong: false);
 
         viewModel.OnWindowClosed();
 

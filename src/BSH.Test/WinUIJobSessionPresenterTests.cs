@@ -56,6 +56,23 @@ public class WinUIJobSessionPresenterTests
         Assert.That(canceled, Is.False);
     }
 
+    [Test]
+    public async Task WrongPassword_IsShownInTheNextPromptOnly()
+    {
+        var presentationService = new RecordingPresentationService();
+        var presenter = new WinUIJobSessionPresenter(presentationService, new StubStatusService(), () => { }, new CompletionActionService());
+
+        await presenter.RequestPasswordAsync(ActionType.Restore);
+        await presenter.ShowErrorPasswordWrongAsync();
+        await presenter.RequestPasswordAsync(ActionType.Restore);
+        await presenter.RequestPasswordAsync(ActionType.Backup);
+
+        Assert.That(presentationService.Prompts, Is.EqualTo(new[]
+        {
+            (ActionType.Restore, false), (ActionType.Restore, true), (ActionType.Backup, false)
+        }));
+    }
+
     private static WinUIJobSessionPresenter CreatePresenter(RequestOverwriteResult overwriteResult, Action cancel)
     {
         return new WinUIJobSessionPresenter(
@@ -63,6 +80,17 @@ public class WinUIJobSessionPresenterTests
             new StubStatusService { OverwriteResult = overwriteResult },
             cancel,
             new CompletionActionService());
+    }
+
+    private sealed class RecordingPresentationService : FakePresentationService
+    {
+        public List<(ActionType Action, bool PreviousWasWrong)> Prompts { get; } = [];
+
+        public override Task<(string? password, bool persist)> RequestPasswordAsync(ActionType action, bool previousWasWrong)
+        {
+            Prompts.Add((action, previousWasWrong));
+            return base.RequestPasswordAsync(action, previousWasWrong);
+        }
     }
 
     private sealed class StubStatusService : IStatusService

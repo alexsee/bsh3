@@ -356,7 +356,7 @@ public sealed class JobSessionRunner
 
             if (requirePassword)
             {
-                await ResolvePasswordAsync(presenter);
+                await ResolvePasswordAsync(presenter, action);
             }
 
             var operationCanceled = false;
@@ -441,7 +441,7 @@ public sealed class JobSessionRunner
 
             if (requirePassword)
             {
-                await ResolvePasswordAsync(presenter);
+                await ResolvePasswordAsync(presenter, action);
             }
 
             presenter.ReportAction(action, !statusDialog);
@@ -551,11 +551,11 @@ public sealed class JobSessionRunner
         return default; // Unreachable, but the compiler requires a return.
     }
 
-    public async Task<bool> EnsurePasswordResolvedAsync(IJobSessionPresenter presenter)
+    public async Task<bool> EnsurePasswordResolvedAsync(IJobSessionPresenter presenter, ActionType action)
     {
         try
         {
-            await ResolvePasswordAsync(presenter);
+            await ResolvePasswordAsync(presenter, action);
             return true;
         }
         catch (PasswordRequiredException)
@@ -564,7 +564,7 @@ public sealed class JobSessionRunner
         }
     }
 
-    private async Task ResolvePasswordAsync(IJobSessionPresenter presenter)
+    private async Task ResolvePasswordAsync(IJobSessionPresenter presenter, ActionType action)
     {
         if (backupService.HasPassword() || !shouldResolvePassword())
         {
@@ -580,7 +580,7 @@ public sealed class JobSessionRunner
             return;
         }
 
-        var request = await presenter.RequestPasswordAsync();
+        var request = await presenter.RequestPasswordAsync(action);
         while (!string.IsNullOrEmpty(request.Password))
         {
             if (IsValidPassword(request.Password))
@@ -599,7 +599,7 @@ public sealed class JobSessionRunner
             }
 
             await presenter.ShowErrorPasswordWrongAsync();
-            request = await presenter.RequestPasswordAsync();
+            request = await presenter.RequestPasswordAsync(action);
         }
 
         throw new PasswordRequiredException();

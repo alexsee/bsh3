@@ -42,7 +42,8 @@ public interface IJobSessionPresenter : IJobReport
     /// <summary>
     /// Requests the password from the user for the current live session.
     /// </summary>
-    Task<JobSessionPasswordRequest> RequestPasswordAsync();
+    /// <param name="action">The action that needs the password, so the prompt can name it.</param>
+    Task<JobSessionPasswordRequest> RequestPasswordAsync(ActionType action);
 
     /// <summary>
     /// Shows an error when the entered password is incorrect.

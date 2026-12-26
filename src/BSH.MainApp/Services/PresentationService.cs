@@ -159,18 +159,21 @@ public class PresentationService : IPresentationService
         App.GetService<SetupRouting>().NavigateToSetup();
     }
 
-    public async Task<(string? password, bool persist)> RequestPasswordAsync()
+    public async Task<(string? password, bool persist)> RequestPasswordAsync(ActionType action, bool previousWasWrong)
     {
-        return await App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
-        {
-            var requestPasswordWindow = new RequestPasswordWindow();
-            if (await requestPasswordWindow.ShowDialogAsync())
-            {
-                return (requestPasswordWindow.ViewModel.Password, requestPasswordWindow.ViewModel.Persist ?? false);
-            }
+        var viewModel = RequestPasswordViewModel.ForAction(action, previousWasWrong);
+        return await ShowPasswordWindowAsync(viewModel) ? (viewModel.Password, viewModel.Persist ?? false) : (null, false);
+    }
 
-            return (null, false);
-        });
+    public async Task<string?> RequestNewPasswordAsync()
+    {
+        var viewModel = RequestPasswordViewModel.ForNewPassword();
+        return await ShowPasswordWindowAsync(viewModel) ? viewModel.Password : null;
+    }
+
+    private static async Task<bool> ShowPasswordWindowAsync(RequestPasswordViewModel viewModel)
+    {
+        return await App.MainWindow.DispatcherQueue.EnqueueAsync(() => new RequestPasswordWindow(viewModel).ShowDialogAsync());
     }
 
     public async Task<RequestOverwriteResult> RequestOverwriteAsync(FileTableRow localFile, FileTableRow remoteFile)

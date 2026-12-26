@@ -18,7 +18,7 @@ public interface IJobService
     Task<JobSessionResult> DeleteBackupsAsync(List<string> versions, bool statusDialog = true);
     Task DeleteSingleFileAsync(string fileFilter, string folderFilter, bool statusDialog = true, IReadOnlyList<int>? versionIds = null);
     Task DeleteSelectedFilesAsync(IReadOnlyList<DeleteContentTarget> targets);
-    Task<bool> RequestPassword();
+    Task<bool> RequestPassword(ActionType action);
     Task RestoreBackupAsync(string version, List<string> files, string destination, bool statusDialog = true);
     Task RestoreBackupAsync(string version, string file, string destination, bool statusDialog = true);
     Task ModifyBackupAsync(bool statusDialog = true);

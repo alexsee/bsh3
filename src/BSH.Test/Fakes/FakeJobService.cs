@@ -32,7 +32,7 @@ public class FakeJobService : IJobService
     public virtual Task DeleteSingleFileAsync(string fileFilter, string folderFilter, bool statusDialog = true, IReadOnlyList<int>? versionIds = null) => Task.CompletedTask;
     public virtual Task DeleteSelectedFilesAsync(IReadOnlyList<DeleteContentTarget> targets) => Task.CompletedTask;
 
-    public virtual Task<bool> RequestPassword() => Task.FromResult(true);
+    public virtual Task<bool> RequestPassword(ActionType action) => Task.FromResult(true);
 
     public virtual Task RestoreBackupAsync(string version, List<string> files, string destination, bool statusDialog = true) => Task.CompletedTask;
 
