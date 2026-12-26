@@ -39,7 +39,7 @@ public class FakePresentationService : IPresentationService
 
     public virtual Task ShowCompressionExclusionsWindowAsync() => Task.CompletedTask;
 
-    public virtual Task<(bool, NewBackupViewModel)> ShowCreateBackupWindowAsync() => Task.FromResult((false, new NewBackupViewModel()));
+    public virtual Task<(bool, NewBackupViewModel)> ShowCreateBackupWindowAsync() => Task.FromResult((false, new NewBackupViewModel(new FakeConfigurationManager())));
 
     public virtual Task<(bool, EditBackupViewModel)> ShowEditBackupWindowAsync(EditBackupViewModel backupViewModel) => Task.FromResult((false, backupViewModel));
 

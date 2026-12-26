@@ -14,6 +14,7 @@ using Brightbits.BSH.Engine.Contracts.Services;
 using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
+using Brightbits.BSH.Engine.Runtime;
 using BSH.MainApp.Contracts;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Helpers;
@@ -408,6 +409,41 @@ public class MainViewModelSystemToggleTests
         return titles;
     }
 
+    [Test]
+    public async Task ManualBackup_UsesOnlyTheSelectedSourceFolders()
+    {
+        var configuration = new FakeConfigurationManager { DbStatus = "0", SourceFolder = @"C:\Documents|D:\Photos" };
+        var backup = new NewBackupViewModel(configuration);
+        backup.SourceFolders[0].IsSelected = false;
+        var jobs = new RecordingJobService();
+        var viewModel = Create(
+            configuration,
+            new ScriptedOrchestration(configuration),
+            new ToggleStatusService(),
+            presentationService: new ConfirmedBackupPresentationService(backup),
+            jobService: jobs);
+
+        await viewModel.StartManualBackupCommand.ExecuteAsync(null);
+
+        Assert.That(jobs.SourceFolders, Is.EqualTo(@"D:\Photos"));
+    }
+
+    private sealed class ConfirmedBackupPresentationService(NewBackupViewModel backup) : FakePresentationService
+    {
+        public override Task<(bool, NewBackupViewModel)> ShowCreateBackupWindowAsync() => Task.FromResult((true, backup));
+    }
+
+    private sealed class RecordingJobService : FakeJobService
+    {
+        public string SourceFolders { get; private set; }
+
+        public override Task<JobSessionResult> CreateBackupAsync(string title, string description, bool statusDialog = true, bool fullBackup = false, bool shutdownPC = false, string sourceFolders = "", bool deferDiskSpaceError = false)
+        {
+            SourceFolders = sourceFolders;
+            return base.CreateBackupAsync(title, description, statusDialog, fullBackup, shutdownPC, sourceFolders, deferDiskSpaceError);
+        }
+    }
+
     private MainViewModel CreateOverview(IStatusService status, IQueryManager queryManager)
     {
         var configuration = new FakeConfigurationManager { DbStatus = "0" };
@@ -428,13 +464,15 @@ public class MainViewModelSystemToggleTests
         IOrchestrationService orchestration,
         IStatusService status,
         IBackupService backupService = null,
-        IQueryManager queryManager = null)
+        IQueryManager queryManager = null,
+        IPresentationService presentationService = null,
+        IJobService jobService = null)
     {
         return new MainViewModel(
-            presentationService: null,
+            presentationService: presentationService,
             statusService: status,
             queryManager: queryManager,
-            jobService: null,
+            jobService: jobService,
             scheduledBackupService: null,
             configurationManager: configuration,
             orchestrationService: orchestration,

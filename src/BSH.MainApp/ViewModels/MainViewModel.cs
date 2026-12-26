@@ -597,7 +597,7 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
         var (result, backup) = await this.presentationService.ShowCreateBackupWindowAsync();
         if (result)
         {
-            await jobService.CreateBackupAsync(backup.Title ?? BackupTitles.Manual, backup.Description ?? "", true, backup.IsFullBackup, backup.IsShutdownPc);
+            await jobService.CreateBackupAsync(backup.Title ?? BackupTitles.Manual, backup.Description ?? "", true, backup.IsFullBackup, backup.IsShutdownPc, backup.SelectedSourceFolders);
         }
     }
 
