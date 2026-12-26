@@ -40,7 +40,7 @@ public class BrowserPreviewService : IBrowserPreviewService
             return;
         }
 
-        if (!await jobService.RequestPassword())
+        if (!await jobService.RequestPassword(ActionType.Preview))
         {
             return;
         }

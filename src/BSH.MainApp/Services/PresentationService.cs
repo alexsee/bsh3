@@ -12,6 +12,7 @@ using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Controls;
+using BSH.MainApp.Helpers;
 using BSH.MainApp.Models;
 using BSH.MainApp.ViewModels;
 using BSH.MainApp.ViewModels.Windows;
@@ -158,21 +159,21 @@ public class PresentationService : IPresentationService
         App.GetService<SetupRouting>().NavigateToSetup();
     }
 
-    public async Task<(string? password, bool persist)> RequestPasswordAsync()
+    public async Task<(string? password, bool persist)> RequestPasswordAsync(ActionType action, bool previousWasWrong)
     {
-        return await App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
-        {
-            var requestPasswordWindow = new RequestPasswordWindow();
-            requestPasswordWindow.XamlRoot = App.MainWindow.Content.XamlRoot;
+        var viewModel = RequestPasswordViewModel.ForAction(action, previousWasWrong);
+        return await ShowPasswordWindowAsync(viewModel) ? (viewModel.Password, viewModel.Persist ?? false) : (null, false);
+    }
 
-            var result = await requestPasswordWindow.ShowAsync();
-            if (result == ContentDialogResult.Primary)
-            {
-                return (requestPasswordWindow.ViewModel.Password, requestPasswordWindow.ViewModel.Persist ?? false);
-            }
+    public async Task<string?> RequestNewPasswordAsync()
+    {
+        var viewModel = RequestPasswordViewModel.ForNewPassword();
+        return await ShowPasswordWindowAsync(viewModel) ? viewModel.Password : null;
+    }
 
-            return (null, false);
-        });
+    private static async Task<bool> ShowPasswordWindowAsync(RequestPasswordViewModel viewModel)
+    {
+        return await App.MainWindow.DispatcherQueue.EnqueueAsync(() => new RequestPasswordWindow(viewModel).ShowDialogAsync());
     }
 
     public async Task<RequestOverwriteResult> RequestOverwriteAsync(FileTableRow localFile, FileTableRow remoteFile)
@@ -292,6 +293,14 @@ public class PresentationService : IPresentationService
         return await App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
         {
             ValidateCommands(commands);
+
+            // A dialog inside a hidden main window can't be seen or answered, and the job would wait for it.
+            if (commands == null && !App.MainWindow.IsOnScreen())
+            {
+                await Task.Run(() => NativeMessage.Show(title, content));
+                return ContentDialogResult.Primary;
+            }
+
             var (defaultCommand, secondaryCommand, cancelCommand) = ResolveCommands(commands, defaultCommandIndex, cancelCommandIndex);
             var dialog = BuildDialog(title, content, defaultCommand, secondaryCommand, cancelCommand);
             var result = await dialog.ShowAsync();

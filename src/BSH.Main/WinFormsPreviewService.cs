@@ -23,7 +23,7 @@ internal sealed class WinFormsPreviewService
 
     public WinFormsPreviewService() : this(
         () => BackupLogic.BackupController.CheckMediaAsync(ActionType.Restore),
-        () => BackupLogic.BackupController.RequestPassword(),
+        () => BackupLogic.BackupController.RequestPassword(ActionType.Preview),
         (version, file, folder) => BackupLogic.QueryManager.GetFileNameFromDriveAsync(version, file, folder, BackupLogic.BackupService.GetPassword()),
         path => LaunchAsync(path),
         () => MessageBox.Show(Resources.DLG_FEATURE_NOT_AVAILABLE_TEXT, Resources.DLG_FEATURE_NOT_AVAILABLE_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Exclamation))

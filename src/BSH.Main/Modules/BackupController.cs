@@ -260,9 +260,9 @@ public class BackupController : IDisposable
     /// or returning the last used password if stored temporarily.
     /// </summary>
     /// <returns>Returns true, if the password was provided, otherwise false.</returns>
-    public bool RequestPassword()
+    public bool RequestPassword(ActionType action)
     {
-        return jobSessionRunner.EnsurePasswordResolvedAsync(presenter).GetAwaiter().GetResult();
+        return jobSessionRunner.EnsurePasswordResolvedAsync(presenter, action).GetAwaiter().GetResult();
     }
 
     public void Dispose()

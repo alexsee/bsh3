@@ -229,6 +229,7 @@ public class JobSessionRunnerTests
         Assert.That(result.Started, Is.True);
         Assert.That(presenter.ShowErrorPasswordWrongCalls, Is.EqualTo(1));
         Assert.That(presenter.RequestPasswordCalls, Is.EqualTo(2));
+        Assert.That(presenter.LastPasswordAction, Is.EqualTo(ActionType.Backup));
     }
 
     [Test]
@@ -999,6 +1000,7 @@ public class JobSessionRunnerTests
         public int ShowErrorPasswordRequiredCalls { get; private set; }
         public int ShowErrorPasswordWrongCalls { get; private set; }
         public int RequestPasswordCalls { get; private set; }
+        public ActionType? LastPasswordAction { get; private set; }
         public JobSessionPasswordRequest NextPasswordRequest { get; set; }
         public System.Collections.Generic.Queue<JobSessionPasswordRequest> PasswordRequests { get; } = new();
         public System.Collections.Generic.Queue<FileOverwrite> BatchOverwriteChoices { get; } = new();
@@ -1032,9 +1034,10 @@ public class JobSessionRunnerTests
             return Task.CompletedTask;
         }
 
-        public Task<JobSessionPasswordRequest> RequestPasswordAsync()
+        public Task<JobSessionPasswordRequest> RequestPasswordAsync(ActionType action)
         {
             RequestPasswordCalls++;
+            LastPasswordAction = action;
             if (PasswordRequests.Count > 0)
             {
                 return Task.FromResult(PasswordRequests.Dequeue());

@@ -31,7 +31,7 @@ public class BrowserPreviewServiceTests
         await service.PreviewFileAsync("2", "report.txt", @"\source\docs\");
 
         Assert.That(jobService.CheckMediaCalls, Is.EqualTo(new[] { ActionType.Restore }));
-        Assert.That(jobService.RequestPasswordCallCount, Is.EqualTo(0));
+        Assert.That(jobService.RequestPasswordCalls, Is.Empty);
         Assert.That(queryManager.GetFileNameCalls, Is.Empty);
         Assert.That(host.ShownFiles, Is.Empty);
     }
@@ -46,7 +46,7 @@ public class BrowserPreviewServiceTests
 
         await service.PreviewFileAsync("2", "report.txt", @"\source\docs\");
 
-        Assert.That(jobService.RequestPasswordCallCount, Is.EqualTo(1));
+        Assert.That(jobService.RequestPasswordCalls, Is.EqualTo(new[] { ActionType.Preview }));
         Assert.That(queryManager.GetFileNameCalls, Is.Empty);
         Assert.That(host.ShownFiles, Is.Empty);
     }
@@ -197,7 +197,7 @@ public class BrowserPreviewServiceTests
         public bool CheckMediaResult { get; set; } = true;
         public bool RequestPasswordResult { get; set; } = true;
         public List<ActionType> CheckMediaCalls { get; } = [];
-        public int RequestPasswordCallCount { get; private set; }
+        public List<ActionType> RequestPasswordCalls { get; } = [];
 
         public override Task<bool> CheckMediaAsync(ActionType action, bool silent = false)
         {
@@ -205,9 +205,9 @@ public class BrowserPreviewServiceTests
             return Task.FromResult(CheckMediaResult);
         }
 
-        public override Task<bool> RequestPassword()
+        public override Task<bool> RequestPassword(ActionType action)
         {
-            RequestPasswordCallCount++;
+            RequestPasswordCalls.Add(action);
             return Task.FromResult(RequestPasswordResult);
         }
     }
