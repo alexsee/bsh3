@@ -170,6 +170,7 @@ public sealed class JobSessionRunner
             presenter.ReportState(JobState.ERROR);
         }
 
+        presenter.ReportInsufficientDiskSpace(result.RequiredDiskSpaceBytes);
         await presenter.RequestShowErrorInsufficientDiskSpaceAsync();
     }
 
@@ -675,6 +676,7 @@ public sealed class JobSessionRunner
         {
             InsufficientDiskSpace = true;
             RequiredDiskSpaceBytes = requiredBytes;
+            report.ReportInsufficientDiskSpace(requiredBytes);
         }
 
         public void ReportSavedWithFileErrors() => SavedWithFileErrors = true;

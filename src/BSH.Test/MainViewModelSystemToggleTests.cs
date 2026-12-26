@@ -618,6 +618,7 @@ public class MainViewModelSystemToggleTests
             return Task.FromResult(RequestOverwriteResult.None);
         }
 
+        public void ReportInsufficientDiskSpace(long requiredBytes) { }
         public Task RequestShowErrorInsufficientDiskSpaceAsync() => Task.CompletedTask;
 
         public void SetSystemStatus(SystemStatus status)

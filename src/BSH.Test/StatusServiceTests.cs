@@ -85,6 +85,27 @@ public class StatusServiceTests
         Assert.That(message, Is.EqualTo("Status_DatabaseNotUpdated_Text".GetLocalizedOrKey()));
     }
 
+    [Test]
+    public async Task DiskSpaceErrorNamesTheFullLocationOfTheCurrentJobOnly()
+    {
+        var presentationService = new RecordingPresentationService();
+        var statusService = new StatusService(new FakeConfigurationManager { FreeSpace = "1000" }, presentationService);
+
+        statusService.ReportAction(ActionType.Backup, silent: false);
+        statusService.ReportInsufficientDiskSpace(5000);
+        await statusService.RequestShowErrorInsufficientDiskSpaceAsync();
+
+        // Without the report, only the temporary folder of this computer is full.
+        statusService.ReportAction(ActionType.Backup, silent: false);
+        await statusService.RequestShowErrorInsufficientDiskSpaceAsync();
+
+        Assert.That(presentationService.DiskSpaceShortages, Is.EqualTo(new[]
+        {
+            new DiskSpaceShortage(true, 5000, 1000),
+            new DiskSpaceShortage(false, 0, 1000)
+        }));
+    }
+
     private static StatusService CreateService()
     {
         return new StatusService(
@@ -95,6 +116,13 @@ public class StatusServiceTests
     private sealed class RecordingPresentationService : FakePresentationService
     {
         public List<ActionType> ExceptionActions { get; } = [];
+        public List<DiskSpaceShortage> DiskSpaceShortages { get; } = [];
+
+        public override Task ShowErrorInsufficientDiskSpaceAsync(DiskSpaceShortage shortage)
+        {
+            DiskSpaceShortages.Add(shortage);
+            return Task.CompletedTask;
+        }
 
         public override Task ShowFileExceptionsAsync(IReadOnlyCollection<FileExceptionEntry> files, ActionType action)
         {

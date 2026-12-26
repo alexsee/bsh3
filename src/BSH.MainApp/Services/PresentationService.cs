@@ -185,12 +185,22 @@ public class PresentationService : IPresentationService
         });
     }
 
-    public async Task ShowErrorInsufficientDiskSpaceAsync()
+    public async Task ShowErrorInsufficientDiskSpaceAsync(DiskSpaceShortage shortage)
     {
-        await ShowMessageBoxAsync(
-            "Status_InsufficientSpace_Title".GetLocalizedOrKey(),
-            "Status_InsufficientSpace_Text".GetLocalizedOrKey(),
-            [new UICommand("MsgBox_OK".GetLocalizedOrKey())]);
+        await App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
+        {
+            var window = new InsufficientDiskSpaceWindow(new InsufficientDiskSpaceViewModel(shortage));
+            if (await window.ShowDialogAsync())
+            {
+                await ShowBackupBrowserWindowAsync();
+            }
+        });
+    }
+
+    public async Task<BackupFolderChange> ShowChangeBackupFolderWindowAsync(string currentFolder, string newFolder)
+    {
+        return await App.MainWindow.DispatcherQueue.EnqueueAsync(
+            () => new ChangeBackupFolderWindow(new ChangeBackupFolderViewModel(currentFolder, newFolder)).ShowDialogAsync());
     }
 
     public async Task ShowFileExceptionsAsync(IReadOnlyCollection<FileExceptionEntry> files, ActionType action)
