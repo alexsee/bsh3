@@ -78,6 +78,12 @@ public partial class App : Application
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown";
         AppEventLog.Initialize(AppEventLog.GetDirectory(DatabaseFile), "Backup Service Home 4", version);
 
+        var shot = Environment.GetEnvironmentVariable("BSH_SHOT");
+        if (shot != null)
+        {
+            Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = shot;
+        }
+
         _ = host.Value;
 
         InitializeComponent();
@@ -197,6 +203,31 @@ public partial class App : Application
         await updateService.MaybeCheckOnStartupAsync();
 
         App.GetService<IActivationService>().ActivateForLaunch(args, showWindow: !autoStart || foregroundRequested);
+
+        if (Environment.GetEnvironmentVariable("BSH_SHOT") != null)
+        {
+            MainWindow.AppWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(0, 0, 1024, 720));
+            await Task.Delay(4000);
+            var locked = new System.IO.IOException("The process cannot access the file because it is being used by another process.", unchecked((int)0x80070020));
+            var entries = new[] { "zeta-last.txt", "apple.txt", @"nested\ant-nested.txt", "mango.txt" }
+                .Select(name => new Brightbits.BSH.Engine.Models.FileExceptionEntry
+                {
+                    File = new Brightbits.BSH.Engine.Models.FileTableRow { FileRoot = @"C:\Users\Anna\Documents", FilePath = "", FileName = name },
+                    Exception = new Brightbits.BSH.Engine.Exceptions.FileNotProcessedException(locked)
+                })
+                .Append(new Brightbits.BSH.Engine.Models.FileExceptionEntry
+                {
+                    File = new Brightbits.BSH.Engine.Models.FileTableRow { FileRoot = @"C:\Users\Anna\Documents", FilePath = "Private", FileName = "" },
+                    Exception = new UnauthorizedAccessException("Access to the path is denied.")
+                })
+                .Append(new Brightbits.BSH.Engine.Models.FileExceptionEntry
+                {
+                    File = new Brightbits.BSH.Engine.Models.FileTableRow { FileRoot = @"C:\Users\Anna\Documents", FilePath = "", FileName = "broken.dat" },
+                    Exception = new System.IO.IOException("Data error (cyclic redundancy check).", unchecked((int)0x80070017))
+                })
+                .ToList();
+            await App.GetService<IPresentationService>().ShowFileExceptionsAsync(entries, Brightbits.BSH.Engine.ActionType.Backup);
+        }
     }
 
     private static void BringPreviewToFront()
