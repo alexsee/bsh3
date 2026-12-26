@@ -88,9 +88,15 @@ public partial class App : Application
         InitializeComponent();
 
         unhandledExceptionHandler = new UnhandledExceptionHandler(
-            askContinueAsync: AskContinueAfterUnhandledExceptionAsync,
+            askContinueAsync: static report => GetService<IPresentationService>().ShowUnexpectedErrorAsync(report),
             exitApplication: ExitAfterUnhandledException,
             showFatalError: NativeMessage.ShowFatalError);
+
+        if (SynchronizationContext.Current is { } uiContext)
+        {
+            SynchronizationContext.SetSynchronizationContext(new ErrorReportingSynchronizationContext(
+                uiContext, exception => _ = unhandledExceptionHandler.HandleAsync(exception)));
+        }
 
         App.GetService<IAppNotificationService>().Initialize();
 
@@ -122,13 +128,6 @@ public partial class App : Application
     {
         e.SetObserved();
         _ = unhandledExceptionHandler.HandleAsync(e.Exception);
-    }
-
-    private static Task<bool> AskContinueAfterUnhandledExceptionAsync(UnexpectedErrorReport report)
-    {
-        // WinUI ends the process if a window opens while it still reports the error. From another thread,
-        // the window opens after that.
-        return Task.Run(() => GetService<IPresentationService>().ShowUnexpectedErrorAsync(report));
     }
 
     private static void ExitAfterUnhandledException()
@@ -231,6 +230,15 @@ public partial class App : Application
                 case "trayError":
                     MainWindow.AppWindow.Hide();
                     ThrowForShot();
+                    break;
+                case "eventError":
+                    var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+                    timer.Tick += (_, _) =>
+                    {
+                        timer.Stop();
+                        throw new IOException("Error in a XAML event.");
+                    };
+                    timer.Start();
                     break;
                 case "error":
                     ThrowForShot();

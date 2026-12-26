@@ -13,6 +13,7 @@ public class TempScreenshotTests
 {
     [TestCase("en-US|error")]
     [TestCase("de-DE|trayError")]
+    [TestCase("en-US|eventError")]
     [TestCase("de-DE|delete")]
     public void Shot(string scenario)
     {
