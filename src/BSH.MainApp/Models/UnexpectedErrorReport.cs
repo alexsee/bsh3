@@ -26,6 +26,11 @@ public sealed class UnexpectedErrorReport
 
     public string Details { get; }
 
+    /// <summary>
+    /// False if the app failed while starting. It would keep running without a tray icon or backups.
+    /// </summary>
+    public bool CanContinue { get; init; } = true;
+
     private static string GetMessage(Exception exception, string? preferredMessage)
     {
         var message = GetExceptionMessage(exception);

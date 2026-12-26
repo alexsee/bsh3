@@ -108,6 +108,21 @@ public class MessageViewModelTests
         Assert.That(viewModel.AreDetailsVisible, Is.True);
     }
 
+    [Test]
+    public void StartupError_OffersOnlyExit()
+    {
+        var report = new UnexpectedErrorReport(new InvalidOperationException("boom"), null, "4.0.0.0", new DateTime(2026, 12, 26))
+        {
+            CanContinue = false
+        };
+
+        var viewModel = MessageViewModel.ForUnexpectedError(report);
+
+        Assert.That(viewModel.HasSecondary, Is.False);
+        Assert.That(viewModel.HasCancel, Is.False);
+        Assert.That(viewModel.ErrorText, Is.EqualTo("boom"));
+    }
+
     private static MessageViewModel CreateUnexpectedError() => MessageViewModel.ForUnexpectedError(
         new UnexpectedErrorReport(new InvalidOperationException("boom"), null, "4.0.0.0", new DateTime(2026, 12, 26)));
 

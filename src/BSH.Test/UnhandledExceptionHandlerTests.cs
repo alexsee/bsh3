@@ -166,6 +166,38 @@ public class UnhandledExceptionHandlerTests
         Assert.That(steps, Is.EqualTo(new[] { "log", "message", "flush" }));
     }
 
+    [Test]
+    public async Task HandleStartupFailureAsyncExitsWithoutOfferingToContinue()
+    {
+        UnexpectedErrorReport? shown = null;
+        var exits = 0;
+        var handler = CreateHandler(_ => { }, askContinue: true, onExit: () => exits++, onAsk: report => shown = report);
+
+        await handler.HandleStartupFailureAsync(new InvalidOperationException("boom"));
+
+        Assert.That(shown!.CanContinue, Is.False);
+        Assert.That(exits, Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task HandleStartupFailureAsyncWhileAnotherErrorIsOpenShowsItAfterwardsAndExits()
+    {
+        var answer = new TaskCompletionSource<bool>();
+        var steps = new List<string>();
+        var handler = new UnhandledExceptionHandler(
+            askContinueAsync: _ => answer.Task,
+            exitApplication: () => steps.Add("exit"),
+            showFatalError: (_, _) => steps.Add("message"),
+            logError: _ => { });
+
+        var first = handler.HandleAsync(new InvalidOperationException("first"));
+        await handler.HandleStartupFailureAsync(new InvalidOperationException("startup"));
+        answer.SetResult(true);
+        await first;
+
+        Assert.That(steps, Is.EqualTo(new[] { "message", "exit" }));
+    }
+
     private static UnhandledExceptionHandler CreateHandler(
         Action<Exception> logError,
         bool askContinue,

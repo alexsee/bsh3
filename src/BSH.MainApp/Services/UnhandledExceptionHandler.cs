@@ -18,6 +18,7 @@ public sealed class UnhandledExceptionHandler
     private readonly Action<Exception> logError;
     private readonly Action flushLogs;
     private int isPresenting;
+    private volatile Exception? startupError;
 
     public UnhandledExceptionHandler(
         Func<UnexpectedErrorReport, Task<bool>> askContinueAsync,
@@ -33,6 +34,15 @@ public sealed class UnhandledExceptionHandler
         this.flushLogs = flushLogs ?? Log.CloseAndFlush;
     }
 
+    /// <summary>
+    /// The app cannot run after this error, so it exits after the message.
+    /// </summary>
+    public Task HandleStartupFailureAsync(Exception exception)
+    {
+        startupError = exception;
+        return HandleAsync(exception);
+    }
+
     public async Task HandleAsync(Exception? exception, string? preferredMessage = null)
     {
         var resolved = Resolve(exception, preferredMessage);
@@ -45,7 +55,15 @@ public sealed class UnhandledExceptionHandler
 
         try
         {
-            if (!await askContinueAsync(CreateReport(resolved, preferredMessage)))
+            var report = CreateReport(resolved, preferredMessage);
+            var continueRunning = await askContinueAsync(report);
+            if (startupError is { } failure && report.CanContinue)
+            {
+                // The start failed while this message for an earlier error was open.
+                TryShowFatalError(failure);
+            }
+
+            if (!continueRunning || startupError != null)
             {
                 exitApplication();
             }
@@ -96,8 +114,11 @@ public sealed class UnhandledExceptionHandler
         }
     }
 
-    private static UnexpectedErrorReport CreateReport(Exception exception, string? preferredMessage = null) =>
-        new(exception, preferredMessage, Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown", DateTime.Now);
+    private UnexpectedErrorReport CreateReport(Exception exception, string? preferredMessage = null) =>
+        new(exception, preferredMessage, Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown", DateTime.Now)
+        {
+            CanContinue = startupError == null
+        };
 
     private static Exception Resolve(Exception? exception, string? preferredMessage) =>
         exception ?? new InvalidOperationException(

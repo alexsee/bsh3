@@ -110,6 +110,8 @@ public class WinUiResourceParityTests
         "Unhandled_Title",
         "Unhandled_Text",
         "Unhandled_Fatal_Text",
+        "Unhandled_Startup_Title",
+        "Unhandled_Startup_Text",
         "Unhandled_ShowDetails",
         "Unhandled_HideDetails",
         "Unhandled_CopyDetails",

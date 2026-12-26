@@ -147,6 +147,33 @@ public partial class App : Application
     {
         base.OnLaunched(args);
 
+        try
+        {
+            if (!await StartAsync())
+            {
+                ExitApplication();
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            await unhandledExceptionHandler.HandleStartupFailureAsync(ex);
+            return;
+        }
+
+        var updateService = App.GetService<IUpdateService>();
+        await updateService.InitializeAsync(OnAutoUpdaterApplicationExit);
+        await updateService.MaybeCheckOnStartupAsync();
+
+        var autoStart = PreviewLaunch.IsAutoStart(Environment.GetCommandLineArgs());
+        App.GetService<IActivationService>().ActivateForLaunch(args, showWindow: !autoStart || foregroundRequested);
+    }
+
+    /// <summary>
+    /// Starts everything the app cannot run without, up to the tray icon. Returns false if the app has to exit.
+    /// </summary>
+    private async Task<bool> StartAsync()
+    {
         var uiQueue = DispatcherQueue.GetForCurrentThread();
         var autoStart = PreviewLaunch.IsAutoStart(Environment.GetCommandLineArgs());
         var startup = PreviewSingleInstanceGate.Acquire(
@@ -159,8 +186,7 @@ public partial class App : Application
             NativeMessage.Show,
             PreviewAppStartup.LocalizedOrFallback))
         {
-            ExitApplication();
-            return;
+            return false;
         }
 
         previewInstance = gate;
@@ -174,8 +200,7 @@ public partial class App : Application
             PreviewAppStartup.LocalizedOrFallback);
         if (!databaseOpened)
         {
-            ExitApplication();
-            return;
+            return false;
         }
 
         // Create the hidden window on the UI thread before background services use its dispatcher.
@@ -187,12 +212,7 @@ public partial class App : Application
         await App.GetService<IOrchestrationService>().InitializeAsync();
 
         InitializeTrayIcon();
-
-        var updateService = App.GetService<IUpdateService>();
-        await updateService.InitializeAsync(OnAutoUpdaterApplicationExit);
-        await updateService.MaybeCheckOnStartupAsync();
-
-        App.GetService<IActivationService>().ActivateForLaunch(args, showWindow: !autoStart || foregroundRequested);
+        return true;
     }
 
     private static void BringPreviewToFront()
