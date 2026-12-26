@@ -8,6 +8,7 @@ using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Models;
 using BSH.MainApp.Services;
 using BSH.MainApp.ViewModels;
+using BSH.MainApp.ViewModels.Windows;
 using BSH.Test.Fakes;
 using NUnit.Framework;
 using System;
@@ -801,6 +802,26 @@ public class BrowserViewModelTests
         Assert.That(queryManager.ChangedFolderCalls.Last(), Is.EqualTo(("1", @"source\docs")));
     }
 
+    [Test]
+    public async Task EditBackupSavesToTheBackupItWasOpenedForWhenTheSelectionChanges()
+    {
+        var backupService = new BrowserBackupService();
+        var presentationService = new BrowserPresentationService();
+        var viewModel = CreateViewModel(backupService: backupService, presentationService: presentationService);
+        viewModel.CurrentVersion = Version("2");
+        await viewModel.LoadVersionCommand.ExecuteAsync(null);
+
+        var edit = viewModel.EditBackupCommand.ExecuteAsync(null);
+        viewModel.CurrentVersion = Version("1");
+        presentationService.EditResult.SetResult(
+            (true, new EditBackupViewModel { Title = "Edited title", Description = "Edited description" }));
+        await edit;
+
+        Assert.That(presentationService.EditedBackup?.Title, Is.EqualTo("v2"));
+        Assert.That(backupService.UpdateCalls, Is.EqualTo(new[] { ("2", "Edited title", "Edited description") }));
+        Assert.That(viewModel.CurrentVersion.Id, Is.EqualTo("1"), "Saving must keep the newly selected backup.");
+    }
+
     private static string[] DimmedNames(BrowserViewModel viewModel) =>
         viewModel.Items.Where(x => x.IsDimmed).Select(x => x.Name).ToArray();
 
@@ -825,7 +846,9 @@ public class BrowserViewModelTests
         BrowserDialogService? browserDialogService = null,
         BrowserFavoritesService? favoritesService = null,
         BrowserPreviewServiceFake? previewService = null,
-        IBrowserViewPreferencesService? viewPreferencesService = null)
+        IBrowserViewPreferencesService? viewPreferencesService = null,
+        BrowserBackupService? backupService = null,
+        BrowserPresentationService? presentationService = null)
     {
         queryManager ??= new BrowserQueryManager();
         favoritesService ??= new BrowserFavoritesService(new MemoryLocalSettingsService());
@@ -834,8 +857,8 @@ public class BrowserViewModelTests
         return new BrowserViewModel(
             queryManager,
             jobService ?? new BrowserJobService(),
-            new FakeBackupService(),
-            new FakePresentationService(),
+            backupService ?? new FakeBackupService(),
+            presentationService ?? new FakePresentationService(),
             new BrowserContentService(queryManager, favoritesService, new FakeConfigurationManager()),
             browserDialogService ?? new BrowserDialogService(),
             previewService ?? new BrowserPreviewServiceFake(),
@@ -850,6 +873,29 @@ public class BrowserViewModelTests
         Title = "v" + id,
         Description = string.Empty
     };
+
+    private sealed class BrowserBackupService : FakeBackupService
+    {
+        public List<(string Version, string Title, string Description)> UpdateCalls { get; } = [];
+
+        public override Task UpdateVersionAsync(string version, VersionDetails versionDetails)
+        {
+            UpdateCalls.Add((version, versionDetails.Title, versionDetails.Description));
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class BrowserPresentationService : FakePresentationService
+    {
+        public TaskCompletionSource<(bool, EditBackupViewModel)> EditResult { get; } = new();
+        public EditBackupViewModel? EditedBackup { get; private set; }
+
+        public override Task<(bool, EditBackupViewModel)> ShowEditBackupWindowAsync(EditBackupViewModel backupViewModel)
+        {
+            EditedBackup = backupViewModel;
+            return EditResult.Task;
+        }
+    }
 
     private sealed class BrowserQueryManager : FakeQueryManager
     {

@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine;
@@ -696,6 +697,7 @@ public class JobSessionRunnerTests
         Assert.That(result.FailedFileCount, Is.EqualTo(1));
         Assert.That(result.FailedFiles[0].Path, Does.EndWith("locked.pst"));
         Assert.That(result.FailedFiles[0].Message, Is.EqualTo("File is in use"));
+        Assert.That(result.FailedFiles[0].Reason, Is.EqualTo(FileErrorReason.InUse));
     }
 
     [Test]
@@ -865,7 +867,8 @@ public class JobSessionRunnerTests
         return new FileExceptionEntry
         {
             File = new FileTableRow { FileName = fileName, FilePath = "Docs", FileRoot = @"C:\Users\Anna" },
-            Exception = new FileNotProcessedException(new InvalidOperationException(message))
+            // ERROR_SHARING_VIOLATION
+            Exception = new FileNotProcessedException(new IOException(message, unchecked((int)0x80070020)))
         };
     }
 

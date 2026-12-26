@@ -759,21 +759,23 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
     [RelayCommand(CanExecute = nameof(HasVersionSelected))]
     private async Task EditBackup()
     {
-        if (CurrentVersion == null)
+        // The edit window does not block the browser, so the selection can change while it is open.
+        var version = CurrentVersion;
+        if (version == null)
         {
             return;
         }
 
         var existingBackupViewModel = new EditBackupViewModel
         {
-            Title = CurrentVersion?.Title,
-            Description = CurrentVersion?.Description,
+            Title = version.Title,
+            Description = version.Description,
         };
 
         var (result, viewModel) = await presentationService.ShowEditBackupWindowAsync(existingBackupViewModel);
         if (result)
         {
-            await backupService.UpdateVersionAsync(CurrentVersion!.Id, new VersionDetails { Title = viewModel.Title, Description = viewModel.Description });
+            await backupService.UpdateVersionAsync(version.Id, new VersionDetails { Title = viewModel.Title, Description = viewModel.Description });
             await Refresh();
         }
     }

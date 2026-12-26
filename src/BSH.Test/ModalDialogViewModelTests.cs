@@ -1,8 +1,11 @@
 // Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
+using System;
+using System.Globalization;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Jobs;
+using Brightbits.BSH.Engine.Models;
 using BSH.MainApp.ViewModels.Windows;
 using BSH.MainApp.Windows;
 using BSH.Test.Fakes;
@@ -13,6 +16,31 @@ namespace BSH.Test;
 [TestFixture]
 public class ModalDialogViewModelTests
 {
+    [Test]
+    public void OverwriteFiles_ShowReadableValuesForBackupAndCurrentFile()
+    {
+        var previousCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+            var viewModel = new RequestFileOverwriteViewModel();
+            var localFile = new FileTableRow { FileName = "a.txt", FileSize = 1536, FileDateModified = new DateTime(2026, 5, 30, 16, 0, 42) };
+            var remoteFile = new FileTableRow { FileName = "a.txt", FileSize = 5 * 1024 * 1024, FileDateModified = new DateTime(2026, 5, 29, 8, 15, 7) };
+
+            viewModel.SetFiles(localFile, remoteFile);
+
+            Assert.That(viewModel.FileName, Is.EqualTo("a.txt"));
+            Assert.That(viewModel.BackupFileSize, Is.EqualTo("5 MB"));
+            Assert.That(viewModel.BackupLastModified, Is.EqualTo("29.05.2026 08:15:07"));
+            Assert.That(viewModel.CurrentFileSize, Is.EqualTo("1,5 KB"));
+            Assert.That(viewModel.CurrentLastModified, Is.EqualTo("30.05.2026 16:00:42"));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previousCulture;
+        }
+    }
+
     [Test]
     public async Task OverwriteCommand_CompletesWaitWithOverwrite()
     {

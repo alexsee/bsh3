@@ -17,3 +17,4 @@ BSH0010 | Architecture | Error | Do not execute SQL in job or runtime classes
 BSH0011 | Architecture | Error | Do not depend on a concrete storage adapter
 BSH0012 | Correctness | Error | Create a logger for the class that uses it
 BSH0013 | Performance | Error | Do not wait in real time in tests
+BSH0014 | Documentation | Error | Remove empty documentation tags

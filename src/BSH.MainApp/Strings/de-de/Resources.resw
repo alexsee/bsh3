@@ -555,6 +555,12 @@ Wenn Sie die vorhandenen Sicherungen auf dem alten Medium behalten und auf einem
   <data name="Overwrite_ApplyForAll" xml:space="preserve">
     <value>Für alle Konflikte übernehmen</value>
   </data>
+  <data name="Overwrite_BackupFile" xml:space="preserve">
+    <value>Datei aus der Sicherung</value>
+  </data>
+  <data name="Overwrite_CurrentFile" xml:space="preserve">
+    <value>Vorhandene Datei</value>
+  </data>
   <data name="Overwrite_LastModified" xml:space="preserve">
     <value>Zuletzt geändert:</value>
   </data>
@@ -1206,6 +1212,84 @@ Zwei Ordner mit demselben Namen können nicht zusammen gesichert werden, weil si
   <data name="Status_Errors_Restore_Title" xml:space="preserve">
     <value>Fehler bei der Wiederherstellung</value>
   </data>
+  <data name="Status_FailedFiles_Backup_Text" xml:space="preserve">
+    <value>Ihre Sicherung enthält nicht den aktuellen Stand der folgenden Dateien. Prüfen Sie den Grund und starten Sie danach eine neue Sicherung, um sie einzuschließen.</value>
+  </data>
+  <data name="Status_FailedFiles_Backup_Title" xml:space="preserve">
+    <value>Einige Dateien konnten nicht gesichert werden</value>
+  </data>
+  <data name="Status_FailedFiles_Copied" xml:space="preserve">
+    <value>Kopiert</value>
+  </data>
+  <data name="Status_FailedFiles_Copy" xml:space="preserve">
+    <value>Bericht kopieren</value>
+  </data>
+  <data name="Status_FailedFiles_Delete_Text" xml:space="preserve">
+    <value>Die folgenden Dateien sind noch in Ihrer Sicherung vorhanden. Prüfen Sie den Grund und löschen Sie sie danach erneut.</value>
+  </data>
+  <data name="Status_FailedFiles_Delete_Title" xml:space="preserve">
+    <value>Einige Dateien konnten nicht gelöscht werden</value>
+  </data>
+  <data name="Status_FailedFiles_Modify_Text" xml:space="preserve">
+    <value>Die folgenden Dateien bleiben unverändert in Ihrer Sicherung. Prüfen Sie den Grund und versuchen Sie es danach erneut.</value>
+  </data>
+  <data name="Status_FailedFiles_Modify_Title" xml:space="preserve">
+    <value>Einige Dateien konnten nicht geändert werden</value>
+  </data>
+  <data name="Status_FailedFiles_Restore_Text" xml:space="preserve">
+    <value>Die folgenden Dateien wurden nicht wiederhergestellt. Prüfen Sie den Grund und stellen Sie sie danach erneut wieder her.</value>
+  </data>
+  <data name="Status_FailedFiles_Restore_Title" xml:space="preserve">
+    <value>Einige Dateien konnten nicht wiederhergestellt werden</value>
+  </data>
+  <data name="Status_FileError_AccessDenied_Text" xml:space="preserve">
+    <value>Windows hat den Zugriff nicht erlaubt. Prüfen Sie die Berechtigungen dieser Dateien und Ordner.</value>
+  </data>
+  <data name="Status_FileError_AccessDenied_Title" xml:space="preserve">
+    <value>Zugriff verweigert</value>
+  </data>
+  <data name="Status_FileError_DeviceUnavailable_Text" xml:space="preserve">
+    <value>Die Verbindung zu einem Laufwerk oder Netzwerkordner wurde unterbrochen. Prüfen Sie die Verbindung und versuchen Sie es erneut.</value>
+  </data>
+  <data name="Status_FileError_DeviceUnavailable_Title" xml:space="preserve">
+    <value>Laufwerk oder Netzwerk nicht verfügbar</value>
+  </data>
+  <data name="Status_FileError_DiskFull_Text" xml:space="preserve">
+    <value>Auf dem Laufwerk war kein Platz mehr frei. Geben Sie Speicherplatz frei und versuchen Sie es erneut.</value>
+  </data>
+  <data name="Status_FileError_DiskFull_Title" xml:space="preserve">
+    <value>Nicht genügend Speicherplatz</value>
+  </data>
+  <data name="Status_FileError_InUse_Text" xml:space="preserve">
+    <value>Ein anderes Programm hat diese Dateien geöffnet und sperrt den Zugriff. Schließen Sie es und versuchen Sie es erneut.</value>
+  </data>
+  <data name="Status_FileError_InUse_Title" xml:space="preserve">
+    <value>Von einem anderen Programm verwendet</value>
+  </data>
+  <data name="Status_FileError_NotFound_Text" xml:space="preserve">
+    <value>Diese Dateien waren nicht am erwarteten Ort. Möglicherweise wurden sie verschoben oder gelöscht, oder ein Laufwerk wurde getrennt.</value>
+  </data>
+  <data name="Status_FileError_NotFound_Title" xml:space="preserve">
+    <value>Nicht gefunden</value>
+  </data>
+  <data name="Status_FileError_Other_Text" xml:space="preserve">
+    <value>Die Meldung unter jeder Datei beschreibt, was schiefgegangen ist.</value>
+  </data>
+  <data name="Status_FileError_Other_Title" xml:space="preserve">
+    <value>Andere Probleme</value>
+  </data>
+  <data name="Status_FileError_PathTooLong_Text" xml:space="preserve">
+    <value>Windows kann einen Pfad dieser Länge nicht verarbeiten. Kürzen Sie die Namen der Ordner oder Dateien.</value>
+  </data>
+  <data name="Status_FileError_PathTooLong_Title" xml:space="preserve">
+    <value>Pfad zu lang</value>
+  </data>
+  <data name="Status_FileError_WholeOperation_Text" xml:space="preserve">
+    <value>Dieser Fehler betraf den gesamten Vorgang, nicht eine einzelne Datei.</value>
+  </data>
+  <data name="Status_FileError_WholeOperation_Title" xml:space="preserve">
+    <value>Gesamter Vorgang</value>
+  </data>
   <data name="Status_FilesProcessed" xml:space="preserve">
     <value>Dateien verarbeitet</value>
   </data>
@@ -1636,9 +1720,6 @@ Das Medium wird automatisch erkannt.</value>
   </data>
   <data name="Overview_ModeAndNext" xml:space="preserve">
     <value>{0} · Nächste Sicherung: {1}</value>
-  </data>
-  <data name="Overview_FailedFiles_Title" xml:space="preserve">
-    <value>Dateien, die nicht gesichert werden konnten</value>
   </data>
   <data name="Overview_FailedFiles_More" xml:space="preserve">
     <value>…und {0:N0} weitere. Das Ereignisprotokoll listet alle auf.</value>
