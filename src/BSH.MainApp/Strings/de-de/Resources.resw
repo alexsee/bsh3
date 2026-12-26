@@ -475,20 +475,29 @@ Diese Funktion ist derzeit nicht verfügbar, weil die Schnellvorschau nicht gefu
   <data name="MsgBox_Ftp_Unuccessful_Title" xml:space="preserve">
     <value>Verbindung zum FTP-Server nicht erfolgreich</value>
   </data>
-  <data name="MsgBox_LocalPath_Change_Move" xml:space="preserve">
-    <value>Verschieben</value>
+  <data name="ChangeBackupFolder_Title" xml:space="preserve">
+    <value>Sicherungsordner ändern</value>
   </data>
-  <data name="MsgBox_LocalPath_Change_Text" xml:space="preserve">
-    <value>Sie können den Speicherort der Sicherungen entweder übernehmen oder verschieben:
-
-Übernehmen: Sie haben den Pfad der Sicherungen bereits verschoben oder die Pfade haben sich geändert.
-Verschieben: Sie möchten die Sicherungen an einen anderen Pfad verschieben und BSH soll die Dateien verschieben.</value>
+  <data name="ChangeBackupFolder_Current" xml:space="preserve">
+    <value>Bisheriger Ordner</value>
   </data>
-  <data name="MsgBox_LocalPath_Change_Title" xml:space="preserve">
-    <value>Lokalen Pfad ändern</value>
+  <data name="ChangeBackupFolder_New" xml:space="preserve">
+    <value>Neuer Ordner</value>
   </data>
-  <data name="MsgBox_LocalPath_Change_Use" xml:space="preserve">
-    <value>Übernehmen</value>
+  <data name="ChangeBackupFolder_Question" xml:space="preserve">
+    <value>Wo befinden sich Ihre vorhandenen Sicherungen jetzt?</value>
+  </data>
+  <data name="ChangeBackupFolder_Move_Header" xml:space="preserve">
+    <value>Im bisherigen Ordner: verschieben</value>
+  </data>
+  <data name="ChangeBackupFolder_Move_Text" xml:space="preserve">
+    <value>Backup Service Home verschiebt alle Sicherungen in den neuen Ordner. Der neue Ordner muss leer sein.</value>
+  </data>
+  <data name="ChangeBackupFolder_Use_Header" xml:space="preserve">
+    <value>Bereits im neuen Ordner: übernehmen</value>
+  </data>
+  <data name="ChangeBackupFolder_Use_Text" xml:space="preserve">
+    <value>Wählen Sie dies, wenn Sie die Sicherungen selbst verschoben haben oder sich der Laufwerksbuchstabe oder Netzwerkpfad geändert hat. Es werden keine Dateien verschoben.</value>
   </data>
   <data name="MsgBox_MediaType_Change_Text" xml:space="preserve">
     <value>Vorhandene Sicherungen werden gelöscht.
@@ -1326,11 +1335,32 @@ Zwei Ordner mit demselben Namen können nicht zusammen gesichert werden, weil si
   <data name="Status_Hibernate" xml:space="preserve">
     <value>Ruhezustand</value>
   </data>
-  <data name="Status_InsufficientSpace_Text" xml:space="preserve">
-    <value>Das Sicherungsmedium verfügt nicht über ausreichend freien Speicherplatz für diesen Vorgang.</value>
+  <data name="InsufficientSpace_Title" xml:space="preserve">
+    <value>Zu wenig Speicherplatz</value>
   </data>
-  <data name="Status_InsufficientSpace_Title" xml:space="preserve">
-    <value>Nicht genügend Speicherplatz auf dem Sicherungsmedium</value>
+  <data name="InsufficientSpace_BackupLocation_Reason" xml:space="preserve">
+    <value>Die Sicherung wurde abgebrochen, weil am Sicherungsziel nicht genug Speicherplatz frei ist. Ihre neuesten Änderungen sind nicht gesichert.</value>
+  </data>
+  <data name="InsufficientSpace_BackupLocation_Advice" xml:space="preserve">
+    <value>Löschen Sie alte Sicherungen, um Platz zu schaffen, oder wechseln Sie in den Einstellungen zu einem größeren Laufwerk. Starten Sie die Sicherung danach erneut.</value>
+  </data>
+  <data name="InsufficientSpace_Computer_Reason" xml:space="preserve">
+    <value>Die Sicherung wurde abgebrochen, weil auf diesem Computer nicht genug Speicherplatz für temporäre Dateien frei ist. Ihre neuesten Änderungen sind nicht gesichert.</value>
+  </data>
+  <data name="InsufficientSpace_Computer_Advice" xml:space="preserve">
+    <value>Geben Sie Speicherplatz auf dem Windows-Laufwerk dieses Computers frei. Starten Sie die Sicherung danach erneut.</value>
+  </data>
+  <data name="InsufficientSpace_Required" xml:space="preserve">
+    <value>Für diese Sicherung benötigt</value>
+  </data>
+  <data name="InsufficientSpace_Free" xml:space="preserve">
+    <value>Am Sicherungsziel frei</value>
+  </data>
+  <data name="InsufficientSpace_About" xml:space="preserve">
+    <value>etwa {0}</value>
+  </data>
+  <data name="InsufficientSpace_Close" xml:space="preserve">
+    <value>Schließen</value>
   </data>
   <data name="Status_NoAction" xml:space="preserve">
     <value>Keine Aktion</value>

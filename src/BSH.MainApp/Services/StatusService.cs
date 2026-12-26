@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System.Collections.ObjectModel;
+using System.Globalization;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Jobs;
@@ -25,6 +26,9 @@ public class StatusService : IJobReport, IStatusService
     private RequestOverwriteResult lastFileOverwriteChoice = RequestOverwriteResult.None;
 
     private ActionType lastActionType = ActionType.Check;
+
+    // Null when no job reported that the backup location is full.
+    private long? requiredDiskSpaceBytes;
 
     public JobState JobState
     {
@@ -101,6 +105,7 @@ public class StatusService : IJobReport, IStatusService
     public void ReportAction(ActionType action, bool silent)
     {
         lastFileOverwriteChoice = RequestOverwriteResult.None;
+        requiredDiskSpaceBytes = null;
         lastActionType = action;
         NotifyObservers(x => x.ReportAction(action, silent));
     }
@@ -245,9 +250,16 @@ public class StatusService : IJobReport, IStatusService
         _ = presentationService.ShowFileExceptionsAsync(LastFilesException, lastActionType);
     }
 
+    public void ReportInsufficientDiskSpace(long requiredBytes)
+    {
+        requiredDiskSpaceBytes = requiredBytes;
+    }
+
     public async Task RequestShowErrorInsufficientDiskSpaceAsync()
     {
-        await this.presentationService.ShowErrorInsufficientDiskSpaceAsync();
+        _ = long.TryParse(configurationManager.FreeSpace, NumberStyles.Integer, CultureInfo.InvariantCulture, out var freeBytes);
+        await this.presentationService.ShowErrorInsufficientDiskSpaceAsync(
+            new DiskSpaceShortage(requiredDiskSpaceBytes.HasValue, requiredDiskSpaceBytes ?? 0, freeBytes));
     }
 
     private void ShowNotification(string title, string text, string action)

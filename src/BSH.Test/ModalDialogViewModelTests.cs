@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
+using BSH.MainApp.Models;
 using BSH.MainApp.ViewModels.Windows;
 using BSH.MainApp.Windows;
 using BSH.Test.Fakes;
@@ -42,6 +43,49 @@ public class ModalDialogViewModelTests
         {
             CultureInfo.CurrentCulture = previousCulture;
         }
+    }
+
+    [TestCase(true, 5000, 1000, true)]
+    [TestCase(true, 0, 1000, false)]
+    [TestCase(true, 5000, 0, false)]
+    [TestCase(true, 1000, 5000, false)]
+    [TestCase(false, 5000, 1000, false)]
+    public void InsufficientDiskSpace_ShowsSizesOnlyWhenTheyExplainTheError(bool locationFull, long required, long free, bool expected)
+    {
+        var viewModel = new InsufficientDiskSpaceViewModel(new DiskSpaceShortage(locationFull, required, free));
+
+        Assert.That(viewModel.HasSizes, Is.EqualTo(expected));
+        Assert.That(viewModel.IsBackupLocationFull, Is.EqualTo(locationFull));
+    }
+
+    [Test]
+    public async Task InsufficientDiskSpace_OnlyManageBackupsOpensTheBackups()
+    {
+        var shortage = new DiskSpaceShortage(true, 5000, 1000);
+        var manage = new InsufficientDiskSpaceViewModel(shortage);
+        var close = new InsufficientDiskSpaceViewModel(shortage);
+
+        manage.ManageBackupsCommand.Execute(null);
+        close.CloseCommand.Execute(null);
+
+        Assert.That(await manage.TaskCompletionSource.Task, Is.True);
+        Assert.That(await close.TaskCompletionSource.Task, Is.False);
+    }
+
+    [Test]
+    public async Task ChangeBackupFolder_EachChoiceCompletesWithItsAnswer()
+    {
+        var move = new ChangeBackupFolderViewModel(@"D:\Backups", @"E:\New");
+        var use = new ChangeBackupFolderViewModel(@"D:\Backups", @"E:\New");
+        var cancel = new ChangeBackupFolderViewModel(@"D:\Backups", @"E:\New");
+
+        move.MoveBackupsCommand.Execute(null);
+        use.UseFolderCommand.Execute(null);
+        cancel.CancelCommand.Execute(null);
+
+        Assert.That(await move.TaskCompletionSource.Task, Is.EqualTo(BackupFolderChange.MoveBackups));
+        Assert.That(await use.TaskCompletionSource.Task, Is.EqualTo(BackupFolderChange.UseFolder));
+        Assert.That(await cancel.TaskCompletionSource.Task, Is.EqualTo(BackupFolderChange.None));
     }
 
     [Test]

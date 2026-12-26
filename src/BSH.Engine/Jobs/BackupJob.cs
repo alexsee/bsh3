@@ -560,6 +560,8 @@ public class BackupJob : Job
             estimatedBytes,
             freeSpaceBytes);
 
+        // The error shows this value, and the one saved by the last job can be outdated.
+        configurationManager.FreeSpace = freeSpaceBytes.ToString(CultureInfo.InvariantCulture);
         ReportStatus(Resources.STATUS_CANCELLED_SHORT, Resources.STATUS_CANCELLED_ERROR);
         ReportInsufficientDiskSpace(estimatedBytes);
         await RequestShowErrorInsufficientDiskSpaceAsync();

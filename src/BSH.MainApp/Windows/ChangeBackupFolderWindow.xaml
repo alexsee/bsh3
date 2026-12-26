@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<winex:WindowEx xmlns:winex="using:WinUIEx"
+    x:Class="BSH.MainApp.Windows.ChangeBackupFolderWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:helpers="using:BSH.MainApp.Helpers"
+    xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Title="{helpers:ResourceString Name=ChangeBackupFolder_Title}"
+    TaskBarIcon="{StaticResource AppIcon}"
+    Height="460" Width="560" IsResizable="False" IsMaximizable="False" IsMinimizable="False">
+
+    <Grid x:Name="RootGrid" Background="{ThemeResource AppPageBackgroundBrush}" Loaded="RootGrid_Loaded">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <StackPanel Margin="30,24,30,20" Spacing="16">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <FontIcon FontSize="22" Glyph="&#xE8B7;" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+                <TextBlock VerticalAlignment="Center" FontSize="24" FontWeight="SemiBold" Text="{helpers:ResourceString Name=ChangeBackupFolder_Title}" />
+            </StackPanel>
+            <Grid ColumnSpacing="16" RowSpacing="4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{helpers:ResourceString Name=ChangeBackupFolder_Current}" />
+                <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.CurrentFolder}" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="1" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{helpers:ResourceString Name=ChangeBackupFolder_New}" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.NewFolder}" TextWrapping="Wrap" />
+            </Grid>
+            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{helpers:ResourceString Name=ChangeBackupFolder_Question}" TextWrapping="WrapWholeWords" />
+            <StackPanel Spacing="8">
+                <toolkit:SettingsCard IsClickEnabled="True"
+                                      Command="{x:Bind ViewModel.MoveBackupsCommand}"
+                                      Header="{helpers:ResourceString Name=ChangeBackupFolder_Move_Header}"
+                                      Description="{helpers:ResourceString Name=ChangeBackupFolder_Move_Text}">
+                    <toolkit:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE8DE;" />
+                    </toolkit:SettingsCard.HeaderIcon>
+                </toolkit:SettingsCard>
+                <toolkit:SettingsCard IsClickEnabled="True"
+                                      Command="{x:Bind ViewModel.UseFolderCommand}"
+                                      Header="{helpers:ResourceString Name=ChangeBackupFolder_Use_Header}"
+                                      Description="{helpers:ResourceString Name=ChangeBackupFolder_Use_Text}">
+                    <toolkit:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE8FB;" />
+                    </toolkit:SettingsCard.HeaderIcon>
+                </toolkit:SettingsCard>
+            </StackPanel>
+        </StackPanel>
+
+        <Grid Grid.Row="1" Background="{ThemeResource SolidBackgroundFillColorSecondaryBrush}" Padding="30,10" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+            <Button x:Name="CancelButton" MinWidth="100" HorizontalAlignment="Right" Command="{x:Bind ViewModel.CancelCommand}" Content="{helpers:ResourceString Name=MsgBox_Cancel}">
+                <Button.KeyboardAccelerators>
+                    <KeyboardAccelerator Key="Escape" />
+                </Button.KeyboardAccelerators>
+            </Button>
+        </Grid>
+    </Grid>
+</winex:WindowEx>

@@ -33,7 +33,12 @@ public interface IPresentationService
     Task<(bool, NewBackupViewModel)> ShowCreateBackupWindowAsync();
     Task<(bool, EditBackupViewModel)> ShowEditBackupWindowAsync(EditBackupViewModel backupViewModel);
     Task<bool> ShowDeleteBackupWindowAsync();
-    Task ShowErrorInsufficientDiskSpaceAsync();
+    Task ShowErrorInsufficientDiskSpaceAsync(DiskSpaceShortage shortage);
+
+    /// <summary>
+    /// Asks what happens to the existing backups when the backup folder changes.
+    /// </summary>
+    Task<BackupFolderChange> ShowChangeBackupFolderWindowAsync(string currentFolder, string newFolder);
     Task ShowFileExceptionsAsync(IReadOnlyCollection<FileExceptionEntry> files, ActionType action);
     Task ShowLastBackupFailedFilesAsync(LastBackupResult result);
     Task ShowMainWindowAsync();
