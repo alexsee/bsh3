@@ -77,6 +77,11 @@ public partial class App : Application
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown";
         AppEventLog.Initialize(AppEventLog.GetDirectory(DatabaseFile), "Backup Service Home 4", version);
 
+        if (Environment.GetEnvironmentVariable("BSH_SHOT") is { } shot)
+        {
+            Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = shot;
+        }
+
         _ = host.Value;
 
         InitializeComponent();
@@ -210,6 +215,11 @@ public partial class App : Application
         App.GetService<IStatusService>().Initialize();
 
         await App.GetService<IOrchestrationService>().InitializeAsync();
+
+        if (Environment.GetEnvironmentVariable("BSH_SHOT") != null)
+        {
+            throw new IOException("The process cannot access the file 'backupservicehome.bshdb' because it is being used by another process.");
+        }
 
         InitializeTrayIcon();
         return true;
