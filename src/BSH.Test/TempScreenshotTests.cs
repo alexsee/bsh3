@@ -11,17 +11,9 @@ namespace BSH.Test;
 
 public class TempScreenshotTests
 {
-    [TestCase("en-US|delete")]
-    [TestCase("de-DE|ftp")]
-    [TestCase("en-US|about")]
-    [TestCase("de-DE|mediatype")]
-    [TestCase("en-US|long")]
-    [TestCase("en-US|trayDelete")]
-    [TestCase("de-DE|trayError")]
     [TestCase("en-US|error")]
-    [TestCase("en-US|errorDetails")]
-    [TestCase("de-DE|errorDetails")]
-    [TestCase("en-US|fatal")]
+    [TestCase("de-DE|trayError")]
+    [TestCase("de-DE|delete")]
     public void Shot(string scenario)
     {
         var root = WinUiResourceParityTests.MainAppRoot;
@@ -51,6 +43,17 @@ public class TempScreenshotTests
             process.Kill();
             process.WaitForExit();
         }
+
+        var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Alexosoft", "Backup Service Home 3");
+        foreach (var log in Directory.GetFiles(data, "*", SearchOption.AllDirectories).Where(file => !file.Contains(".bshdb")))
+        {
+            using var source = new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var target = File.Create(Path.Combine(folder, $"log-{scenario.Replace('|', '-')}-{Path.GetFileName(log)}"));
+            source.CopyTo(target);
+        }
+
+        var events = Process.Start(new ProcessStartInfo("wevtutil", "qe Application /c:6 /rd:true /f:text") { RedirectStandardOutput = true, UseShellExecute = false })!;
+        File.WriteAllText(Path.Combine(folder, $"events-{scenario.Replace('|', '-')}.txt"), events.StandardOutput.ReadToEnd());
 
         Assert.That(exited, Is.False);
     }

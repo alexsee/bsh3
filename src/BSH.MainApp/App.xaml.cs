@@ -88,7 +88,7 @@ public partial class App : Application
         InitializeComponent();
 
         unhandledExceptionHandler = new UnhandledExceptionHandler(
-            askContinueAsync: static report => GetService<IPresentationService>().ShowUnexpectedErrorAsync(report),
+            askContinueAsync: AskContinueAfterUnhandledExceptionAsync,
             exitApplication: ExitAfterUnhandledException,
             showFatalError: NativeMessage.ShowFatalError);
 
@@ -122,6 +122,13 @@ public partial class App : Application
     {
         e.SetObserved();
         _ = unhandledExceptionHandler.HandleAsync(e.Exception);
+    }
+
+    private static Task<bool> AskContinueAfterUnhandledExceptionAsync(UnexpectedErrorReport report)
+    {
+        // WinUI ends the process if a window opens while it still reports the error. From another thread,
+        // the window opens after that.
+        return Task.Run(() => GetService<IPresentationService>().ShowUnexpectedErrorAsync(report));
     }
 
     private static void ExitAfterUnhandledException()
