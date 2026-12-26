@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using AutoUpdaterDotNET;
 using Brightbits.BSH.Engine.Runtime.Ports;
 using BSH.MainApp.Contracts.Services;
+using BSH.MainApp.Models;
 using BSH.MainApp.Services;
 using BSH.MainApp.ViewModels.Windows;
 using BSH.Test.Fakes;
@@ -296,7 +297,7 @@ public class ApplicationUpdateServiceTests
             this.dialogs = dialogs;
         }
 
-        public override Task<ContentDialogResult> ShowMessageBoxAsync(string title, string content, IList<IUICommand>? commands, uint defaultCommandIndex = 0, uint cancelCommandIndex = 1)
+        public override Task<ContentDialogResult> ShowMessageBoxAsync(string title, string content, IList<IUICommand>? commands, uint defaultCommandIndex = 0, uint cancelCommandIndex = 1, MessageSeverity severity = MessageSeverity.Information)
         {
             dialogs.Add((title, content));
             return Task.FromResult(ContentDialogResult.None);

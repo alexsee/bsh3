@@ -81,7 +81,8 @@ public sealed class WinUIJobSessionPresenter : IJobSessionPresenter
         return presentationService.ShowMessageBoxAsync(
             "MSG_TASK_RUNNING_TITLE".GetLocalizedOrKey(),
             "MSG_TASK_RUNNING_TEXT".GetLocalizedOrKey(),
-            null);
+            null,
+            severity: MessageSeverity.Warning);
     }
 
     public Task ShowErrorDeviceNotReadyAsync()
@@ -89,7 +90,8 @@ public sealed class WinUIJobSessionPresenter : IJobSessionPresenter
         return presentationService.ShowMessageBoxAsync(
             "MSG_BACKUP_DEVICE_NOT_READY_TITLE".GetLocalizedOrKey(),
             "MSG_BACKUP_DEVICE_NOT_READY_TEXT".GetLocalizedOrKey(),
-            null);
+            null,
+            severity: MessageSeverity.Warning);
     }
 
     public Task ShowErrorPasswordRequiredAsync()
@@ -97,7 +99,8 @@ public sealed class WinUIJobSessionPresenter : IJobSessionPresenter
         return presentationService.ShowMessageBoxAsync(
             "Password_Required_Title".GetLocalizedOrKey(),
             "Password_Required_Text".GetLocalizedOrKey(),
-            null);
+            null,
+            severity: MessageSeverity.Warning);
     }
 
     public async Task<JobSessionPasswordRequest> RequestPasswordAsync(ActionType action)

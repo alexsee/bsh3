@@ -12,7 +12,8 @@ public enum OverviewSeverity
     Paused,
     Warning,
     Error,
-    NotConfigured
+    NotConfigured,
+    Information
 }
 
 /// <summary>

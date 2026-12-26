@@ -695,7 +695,7 @@ public class SettingsViewModelTests
 
         public override Task<string?> RequestNewPasswordAsync() => Task.FromResult(Password);
 
-        public override Task<ContentDialogResult> ShowMessageBoxAsync(string title, string content, IList<IUICommand>? commands, uint defaultCommandIndex = 0, uint cancelCommandIndex = 1)
+        public override Task<ContentDialogResult> ShowMessageBoxAsync(string title, string content, IList<IUICommand>? commands, uint defaultCommandIndex = 0, uint cancelCommandIndex = 1, MessageSeverity severity = MessageSeverity.Information)
         {
             MessageBoxCalls++;
             LastMessage = content;
