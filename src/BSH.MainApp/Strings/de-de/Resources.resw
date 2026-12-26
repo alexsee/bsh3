@@ -592,16 +592,16 @@ Wenn Sie die vorhandenen Sicherungen auf dem alten Medium behalten und auf einem
     <value>Fortsetzen</value>
   </data>
   <data name="Password_Backup_Text" xml:space="preserve">
-    <value>Eine Sicherung ist startbereit. Ihre Sicherungen sind verschlüsselt, daher wird Ihr Kennwort benötigt.</value>
+    <value>Um die Sicherung zu starten, geben Sie das Kennwort für Ihre verschlüsselten Sicherungen ein.</value>
   </data>
   <data name="Password_Restore_Text" xml:space="preserve">
-    <value>Ihre Sicherungen sind verschlüsselt. Mit Ihrem Kennwort können die Dateien wiederhergestellt werden.</value>
+    <value>Um Ihre Dateien wiederherzustellen, geben Sie das Kennwort für Ihre verschlüsselten Sicherungen ein.</value>
   </data>
   <data name="Password_Preview_Text" xml:space="preserve">
-    <value>Ihre Sicherungen sind verschlüsselt. Mit Ihrem Kennwort kann die Datei geöffnet werden.</value>
+    <value>Um diese Datei zu öffnen, geben Sie das Kennwort für Ihre verschlüsselten Sicherungen ein.</value>
   </data>
   <data name="Password_RemoveEncryption_Text" xml:space="preserve">
-    <value>Ihre Sicherungen sind verschlüsselt. Mit Ihrem Kennwort kann die Verschlüsselung entfernt werden.</value>
+    <value>Um die Verschlüsselung zu entfernen, geben Sie das Kennwort für Ihre Sicherungen ein.</value>
   </data>
   <data name="Password_New_Title" xml:space="preserve">
     <value>Kennwort festlegen</value>

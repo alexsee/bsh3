@@ -592,16 +592,16 @@ To keep the existing backups on the old medium and continue on a new one, use th
     <value>Continue</value>
   </data>
   <data name="Password_Backup_Text" xml:space="preserve">
-    <value>A backup is ready to start. Your backups are encrypted, so it needs your password.</value>
+    <value>To start the backup, enter the password for your encrypted backups.</value>
   </data>
   <data name="Password_Restore_Text" xml:space="preserve">
-    <value>Your backups are encrypted. The files can be restored with your password.</value>
+    <value>To restore your files, enter the password for your encrypted backups.</value>
   </data>
   <data name="Password_Preview_Text" xml:space="preserve">
-    <value>Your backups are encrypted. The file can be opened with your password.</value>
+    <value>To open this file, enter the password for your encrypted backups.</value>
   </data>
   <data name="Password_RemoveEncryption_Text" xml:space="preserve">
-    <value>Your backups are encrypted. The encryption can be removed with your password.</value>
+    <value>To remove the encryption, enter the password for your backups.</value>
   </data>
   <data name="Password_New_Title" xml:space="preserve">
     <value>Choose a password</value>

@@ -15,7 +15,7 @@ public class TempScreenshotTests
     [TestCase("de-DE|Backup|tray")]
     [TestCase("en-US|wrong|open")]
     [TestCase("de-DE|new|open")]
-    [TestCase("de-DE|Modify|open")]
+    [TestCase("en-US|Modify|open")]
     [TestCase("en-US|required|tray")]
     public void Shot(string scenario)
     {
