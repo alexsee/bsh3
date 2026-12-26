@@ -1,3 +1,4 @@
+#pragma warning disable BSH0013
 using System;
 using System.Diagnostics;
 using System.Drawing;
