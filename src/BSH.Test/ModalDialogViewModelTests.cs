@@ -3,6 +3,8 @@
 
 using System;
 using System.Globalization;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
@@ -158,6 +160,35 @@ public class ModalDialogViewModelTests
 
         Assert.That(viewModel.HasSourceFolders, Is.False);
         Assert.That(viewModel.SelectedSourceFolders, Is.Empty);
+        Assert.That(viewModel.StartBackupCommand.CanExecute(null), Is.True);
+    }
+
+    [Test]
+    public void NewBackup_SelectAllReflectsAndChangesEverySourceFolder()
+    {
+        var viewModel = CreateNewBackupViewModel(string.Join("|", Enumerable.Range(1, 50).Select(i => $@"C:\Folder{i}")));
+        Assert.That(viewModel.AreAllSourceFoldersSelected, Is.True);
+
+        viewModel.SourceFolders[10].IsSelected = false;
+        Assert.That(viewModel.AreAllSourceFoldersSelected, Is.Null);
+
+        viewModel.AreAllSourceFoldersSelected = null;
+        Assert.That(viewModel.SourceFolders.Count(folder => folder.IsSelected), Is.EqualTo(49));
+
+        var changes = new List<string>();
+        viewModel.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+
+        viewModel.AreAllSourceFoldersSelected = false;
+        Assert.That(viewModel.SelectedSourceFolders, Is.Empty);
+        Assert.That(viewModel.StartBackupCommand.CanExecute(null), Is.False);
+        Assert.That(changes, Is.EqualTo(new[]
+        {
+            nameof(NewBackupViewModel.AreAllSourceFoldersSelected),
+            nameof(NewBackupViewModel.SourceFolderSelectionText)
+        }));
+
+        viewModel.AreAllSourceFoldersSelected = true;
+        Assert.That(viewModel.SourceFolders.All(folder => folder.IsSelected), Is.True);
         Assert.That(viewModel.StartBackupCommand.CanExecute(null), Is.True);
     }
 

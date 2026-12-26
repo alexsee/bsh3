@@ -283,11 +283,17 @@ Diese Funktion ist derzeit nicht verfügbar, weil die Schnellvorschau nicht gefu
   <data name="CreateBackup_Help_Title" xml:space="preserve">
     <value>Geben Sie den Titel für Ihre Sicherung ein</value>
   </data>
+  <data name="CreateBackup_SelectAllSourceFolders" xml:space="preserve">
+    <value>Alle auswählen</value>
+  </data>
   <data name="CreateBackup_ShutdownAfter" xml:space="preserve">
     <value>Computer nach Abschluss herunterfahren</value>
   </data>
   <data name="CreateBackup_SourceFoldersLabel" xml:space="preserve">
     <value>Quellordner:</value>
+  </data>
+  <data name="CreateBackup_SourceFoldersSelected" xml:space="preserve">
+    <value>{0} von {1} ausgewählt</value>
   </data>
   <data name="CreateBackup_Title" xml:space="preserve">
     <value>Sicherung erstellen</value>
