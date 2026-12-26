@@ -1,6 +1,7 @@
 ﻿// Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Contracts;
@@ -37,6 +38,10 @@ using Serilog;
 
 namespace BSH.MainApp;
 
+/// <summary>
+/// Starts the app and shows unexpected errors. Unit tests cannot start a second WinUI application.
+/// </summary>
+[ExcludeFromCodeCoverage]
 public partial class App : Application
 {
     // Built on first GetService call. WinUI can raise OnLaunched before App() assigns fields.
