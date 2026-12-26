@@ -14,9 +14,9 @@ namespace BSH.MainApp.ViewModels.Windows;
 /// </summary>
 public partial class MessageViewModel : ObservableObject
 {
-    private readonly IUICommand defaultCommand;
-    private readonly IUICommand? secondaryCommand;
-    private readonly IUICommand? cancelCommand;
+    private readonly IUICommand defaultChoice;
+    private readonly IUICommand? secondaryChoice;
+    private readonly IUICommand? cancelChoice;
 
     public MessageViewModel(
         string title,
@@ -36,11 +36,11 @@ public partial class MessageViewModel : ObservableObject
         Severity = severity;
 
         commands ??= [];
-        defaultCommand = commands.ElementAtOrDefault((int)defaultCommandIndex)
+        defaultChoice = commands.ElementAtOrDefault((int)defaultCommandIndex)
             ?? commands.FirstOrDefault()
             ?? new UICommand("MsgBox_OK".GetLocalizedOrKey());
-        cancelCommand = commands.ElementAtOrDefault((int)cancelCommandIndex);
-        secondaryCommand = commands.FirstOrDefault(command => command != defaultCommand && command != cancelCommand);
+        cancelChoice = commands.ElementAtOrDefault((int)cancelCommandIndex);
+        secondaryChoice = commands.FirstOrDefault(command => command != defaultChoice && command != cancelChoice);
     }
 
     public TaskCompletionSource<ContentDialogResult> TaskCompletionSource { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -59,15 +59,15 @@ public partial class MessageViewModel : ObservableObject
         _ => OverviewSeverity.Information
     };
 
-    public string DefaultText => defaultCommand.Label;
+    public string DefaultText => defaultChoice.Label;
 
-    public string? SecondaryText => secondaryCommand?.Label;
+    public string? SecondaryText => secondaryChoice?.Label;
 
-    public bool HasSecondary => secondaryCommand != null;
+    public bool HasSecondary => secondaryChoice != null;
 
-    public string? CancelText => cancelCommand?.Label;
+    public string? CancelText => cancelChoice?.Label;
 
-    public bool HasCancel => cancelCommand != null;
+    public bool HasCancel => cancelChoice != null;
 
     public string ErrorText { get; private init; } = "";
 
@@ -106,9 +106,9 @@ public partial class MessageViewModel : ObservableObject
     {
         var command = result switch
         {
-            ContentDialogResult.Primary => defaultCommand,
-            ContentDialogResult.Secondary => secondaryCommand,
-            _ => cancelCommand
+            ContentDialogResult.Primary => defaultChoice,
+            ContentDialogResult.Secondary => secondaryChoice,
+            _ => cancelChoice
         };
 
         command?.Invoked?.Invoke(command);
