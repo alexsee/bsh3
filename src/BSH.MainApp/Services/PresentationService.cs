@@ -12,6 +12,7 @@ using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
 using BSH.MainApp.Contracts.Services;
+using BSH.MainApp.Helpers;
 using BSH.MainApp.Models;
 using BSH.MainApp.ViewModels;
 using BSH.MainApp.ViewModels.Windows;
@@ -163,10 +164,7 @@ public class PresentationService : IPresentationService
         return await App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
         {
             var requestPasswordWindow = new RequestPasswordWindow();
-            requestPasswordWindow.XamlRoot = App.MainWindow.Content.XamlRoot;
-
-            var result = await requestPasswordWindow.ShowAsync();
-            if (result == ContentDialogResult.Primary)
+            if (await requestPasswordWindow.ShowDialogAsync())
             {
                 return (requestPasswordWindow.ViewModel.Password, requestPasswordWindow.ViewModel.Persist ?? false);
             }
@@ -290,6 +288,14 @@ public class PresentationService : IPresentationService
         return await App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
         {
             ValidateCommands(commands);
+
+            // A dialog inside a hidden main window can't be seen or answered, and the job would wait for it.
+            if (commands == null && !App.MainWindow.IsOnScreen())
+            {
+                await Task.Run(() => NativeMessage.Show(title, content));
+                return ContentDialogResult.Primary;
+            }
+
             var (defaultCommand, secondaryCommand, cancelCommand) = ResolveCommands(commands, defaultCommandIndex, cancelCommandIndex);
             var dialog = BuildDialog(title, content, defaultCommand, secondaryCommand, cancelCommand);
             var result = await dialog.ShowAsync();

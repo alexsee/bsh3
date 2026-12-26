@@ -110,6 +110,37 @@ public class ModalDialogViewModelTests
     }
 
     [Test]
+    public async Task PasswordConfirm_CompletesWaitAsConfirmed()
+    {
+        var viewModel = new RequestPasswordViewModel();
+
+        viewModel.ConfirmCommand.Execute(null);
+        viewModel.OnWindowClosed();
+
+        Assert.That(await viewModel.TaskCompletionSource.Task, Is.True);
+    }
+
+    [Test]
+    public async Task PasswordCancel_CompletesWaitAsCanceled()
+    {
+        var viewModel = new RequestPasswordViewModel();
+
+        viewModel.CancelCommand.Execute(null);
+
+        Assert.That(await viewModel.TaskCompletionSource.Task, Is.False);
+    }
+
+    [Test]
+    public async Task PasswordWindowClosed_CompletesWaitAsCanceled()
+    {
+        var viewModel = new RequestPasswordViewModel();
+
+        viewModel.OnWindowClosed();
+
+        Assert.That(await viewModel.TaskCompletionSource.Task, Is.False);
+    }
+
+    [Test]
     public async Task FilterWindowClosed_CompletesWaitAsCanceled()
     {
         var viewModel = new FilterViewModel(new FakeConfigurationManager());
