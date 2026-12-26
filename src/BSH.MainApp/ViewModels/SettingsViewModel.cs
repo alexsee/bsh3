@@ -12,6 +12,7 @@ using Brightbits.BSH.Engine.Storage;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Contracts.ViewModels;
 using BSH.MainApp.Helpers;
+using BSH.MainApp.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml;
@@ -315,21 +316,27 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
             return;
         }
 
-        await this.presentationController.ShowMessageBoxAsync(
-            "MsgBox_LocalPath_Change_Title".GetLocalizedOrKey(),
-            "MsgBox_LocalPath_Change_Text".GetLocalizedOrKey(),
-            [
-                new UICommand("MsgBox_LocalPath_Change_Use".GetLocalizedOrKey(), async (x) =>
-                {
-                    await UseLocalPathAsync(folder.Path);
-                }),
-                new UICommand("MsgBox_LocalPath_Change_Move".GetLocalizedOrKey(), async (x) =>
-                {
-                    await MoveExistingLocalBackupDataAsync(folder.Path);
-                }),
-                new UICommand("MsgBox_Cancel".GetLocalizedOrKey())
-            ],
-            cancelCommandIndex: 2);
+        await ChangeBackupFolderAsync(folder.Path);
+    }
+
+    /// <summary>
+    /// Asks whether to move the existing backups to the new folder, and applies the answer.
+    /// </summary>
+    public async Task ChangeBackupFolderAsync(string newFolderPath)
+    {
+        // Without a current folder there are no backups to move.
+        var change = string.IsNullOrWhiteSpace(LocalDevicePath)
+            ? BackupFolderChange.UseFolder
+            : await this.presentationController.ShowChangeBackupFolderWindowAsync(LocalDevicePath, newFolderPath);
+
+        if (change == BackupFolderChange.UseFolder)
+        {
+            await UseLocalPathAsync(newFolderPath);
+        }
+        else if (change == BackupFolderChange.MoveBackups)
+        {
+            await MoveExistingLocalBackupDataAsync(newFolderPath);
+        }
     }
 
     public async Task ChangeSelectedMediaTypeAsync(MediaType newValue)

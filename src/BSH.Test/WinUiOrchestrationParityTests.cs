@@ -560,6 +560,7 @@ public class WinUiOrchestrationParityTests
         public void ReportState(JobState jobState) => JobState = jobState;
         public void ReportStatus(string title, string text) { }
         public Task<RequestOverwriteResult> RequestOverwrite(FileTableRow localFile, FileTableRow remoteFile) => Task.FromResult(RequestOverwriteResult.None);
+        public void ReportInsufficientDiskSpace(long requiredBytes) { }
         public Task RequestShowErrorInsufficientDiskSpaceAsync() => Task.CompletedTask;
         public void SetSystemStatus(SystemStatus status) => SystemStatus = status;
         public void ShowExceptionDialog() { }

@@ -478,20 +478,29 @@ This feature is currently not available because the quick preview could not be f
   <data name="MsgBox_Ftp_Unuccessful_Title" xml:space="preserve">
     <value>Connection to FTP Server unsuccessful</value>
   </data>
-  <data name="MsgBox_LocalPath_Change_Move" xml:space="preserve">
-    <value>Move</value>
+  <data name="ChangeBackupFolder_Title" xml:space="preserve">
+    <value>Change backup folder</value>
   </data>
-  <data name="MsgBox_LocalPath_Change_Text" xml:space="preserve">
-    <value>You can decide to either use or move the location of the backups:
-
-Use: You already moved the path to the backups or the paths have changed.
-Move: You want to move the backups to a different path and want BSH to move the files.</value>
+  <data name="ChangeBackupFolder_Current" xml:space="preserve">
+    <value>Current folder</value>
   </data>
-  <data name="MsgBox_LocalPath_Change_Title" xml:space="preserve">
-    <value>Change local path</value>
+  <data name="ChangeBackupFolder_New" xml:space="preserve">
+    <value>New folder</value>
   </data>
-  <data name="MsgBox_LocalPath_Change_Use" xml:space="preserve">
-    <value>Use</value>
+  <data name="ChangeBackupFolder_Question" xml:space="preserve">
+    <value>Where are your existing backups now?</value>
+  </data>
+  <data name="ChangeBackupFolder_Move_Header" xml:space="preserve">
+    <value>In the current folder: move them</value>
+  </data>
+  <data name="ChangeBackupFolder_Move_Text" xml:space="preserve">
+    <value>Backup Service Home moves all backups to the new folder. The new folder must be empty.</value>
+  </data>
+  <data name="ChangeBackupFolder_Use_Header" xml:space="preserve">
+    <value>Already in the new folder: use it</value>
+  </data>
+  <data name="ChangeBackupFolder_Use_Text" xml:space="preserve">
+    <value>Choose this if you moved the backups yourself or if the drive letter or network path has changed. No files are moved.</value>
   </data>
   <data name="MsgBox_MediaType_Change_Text" xml:space="preserve">
     <value>Existing backups will be deleted.
@@ -1302,11 +1311,32 @@ Two folders with the same name can't be backed up together, because their files 
   <data name="Status_Hibernate" xml:space="preserve">
     <value>Hibernate</value>
   </data>
-  <data name="Status_InsufficientSpace_Text" xml:space="preserve">
-    <value>The backup medium does not have enough free space for this operation.</value>
+  <data name="InsufficientSpace_Title" xml:space="preserve">
+    <value>Not enough disk space</value>
   </data>
-  <data name="Status_InsufficientSpace_Title" xml:space="preserve">
-    <value>Insufficient Storage Space on Backup Medium</value>
+  <data name="InsufficientSpace_BackupLocation_Reason" xml:space="preserve">
+    <value>The backup was stopped because the backup location does not have enough free space. Your latest changes are not backed up.</value>
+  </data>
+  <data name="InsufficientSpace_BackupLocation_Advice" xml:space="preserve">
+    <value>Delete old backups to free up space, or switch to a larger drive in the settings. Then start the backup again.</value>
+  </data>
+  <data name="InsufficientSpace_Computer_Reason" xml:space="preserve">
+    <value>The backup was stopped because this computer does not have enough free space for temporary files. Your latest changes are not backed up.</value>
+  </data>
+  <data name="InsufficientSpace_Computer_Advice" xml:space="preserve">
+    <value>Free up space on the Windows drive of this computer. Then start the backup again.</value>
+  </data>
+  <data name="InsufficientSpace_Required" xml:space="preserve">
+    <value>Needed for this backup</value>
+  </data>
+  <data name="InsufficientSpace_Free" xml:space="preserve">
+    <value>Free at the backup location</value>
+  </data>
+  <data name="InsufficientSpace_About" xml:space="preserve">
+    <value>about {0}</value>
+  </data>
+  <data name="InsufficientSpace_Close" xml:space="preserve">
+    <value>Close</value>
   </data>
   <data name="Status_NoAction" xml:space="preserve">
     <value>No action</value>

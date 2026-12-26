@@ -25,8 +25,23 @@ public static class WindowPlacementExtensions
         }
     }
 
+    /// <summary>
+    /// Returns false while the window is hidden in the tray or minimized.
+    /// </summary>
+    public static bool IsOnScreen(this WindowEx window)
+    {
+        return window.AppWindow.IsVisible && !IsMinimized(window);
+    }
+
     public static void CenterOnMainWindow(this WindowEx window)
     {
+        // Windows moves a minimized window far outside the screen.
+        if (IsMinimized(App.MainWindow))
+        {
+            window.CenterOnScreen();
+            return;
+        }
+
         var mainWindow = App.MainWindow.AppWindow;
         var mainPosition = mainWindow.Position;
         var mainSize = mainWindow.Size;
@@ -35,6 +50,11 @@ public static class WindowPlacementExtensions
         window.AppWindow.Move(new PointInt32(
             mainPosition.X + ((mainSize.Width - windowSize.Width) / 2),
             mainPosition.Y + ((mainSize.Height - windowSize.Height) / 2)));
+    }
+
+    private static bool IsMinimized(WindowEx window)
+    {
+        return window.AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized };
     }
 
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]

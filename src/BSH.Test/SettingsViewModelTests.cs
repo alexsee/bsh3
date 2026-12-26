@@ -429,6 +429,38 @@ public class SettingsViewModelTests
         Assert.That(harness.PresentationService.MessageBoxCalls, Is.Zero);
     }
 
+    [TestCase(BackupFolderChange.MoveBackups, 1, @"E:\New")]
+    [TestCase(BackupFolderChange.UseFolder, 0, @"E:\New")]
+    [TestCase(BackupFolderChange.None, 0, @"D:\Backups")]
+    public async Task SelectingANewFolder_AppliesTheAnswerForTheExistingBackups(BackupFolderChange answer, int expectedMoves, string expectedFolder)
+    {
+        var configuration = CreateLocalConfiguration();
+        var harness = CreateHarness(configuration);
+        harness.PresentationService.FolderChange = answer;
+        harness.ViewModel.OnNavigatedTo(null);
+
+        await harness.ViewModel.ChangeBackupFolderAsync(@"E:\New");
+
+        Assert.That(harness.PresentationService.FolderQuestions, Is.EqualTo(new[] { (@"D:\Backups", @"E:\New") }));
+        Assert.That(harness.SwitchStorageService.MoveCalls, Is.EqualTo(expectedMoves));
+        Assert.That(configuration.BackupFolder, Is.EqualTo(expectedFolder));
+    }
+
+    [Test]
+    public async Task SelectingTheFirstFolder_DoesNotAskAboutExistingBackups()
+    {
+        var configuration = CreateLocalConfiguration();
+        configuration.BackupFolder = "";
+        var harness = CreateHarness(configuration);
+        harness.ViewModel.OnNavigatedTo(null);
+
+        await harness.ViewModel.ChangeBackupFolderAsync(@"E:\New");
+
+        Assert.That(harness.PresentationService.FolderQuestions, Is.Empty);
+        Assert.That(harness.SwitchStorageService.MoveCalls, Is.Zero);
+        Assert.That(configuration.BackupFolder, Is.EqualTo(@"E:\New"));
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public async Task ChangingTheLocalFolder_WhileAJobIsRunning_ChangesNothingAndTellsTheUser(bool move)
@@ -692,6 +724,14 @@ public class SettingsViewModelTests
         public int MessageBoxCalls { get; private set; }
         public string? LastMessage { get; private set; }
         public string? Password { get; set; }
+        public BackupFolderChange FolderChange { get; set; }
+        public List<(string Current, string New)> FolderQuestions { get; } = [];
+
+        public override Task<BackupFolderChange> ShowChangeBackupFolderWindowAsync(string currentFolder, string newFolder)
+        {
+            FolderQuestions.Add((currentFolder, newFolder));
+            return Task.FromResult(FolderChange);
+        }
 
         public override Task<(string? password, bool persist)> RequestPasswordAsync() => Task.FromResult((Password, false));
 
@@ -807,8 +847,11 @@ public class SettingsViewModelTests
             return Task.CompletedTask;
         }
 
+        public int MoveCalls { get; private set; }
+
         public Task MoveBackupFolderAsync(string newFolder, Action<IConfigurationManager> applyTarget)
         {
+            MoveCalls++;
             return MoveFailure != null ? Task.FromException(MoveFailure) : ChangeTargetAsync(applyTarget);
         }
     }

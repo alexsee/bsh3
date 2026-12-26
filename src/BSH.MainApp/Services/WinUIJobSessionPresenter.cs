@@ -147,5 +147,7 @@ public sealed class WinUIJobSessionPresenter : IJobSessionPresenter
         return RequestOverwriteResult.NoOverwrite;
     }
 
+    public void ReportInsufficientDiskSpace(long requiredBytes) => statusService.ReportInsufficientDiskSpace(requiredBytes);
+
     public Task RequestShowErrorInsufficientDiskSpaceAsync() => statusService.RequestShowErrorInsufficientDiskSpaceAsync();
 }

@@ -735,6 +735,7 @@ public class BackupTests
 
         Assert.That(observer.ReportedStates, Does.Contain(JobState.ERROR));
         Assert.That(observer.InsufficientDiskSpaceCalls, Is.EqualTo(1));
+        Assert.That(configurationManager.FreeSpace, Is.EqualTo("1000"), "the error shows this value");
         Assert.That(storage.CopyFileToStorageCalls, Is.EqualTo(0));
         Assert.That(storage.DeletedDirectories, Is.Empty);
         Assert.That(configurationManager.LastVersionDate, Is.Null.Or.Empty);

@@ -44,7 +44,9 @@ public class FakePresentationService : IPresentationService
 
     public virtual Task<bool> ShowDeleteBackupWindowAsync() => Task.FromResult(false);
 
-    public virtual Task ShowErrorInsufficientDiskSpaceAsync() => Task.CompletedTask;
+    public virtual Task ShowErrorInsufficientDiskSpaceAsync(DiskSpaceShortage shortage) => Task.CompletedTask;
+
+    public virtual Task<BackupFolderChange> ShowChangeBackupFolderWindowAsync(string currentFolder, string newFolder) => Task.FromResult(BackupFolderChange.None);
 
     public virtual Task ShowFileExceptionsAsync(IReadOnlyCollection<FileExceptionEntry> files, ActionType action) => Task.CompletedTask;
 

@@ -800,6 +800,8 @@ public class JobSessionRunnerTests
             Assert.That(presenter.InsufficientDiskSpaceErrors, Is.EqualTo(1));
             Assert.That(presenter.ReportedStates[^1], Is.EqualTo(JobState.ERROR));
         }
+
+        Assert.That(presenter.RequiredBytesWhenShown, Is.EqualTo(5000));
     }
 
     [TestCase(false)]
@@ -968,7 +970,7 @@ public class JobSessionRunnerTests
     private sealed class JobReportStub : IJobSessionPresenter
     {
         public Action<JobState> OnReportState { get; set; }
-        public void ReportAction(ActionType action, bool silent) { }
+        public void ReportAction(ActionType action, bool silent) => requiredBytes = 0;
         public void ReportState(JobState jobState)
         {
             ReportedStates.Add(jobState);
@@ -988,8 +990,14 @@ public class JobSessionRunnerTests
         public Task RequestShowErrorInsufficientDiskSpaceAsync()
         {
             InsufficientDiskSpaceErrors++;
+            RequiredBytesWhenShown = requiredBytes;
             return Task.CompletedTask;
         }
+
+        public void ReportInsufficientDiskSpace(long requiredBytes) => this.requiredBytes = requiredBytes;
+
+        private long requiredBytes;
+        public long RequiredBytesWhenShown { get; private set; }
 
         public int InsufficientDiskSpaceErrors { get; private set; }
 
