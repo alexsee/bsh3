@@ -1,6 +1,8 @@
 // Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
+using System.Reflection;
+using BSH.MainApp.Models;
 using Serilog;
 
 namespace BSH.MainApp.Services;
@@ -10,53 +12,30 @@ namespace BSH.MainApp.Services;
 /// </summary>
 public sealed class UnhandledExceptionHandler
 {
-    private readonly Func<string, string, Task<bool>> askContinueAsync;
+    private readonly Func<UnexpectedErrorReport, Task<bool>> askContinueAsync;
     private readonly Action exitApplication;
+    private readonly Action<string, string> showFatalError;
     private readonly Action<Exception> logError;
     private readonly Action flushLogs;
     private int isPresenting;
 
     public UnhandledExceptionHandler(
-        Func<string, string, Task<bool>> askContinueAsync,
+        Func<UnexpectedErrorReport, Task<bool>> askContinueAsync,
         Action exitApplication,
+        Action<string, string> showFatalError,
         Action<Exception>? logError = null,
         Action? flushLogs = null)
     {
         this.askContinueAsync = askContinueAsync;
         this.exitApplication = exitApplication;
+        this.showFatalError = showFatalError;
         this.logError = logError ?? DefaultLog;
         this.flushLogs = flushLogs ?? Log.CloseAndFlush;
     }
 
-    public Task HandleAsync(Exception? exception, string? preferredMessage = null) =>
-        PresentAsync(exception, preferredMessage, exitIfShowFails: true);
-
-    public void HandleTerminating(Exception? exception)
+    public async Task HandleAsync(Exception? exception, string? preferredMessage = null)
     {
-        try
-        {
-            PresentAsync(exception, preferredMessage: null, exitIfShowFails: false)
-                .GetAwaiter()
-                .GetResult();
-        }
-        catch (Exception ex)
-        {
-            // Best-effort surface during process teardown.
-            Log.Warning(ex, "UnhandledExceptionHandler.HandleTerminating ignored an exception.");
-        }
-        finally
-        {
-            flushLogs();
-        }
-    }
-
-    private async Task PresentAsync(Exception? exception, string? preferredMessage, bool exitIfShowFails)
-    {
-        var resolved = exception ?? new InvalidOperationException(
-            string.IsNullOrWhiteSpace(preferredMessage)
-                ? "Unhandled_NoExceptionDetails".GetLocalizedOrKey()
-                : preferredMessage);
-
+        var resolved = Resolve(exception, preferredMessage);
         logError(resolved);
 
         if (Interlocked.Exchange(ref isPresenting, 1) == 1)
@@ -66,20 +45,17 @@ public sealed class UnhandledExceptionHandler
 
         try
         {
-            var continueRunning = await askContinueAsync(
-                "Unhandled_Title".GetLocalizedOrKey(),
-                BuildContent(resolved, preferredMessage));
-            if (!continueRunning)
+            if (!await askContinueAsync(CreateReport(resolved, preferredMessage)))
             {
                 exitApplication();
             }
         }
-        catch
+        catch (Exception ex)
         {
-            if (exitIfShowFails)
-            {
-                exitApplication();
-            }
+            // Without a window, the app would disappear without an explanation.
+            logError(ex);
+            TryShowFatalError(resolved);
+            exitApplication();
         }
         finally
         {
@@ -87,64 +63,47 @@ public sealed class UnhandledExceptionHandler
         }
     }
 
-    private static string BuildContent(Exception exception, string? preferredMessage)
+    /// <summary>
+    /// Windows ends the process after this call, so there is nothing to choose. A WinUI window would never
+    /// appear if the failed thread is the UI thread.
+    /// </summary>
+    public void HandleTerminating(Exception? exception)
     {
-        var message = !string.IsNullOrWhiteSpace(preferredMessage)
-            ? preferredMessage
-            : GetMessage(exception);
-        var source = string.IsNullOrWhiteSpace(exception.Source)
-            ? "Unhandled_Unknown".GetLocalizedOrKey()
-            : exception.Source;
-        var stackTrace = GetStackTrace(exception);
-
-        return
-            "Unhandled_BodyIntro".GetLocalizedOrKey() +
-            Environment.NewLine +
-            Environment.NewLine +
-            "Unhandled_MessageLabel".GetLocalizedOrKey() + " " + message +
-            Environment.NewLine +
-            "Unhandled_SourceLabel".GetLocalizedOrKey() + " " + source +
-            Environment.NewLine +
-            Environment.NewLine +
-            stackTrace;
-    }
-
-    private static string GetMessage(Exception exception)
-    {
-        if (exception is AggregateException aggregate)
+        try
         {
-            var innerMessages = aggregate.Flatten().InnerExceptions
-                .Select(inner => inner.Message)
-                .Where(message => !string.IsNullOrWhiteSpace(message))
-                .Distinct()
-                .ToArray();
-
-            if (innerMessages.Length > 0)
-            {
-                return string.Join(Environment.NewLine, innerMessages);
-            }
+            var resolved = Resolve(exception, preferredMessage: null);
+            logError(resolved);
+            TryShowFatalError(resolved);
         }
-
-        return string.IsNullOrWhiteSpace(exception.Message)
-            ? "Unhandled_NoMessage".GetLocalizedOrKey()
-            : exception.Message;
-    }
-
-    private static string GetStackTrace(Exception exception)
-    {
-        if (exception is AggregateException aggregate)
+        finally
         {
-            var flattened = aggregate.Flatten();
-            if (flattened.InnerExceptions.Count == 1)
-            {
-                return flattened.InnerExceptions[0].StackTrace
-                    ?? exception.StackTrace
-                    ?? "Unhandled_NoStackTrace".GetLocalizedOrKey();
-            }
+            flushLogs();
         }
-
-        return exception.StackTrace ?? "Unhandled_NoStackTrace".GetLocalizedOrKey();
     }
+
+    private void TryShowFatalError(Exception exception)
+    {
+        try
+        {
+            showFatalError(
+                "AppDisplayName".GetLocalizedOrKey(),
+                string.Format("Unhandled_Fatal_Text".GetLocalizedOrKey(), CreateReport(exception).Message));
+        }
+        catch (Exception ex)
+        {
+            // The app exits anyway.
+            Log.Warning(ex, "The fatal error message could not be shown.");
+        }
+    }
+
+    private static UnexpectedErrorReport CreateReport(Exception exception, string? preferredMessage = null) =>
+        new(exception, preferredMessage, Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown", DateTime.Now);
+
+    private static Exception Resolve(Exception? exception, string? preferredMessage) =>
+        exception ?? new InvalidOperationException(
+            string.IsNullOrWhiteSpace(preferredMessage)
+                ? "Unhandled_NoExceptionDetails".GetLocalizedOrKey()
+                : preferredMessage);
 
     private static void DefaultLog(Exception exception)
     {

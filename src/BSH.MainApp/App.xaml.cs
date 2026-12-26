@@ -34,7 +34,6 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Serilog;
-using Windows.UI.Popups;
 
 namespace BSH.MainApp;
 
@@ -83,8 +82,9 @@ public partial class App : Application
         InitializeComponent();
 
         unhandledExceptionHandler = new UnhandledExceptionHandler(
-            askContinueAsync: AskContinueAfterUnhandledExceptionAsync,
-            exitApplication: ExitAfterUnhandledException);
+            askContinueAsync: static report => GetService<IPresentationService>().ShowUnexpectedErrorAsync(report),
+            exitApplication: ExitAfterUnhandledException,
+            showFatalError: NativeMessage.ShowFatalError);
 
         App.GetService<IAppNotificationService>().Initialize();
 
@@ -116,16 +116,6 @@ public partial class App : Application
     {
         e.SetObserved();
         _ = unhandledExceptionHandler.HandleAsync(e.Exception);
-    }
-
-    private static async Task<bool> AskContinueAfterUnhandledExceptionAsync(string title, string content)
-    {
-        var result = await GetService<IPresentationService>().ShowMessageBoxAsync(
-            title,
-            content,
-            [new UICommand("Unhandled_Continue".GetLocalizedOrKey()), new UICommand("Unhandled_Exit".GetLocalizedOrKey())]);
-
-        return result == ContentDialogResult.Primary;
     }
 
     private static void ExitAfterUnhandledException()

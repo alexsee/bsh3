@@ -1477,17 +1477,11 @@ Möchten Sie trotzdem auf das neue Medium wechseln? Wenn Sie das alte Medium vor
   <data name="Tray_StatusAndConfiguration" xml:space="preserve">
     <value>Status und Konfigurieren</value>
   </data>
-  <data name="Unhandled_BodyIntro" xml:space="preserve">
-    <value>Es ist ein unerwartetes Problem aufgetreten. Der Fehler wurde protokolliert.</value>
-  </data>
   <data name="Unhandled_Continue" xml:space="preserve">
     <value>Fortsetzen</value>
   </data>
   <data name="Unhandled_Exit" xml:space="preserve">
     <value>Beenden</value>
-  </data>
-  <data name="Unhandled_MessageLabel" xml:space="preserve">
-    <value>Meldung:</value>
   </data>
   <data name="Unhandled_NoExceptionDetails" xml:space="preserve">
     <value>Es ist ein unerwarteter Fehler ohne Ausnahmeinformationen aufgetreten.</value>
@@ -1495,17 +1489,28 @@ Möchten Sie trotzdem auf das neue Medium wechseln? Wenn Sie das alte Medium vor
   <data name="Unhandled_NoMessage" xml:space="preserve">
     <value>(keine Meldung)</value>
   </data>
-  <data name="Unhandled_NoStackTrace" xml:space="preserve">
-    <value>(kein Stacktrace)</value>
-  </data>
-  <data name="Unhandled_SourceLabel" xml:space="preserve">
-    <value>Quelle:</value>
-  </data>
   <data name="Unhandled_Title" xml:space="preserve">
-    <value>Unerwarteter Fehler</value>
+    <value>Ein unerwarteter Fehler ist aufgetreten</value>
   </data>
-  <data name="Unhandled_Unknown" xml:space="preserve">
-    <value>(unbekannt)</value>
+  <data name="Unhandled_Text" xml:space="preserve">
+    <value>Die letzte Aktion ist möglicherweise nicht vollständig. Wählen Sie „Fortsetzen“, um weiterzuarbeiten. Tritt der Fehler erneut auf, wählen Sie „Beenden“ und starten Sie die App neu. „Beenden“ bricht auch eine laufende Sicherung ab.</value>
+  </data>
+  <data name="Unhandled_Fatal_Text" xml:space="preserve">
+    <value>Backup Service Home muss wegen eines unerwarteten Fehlers beendet werden. Starten Sie die App neu, um fortzufahren. Eine laufende Sicherung wurde abgebrochen.
+
+{0}</value>
+  </data>
+  <data name="Unhandled_ShowDetails" xml:space="preserve">
+    <value>Technische Details anzeigen</value>
+  </data>
+  <data name="Unhandled_HideDetails" xml:space="preserve">
+    <value>Technische Details ausblenden</value>
+  </data>
+  <data name="Unhandled_DetailsLabel" xml:space="preserve">
+    <value>Technische Details</value>
+  </data>
+  <data name="Unhandled_CopyDetails" xml:space="preserve">
+    <value>Details kopieren</value>
   </data>
   <data name="WaitForMedium_Cancel" xml:space="preserve">
     <value>Abbrechen</value>
