@@ -7,6 +7,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Brightbits.BSH.Engine;
@@ -64,7 +65,7 @@ public class WinFormsJobSessionPresenter : IJobSessionPresenter
         if (triggerShutdown)
         {
             _logger.Debug("Computer will be shutdown after task has finished.");
-            Process.Start("shutdown.exe", "-s -t 60 -c \"" + Resources.TASK_BSH_SHUTDOWN_PC + "\"");
+            Process.Start(Path.Combine(Environment.SystemDirectory, "shutdown.exe"), "-s -t 60 -c \"" + Resources.TASK_BSH_SHUTDOWN_PC + "\"");
         }
 
         return Task.CompletedTask;

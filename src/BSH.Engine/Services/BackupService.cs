@@ -512,6 +512,7 @@ public class BackupService : IBackupService
                 job.AddObserver(jobReport);
                 jobReport.ReportAction(actionType, silent);
 
+                // The task must start even after a cancellation, because it disposes the job and clears jobActive.
                 var task = Task.Run(async () =>
                 {
                     var hasMediumAccess = false;
@@ -551,7 +552,7 @@ public class BackupService : IBackupService
                             }
                         }
                     }
-                });
+                }, CancellationToken.None);
 
                 return task;
             }

@@ -18,11 +18,11 @@ public sealed class CompletionActionService : ICompletionActionService
         {
             case TaskCompleteAction.ShutdownPC:
                 logger.Debug("Computer will be shutdown after task has finished.");
-                Process.Start("shutdown.exe", "-s -t 60 -c \"Backup Service Home 4 task finished.\"");
+                Process.Start(Path.Combine(Environment.SystemDirectory, "shutdown.exe"), "-s -t 60 -c \"Backup Service Home 4 task finished.\"");
                 break;
             case TaskCompleteAction.HibernatePC:
                 logger.Debug("Computer will be hibernated after task has finished.");
-                Process.Start("rundll32.exe", "powrprof.dll,SetSuspendState");
+                Process.Start(Path.Combine(Environment.SystemDirectory, "rundll32.exe"), "powrprof.dll,SetSuspendState");
                 break;
             case TaskCompleteAction.NoAction:
                 logger.Debug("No completion action selected after task has finished.");
