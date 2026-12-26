@@ -9,19 +9,18 @@ using Windows.Foundation;
 namespace BSH.MainApp.Controls;
 
 /// <summary>
-/// Shows failed files and their errors in two columns. Set the properties before the control is loaded.
+/// Explains what went wrong and lists the affected files by reason.
 /// </summary>
 [ExcludeFromCodeCoverage]
 public sealed partial class FileErrorList : UserControl
 {
-    public FileErrorList()
+    public FileErrorList(FileErrorReport report)
     {
+        Report = report;
         InitializeComponent();
     }
 
-    public IReadOnlyList<FileErrorItem> Items { get; set; } = [];
-
-    public string Footer { get; set; } = "";
+    public FileErrorReport Report { get; }
 
     // Take the full width. Otherwise the dialog fits the rows on screen and changes its width while scrolling.
     protected override Size MeasureOverride(Size availableSize)

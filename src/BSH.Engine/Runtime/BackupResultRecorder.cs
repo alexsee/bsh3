@@ -137,7 +137,8 @@ public sealed class BackupResultRecorder
                 .Select(entry => new LastBackupFailedFile
                 {
                     Path = entry.File.FileNamePath(),
-                    Message = GetMessage(entry.Exception)
+                    Message = GetMessage(entry.Exception),
+                    Reason = FileErrorClassifier.Classify(entry.Exception)
                 })
                 .ToList()
         };
