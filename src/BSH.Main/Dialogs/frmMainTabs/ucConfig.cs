@@ -624,10 +624,9 @@ public partial class ucConfig : IMainTabs
             return;
         }
 
-        string failure = null;
-        await RunWithStatusAsync(
+        var failure = await RunWithStatusAsync(
             Resources.DLG_UC_CONFIG_STATUS_DELETE_BACKUP_TEXT,
-            async () => failure = await DeleteBackupsAndApplyMediaTypeAsync(newIndex));
+            () => DeleteBackupsAndApplyMediaTypeAsync(newIndex));
 
         if (failure != null)
         {
@@ -641,7 +640,17 @@ public partial class ucConfig : IMainTabs
     /// <summary>
     /// Blocks the main window and shows the status text until the action has finished.
     /// </summary>
-    private async Task RunWithStatusAsync(string statusText, Func<Task> action)
+    private Task RunWithStatusAsync(string statusText, Func<Task> action) =>
+        RunWithStatusAsync(statusText, async () =>
+        {
+            await action();
+            return true;
+        });
+
+    /// <summary>
+    /// Blocks the main window and shows the status text until the action has returned its result.
+    /// </summary>
+    private async Task<T> RunWithStatusAsync<T>(string statusText, Func<Task<T>> action)
     {
         using var dlgStatus = new frmShortStatus();
         dlgStatus.lblStatus.Text = statusText;
@@ -650,7 +659,7 @@ public partial class ucConfig : IMainTabs
 
         try
         {
-            await action();
+            return await action();
         }
         finally
         {

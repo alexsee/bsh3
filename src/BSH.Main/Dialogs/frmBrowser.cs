@@ -1716,7 +1716,7 @@ public partial class frmBrowser : IStatusReport
     {
         try
         {
-            await InvokeAsync(async cancellationToken => await ReloadBrowserAsync());
+            await InvokeAsync(async cancellationToken => await ReloadBrowserAsync(), CancellationToken.None);
         }
         catch (Exception ex)
         {

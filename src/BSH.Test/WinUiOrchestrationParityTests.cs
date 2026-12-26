@@ -513,6 +513,61 @@ public class WinUiOrchestrationParityTests
         Assert.That(await waitForMedia.PollForMediaAsync(0), Is.False);
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task WinUiMediaPollingRetriesUntilMediaIsAvailable(bool requireWriteAccess)
+    {
+        var mediaChecks = new Queue<bool>([false, true]);
+        var backupService = new TestBackupService { OnCheckMedia = () => Task.FromResult(mediaChecks.Dequeue()) };
+        var waitForMedia = new WaitForMediaService(backupService);
+
+        Assert.That(await waitForMedia.PollForMediaAsync(0, requireWriteAccess, CancellationToken.None), Is.True);
+        Assert.That(mediaChecks, Is.Empty);
+        Assert.That(backupService.LastRequireWriteAccess, Is.EqualTo(requireWriteAccess));
+    }
+
+    [Test]
+    public async Task WinUiMediaPollingReturnsFalseWhenMediaCheckFails()
+    {
+        var backupService = new TestBackupService
+        {
+            OnCheckMedia = () => Task.FromException<bool>(new InvalidOperationException())
+        };
+        var waitForMedia = new WaitForMediaService(backupService);
+
+        Assert.That(await waitForMedia.PollForMediaAsync(0, true, CancellationToken.None), Is.False);
+    }
+
+    [Test]
+    public async Task WinUiMediaPollingReturnsFalseWhenCanceledDuringMediaCheck()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var backupService = new TestBackupService
+        {
+            OnCheckMedia = () =>
+            {
+                cancellation.Cancel();
+                return Task.FromResult(true);
+            }
+        };
+        var waitForMedia = new WaitForMediaService(backupService);
+
+        Assert.That(await waitForMedia.PollForMediaAsync(0, true, cancellation.Token), Is.False);
+    }
+
+    [Test]
+    [CancelAfter(30_000)]
+    public async Task WinUiMediaPollingStopsWaitingWhenCanceled(CancellationToken testTimeout)
+    {
+        using var cancellation = new CancellationTokenSource();
+        var waitForMedia = new WaitForMediaService(new TestBackupService());
+
+        var polling = waitForMedia.PollForMediaAsync(Timeout.Infinite, true, cancellation.Token);
+        await cancellation.CancelAsync();
+
+        Assert.That(await polling.WaitAsync(testTimeout), Is.False);
+    }
+
     [Test]
     [Apartment(ApartmentState.STA)]
     public void WinFormsMediaWaitDisposesDialogWhenAlreadyCanceled()

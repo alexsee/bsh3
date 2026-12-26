@@ -10,7 +10,7 @@ namespace BSH.MainApp.Services;
 
 public class WaitForMediaService : IWaitForMediaService
 {
-    private const int THREAD_SLEEP_SECONDS = 5000;
+    private const int PollIntervalMilliseconds = 5000;
 
     private readonly IBackupService backupService;
 
@@ -24,7 +24,7 @@ public class WaitForMediaService : IWaitForMediaService
     public async Task<bool> ExecuteAsync(CancellationTokenSource cancellationTokenSource, bool requireWriteAccess)
     {
         await ShowWindowAsync(cancellationTokenSource);
-        var result = await WaitForMediaAvailabilityAsync(cancellationTokenSource, requireWriteAccess);
+        var result = await PollForMediaAsync(PollIntervalMilliseconds, requireWriteAccess, cancellationTokenSource.Token);
         await CloseWindowAsync(cancellationTokenSource);
         return result;
     }
@@ -40,29 +40,28 @@ public class WaitForMediaService : IWaitForMediaService
         });
     }
 
-    private async Task<bool> WaitForMediaAvailabilityAsync(CancellationTokenSource cancellationTokenSource, bool requireWriteAccess)
+    internal async Task<bool> PollForMediaAsync(int pollIntervalMilliseconds, bool requireWriteAccess, CancellationToken cancellationToken)
     {
-        return await Task.Run(async () =>
+        try
         {
-            while (!cancellationTokenSource.Token.IsCancellationRequested)
+            return await Task.Run(async () =>
             {
-                try
+                while (true)
                 {
-                    await Task.Delay(THREAD_SLEEP_SECONDS);
-
-                    if (await backupService.CheckMedia(requireWriteAccess: requireWriteAccess))
+                    await Task.Delay(pollIntervalMilliseconds, cancellationToken);
+                    var mediaAvailable = await backupService.CheckMedia(requireWriteAccess: requireWriteAccess);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (mediaAvailable)
                     {
                         return true;
                     }
                 }
-                catch
-                {
-                    return false;
-                }
-            }
-
+            }, cancellationToken);
+        }
+        catch
+        {
             return false;
-        });
+        }
     }
 
     private async Task CloseWindowAsync(CancellationTokenSource cancellationTokenSource)

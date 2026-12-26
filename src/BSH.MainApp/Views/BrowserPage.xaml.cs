@@ -15,7 +15,7 @@ namespace BSH.MainApp.Views;
 public sealed partial class BrowserPage : Page
 {
     private XamlRoot? iconXamlRoot;
-    private double iconRasterizationScale;
+    private uint iconDpi;
 
     public BrowserViewModel ViewModel { get; } = App.GetService<BrowserViewModel>();
 
@@ -47,7 +47,7 @@ public sealed partial class BrowserPage : Page
             iconXamlRoot = null;
         }
 
-        iconRasterizationScale = 0;
+        iconDpi = 0;
     }
 
     private async void IconXamlRoot_Changed(XamlRoot sender, XamlRootChangedEventArgs args)
@@ -58,13 +58,13 @@ public sealed partial class BrowserPage : Page
     private async Task RefreshIconsForDisplayScaleAsync()
     {
         var scale = iconXamlRoot?.RasterizationScale ?? 1;
-        if (scale == iconRasterizationScale)
+        var dpi = (uint)Math.Round(scale * 96);
+        if (dpi == iconDpi)
         {
             return;
         }
 
-        iconRasterizationScale = scale;
-        var dpi = (uint)Math.Round(scale * 96);
+        iconDpi = dpi;
         foreach (var item in ViewModel.Items.Where(item => item.IsFile).ToArray())
         {
             item.Icon16 = await FileSystemIconHelpers.GetFileIconAsync(item.Name, 16, dpi);
