@@ -63,18 +63,6 @@ public partial class App : Application
         return service;
     }
 
-    private static void ShotLog(string text)
-    {
-        try
-        {
-            System.IO.File.AppendAllText(Environment.GetEnvironmentVariable("BSH_SHOT_LOG")!, DateTime.Now.ToString("HH:mm:ss.fff ") + text + Environment.NewLine);
-        }
-        catch (System.IO.IOException)
-        {
-            // Temporary.
-        }
-    }
-
     private static MainWindow? mainWindow;
 
     public static MainWindow MainWindow => mainWindow ??= new MainWindow();
@@ -89,18 +77,6 @@ public partial class App : Application
 
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown";
         AppEventLog.Initialize(AppEventLog.GetDirectory(DatabaseFile), "Backup Service Home 4", version);
-
-        var shot = Environment.GetEnvironmentVariable("BSH_SHOT");
-        if (shot != null)
-        {
-            AppDomain.CurrentDomain.FirstChanceException += (_, e) => ShotLog(e.Exception.GetType() + " " + e.Exception.HResult.ToString("X") + " " + e.Exception.Message + Environment.NewLine + new System.Diagnostics.StackTrace(1));
-            UnhandledException += (_, e) => ShotLog("UNHANDLED " + e.Message + " " + e.Exception);
-        }
-
-        if (shot != null && shot != "none")
-        {
-            Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = shot;
-        }
 
         _ = host.Value;
 
@@ -206,7 +182,6 @@ public partial class App : Application
             return;
         }
 
-        if (Environment.GetEnvironmentVariable("BSH_SHOT") != null) { ShotLog("STAGE db opened"); }
         // Create the hidden window on the UI thread before background services use its dispatcher.
         _ = MainWindow;
 
@@ -215,7 +190,6 @@ public partial class App : Application
 
         await App.GetService<IOrchestrationService>().InitializeAsync();
 
-        if (Environment.GetEnvironmentVariable("BSH_SHOT") != null) { ShotLog("STAGE orchestration done"); }
         InitializeTrayIcon();
 
         var updateService = App.GetService<IUpdateService>();
@@ -223,34 +197,6 @@ public partial class App : Application
         await updateService.MaybeCheckOnStartupAsync();
 
         App.GetService<IActivationService>().ActivateForLaunch(args, showWindow: !autoStart || foregroundRequested);
-
-        if (Environment.GetEnvironmentVariable("BSH_SHOT") != null) { ShotLog("STAGE activated"); }
-        if (Environment.GetEnvironmentVariable("BSH_SHOT") != null)
-        {
-            MainWindow.AppWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(0, 0, 1024, 720));
-            ((Microsoft.UI.Windowing.OverlappedPresenter)MainWindow.AppWindow.Presenter).IsAlwaysOnTop = true;
-            await Task.Delay(4000);
-            var locked = new System.IO.IOException("The process cannot access the file because it is being used by another process.", unchecked((int)0x80070020));
-            var entries = new[] { "zeta-last.txt", "apple.txt", @"nested\ant-nested.txt", "mango.txt" }
-                .Select(name => new Brightbits.BSH.Engine.Models.FileExceptionEntry
-                {
-                    File = new Brightbits.BSH.Engine.Models.FileTableRow { FileRoot = @"C:\Users\Anna\Documents", FilePath = "", FileName = name },
-                    Exception = new Brightbits.BSH.Engine.Exceptions.FileNotProcessedException(locked)
-                })
-                .Append(new Brightbits.BSH.Engine.Models.FileExceptionEntry
-                {
-                    File = new Brightbits.BSH.Engine.Models.FileTableRow { FileRoot = @"C:\Users\Anna\Documents", FilePath = "Private", FileName = "" },
-                    Exception = new UnauthorizedAccessException("Access to the path is denied.")
-                })
-                .Append(new Brightbits.BSH.Engine.Models.FileExceptionEntry
-                {
-                    File = new Brightbits.BSH.Engine.Models.FileTableRow { FileRoot = @"C:\Users\Anna\Documents", FilePath = "", FileName = "broken.dat" },
-                    Exception = new System.IO.IOException("Data error (cyclic redundancy check).", unchecked((int)0x80070017))
-                })
-                .ToList();
-        if (Environment.GetEnvironmentVariable("BSH_SHOT") != null) { ShotLog("STAGE showing"); }
-            await App.GetService<IPresentationService>().ShowFileExceptionsAsync(entries, Brightbits.BSH.Engine.ActionType.Backup);
-        }
     }
 
     private static void BringPreviewToFront()
