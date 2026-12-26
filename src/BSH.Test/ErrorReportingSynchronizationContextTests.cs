@@ -42,11 +42,26 @@ public class ErrorReportingSynchronizationContextTests
         Assert.That(reported, Is.EqualTo(new[] { error }));
     }
 
+    [Test]
+    public void Copy_AlsoReportsErrors()
+    {
+        var reported = new List<Exception>();
+        var queue = new QueueSynchronizationContext();
+        var copy = new ErrorReportingSynchronizationContext(queue, reported.Add).CreateCopy();
+
+        copy.Post(_ => throw new InvalidOperationException("boom"), null);
+        queue.RunAll();
+
+        Assert.That(reported, Has.Count.EqualTo(1));
+    }
+
     private sealed class QueueSynchronizationContext : SynchronizationContext
     {
         private readonly Queue<(SendOrPostCallback Callback, object? State)> queue = new();
 
         public override void Post(SendOrPostCallback d, object? state) => queue.Enqueue((d, state));
+
+        public override SynchronizationContext CreateCopy() => this;
 
         public void RunAll()
         {

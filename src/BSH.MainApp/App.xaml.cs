@@ -77,12 +77,6 @@ public partial class App : Application
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown";
         AppEventLog.Initialize(AppEventLog.GetDirectory(DatabaseFile), "Backup Service Home 4", version);
 
-        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
-        if (shot != null)
-        {
-            Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = shot[0];
-        }
-
         _ = host.Value;
 
         InitializeComponent();
@@ -199,68 +193,6 @@ public partial class App : Application
         await updateService.MaybeCheckOnStartupAsync();
 
         App.GetService<IActivationService>().ActivateForLaunch(args, showWindow: !autoStart || foregroundRequested);
-
-        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
-        if (shot != null)
-        {
-            MainWindow.AppWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(0, 0, 1024, 720));
-            await Task.Delay(4000);
-            var presentation = App.GetService<IPresentationService>();
-            switch (shot[1])
-            {
-                case "delete":
-                    _ = presentation.ShowDeleteBackupWindowAsync();
-                    break;
-                case "ftp":
-                    _ = presentation.ShowMessageBoxAsync("MsgBox_Ftp_Unuccessful_Title".GetLocalizedOrKey(), "MsgBox_Ftp_Unuccessful_Text".GetLocalizedOrKey(), null, severity: MessageSeverity.Error);
-                    break;
-                case "about":
-                    _ = presentation.ShowAboutWindowAsync();
-                    break;
-                case "mediatype":
-                    _ = presentation.ShowMessageBoxAsync("MsgBox_MediaType_NotChanged_Title".GetLocalizedOrKey(), string.Format("MsgBox_MediaType_NotChanged_Text".GetLocalizedOrKey(), "MsgBox_MediaType_NotChanged_MediumNotReady".GetLocalizedOrKey()), null, severity: MessageSeverity.Warning);
-                    break;
-                case "long":
-                    _ = presentation.ShowMessageBoxAsync("Long text", string.Join("\n", Enumerable.Range(1, 80).Select(line => $"Line {line} of a very long message")), null);
-                    break;
-                case "trayDelete":
-                    MainWindow.AppWindow.Hide();
-                    _ = presentation.ShowDeleteBackupWindowAsync();
-                    break;
-                case "trayError":
-                    MainWindow.AppWindow.Hide();
-                    ThrowForShot();
-                    break;
-                case "eventError":
-                    var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-                    timer.Tick += (_, _) =>
-                    {
-                        timer.Stop();
-                        throw new IOException("Error in a XAML event.");
-                    };
-                    timer.Start();
-                    break;
-                case "error":
-                    ThrowForShot();
-                    break;
-                case "errorDetails":
-                    var report = new UnexpectedErrorReport(new IOException("The process cannot access the file 'D:\\Backups\\backup.bshdb' because it is being used by another process.", new InvalidOperationException("inner problem")), null, "4.0.0.0", DateTime.Now);
-                    var model = MessageViewModel.ForUnexpectedError(report);
-                    _ = new BSH.MainApp.Windows.MessageWindow(model).ShowDialogAsync();
-                    await Task.Delay(3000);
-                    model.ToggleDetailsCommand.Execute(null);
-                    break;
-                case "fatal":
-                    new Thread(() => throw new IOException("There is not enough space on the disk.")).Start();
-                    break;
-            }
-        }
-    }
-
-    private static async void ThrowForShot()
-    {
-        await Task.Delay(500);
-        throw new IOException("The process cannot access the file 'D:\\Backups\\backup.bshdb' because it is being used by another process.");
     }
 
     private static void BringPreviewToFront()

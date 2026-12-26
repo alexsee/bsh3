@@ -59,6 +59,15 @@ public class MessageViewModelTests
         Assert.That(invoked, Is.EqualTo(new[] { expected }));
     }
 
+    [TestCase(MessageSeverity.Information, OverviewSeverity.Information)]
+    [TestCase(MessageSeverity.Success, OverviewSeverity.Protected)]
+    [TestCase(MessageSeverity.Warning, OverviewSeverity.Warning)]
+    [TestCase(MessageSeverity.Error, OverviewSeverity.Error)]
+    public void Severity_SelectsTheIcon(MessageSeverity severity, OverviewSeverity expected)
+    {
+        Assert.That(new MessageViewModel("Title", "Text", null, severity: severity).IconSeverity, Is.EqualTo(expected));
+    }
+
     [Test]
     public async Task ClosingAfterConfirm_KeepsTheAnswer()
     {

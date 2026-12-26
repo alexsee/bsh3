@@ -1,6 +1,7 @@
 // Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -10,6 +11,7 @@ using WinUIEx;
 
 namespace BSH.MainApp.Helpers;
 
+[ExcludeFromCodeCoverage]
 public static class WindowPlacementExtensions
 {
     private const int GwlpHwndParent = -8;
