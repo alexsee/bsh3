@@ -10,7 +10,7 @@ public sealed partial class NewBackupWindow : WinUIEx.WindowEx
 {
     private readonly ModalCloseHandler closeHandler = new();
 
-    public NewBackupViewModel ViewModel { get; } = new NewBackupViewModel();
+    public NewBackupViewModel ViewModel { get; } = App.GetService<NewBackupViewModel>();
 
     public NewBackupWindow()
     {

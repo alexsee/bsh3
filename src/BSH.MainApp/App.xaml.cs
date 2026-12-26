@@ -268,7 +268,7 @@ public partial class App : Application
         var (result, backup) = await App.GetService<IPresentationService>().ShowCreateBackupWindowAsync();
         if (result)
         {
-            await App.GetService<IJobService>().CreateBackupAsync(backup.Title ?? BackupTitles.Manual, backup.Description ?? "", true, backup.IsFullBackup, backup.IsShutdownPc);
+            await App.GetService<IJobService>().CreateBackupAsync(backup.Title ?? BackupTitles.Manual, backup.Description ?? "", true, backup.IsFullBackup, backup.IsShutdownPc, backup.SelectedSourceFolders);
         }
     }
 
@@ -395,6 +395,7 @@ public partial class App : Application
             services.AddTransient<SetupViewModel>();
             services.AddTransient<SetupPage>();
 
+            services.AddTransient<NewBackupViewModel>();
             services.AddTransient<FilterViewModel>();
             services.AddTransient<CompressionExclusionsViewModel>();
             services.AddTransient<ScheduleEditorViewModel>();

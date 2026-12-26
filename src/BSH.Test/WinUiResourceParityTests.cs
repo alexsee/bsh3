@@ -103,6 +103,7 @@ public class WinUiResourceParityTests
         "Overwrite_SkipHeader",
         "WaitForMedium_Title",
         "CreateBackup_Title",
+        "CreateBackup_SourceFoldersSelected",
         "Formatter_Never",
         "Formatter_Today",
         "Formatter_Yesterday",

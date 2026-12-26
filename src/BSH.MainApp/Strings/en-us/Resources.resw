@@ -283,8 +283,17 @@ This feature is currently not available because the quick preview could not be f
   <data name="CreateBackup_Help_Title" xml:space="preserve">
     <value>Enter the title for your backup</value>
   </data>
+  <data name="CreateBackup_SelectAllSourceFolders" xml:space="preserve">
+    <value>Select all</value>
+  </data>
   <data name="CreateBackup_ShutdownAfter" xml:space="preserve">
     <value>Shutdown computer after completion</value>
+  </data>
+  <data name="CreateBackup_SourceFoldersLabel" xml:space="preserve">
+    <value>Source folders:</value>
+  </data>
+  <data name="CreateBackup_SourceFoldersSelected" xml:space="preserve">
+    <value>{0} of {1} selected</value>
   </data>
   <data name="CreateBackup_Title" xml:space="preserve">
     <value>Create Backup</value>
