@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -583,15 +584,16 @@ public sealed class JobSessionRunner
         var request = await presenter.RequestPasswordAsync(action);
         while (!string.IsNullOrEmpty(request.Password))
         {
-            if (IsValidPassword(request.Password))
+            var password = LegacyPasswords.GetCandidates(request.Password).FirstOrDefault(IsValidPassword);
+            if (password != null)
             {
-                backupService.SetPassword(request.Password);
+                backupService.SetPassword(password);
 
                 if (request.Persist)
                 {
                     if (storedPasswordAdapter != null)
                     {
-                        await storedPasswordAdapter.StorePasswordAsync(request.Password);
+                        await storedPasswordAdapter.StorePasswordAsync(password);
                     }
                 }
 

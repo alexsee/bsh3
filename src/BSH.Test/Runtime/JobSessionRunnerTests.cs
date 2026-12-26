@@ -214,6 +214,26 @@ public class JobSessionRunnerTests
         Assert.That(storedPasswordAdapter.StoredPassword, Is.EqualTo("secret"));
     }
 
+    [TestCase("ab\"cd", TestName = "RunSingleRestoreAsync_KeepsQuotationMarkInPassword")]
+    [TestCase("abcd", TestName = "RunSingleRestoreAsync_AcceptsPasswordPastedIntoOlderRelease")]
+    [TestCase("cdab", TestName = "RunSingleRestoreAsync_AcceptsPasswordTypedIntoOlderRelease")]
+    public async Task RunSingleRestoreAsync_UsesThePasswordTheBackupWasEncryptedWith(string backupPassword)
+    {
+        var backupService = new BackupServiceStub { CheckMediaResult = true, HasPasswordResult = false };
+        using var jobRuntime = new JobRuntime(backupService, () => false, _ => false, (_, _) => Task.FromResult(false));
+        var presenter = new JobReportStub();
+        presenter.PasswordRequests.Enqueue(new JobSessionPasswordRequest("ab\"cd", true));
+        var storedPasswordAdapter = new StoredPasswordAdapterStub();
+        var runner = new JobSessionRunner(backupService, jobRuntime, () => true, () => Hash.GetMD5Hash(backupPassword), storedPasswordAdapter);
+
+        var result = await runner.RunSingleRestoreAsync("1", "file", "destination", presenter);
+
+        Assert.That(result.Started, Is.True);
+        Assert.That(backupService.LastPasswordSet, Is.EqualTo(backupPassword));
+        Assert.That(storedPasswordAdapter.StoredPassword, Is.EqualTo(backupPassword));
+        Assert.That(presenter.ShowErrorPasswordWrongCalls, Is.EqualTo(0));
+    }
+
     [Test]
     public async Task RunSingleBackupAsync_RetriesPrompt_WhenPasswordIsWrong()
     {
