@@ -304,7 +304,7 @@ public partial class App : Application
         TrayIcon.ToolTipText = (hasErrors ? "Tray_FileErrors" : "AppDisplayName").GetLocalizedOrKey();
     }
 
-    private async void TrayIconClickCommand_ExecuteRequested(XamlUICommand sender, ExecuteRequestedEventArgs args)
+    private static async void TrayIconClickCommand_ExecuteRequested(XamlUICommand sender, ExecuteRequestedEventArgs args)
     {
         var statusService = App.GetService<IStatusService>();
         if (statusService.HasUnseenFileErrors)

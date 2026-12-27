@@ -30,7 +30,7 @@ public sealed partial class FileErrorWindow : WinUIEx.WindowEx
         Title = report.Title;
         errorList = new FileErrorList(report);
         ErrorListHost.Child = errorList;
-        Closed += OnClosed;
+        Closed += (_, _) => closed.TrySetResult();
     }
 
     /// <summary>
@@ -40,8 +40,17 @@ public sealed partial class FileErrorWindow : WinUIEx.WindowEx
     public static Task ShowAsync(FileErrorReport report)
     {
         current?.Close();
-        current = new FileErrorWindow(report);
-        return current.ShowDialogAsync();
+
+        var window = new FileErrorWindow(report);
+        window.Closed += (_, _) =>
+        {
+            if (current == window)
+            {
+                current = null;
+            }
+        };
+        current = window;
+        return window.ShowDialogAsync();
     }
 
     private Task ShowDialogAsync()
@@ -61,16 +70,6 @@ public sealed partial class FileErrorWindow : WinUIEx.WindowEx
         Activate();
         this.CenterOnMainWindow();
         return closed.Task;
-    }
-
-    private void OnClosed(object sender, WindowEventArgs args)
-    {
-        if (current == this)
-        {
-            current = null;
-        }
-
-        closed.TrySetResult();
     }
 
     private void RootGrid_Loaded(object sender, RoutedEventArgs e)
