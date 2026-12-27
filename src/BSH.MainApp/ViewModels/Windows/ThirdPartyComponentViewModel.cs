@@ -20,7 +20,7 @@ public partial class ThirdPartyComponentViewModel : ObservableObject
 
     public string Name => component.Name;
 
-    public string Summary => component.License == null ? component.Copyright : $"{component.License} · {component.Copyright}";
+    public string Summary => $"{component.License} · {component.Copyright}";
 
     public bool HasNotices => component.NoticesFile != null;
 
