@@ -82,6 +82,12 @@ public partial class App : Application
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown";
         AppEventLog.Initialize(AppEventLog.GetDirectory(DatabaseFile), "Backup Service Home 4", version);
 
+        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
+        if (shot != null)
+        {
+            Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = shot[0];
+        }
+
         _ = host.Value;
 
         InitializeComponent();
@@ -172,6 +178,61 @@ public partial class App : Application
 
         var autoStart = PreviewLaunch.IsAutoStart(Environment.GetCommandLineArgs());
         App.GetService<IActivationService>().ActivateForLaunch(args, showWindow: !autoStart || foregroundRequested);
+
+        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
+        if (shot != null)
+        {
+            var german = shot[0] == "de-DE";
+            MainWindow.AppWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(0, 0, 1024, 720));
+            await Task.Delay(4000);
+            switch (shot[1])
+            {
+                case "progress" or "canceling":
+                    var status = new BSH.MainApp.Windows.StatusWindow();
+                    status.Activate();
+                    status.CenterOnMainWindow();
+                    status.ViewModel.ReportStatus(german ? "Dateien werden kopiert" : "Copying files", german ? "Ihre Dateien werden gesichert." : "Your files are being backed up.");
+                    status.ViewModel.ReportProgress(1280, 412);
+                    status.ViewModel.ReportFileProgress(@"C:\Users\Anna\Pictures\Holiday\IMG_0412.jpg");
+                    await Task.Delay(1000);
+                    if (shot[1] == "canceling")
+                    {
+                        status.ViewModel.CancelCommand.Execute(null);
+                    }
+                    break;
+                case "ftp" or "ftperror":
+                    var storage = new BSH.MainApp.Windows.SwitchStorageWindow();
+                    _ = storage.ShowDialogAsync();
+                    storage.ViewModel.SelectedMedium = storage.ViewModel.MediumOptions[1];
+                    storage.ViewModel.FtpHost = "nas.example";
+                    storage.ViewModel.FtpUser = "anna";
+                    storage.ViewModel.FtpFolder = "/backups";
+                    await Task.Delay(500);
+                    if (shot[1] == "ftp")
+                    {
+                        storage.ViewModel.ConnectionSuccessMessage = "SwitchStorage_FtpConnectionSuccessful".GetLocalizedOrKey();
+                    }
+                    else
+                    {
+                        storage.ViewModel.FtpPort = "x";
+                        storage.ViewModel.TestFtpConnectionCommand.Execute(null);
+                    }
+                    break;
+                default:
+                    App.GetService<IConfigurationManager>().SourceFolder = @"C:\Users\Anna\Documents|C:\Users\Anna\Pictures|C:\Users\Anna\Music|D:\Projects|D:\Videos";
+                    var backup = new BSH.MainApp.Windows.NewBackupWindow();
+                    backup.ViewModel.Title = german ? "Vor dem Umzug" : "Before the move";
+                    backup.ViewModel.Description = german
+                        ? "Stand vor dem Wechsel auf den neuen PC.\r\nFotos sind sortiert."
+                        : "State before moving to the new PC.\r\nPhotos are sorted.";
+                    if (shot[1] == "backupmin")
+                    {
+                        backup.Height = 620;
+                    }
+                    await backup.ShowDialogAsync();
+                    break;
+            }
+        }
     }
 
     /// <summary>
