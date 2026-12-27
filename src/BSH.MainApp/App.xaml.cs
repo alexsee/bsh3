@@ -84,12 +84,6 @@ public partial class App : Application
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown";
         AppEventLog.Initialize(AppEventLog.GetDirectory(DatabaseFile), "Backup Service Home 4", version);
 
-        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
-        if (shot != null)
-        {
-            Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = shot[0];
-        }
-
         _ = host.Value;
 
         InitializeComponent();
@@ -180,44 +174,6 @@ public partial class App : Application
 
         var autoStart = PreviewLaunch.IsAutoStart(Environment.GetCommandLineArgs());
         App.GetService<IActivationService>().ActivateForLaunch(args, showWindow: !autoStart || foregroundRequested);
-
-        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
-        if (shot != null)
-        {
-            MainWindow.AppWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(0, 0, 1024, 720));
-            await Task.Delay(3000);
-            var frame = App.GetService<INavigationService>().Frame!;
-            if (shot[1] == "settings")
-            {
-                frame.Navigate(typeof(SettingsPage));
-                await Task.Delay(1000);
-                var page = (SettingsPage)frame.Content;
-                var settings = page.ViewModel;
-                var content = (Frame)page.FindName("contentFrame");
-                content.DataContext = settings;
-                content.NavigateToType(typeof(BSH.MainApp.Views.SettingsPages.TargetSettingsPage), null, new Microsoft.UI.Xaml.Navigation.FrameNavigationOptions());
-                await Task.Delay(1000);
-                settings.SelectedMediaType = MediaType.FileTransferServer;
-                settings.LocalDeviceVisibility = Visibility.Collapsed;
-                settings.FtpRemoteVisibility = Visibility.Visible;
-                settings.FtpRemoteHost = "192.0.2.1";
-                settings.FtpRemoteUser = "anna";
-                settings.FtpRemotePassword = "secret";
-                await Task.Delay(1000);
-                await settings.CheckFtpRemoteCommand.ExecuteAsync(null);
-            }
-            else
-            {
-                frame.Navigate(typeof(SetupPage));
-                var setup = ((SetupPage)frame.Content).ViewModel;
-                setup.CurrentStep = SetupWizardStep.Target;
-                setup.SelectedTargetKind = MediaTargetKind.Ftp;
-                setup.FtpHost = "192.0.2.1";
-                setup.FtpUser = "anna";
-                await Task.Delay(1500);
-                await setup.GoNextCommand.ExecuteAsync(null);
-            }
-        }
     }
 
     /// <summary>
