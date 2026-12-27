@@ -284,8 +284,8 @@ public partial class App : Application
 
         var uiQueue = DispatcherQueue.GetForCurrentThread();
         var statusService = App.GetService<IStatusService>();
-        statusService.UnseenFileErrorsChanged += (_, _) => uiQueue.TryEnqueue(UpdateTrayIcon);
-        if (statusService.HasUnseenFileErrors)
+        statusService.UnseenErrorsChanged += (_, _) => uiQueue.TryEnqueue(UpdateTrayIcon);
+        if (statusService.HasUnseenErrors)
         {
             // A backup can fail before the icon exists.
             UpdateTrayIcon();
@@ -299,17 +299,17 @@ public partial class App : Application
             return;
         }
 
-        var hasErrors = App.GetService<IStatusService>().HasUnseenFileErrors;
+        var hasErrors = App.GetService<IStatusService>().HasUnseenErrors;
         TrayIcon.IconSource = new BitmapImage(new Uri(hasErrors ? "ms-appx:///Assets/status_red.ico" : "ms-appx:///Assets/app_ico.ico"));
-        TrayIcon.ToolTipText = (hasErrors ? "Tray_FileErrors" : "AppDisplayName").GetLocalizedOrKey();
+        TrayIcon.ToolTipText = (hasErrors ? "Tray_Errors" : "AppDisplayName").GetLocalizedOrKey();
     }
 
     private static async void TrayIconClickCommand_ExecuteRequested(XamlUICommand sender, ExecuteRequestedEventArgs args)
     {
         var statusService = App.GetService<IStatusService>();
-        if (statusService.HasUnseenFileErrors)
+        if (statusService.HasUnseenErrors)
         {
-            await statusService.ShowFileErrorsAsync();
+            await statusService.ShowErrorsAsync();
             return;
         }
 

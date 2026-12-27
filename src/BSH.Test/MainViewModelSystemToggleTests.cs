@@ -428,7 +428,7 @@ public class MainViewModelSystemToggleTests
 
         await viewModel.ViewFailedFilesCommand.ExecuteAsync(null);
 
-        Assert.That(status.FileErrorsSeenCalls, Is.EqualTo(1));
+        Assert.That(status.ErrorsSeenCalls, Is.EqualTo(1));
     }
 
     [Test]
@@ -648,11 +648,11 @@ public class MainViewModelSystemToggleTests
             SystemStatus = status;
         }
 
-        public bool HasUnseenFileErrors => false;
-        public event EventHandler? UnseenFileErrorsChanged { add { } remove { } }
-        public Task ShowFileErrorsAsync() => Task.CompletedTask;
-        public int FileErrorsSeenCalls { get; private set; }
-        public void MarkFileErrorsAsSeen() => FileErrorsSeenCalls++;
+        public bool HasUnseenErrors => false;
+        public event EventHandler? UnseenErrorsChanged { add { } remove { } }
+        public Task ShowErrorsAsync() => Task.CompletedTask;
+        public int ErrorsSeenCalls { get; private set; }
+        public void MarkErrorsAsSeen() => ErrorsSeenCalls++;
 
         public void Initialize()
         {

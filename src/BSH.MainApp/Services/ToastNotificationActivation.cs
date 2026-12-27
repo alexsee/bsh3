@@ -13,7 +13,7 @@ public static class ToastNotificationActivation
 {
     public const string ActionOverview = "overview";
     public const string ActionSettings = "settings";
-    public const string ActionFileErrors = "fileErrors";
+    public const string ActionErrors = "errors";
 
     public const string PageKeyOverview = "BSH.MainApp.ViewModels.MainViewModel";
     public const string PageKeySettings = "BSH.MainApp.ViewModels.SettingsViewModel";
@@ -23,7 +23,7 @@ public static class ToastNotificationActivation
         return GetAction(arguments) == ActionSettings ? PageKeySettings : PageKeyOverview;
     }
 
-    public static bool OpensFileErrors(string? arguments) => GetAction(arguments) == ActionFileErrors;
+    public static bool OpensErrors(string? arguments) => GetAction(arguments) == ActionErrors;
 
     private static string? GetAction(string? arguments)
     {

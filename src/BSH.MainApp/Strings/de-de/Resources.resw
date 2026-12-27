@@ -415,6 +415,12 @@ Diese Funktion ist derzeit nicht verfügbar, weil die Schnellvorschau nicht gefu
   <data name="INFO_BACKUP_UNSUCCESSFUL_TITLE" xml:space="preserve">
     <value>Datensicherung mit Problemen beendet</value>
   </data>
+  <data name="INFO_BACKUP_LOCATION_FULL_TEXT" xml:space="preserve">
+    <value>Die Sicherung wurde abgebrochen, weil das Sicherungsziel voll ist. Klicken Sie hier, um zu sehen, was Sie tun können.</value>
+  </data>
+  <data name="INFO_COMPUTER_FULL_TEXT" xml:space="preserve">
+    <value>Die Sicherung wurde abgebrochen, weil auf diesem Computer zu wenig Speicherplatz frei ist. Klicken Sie hier, um zu sehen, was Sie tun können.</value>
+  </data>
   <data name="INFO_FILE_ERRORS_TEXT" xml:space="preserve">
     <value>Klicken Sie hier, um die Gründe zu sehen.</value>
   </data>
@@ -1542,7 +1548,7 @@ Möchten Sie trotzdem auf das neue Medium wechseln? Wenn Sie das alte Medium vor
   <data name="Tray_Exit" xml:space="preserve">
     <value>Backup Service Home beenden</value>
   </data>
-  <data name="Tray_FileErrors" xml:space="preserve">
+  <data name="Tray_Errors" xml:space="preserve">
     <value>Backup Service Home: Fehler aufgetreten. Klicken Sie, um die Gründe zu sehen.</value>
   </data>
   <data name="Tray_ShowBackupBrowser" xml:space="preserve">
