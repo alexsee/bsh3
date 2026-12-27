@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Contracts;
@@ -30,7 +31,6 @@ public class PresentationService : IPresentationService
     private readonly INavigationService navigationService;
     private readonly Func<bool> isShellNavigationEnabled;
     private StatusWindow? statusWindow;
-    private FileErrorWindow? fileErrorWindow;
 
     public PresentationService(
         IActivationService activationService, SetupRouting setupRouting, INavigationService navigationService)
@@ -93,6 +93,7 @@ public class PresentationService : IPresentationService
         return action;
     }
 
+    [ExcludeFromCodeCoverage(Justification = "Unit tests cannot create the main window.")]
     public async Task<bool> IsMainWindowOnScreenAsync()
     {
         return await App.MainWindow.DispatcherQueue.EnqueueAsync(() => App.MainWindow.IsOnScreen());
@@ -225,26 +226,14 @@ public class PresentationService : IPresentationService
     internal static IReadOnlyList<FileErrorItem> CreateFileErrorItems(LastBackupResult result) =>
         result.FailedFiles.Select(file => new FileErrorItem(file.Path, file.Message, file.Reason)).ToList();
 
-    private async Task ShowFileErrorWindowAsync(FileErrorReport report)
+    private static async Task ShowFileErrorWindowAsync(FileErrorReport report)
     {
         if (report.Groups.Count == 0)
         {
             return;
         }
 
-        await App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
-        {
-            // A new report replaces an open one, so repeated clicks and jobs do not pile up windows.
-            fileErrorWindow?.Close();
-
-            var window = new FileErrorWindow(report);
-            fileErrorWindow = window;
-            await window.ShowDialogAsync();
-            if (fileErrorWindow == window)
-            {
-                fileErrorWindow = null;
-            }
-        });
+        await App.MainWindow.DispatcherQueue.EnqueueAsync(() => FileErrorWindow.ShowAsync(report));
     }
 
     public async Task<(bool, NewBackupViewModel)> ShowCreateBackupWindowAsync()

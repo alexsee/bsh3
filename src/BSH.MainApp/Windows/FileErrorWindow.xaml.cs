@@ -16,25 +16,35 @@ namespace BSH.MainApp.Windows;
 [ExcludeFromCodeCoverage]
 public sealed partial class FileErrorWindow : WinUIEx.WindowEx
 {
+    private static FileErrorWindow? current;
+
     private readonly TaskCompletionSource closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly FileErrorList errorList;
 
     public FileErrorReport Report { get; }
 
-    public FileErrorWindow(FileErrorReport report)
+    private FileErrorWindow(FileErrorReport report)
     {
         Report = report;
         InitializeComponent();
         Title = report.Title;
         errorList = new FileErrorList(report);
         ErrorListHost.Child = errorList;
-        Closed += (_, _) => closed.TrySetResult();
+        Closed += OnClosed;
     }
 
     /// <summary>
-    /// Completes when the user closes the window.
+    /// Shows the report until the user closes it. A new report replaces an open one, so repeated clicks
+    /// and jobs do not pile up windows.
     /// </summary>
-    public Task ShowDialogAsync()
+    public static Task ShowAsync(FileErrorReport report)
+    {
+        current?.Close();
+        current = new FileErrorWindow(report);
+        return current.ShowDialogAsync();
+    }
+
+    private Task ShowDialogAsync()
     {
         if (App.MainWindow.IsOnScreen() && !App.MainWindow.IsBlockedByDialog())
         {
@@ -51,6 +61,16 @@ public sealed partial class FileErrorWindow : WinUIEx.WindowEx
         Activate();
         this.CenterOnMainWindow();
         return closed.Task;
+    }
+
+    private void OnClosed(object sender, WindowEventArgs args)
+    {
+        if (current == this)
+        {
+            current = null;
+        }
+
+        closed.TrySetResult();
     }
 
     private void RootGrid_Loaded(object sender, RoutedEventArgs e)
