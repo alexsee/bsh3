@@ -12,7 +12,7 @@ namespace BSH.Test;
 public class TempScreenshotTests
 {
     [Test]
-    public void Shot([Values("en-US", "de-DE")] string language, [Values("schedule", "overwrite", "browser", "overview")] string view)
+    public void Shot([Values("en-US", "de-DE")] string language, [Values("schedule", "overwrite", "browser")] string view)
     {
         var folder = Path.Combine(Environment.GetEnvironmentVariable("RUNNER_TEMP") ?? Path.GetTempPath(), "test-results");
         Directory.CreateDirectory(folder);

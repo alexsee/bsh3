@@ -214,7 +214,7 @@ public partial class App : Application
                     await App.GetService<IPresentationService>().RequestOverwriteAsync(file, file);
                     break;
                 case "browser":
-                    App.GetService<INavigationService>().NavigateTo(typeof(BSH.MainApp.ViewModels.BrowserViewModel).FullName!);
+                    await App.GetService<IBrowserDialogService>().ShowDeleteBackupsWindowAsync(App.GetService<IQueryManager>().GetVersions(true));
                     break;
                 default:
                     App.GetService<INavigationService>().NavigateTo(typeof(BSH.MainApp.ViewModels.MainViewModel).FullName!);
