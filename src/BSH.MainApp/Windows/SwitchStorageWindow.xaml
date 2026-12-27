@@ -32,15 +32,12 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12">
-                <FontIcon FontSize="22" Glyph="&#xEDA2;" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
-                <StackPanel Spacing="4" VerticalAlignment="Center">
-                    <TextBlock FontSize="24" FontWeight="SemiBold" Text="{helpers:ResourceString Name=SwitchStorage_Title}" />
-                    <TextBlock
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Text="{helpers:ResourceString Name=SwitchStorage_Description}"
-                        TextWrapping="WrapWholeWords" />
+            <StackPanel Grid.Row="0" Spacing="16">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <FontIcon FontSize="22" Glyph="&#xEDA2;" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+                    <TextBlock VerticalAlignment="Center" FontSize="24" FontWeight="SemiBold" Text="{helpers:ResourceString Name=SwitchStorage_Title}" />
                 </StackPanel>
+                <TextBlock Text="{helpers:ResourceString Name=SwitchStorage_Description}" TextWrapping="WrapWholeWords" />
             </StackPanel>
 
             <ComboBox

@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Exceptions;
@@ -155,6 +156,22 @@ public class SetupViewModelTests
         Assert.That(service.OldMediumUpdates, Is.Empty);
         Assert.That(viewModel.HasProgress, Is.False);
         Assert.That(viewModel.CanEdit, Is.True);
+    }
+
+    [TestCase(MediaTargetKind.Ftp, "SwitchStorage_FtpHostUserRequired")]
+    [TestCase(MediaTargetKind.Unc, "Setup_Validation_EnterNetworkPath")]
+    public async Task MissingEntriesStopTheSwitchAndUnlockTheWindow(MediaTargetKind kind, string messageKey)
+    {
+        var service = new FailingOnceSwitchStorageService(new IOException("Must not be reached"));
+        var viewModel = new SwitchStorageViewModel(service);
+        viewModel.SelectedMedium = viewModel.MediumOptions.Single(option => option.Kind == kind);
+
+        await viewModel.ConfirmCommand.ExecuteAsync(null);
+
+        Assert.That(viewModel.ValidationErrorMessage, Is.EqualTo(messageKey.GetLocalizedOrKey()));
+        Assert.That(viewModel.HasProgress, Is.False);
+        Assert.That(viewModel.CanEdit, Is.True);
+        Assert.That(viewModel.CancelCommand.CanExecute(null), Is.True);
     }
 
     private sealed class FailingOnceSwitchStorageService(Exception failure) : ISwitchStorageService
