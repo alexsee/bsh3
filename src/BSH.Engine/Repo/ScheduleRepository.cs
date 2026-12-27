@@ -3,6 +3,7 @@
 
 using System.Collections.Generic;
 using System.Data;
+using System.Globalization;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Contracts.Database;
 using Brightbits.BSH.Engine.Contracts.Repo;
@@ -60,7 +61,7 @@ public class ScheduleRepository : IScheduleRepository
                 var parameters = new (string, object)[]
                 {
                     ("timType", schedule.Type),
-                    ("timDate", schedule.Date.ToString("dd.MM.yyyy HH:mm:ss"))
+                    ("timDate", schedule.Date.ToString("dd.MM.yyyy HH:mm:ss", CultureInfo.InvariantCulture))
                 };
 
                 await dbClient.ExecuteNonQueryAsync(

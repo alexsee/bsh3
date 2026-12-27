@@ -33,6 +33,7 @@ public class WinUiResourceParityTests
     private static readonly string[] RequiredKeys =
     [
         "AppDisplayName",
+        "AppLanguage",
         "Nav_Overview",
         "Nav_BackupBrowser",
         "Settings_Title",

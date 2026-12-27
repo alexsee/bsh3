@@ -25,7 +25,7 @@ public class DatabaseDateKindTests
     }
 
     [Test]
-    [SetCulture("de-DE")]
+    [SetCulture("en-US")]
     public void ScheduleDateIsLocal()
     {
         using var reader = CreateReader("02.01.2026 03:04:05");

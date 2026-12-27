@@ -41,6 +41,10 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AppLanguage" xml:space="preserve">
+    <value>de-DE</value>
+    <comment>Selects the date and number formats. Not shown to the user.</comment>
+  </data>
   <data name="AppDisplayName" xml:space="preserve">
     <value>Backup Service Home 4</value>
   </data>
@@ -378,9 +382,6 @@ Diese Funktion ist derzeit nicht verfügbar, weil die Schnellvorschau nicht gefu
   </data>
   <data name="Filter_Title" xml:space="preserve">
     <value>Elemente ausschließen</value>
-  </data>
-  <data name="Formatter_DatePrefix" xml:space="preserve">
-    <value>dd. MMMM yyyy </value>
   </data>
   <data name="Formatter_Never" xml:space="preserve">
     <value>Nie</value>

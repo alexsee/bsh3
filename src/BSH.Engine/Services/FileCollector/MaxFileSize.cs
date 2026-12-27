@@ -20,8 +20,9 @@ public static class MaxFileSize
             return false;
         }
 
+        // Older releases stored the number in the German format.
         if (!decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out megabytes)
-            && !decimal.TryParse(value, NumberStyles.Number, CultureInfo.CurrentCulture, out megabytes))
+            && !decimal.TryParse(value, NumberStyles.Number, CultureInfo.GetCultureInfo("de-DE"), out megabytes))
         {
             return false;
         }

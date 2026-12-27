@@ -1,6 +1,7 @@
 ﻿// Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
+using System.Globalization;
 using Brightbits.BSH.Engine.Contracts;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Models;
@@ -187,9 +188,9 @@ public class OrchestrationService : IOrchestrationService
 
     private void CheckFreeDiskSpaceNotification()
     {
-        if (!double.TryParse(configurationManager.RemindSpace, out var reminderMegabytes) ||
+        if (!double.TryParse(configurationManager.RemindSpace, NumberStyles.Float, CultureInfo.InvariantCulture, out var reminderMegabytes) ||
             reminderMegabytes < 0 ||
-            !double.TryParse(configurationManager.FreeSpace, out var freeBytes) ||
+            !double.TryParse(configurationManager.FreeSpace, NumberStyles.Float, CultureInfo.InvariantCulture, out var freeBytes) ||
             freeBytes == 0)
         {
             return;

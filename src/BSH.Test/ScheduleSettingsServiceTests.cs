@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -44,6 +45,31 @@ public class ScheduleSettingsServiceTests
     {
         DbClientFactory.ClosePool();
         TempDirectory.DeleteBestEffort(databaseDirectory);
+    }
+
+    [TestCase("en-US", "de-DE")]
+    [TestCase("de-DE", "en-US")]
+    public async Task StoredDatesDoNotDependOnTheFormatsOfTheApp(string savedWith, string loadedWith)
+    {
+        // With swapped day and month, this would be a valid but different date.
+        var date = new DateTime(2026, 3, 5, 16, 30, 0);
+        var previousCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(savedWith);
+            await scheduleRepository.ReplaceSchedulesAsync([new ScheduleEntry { Type = 1, Date = date }]);
+            using (var dbClient = dbClientFactory.CreateDbClient())
+            {
+                Assert.That(await dbClient.ExecuteScalarAsync("SELECT timDate FROM schedule"), Is.EqualTo("05.03.2026 16:30:00"));
+            }
+
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(loadedWith);
+            Assert.That((await scheduleRepository.GetSchedulesAsync()).Single().Date, Is.EqualTo(date));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previousCulture;
+        }
     }
 
     [Test]

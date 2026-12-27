@@ -144,6 +144,7 @@
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <TimePicker VerticalAlignment="Bottom"
+                                        ClockIdentifier="{x:Bind helpers:DisplayCulture.ClockIdentifier}"
                                         Header="{helpers:ResourceString Name=Schedule_Time}"
                                         Time="{Binding StartTime, Mode=TwoWay}"
                                         Visibility="{x:Bind ViewModel.ShowTimePicker, Mode=OneWay}" />
