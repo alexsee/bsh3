@@ -26,7 +26,7 @@ public class BrowserDateTimeConverter : IValueConverter
     public static string FormatVersionDate(DateTime value)
     {
         var date = ToLocalTime(value);
-        var time = date.ToString("HH:mm", CultureInfo.CurrentCulture);
+        var time = date.ToString("t", CultureInfo.CurrentCulture);
         if (date.Date == DateTime.Today)
         {
             return string.Format("Browser_Date_Today".GetLocalizedOr("Today, {0}"), time);
@@ -37,7 +37,7 @@ public class BrowserDateTimeConverter : IValueConverter
             return string.Format("Browser_Date_Yesterday".GetLocalizedOr("Yesterday, {0}"), time);
         }
 
-        return date.ToString("d. MMMM yyyy HH:mm", CultureInfo.CurrentCulture);
+        return DisplayCulture.ToWrittenDate(date) + " " + time;
     }
 
     private static DateTime ToLocalTime(DateTime date) => date.Kind == DateTimeKind.Utc ? date.ToLocalTime() : date;

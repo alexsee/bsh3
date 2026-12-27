@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -523,7 +524,7 @@ public class QueryManager : IQueryManager
         if (file.FileType.ToFileTypeKind() == FileTypeKind.RegularCopy)
         {
             var folderPath = configurationManager.BackupFolder;
-            folderPath = Path.Combine(folderPath, file.FileVersionDate.ToString("dd-MM-yyyy HH-mm-ss"));
+            folderPath = Path.Combine(folderPath, file.FileVersionDate.ToString("dd-MM-yyyy HH-mm-ss", CultureInfo.InvariantCulture));
 
             if (!string.IsNullOrEmpty(file.FileLongFileName))
             {

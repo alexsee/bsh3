@@ -26,7 +26,7 @@ public static class Formatter
         }
         else
         {
-            formattedDate = date.Date.ToString("Formatter_DatePrefix".GetLocalizedOrKey()) + date.ToShortTimeString();
+            formattedDate = DisplayCulture.ToWrittenDate(date) + " " + date.ToShortTimeString();
         }
 
         return formattedDate;

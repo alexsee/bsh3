@@ -76,9 +76,10 @@ public partial class App : Application
 
     public App()
     {
-        // Like WinForms, use German date and number formats. The UI culture is not set, so texts from the
+        // Show dates and numbers in the language of the texts. The UI culture is not set, so texts from the
         // engine are English on an English Windows. German is their default for all other languages.
-        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = new System.Globalization.CultureInfo("de-DE");
+        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = DisplayCulture.Resolve(
+            "AppLanguage".GetLocalizedOr("en-US"), System.Globalization.CultureInfo.CurrentCulture);
 
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown";
         AppEventLog.Initialize(AppEventLog.GetDirectory(DatabaseFile), "Backup Service Home 4", version);

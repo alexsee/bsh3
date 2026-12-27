@@ -12,6 +12,7 @@ public class BrowserDateTimeConverterTests
 {
     [TestCase(0, "Today, 15:00")]
     [TestCase(-1, "Yesterday, 15:00")]
+    [SetCulture("en-GB")]
     public void RecentVersionsUseRelativeDayAndMinutePrecision(int days, string expected)
     {
         var converter = new BrowserDateTimeConverter();
@@ -30,7 +31,7 @@ public class BrowserDateTimeConverterTests
             var converter = new BrowserDateTimeConverter();
             var date = new DateTime(2020, 5, 30, 16, 0, 42);
 
-            Assert.That(converter.Convert(date, typeof(string), "Version", "en-GB"), Is.EqualTo("30. May 2020 16:00"));
+            Assert.That(converter.Convert(date, typeof(string), "Version", "en-GB"), Is.EqualTo("30 May 2020 16:00"));
             Assert.That(converter.Convert(date, typeof(string), null!, "en-GB"), Is.EqualTo("30/05/2020 16:00"));
         }
         finally
