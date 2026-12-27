@@ -37,7 +37,7 @@ public partial class ThirdPartyComponentViewModel : ObservableObject
     {
         if (value && LicenseText.Length == 0)
         {
-            var texts = component.LicenseFiles.Select(file => File.ReadAllText(ThirdPartyComponent.GetFilePath(file)).Trim());
+            var texts = component.LicenseFiles.Select(file => File.ReadAllText(ThirdPartyComponent.GetFilePath(file)).Trim('\r', '\n'));
             LicenseText = string.Join("\n\n", texts.Prepend(component.Copyright));
         }
     }
