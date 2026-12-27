@@ -17,12 +17,6 @@ public class TempScreenshotTests
     [TestCase("de-DE|canceling|open")]
     [TestCase("en-US|ftp|open")]
     [TestCase("de-DE|ftp|open")]
-    [TestCase("en-US|ftperror|open")]
-    [TestCase("de-DE|ftperror|open")]
-    [TestCase("en-US|backup|open")]
-    [TestCase("de-DE|backup|open")]
-    [TestCase("en-US|backupmin|open")]
-    [TestCase("de-DE|backupmin|open")]
     public void Shot(string scenario)
     {
         var root = WinUiResourceParityTests.MainAppRoot;

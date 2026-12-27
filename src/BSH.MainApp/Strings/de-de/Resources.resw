@@ -1412,7 +1412,7 @@ Version {0}</value>
     <value>Wechseln</value>
   </data>
   <data name="SwitchStorage_Description" xml:space="preserve">
-    <value>Wählen Sie ein neues leeres Sicherungsmedium. Bestehende Einstellungen bleiben erhalten, aber der Sicherungshistorie auf diesem PC wird geleert.</value>
+    <value>Wählen Sie ein neues leeres Sicherungsmedium. Bestehende Einstellungen bleiben erhalten, aber die Sicherungshistorie auf diesem PC wird geleert.</value>
   </data>
   <data name="SwitchStorage_EnforceUnencrypted" xml:space="preserve">
     <value>Unverschlüsselte Verbindung erzwingen</value>

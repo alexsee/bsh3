@@ -459,6 +459,24 @@ public class WinUiOrchestrationParityTests
         Assert.That(waitForMediaService.RequireWriteAccess, Is.EqualTo(expected));
     }
 
+    [Test]
+    public async Task JobServiceStoresLineBreaksOfTheDescriptionSoThatWinFormsShowsThem()
+    {
+        var backupService = new TestBackupService { OnCheckMedia = () => Task.FromResult(true) };
+        using var jobService = new JobService(
+            backupService,
+            new FakeConfigurationManager(),
+            new TestStatusService(),
+            new FakePresentationService(),
+            new CompletionActionService(),
+            new TestStoredPasswordAdapter(),
+            () => new TestWaitForMediaService());
+
+        await jobService.CreateBackupAsync("Title", "First line\rSecond line", statusDialog: false);
+
+        Assert.That(backupService.LastDescription, Is.EqualTo("First line\r\nSecond line"));
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public async Task WinFormsMediaPollingPassesTheRequiredAccess(bool requireWriteAccess)
@@ -732,12 +750,19 @@ public class WinUiOrchestrationParityTests
     private sealed class TestBackupService : FakeBackupService
     {
         public bool? LastRequireWriteAccess { get; private set; }
+        public string LastDescription { get; private set; }
         public Func<Task<bool>> OnCheckMedia { get; init; } = () => Task.FromResult(false);
 
         public override Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true, bool useRecentResult = true)
         {
             LastRequireWriteAccess = requireWriteAccess;
             return OnCheckMedia();
+        }
+
+        public override Task StartBackup(string title, string description, IJobReport jobReport, CancellationToken cancellationToken, bool fullBackup = false, string sources = "", bool silent = false, CancellationToken interruptToken = default)
+        {
+            LastDescription = description;
+            return Task.CompletedTask;
         }
     }
 }

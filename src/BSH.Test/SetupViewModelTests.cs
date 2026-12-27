@@ -140,6 +140,17 @@ public class SetupViewModelTests
         Assert.That(viewModel.HasConnectionSuccess, Is.False);
     }
 
+    [Test]
+    public void FailedNetworkTestIsShownAsAnError()
+    {
+        var viewModel = new SwitchStorageViewModel(null!) { UncPath = @"C:\Backups", ConnectionSuccessMessage = "Earlier success" };
+
+        viewModel.TestUncConnectionCommand.Execute(null);
+
+        Assert.That(viewModel.ValidationErrorMessage, Is.EqualTo("Setup_Validation_EnterNetworkPath".GetLocalizedOrKey()));
+        Assert.That(viewModel.HasConnectionSuccess, Is.False);
+    }
+
     private sealed class FailingOnceSwitchStorageService(Exception failure) : ISwitchStorageService
     {
         public List<bool> OldMediumUpdates { get; } = [];
