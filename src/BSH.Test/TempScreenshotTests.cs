@@ -16,6 +16,7 @@ public class TempScreenshotTests
     [TestCase("en-US|local")]
     [TestCase("de-DE|local")]
     [TestCase("de-DE|idle")]
+    [TestCase("en-US|idle")]
     public void Shot(string scenario)
     {
         var root = WinUiResourceParityTests.MainAppRoot;
@@ -31,7 +32,7 @@ public class TempScreenshotTests
         using var process = Process.Start(info);
         var clock = Stopwatch.StartNew();
         // The FTP connection to an address that never answers fails after its timeout.
-        foreach (var second in scenario.EndsWith("ftp") ? new[] { 10, 14, 15, 18, 22, 26, 50 } : new[] { 14, 15 })
+        foreach (var second in scenario.EndsWith("ftp") ? new[] { 14, 50 } : new[] { 14 })
         {
             Thread.Sleep(Math.Max(0, (second * 1000) - (int)clock.ElapsedMilliseconds));
             Capture($"shot-{scenario.Replace('|', '-')}-{second}.png");

@@ -200,8 +200,7 @@ public partial class App : Application
             else if (shot[1] == "local")
             {
                 viewModel.SelectedDrive = viewModel.AvailableDrives[0];
-                viewModel.IsSwitching = true;
-                viewModel.ProgressText = BSH.MainApp.Helpers.ResourceHelpers.GetLocalizedOrKey("SwitchStorage_Progress_Switching");
+                await viewModel.ConfirmCommand.ExecuteAsync(null);
             }
 
             await closed;
@@ -403,7 +402,7 @@ public partial class App : Application
             services.AddSingleton<IBrowserDialogService, BrowserDialogService>();
             services.AddSingleton<IBrowserPreviewService, BrowserPreviewService>();
             services.AddSingleton<ISmartPreviewHost, SmartPreviewHost>();
-            services.AddSingleton<ISwitchStorageService, SwitchStorageService>();
+            services.AddSingleton<ISwitchStorageService, SlowSwitch>();
             services.AddSingleton<IPowerStatusService, PowerStatusService>();
             services.AddTransient<IWaitForMediaService, WaitForMediaService>();
             services.AddSingleton<Func<IWaitForMediaService>>(x => () => x.GetRequiredService<IWaitForMediaService>());
@@ -461,4 +460,15 @@ public partial class App : Application
         }).
         Build();
     }
+}
+
+internal sealed class SlowSwitch : ISwitchStorageService
+{
+    public bool LocalTargetContainsBackupData(string driveRoot) => false;
+    public Task<bool> TryChangeTargetWithoutBackupsAsync(Action<IConfigurationManager> applyTarget) => throw new NotSupportedException();
+    public Task ChangeTargetAsync(Action<IConfigurationManager> applyTarget) => throw new NotSupportedException();
+    public Task MoveBackupFolderAsync(string newFolder, Action<IConfigurationManager> applyTarget) => throw new NotSupportedException();
+    public Task SwitchToLocalAsync(string driveRoot, string? mediaVolumeSerial, bool updateOldMedium) => Task.Delay(60000);
+    public Task SwitchToUncAsync(BSH.MainApp.Models.SwitchStorageUncTarget unc, bool updateOldMedium) => Task.Delay(60000);
+    public Task SwitchToFtpAsync(BSH.MainApp.Models.SwitchStorageFtpTarget ftp, bool updateOldMedium) => Task.Delay(60000);
 }
