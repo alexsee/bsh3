@@ -96,7 +96,28 @@
     <value>Delete Backup</value>
   </data>
   <data name="Browser_DeleteBackups_Confirm" xml:space="preserve">
-    <value>Are you sure you want to delete the selected backups?</value>
+    <value>{0} backups will be deleted permanently.</value>
+  </data>
+  <data name="Browser_DeleteBackups_ConfirmAll" xml:space="preserve">
+    <value>You selected all backups. No backup will be left afterwards.</value>
+  </data>
+  <data name="Browser_DeleteBackups_ConfirmLocked" xml:space="preserve">
+    <value>The selection contains locked backups.</value>
+  </data>
+  <data name="Browser_DeleteBackups_ConfirmOne" xml:space="preserve">
+    <value>This backup will be deleted permanently: {0}</value>
+  </data>
+  <data name="Browser_DeleteBackups_ConfirmTitle" xml:space="preserve">
+    <value>Delete selected backups?</value>
+  </data>
+  <data name="Browser_DeleteBackups_Locked" xml:space="preserve">
+    <value>Locked</value>
+  </data>
+  <data name="Browser_DeleteBackups_Selected" xml:space="preserve">
+    <value>{0} of {1} selected</value>
+  </data>
+  <data name="Browser_DeleteBackups_Text" xml:space="preserve">
+    <value>Select the backups that you no longer need. You can't restore files from a deleted backup. Files that other backups still need are kept.</value>
   </data>
   <data name="Browser_DeleteBackups_Title" xml:space="preserve">
     <value>Delete backups</value>

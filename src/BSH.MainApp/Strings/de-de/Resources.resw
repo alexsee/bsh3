@@ -96,7 +96,28 @@
     <value>Sicherung löschen</value>
   </data>
   <data name="Browser_DeleteBackups_Confirm" xml:space="preserve">
-    <value>Sind Sie sicher, dass Sie die ausgewählten Sicherungen löschen möchten?</value>
+    <value>{0} Sicherungen werden endgültig gelöscht.</value>
+  </data>
+  <data name="Browser_DeleteBackups_ConfirmAll" xml:space="preserve">
+    <value>Sie haben alle Sicherungen ausgewählt. Danach ist keine Sicherung mehr vorhanden.</value>
+  </data>
+  <data name="Browser_DeleteBackups_ConfirmLocked" xml:space="preserve">
+    <value>Die Auswahl enthält gesperrte Sicherungen.</value>
+  </data>
+  <data name="Browser_DeleteBackups_ConfirmOne" xml:space="preserve">
+    <value>Diese Sicherung wird endgültig gelöscht: {0}</value>
+  </data>
+  <data name="Browser_DeleteBackups_ConfirmTitle" xml:space="preserve">
+    <value>Ausgewählte Sicherungen löschen?</value>
+  </data>
+  <data name="Browser_DeleteBackups_Locked" xml:space="preserve">
+    <value>Gesperrt</value>
+  </data>
+  <data name="Browser_DeleteBackups_Selected" xml:space="preserve">
+    <value>{0} von {1} ausgewählt</value>
+  </data>
+  <data name="Browser_DeleteBackups_Text" xml:space="preserve">
+    <value>Wählen Sie die Sicherungen aus, die Sie nicht mehr benötigen. Aus einer gelöschten Sicherung können Sie keine Dateien wiederherstellen. Dateien, die andere Sicherungen noch benötigen, bleiben erhalten.</value>
   </data>
   <data name="Browser_DeleteBackups_Title" xml:space="preserve">
     <value>Sicherungen löschen</value>

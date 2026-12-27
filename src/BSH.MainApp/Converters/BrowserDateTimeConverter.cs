@@ -15,16 +15,17 @@ public class BrowserDateTimeConverter : IValueConverter
             return string.Empty;
         }
 
-        if (date.Kind == DateTimeKind.Utc)
-        {
-            date = date.ToLocalTime();
-        }
+        return parameter is "Version"
+            ? FormatVersionDate(date)
+            : ToLocalTime(date).ToString("g", CultureInfo.CurrentCulture);
+    }
 
-        if (parameter is not "Version")
-        {
-            return date.ToString("g", CultureInfo.CurrentCulture);
-        }
-
+    /// <summary>
+    /// The date of a backup as the backup browser shows it.
+    /// </summary>
+    public static string FormatVersionDate(DateTime value)
+    {
+        var date = ToLocalTime(value);
         var time = date.ToString("HH:mm", CultureInfo.CurrentCulture);
         if (date.Date == DateTime.Today)
         {
@@ -38,6 +39,8 @@ public class BrowserDateTimeConverter : IValueConverter
 
         return date.ToString("d. MMMM yyyy HH:mm", CultureInfo.CurrentCulture);
     }
+
+    private static DateTime ToLocalTime(DateTime date) => date.Kind == DateTimeKind.Utc ? date.ToLocalTime() : date;
 
     public object ConvertBack(object value, Type targetType, object parameter, string language) => throw new NotSupportedException();
 }
