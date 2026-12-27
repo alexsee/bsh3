@@ -14,10 +14,9 @@ namespace BSH.Test;
 
 public class TempScreenshotTests
 {
-    [TestCase("en-US|disk|elevated")]
-    [TestCase("en-US|disk|standard")]
     [TestCase("de-DE|disk|elevated")]
-    [TestCase("de-DE|files|standard")]
+    [TestCase("de-DE|disk|standard")]
+    [TestCase("en-US|files|standard")]
     [Apartment(ApartmentState.STA)]
     public void Shot(string scenario)
     {
@@ -51,7 +50,7 @@ public class TempScreenshotTests
         PromoteTrayIcon();
         Thread.Sleep(3000);
         Capture(scenario, "1-before");
-        Thread.Sleep(6000);
+        Thread.Sleep(2500);
         Capture(scenario, "2-reported");
         if (scenario.EndsWith("standard"))
         {
@@ -59,11 +58,11 @@ public class TempScreenshotTests
         }
         else
         {
-            Thread.Sleep(9000);
+            Thread.Sleep(12500);
         }
 
         Capture(scenario, "3-opened");
-        TestContext.Out.WriteLine("Foreground: " + Foreground());
+        TestContext.Out.WriteLine("Foreground: " + Foreground() + ", app processes " + Process.GetProcessesByName("BSH.MainApp").Length);
 
         if (scenario.EndsWith("many"))
         {
@@ -81,7 +80,7 @@ public class TempScreenshotTests
         SendKeys.SendWait("{ESC}");
         Thread.Sleep(2000);
         Capture(scenario, "6-closed");
-        TestContext.Out.WriteLine("Foreground: " + Foreground());
+        TestContext.Out.WriteLine("Foreground: " + Foreground() + ", app processes " + Process.GetProcessesByName("BSH.MainApp").Length);
 
         var logs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Alexosoft");
         foreach (var file in Directory.GetFiles(logs, "*", SearchOption.AllDirectories).Where(file => file.EndsWith(".txt") || file.EndsWith(".log")))
@@ -109,27 +108,10 @@ public class TempScreenshotTests
         Thread.Sleep(3000);
         Capture(scenario, "2b-center");
 
-        const string script = @"
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-$all = [Windows.Automation.AutomationElement]::RootElement.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition)
-foreach ($e in $all) { $c = $e.Current; if ($c.Name -match 'could not be backed up|nicht gesichert|Not enough disk|Zu wenig Speicher') { $r = $c.BoundingRectangle; '{0};{1};{2};{3}' -f [int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2), $c.ClassName, $c.Name } }";
-        var info = new ProcessStartInfo("powershell.exe", "-NoProfile -EncodedCommand " + Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(script)))
-        {
-            RedirectStandardOutput = true,
-            UseShellExecute = false
-        };
-        using var powershell = Process.Start(info);
-        var output = powershell.StandardOutput.ReadToEnd();
-        TestContext.Out.WriteLine("Notification elements: " + output);
-        var hit = output.Split('\n', StringSplitOptions.RemoveEmptyEntries).LastOrDefault()?.Split(';');
-        if (hit?.Length >= 2)
-        {
-            SetCursorPos(int.Parse(hit[0]), int.Parse(hit[1]));
-            Thread.Sleep(300);
-            mouse_event(2, 0, 0, 0, 0);
-            mouse_event(4, 0, 0, 0, 0);
-        }
-
+        SetCursorPos(845, 281);
+        Thread.Sleep(500);
+        mouse_event(2, 0, 0, 0, 0);
+        mouse_event(4, 0, 0, 0, 0);
         Thread.Sleep(5000);
     }
 
