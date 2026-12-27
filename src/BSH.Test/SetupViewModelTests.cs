@@ -66,52 +66,6 @@ public class SetupViewModelTests
         Assert.That(switchStorage.FtpAllowUntrustedCertificate, Is.False);
     }
 
-    [TestCase(false, "SwitchStorage_Failed")]
-    [TestCase(true, "SwitchStorage_JobRunning")]
-    public async Task FailedMediumSwitchKeepsTheWindowOpenAndCanBeRetried(bool jobRunning, string messageKey)
-    {
-        var service = new FailingOnceSwitchStorageService(
-            jobRunning ? new TaskRunningException() : new IOException("Simulated upload failure"));
-        var viewModel = new SwitchStorageViewModel(service);
-        viewModel.SelectedMedium = viewModel.MediumOptions[0];
-        viewModel.SelectedDrive = new SetupDriveItem { DisplayName = "Test", RootPath = Path.GetTempPath(), DriveType = DriveType.Fixed };
-
-        await viewModel.ConfirmCommand.ExecuteAsync(null);
-
-        Assert.That(viewModel.ValidationErrorMessage, Is.EqualTo(string.Format(messageKey.GetLocalizedOrKey(), "Simulated upload failure")));
-        Assert.That(viewModel.TaskCompletionSource.Task.IsCompleted, Is.False);
-
-        await viewModel.ConfirmCommand.ExecuteAsync(null);
-
-        Assert.That(viewModel.ValidationErrorMessage, Is.Null);
-        Assert.That(await viewModel.TaskCompletionSource.Task, Is.True);
-    }
-
-    [TestCase(true)]
-    [TestCase(false)]
-    public async Task SwitchContinuesWithoutTheOldMediumOnlyAfterConfirmation(bool confirmed)
-    {
-        var service = new FailingOnceSwitchStorageService(new OldMediumNotUpdatedException(new IOException("Simulated full medium")));
-        var viewModel = new SwitchStorageViewModel(service);
-        var questions = 0;
-        viewModel.ConfirmWithoutOldMediumAsync = () =>
-        {
-            questions++;
-            Assert.That(viewModel.CancelCommand.CanExecute(null), Is.False, "The window must stay open during the switch.");
-            return Task.FromResult(confirmed);
-        };
-        viewModel.SelectedMedium = viewModel.MediumOptions[0];
-        viewModel.SelectedDrive = new SetupDriveItem { DisplayName = "Test", RootPath = Path.GetTempPath(), DriveType = DriveType.Fixed };
-
-        await viewModel.ConfirmCommand.ExecuteAsync(null);
-
-        Assert.That(questions, Is.EqualTo(1));
-        Assert.That(service.OldMediumUpdates, Is.EqualTo(confirmed ? new[] { true, false } : [true]));
-        Assert.That(viewModel.TaskCompletionSource.Task.IsCompleted, Is.EqualTo(confirmed));
-        Assert.That(viewModel.ValidationErrorMessage, Is.Null);
-        Assert.That(viewModel.CancelCommand.CanExecute(null), Is.True);
-    }
-
     [Test]
     public async Task SwitchShowsProgressAndLocksTheEntriesUntilItIsFinished()
     {
@@ -172,6 +126,52 @@ public class SetupViewModelTests
         Assert.That(viewModel.ValidationErrorMessage, Is.EqualTo(messageKey.GetLocalizedOrKey()));
         Assert.That(viewModel.HasProgress, Is.False);
         Assert.That(viewModel.CanEdit, Is.True);
+        Assert.That(viewModel.CancelCommand.CanExecute(null), Is.True);
+    }
+
+    [TestCase(false, "SwitchStorage_Failed")]
+    [TestCase(true, "SwitchStorage_JobRunning")]
+    public async Task FailedMediumSwitchKeepsTheWindowOpenAndCanBeRetried(bool jobRunning, string messageKey)
+    {
+        var service = new FailingOnceSwitchStorageService(
+            jobRunning ? new TaskRunningException() : new IOException("Simulated upload failure"));
+        var viewModel = new SwitchStorageViewModel(service);
+        viewModel.SelectedMedium = viewModel.MediumOptions[0];
+        viewModel.SelectedDrive = new SetupDriveItem { DisplayName = "Test", RootPath = Path.GetTempPath(), DriveType = DriveType.Fixed };
+
+        await viewModel.ConfirmCommand.ExecuteAsync(null);
+
+        Assert.That(viewModel.ValidationErrorMessage, Is.EqualTo(string.Format(messageKey.GetLocalizedOrKey(), "Simulated upload failure")));
+        Assert.That(viewModel.TaskCompletionSource.Task.IsCompleted, Is.False);
+
+        await viewModel.ConfirmCommand.ExecuteAsync(null);
+
+        Assert.That(viewModel.ValidationErrorMessage, Is.Null);
+        Assert.That(await viewModel.TaskCompletionSource.Task, Is.True);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task SwitchContinuesWithoutTheOldMediumOnlyAfterConfirmation(bool confirmed)
+    {
+        var service = new FailingOnceSwitchStorageService(new OldMediumNotUpdatedException(new IOException("Simulated full medium")));
+        var viewModel = new SwitchStorageViewModel(service);
+        var questions = 0;
+        viewModel.ConfirmWithoutOldMediumAsync = () =>
+        {
+            questions++;
+            Assert.That(viewModel.CancelCommand.CanExecute(null), Is.False, "The window must stay open during the switch.");
+            return Task.FromResult(confirmed);
+        };
+        viewModel.SelectedMedium = viewModel.MediumOptions[0];
+        viewModel.SelectedDrive = new SetupDriveItem { DisplayName = "Test", RootPath = Path.GetTempPath(), DriveType = DriveType.Fixed };
+
+        await viewModel.ConfirmCommand.ExecuteAsync(null);
+
+        Assert.That(questions, Is.EqualTo(1));
+        Assert.That(service.OldMediumUpdates, Is.EqualTo(confirmed ? new[] { true, false } : [true]));
+        Assert.That(viewModel.TaskCompletionSource.Task.IsCompleted, Is.EqualTo(confirmed));
+        Assert.That(viewModel.ValidationErrorMessage, Is.Null);
         Assert.That(viewModel.CancelCommand.CanExecute(null), Is.True);
     }
 
