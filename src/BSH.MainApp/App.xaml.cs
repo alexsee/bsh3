@@ -83,6 +83,12 @@ public partial class App : Application
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown";
         AppEventLog.Initialize(AppEventLog.GetDirectory(DatabaseFile), "Backup Service Home 4", version);
 
+        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
+        if (shot != null)
+        {
+            Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = shot[0];
+        }
+
         _ = host.Value;
 
         InitializeComponent();
@@ -173,6 +179,33 @@ public partial class App : Application
 
         var autoStart = PreviewLaunch.IsAutoStart(Environment.GetCommandLineArgs());
         App.GetService<IActivationService>().ActivateForLaunch(args, showWindow: !autoStart || foregroundRequested);
+
+        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
+        if (shot != null)
+        {
+            MainWindow.AppWindow.Hide();
+            var manager = Microsoft.Windows.AppNotifications.AppNotificationManager.Default;
+            Log.Warning("SHOT supported {Supported}, setting {Setting}", Microsoft.Windows.AppNotifications.AppNotificationManager.IsSupported(), manager.Setting);
+            await Task.Delay(9000);
+            var status = App.GetService<IStatusService>();
+            await Task.Run(async () =>
+            {
+                status.ReportAction(Brightbits.BSH.Engine.ActionType.Backup, true);
+                if (shot[1] == "disk")
+                {
+                    App.GetService<IConfigurationManager>().FreeSpace = "3328599654";
+                    status.ReportInsufficientDiskSpace(13_314_398_618);
+                    await status.RequestShowErrorInsufficientDiskSpaceAsync();
+                }
+                else
+                {
+                    status.ReportExceptions([new() { File = new() { FilePath = @"C:\Users\Anna\Documents", FileName = "Budget 2026.xlsx" }, Exception = new UnauthorizedAccessException("Access to the path is denied.") }], true);
+                }
+
+                status.ReportState(Brightbits.BSH.Engine.Jobs.JobState.ERROR);
+            });
+            Log.Warning("SHOT waiting in Windows: {Count}", (await manager.GetAllAsync()).Count);
+        }
     }
 
     /// <summary>
