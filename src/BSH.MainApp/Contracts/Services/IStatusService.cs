@@ -69,7 +69,24 @@ public interface IStatusService
     void ReportInsufficientDiskSpace(long requiredBytes);
     Task RequestShowErrorInsufficientDiskSpaceAsync();
     void SetSystemStatus(SystemStatus status);
-    void ShowExceptionDialog();
+
+    /// <summary>
+    /// True while a job in the background reported errors that the user has not opened yet.
+    /// </summary>
+    bool HasUnseenFileErrors { get; }
+
+    /// <summary>
+    /// Raised on any thread when <see cref="HasUnseenFileErrors"/> changes.
+    /// </summary>
+    event EventHandler? UnseenFileErrorsChanged;
+
+    /// <summary>
+    /// Opens the latest file error report. Without one, for example after a restart, it opens the stored
+    /// result of the last backup or the main window.
+    /// </summary>
+    Task ShowFileErrorsAsync();
+
+    void MarkFileErrorsAsSeen();
 
     void Initialize();
 }

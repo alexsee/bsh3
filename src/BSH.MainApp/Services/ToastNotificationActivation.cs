@@ -13,25 +13,27 @@ public static class ToastNotificationActivation
 {
     public const string ActionOverview = "overview";
     public const string ActionSettings = "settings";
+    public const string ActionFileErrors = "fileErrors";
 
     public const string PageKeyOverview = "BSH.MainApp.ViewModels.MainViewModel";
     public const string PageKeySettings = "BSH.MainApp.ViewModels.SettingsViewModel";
 
     public static string ResolvePageKey(string? arguments)
     {
+        return GetAction(arguments) == ActionSettings ? PageKeySettings : PageKeyOverview;
+    }
+
+    public static bool OpensFileErrors(string? arguments) => GetAction(arguments) == ActionFileErrors;
+
+    private static string? GetAction(string? arguments)
+    {
         try
         {
-            var action = HttpUtility.ParseQueryString(arguments ?? string.Empty).Get("action");
-
-            return action switch
-            {
-                ActionSettings => PageKeySettings,
-                _ => PageKeyOverview,
-            };
+            return HttpUtility.ParseQueryString(arguments ?? string.Empty).Get("action");
         }
         catch
         {
-            return PageKeyOverview;
+            return null;
         }
     }
 }

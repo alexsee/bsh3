@@ -10,7 +10,7 @@ using BSH.MainApp.Helpers;
 namespace BSH.MainApp.Models;
 
 /// <summary>
-/// The content of the file error dialog: what happened, and the affected files grouped by reason.
+/// The content of the file error window: what happened, and the affected files grouped by reason.
 /// </summary>
 public sealed class FileErrorReport
 {

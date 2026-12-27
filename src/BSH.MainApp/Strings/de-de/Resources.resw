@@ -391,6 +391,9 @@ Diese Funktion ist derzeit nicht verfügbar, weil die Schnellvorschau nicht gefu
   <data name="INFO_BACKUP_UNSUCCESSFUL_TITLE" xml:space="preserve">
     <value>Datensicherung mit Problemen beendet</value>
   </data>
+  <data name="INFO_FILE_ERRORS_TEXT" xml:space="preserve">
+    <value>Klicken Sie hier, um die Gründe zu sehen.</value>
+  </data>
   <data name="INFO_NO_DISKSPACE_LEFT_TEXT" xml:space="preserve">
     <value>Auf dem Backupmedium ist nicht mehr genug Speicherplatz vorhanden. Löschen Sie Datensicherungen oder wechseln Sie das Medium.</value>
   </data>
@@ -1494,6 +1497,9 @@ Möchten Sie trotzdem auf das neue Medium wechseln? Wenn Sie das alte Medium vor
   </data>
   <data name="Tray_Exit" xml:space="preserve">
     <value>Backup Service Home beenden</value>
+  </data>
+  <data name="Tray_FileErrors" xml:space="preserve">
+    <value>Backup Service Home: Fehler aufgetreten. Klicken Sie, um die Gründe zu sehen.</value>
   </data>
   <data name="Tray_ShowBackupBrowser" xml:space="preserve">
     <value>Backupbrowser anzeigen</value>

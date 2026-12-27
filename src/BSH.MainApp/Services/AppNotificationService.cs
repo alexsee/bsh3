@@ -113,10 +113,18 @@ public class AppNotificationService : IAppNotificationService, IDisposable
     public void Activate(string? arguments)
     {
         var pageKey = ToastNotificationActivation.ResolvePageKey(arguments);
-        App.MainWindow.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+        var opensFileErrors = ToastNotificationActivation.OpensFileErrors(arguments);
+        App.MainWindow.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, async () =>
         {
             try
             {
+                if (opensFileErrors)
+                {
+                    // Resolved here because the status service itself needs this service.
+                    await App.GetService<IStatusService>().ShowFileErrorsAsync();
+                    return;
+                }
+
                 if (App.MainWindow.ViewModel.IsShellNavigationEnabled)
                 {
                     _navigationService.NavigateTo(pageKey);

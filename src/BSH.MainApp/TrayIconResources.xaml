@@ -22,6 +22,8 @@
             <SymbolIconSource Symbol="Setting" />
         </XamlUICommand.IconSource>
     </XamlUICommand>
+    <!-- Opens the file error report while the icon is red, otherwise the main window. -->
+    <XamlUICommand x:Key="TrayIconClickCommand" />
     <XamlUICommand
         x:Key="StartManualBackupCommand"
         Label="{helpers:ResourceString Name=Tray_StartManualBackup}"
@@ -48,7 +50,7 @@
         Visibility="Visible"
         ToolTipText="{helpers:ResourceString Name=AppDisplayName}"
         ContextMenuMode="PopupMenu"
-        LeftClickCommand="{StaticResource ShowMainWindowCommand}"
+        LeftClickCommand="{StaticResource TrayIconClickCommand}"
         NoLeftClickDelay="True"
         IconSource="ms-appx:///Assets/app_ico.ico"
         >

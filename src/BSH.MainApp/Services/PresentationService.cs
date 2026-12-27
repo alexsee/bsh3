@@ -11,7 +11,6 @@ using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
 using BSH.MainApp.Contracts.Services;
-using BSH.MainApp.Controls;
 using BSH.MainApp.Helpers;
 using BSH.MainApp.Models;
 using BSH.MainApp.ViewModels;
@@ -31,6 +30,7 @@ public class PresentationService : IPresentationService
     private readonly INavigationService navigationService;
     private readonly Func<bool> isShellNavigationEnabled;
     private StatusWindow? statusWindow;
+    private FileErrorWindow? fileErrorWindow;
 
     public PresentationService(
         IActivationService activationService, SetupRouting setupRouting, INavigationService navigationService)
@@ -91,6 +91,11 @@ public class PresentationService : IPresentationService
         App.GetService<IStatusService>().RemoveObserver(window.ViewModel);
         window.Close();
         return action;
+    }
+
+    public async Task<bool> IsMainWindowOnScreenAsync()
+    {
+        return await App.MainWindow.DispatcherQueue.EnqueueAsync(() => App.MainWindow.IsOnScreen());
     }
 
     public Task ShowMainWindowAsync()
@@ -205,12 +210,12 @@ public class PresentationService : IPresentationService
 
     public async Task ShowFileExceptionsAsync(IReadOnlyCollection<FileExceptionEntry> files, ActionType action)
     {
-        await ShowFileErrorsDialogAsync(new FileErrorReport(action, CreateFileErrorItems(files)));
+        await ShowFileErrorWindowAsync(new FileErrorReport(action, CreateFileErrorItems(files)));
     }
 
     public async Task ShowLastBackupFailedFilesAsync(LastBackupResult result)
     {
-        await ShowFileErrorsDialogAsync(new FileErrorReport(ActionType.Backup, CreateFileErrorItems(result), result.FailedFileCount));
+        await ShowFileErrorWindowAsync(new FileErrorReport(ActionType.Backup, CreateFileErrorItems(result), result.FailedFileCount));
     }
 
     internal static IReadOnlyList<FileErrorItem> CreateFileErrorItems(IEnumerable<FileExceptionEntry> files) =>
@@ -220,7 +225,7 @@ public class PresentationService : IPresentationService
     internal static IReadOnlyList<FileErrorItem> CreateFileErrorItems(LastBackupResult result) =>
         result.FailedFiles.Select(file => new FileErrorItem(file.Path, file.Message, file.Reason)).ToList();
 
-    private static async Task ShowFileErrorsDialogAsync(FileErrorReport report)
+    private async Task ShowFileErrorWindowAsync(FileErrorReport report)
     {
         if (report.Groups.Count == 0)
         {
@@ -229,29 +234,16 @@ public class PresentationService : IPresentationService
 
         await App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
         {
-            var dialog = new ContentDialog
+            // A new report replaces an open one, so repeated clicks and jobs do not pile up windows.
+            fileErrorWindow?.Close();
+
+            var window = new FileErrorWindow(report);
+            fileErrorWindow = window;
+            await window.ShowDialogAsync();
+            if (fileErrorWindow == window)
             {
-                XamlRoot = App.MainWindow.Content.XamlRoot,
-                Title = report.Title,
-                Content = new FileErrorList(report),
-                PrimaryButtonText = "Status_FailedFiles_Copy".GetLocalizedOrKey(),
-                CloseButtonText = "MsgBox_OK".GetLocalizedOrKey(),
-                DefaultButton = ContentDialogButton.Close
-            };
-
-            // The default maximum of 548 is too narrow for full paths.
-            dialog.Resources["ContentDialogMaxWidth"] = 680d;
-
-            dialog.PrimaryButtonClick += (_, args) =>
-            {
-                args.Cancel = true;
-                if (ClipboardHelper.TryCopy(report.ToText()))
-                {
-                    dialog.PrimaryButtonText = "Status_FailedFiles_Copied".GetLocalizedOrKey();
-                }
-            };
-
-            await dialog.ShowAsync();
+                fileErrorWindow = null;
+            }
         });
     }
 

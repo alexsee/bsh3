@@ -626,9 +626,10 @@ public class MainViewModelSystemToggleTests
             SystemStatus = status;
         }
 
-        public void ShowExceptionDialog()
-        {
-        }
+        public bool HasUnseenFileErrors => false;
+        public event EventHandler? UnseenFileErrorsChanged { add { } remove { } }
+        public Task ShowFileErrorsAsync() => Task.CompletedTask;
+        public void MarkFileErrorsAsSeen() { }
 
         public void Initialize()
         {

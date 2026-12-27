@@ -34,6 +34,7 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Serilog;
 
 namespace BSH.MainApp;
@@ -267,6 +268,9 @@ public partial class App : Application
         var showMainWindowCommand = (XamlUICommand)Resources["ShowMainWindowCommand"];
         showMainWindowCommand.ExecuteRequested += ShowMainWindowCommand_ExecuteRequested;
 
+        var trayIconClickCommand = (XamlUICommand)Resources["TrayIconClickCommand"];
+        trayIconClickCommand.ExecuteRequested += TrayIconClickCommand_ExecuteRequested;
+
         var startManualBackupCommand = (XamlUICommand)Resources["StartManualBackupCommand"];
         startManualBackupCommand.ExecuteRequested += StartManualBackupCommand_ExecuteRequested;
 
@@ -277,6 +281,39 @@ public partial class App : Application
         // ForceCreate defaults to enabling Windows Efficiency Mode (EcoQoS + Idle priority)
         // for the whole process, which can starve the WinUI UI thread and tray icon loop.
         TrayIcon.ForceCreate(enablesEfficiencyMode: false);
+
+        var uiQueue = DispatcherQueue.GetForCurrentThread();
+        var statusService = App.GetService<IStatusService>();
+        statusService.UnseenFileErrorsChanged += (_, _) => uiQueue.TryEnqueue(UpdateTrayIcon);
+        if (statusService.HasUnseenFileErrors)
+        {
+            // A backup can fail before the icon exists.
+            UpdateTrayIcon();
+        }
+    }
+
+    private void UpdateTrayIcon()
+    {
+        if (TrayIcon == null)
+        {
+            return;
+        }
+
+        var hasErrors = App.GetService<IStatusService>().HasUnseenFileErrors;
+        TrayIcon.IconSource = new BitmapImage(new Uri(hasErrors ? "ms-appx:///Assets/status_red.ico" : "ms-appx:///Assets/app_ico.ico"));
+        TrayIcon.ToolTipText = (hasErrors ? "Tray_FileErrors" : "AppDisplayName").GetLocalizedOrKey();
+    }
+
+    private async void TrayIconClickCommand_ExecuteRequested(XamlUICommand sender, ExecuteRequestedEventArgs args)
+    {
+        var statusService = App.GetService<IStatusService>();
+        if (statusService.HasUnseenFileErrors)
+        {
+            await statusService.ShowFileErrorsAsync();
+            return;
+        }
+
+        await App.GetService<IPresentationService>().ShowMainWindowAsync();
     }
 
     private async void StartManualBackupCommand_ExecuteRequested(XamlUICommand sender, ExecuteRequestedEventArgs args)
