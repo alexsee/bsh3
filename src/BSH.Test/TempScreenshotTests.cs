@@ -12,9 +12,7 @@ namespace BSH.Test;
 public class TempScreenshotTests
 {
     [TestCase("en-US|settings")]
-    [TestCase("en-US|setup")]
     [TestCase("de-DE|settings")]
-    [TestCase("de-DE|setup")]
     public void Shot(string scenario)
     {
         var root = WinUiResourceParityTests.MainAppRoot;

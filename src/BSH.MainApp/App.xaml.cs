@@ -189,17 +189,21 @@ public partial class App : Application
             var frame = App.GetService<INavigationService>().Frame!;
             if (shot[1] == "settings")
             {
-                var settings = App.GetService<SettingsViewModel>();
-                settings.OnNavigatedTo(null!);
+                frame.Navigate(typeof(SettingsPage));
+                await Task.Delay(1000);
+                var page = (SettingsPage)frame.Content;
+                var settings = page.ViewModel;
+                var content = (Frame)page.FindName("contentFrame");
+                content.DataContext = settings;
+                content.NavigateToType(typeof(BSH.MainApp.Views.SettingsPages.TargetSettingsPage), null, new Microsoft.UI.Xaml.Navigation.FrameNavigationOptions());
+                await Task.Delay(1000);
                 settings.SelectedMediaType = MediaType.FileTransferServer;
+                settings.LocalDeviceVisibility = Visibility.Collapsed;
+                settings.FtpRemoteVisibility = Visibility.Visible;
                 settings.FtpRemoteHost = "192.0.2.1";
                 settings.FtpRemoteUser = "anna";
                 settings.FtpRemotePassword = "secret";
-                settings.FtpRemoteVisibility = Visibility.Visible;
-                settings.LocalDeviceVisibility = Visibility.Collapsed;
-                frame.DataContext = settings;
-                frame.Navigate(typeof(BSH.MainApp.Views.SettingsPages.TargetSettingsPage));
-                await Task.Delay(1500);
+                await Task.Delay(1000);
                 await settings.CheckFtpRemoteCommand.ExecuteAsync(null);
             }
             else
