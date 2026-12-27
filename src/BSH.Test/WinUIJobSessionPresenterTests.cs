@@ -132,7 +132,10 @@ public class WinUIJobSessionPresenterTests
         public void ReportInsufficientDiskSpace(long requiredBytes) => RequiredDiskSpaceBytes = requiredBytes;
         public Task RequestShowErrorInsufficientDiskSpaceAsync() => Task.CompletedTask;
         public void SetSystemStatus(SystemStatus status) => SystemStatus = status;
-        public void ShowExceptionDialog() { }
+        public bool HasUnseenFileErrors => false;
+        public event EventHandler? UnseenFileErrorsChanged { add { } remove { } }
+        public Task ShowFileErrorsAsync() => Task.CompletedTask;
+        public void MarkFileErrorsAsSeen() { }
         public void Initialize() { }
     }
 }

@@ -410,6 +410,28 @@ public class MainViewModelSystemToggleTests
     }
 
     [Test]
+    public async Task ViewingTheFailedFiles_MarksThemAsSeen()
+    {
+        var stored = new LastBackupResult { CompletedAt = DateTime.Now, FailedFileCount = 1, FailedFiles = [new LastBackupFailedFile { Path = @"C:\a.txt" }] };
+        var configuration = new FakeConfigurationManager { DbStatus = "0", LastBackupResult = stored.ToJson() };
+        var queries = new ScriptedQueryManager();
+        queries.LastBackup.SetResult(ExistingBackup);
+        var status = new ToggleStatusService { SystemStatus = SystemStatus.ACTIVATED };
+        var viewModel = Create(
+            configuration,
+            new ScriptedOrchestration(configuration),
+            status,
+            queryManager: queries,
+            presentationService: new FakePresentationService());
+        viewModel.OnNavigatedTo(null);
+        await WaitUntil(() => viewModel.HasLastBackup);
+
+        await viewModel.ViewFailedFilesCommand.ExecuteAsync(null);
+
+        Assert.That(status.FileErrorsSeenCalls, Is.EqualTo(1));
+    }
+
+    [Test]
     public async Task ManualBackup_UsesOnlyTheSelectedSourceFolders()
     {
         var configuration = new FakeConfigurationManager { DbStatus = "0", SourceFolder = @"C:\Documents|D:\Photos" };
@@ -626,9 +648,11 @@ public class MainViewModelSystemToggleTests
             SystemStatus = status;
         }
 
-        public void ShowExceptionDialog()
-        {
-        }
+        public bool HasUnseenFileErrors => false;
+        public event EventHandler? UnseenFileErrorsChanged { add { } remove { } }
+        public Task ShowFileErrorsAsync() => Task.CompletedTask;
+        public int FileErrorsSeenCalls { get; private set; }
+        public void MarkFileErrorsAsSeen() => FileErrorsSeenCalls++;
 
         public void Initialize()
         {

@@ -394,6 +394,9 @@ This feature is currently not available because the quick preview could not be f
   <data name="INFO_BACKUP_UNSUCCESSFUL_TITLE" xml:space="preserve">
     <value>Backup with errors finished</value>
   </data>
+  <data name="INFO_FILE_ERRORS_TEXT" xml:space="preserve">
+    <value>Click here to see the reasons.</value>
+  </data>
   <data name="INFO_NO_DISKSPACE_LEFT_TEXT" xml:space="preserve">
     <value>There is not enough storage space left on the backup medium. Delete backups or switch to a new medium.</value>
   </data>
@@ -1509,6 +1512,9 @@ Do you want to switch to the new medium anyway? If you want to update the old me
   </data>
   <data name="Tray_Exit" xml:space="preserve">
     <value>Exit Backup Service Home</value>
+  </data>
+  <data name="Tray_FileErrors" xml:space="preserve">
+    <value>Backup Service Home: errors occurred. Click to see the reasons.</value>
   </data>
   <data name="Tray_ShowBackupBrowser" xml:space="preserve">
     <value>Show Backup Browser</value>
