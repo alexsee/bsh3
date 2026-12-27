@@ -229,6 +229,13 @@ public partial class SetupViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsBusy { get; set; }
 
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(GoBackCommand))]
+    [NotifyPropertyChangedFor(nameof(CanEdit))]
+    public partial bool IsTestingConnection { get; set; }
+
+    public bool CanEdit => !IsTestingConnection;
+
     partial void OnCurrentStepChanged(SetupWizardStep value)
     {
         UpdateStepPresentation();
@@ -508,7 +515,7 @@ public partial class SetupViewModel : ObservableObject
         TryUpdateSourceRemap(index, folder);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanEdit))]
     private async Task GoBackAsync()
     {
         ValidationErrorMessage = null;
@@ -576,6 +583,23 @@ public partial class SetupViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Runs the test in the background, because a slow or missing server would freeze the window.
+    /// The test must not change a property shown in the window.
+    /// </summary>
+    private async Task<T> TestConnectionAsync<T>(Func<T> test)
+    {
+        IsTestingConnection = true;
+        try
+        {
+            return await Task.Run(test);
+        }
+        finally
+        {
+            IsTestingConnection = false;
+        }
+    }
+
     private async Task<bool> ValidateTargetAsync()
     {
         switch (SelectedTargetKind)
@@ -598,7 +622,7 @@ public partial class SetupViewModel : ObservableObject
 
             case MediaTargetKind.Unc:
                 {
-                    var probe = UncTargetProbe.Probe(UncPath, UncUsername, UncPassword, requireEmptyTarget: false);
+                    var probe = await TestConnectionAsync(() => UncTargetProbe.Probe(UncPath, UncUsername, UncPassword, requireEmptyTarget: false));
                     if (probe.Status == UncProbeStatus.Ok)
                     {
                         UncPath = probe.NormalizedPath;
@@ -629,7 +653,7 @@ public partial class SetupViewModel : ObservableObject
                         return false;
                     }
 
-                    var ok = FtpStorage.CheckConnection(FtpHost, port, FtpUser, FtpPassword, FtpFolder, FtpEncoding, !FtpEnforceUnencrypted, FtpAllowUntrustedCertificate);
+                    var ok = await TestConnectionAsync(() => FtpStorage.CheckConnection(FtpHost, port, FtpUser, FtpPassword, FtpFolder, FtpEncoding, !FtpEnforceUnencrypted, FtpAllowUntrustedCertificate));
                     if (!ok)
                     {
                         ValidationErrorMessage = "Setup_Validation_FtpDirectoryNotFound".GetLocalizedOrKey();
@@ -754,7 +778,7 @@ public partial class SetupViewModel : ObservableObject
                 return;
             }
 
-            using (var storage = new FtpStorage(
+            FtpStorage CreateStorage() => new(
                 ImportFtpHost,
                 port,
                 ImportFtpUser,
@@ -763,14 +787,18 @@ public partial class SetupViewModel : ObservableObject
                 ImportFtpEncoding,
                 !ImportFtpEnforceUnencrypted,
                 0,
-                ImportFtpAllowUntrustedCertificate))
+                ImportFtpAllowUntrustedCertificate);
+
+            var hasDatabase = await TestConnectionAsync(() =>
             {
+                using var storage = CreateStorage();
                 storage.Open();
-                if (storage.FindDatabaseFile() == null)
-                {
-                    ValidationErrorMessage = "Setup_Validation_NoDatabaseOnFtp".GetLocalizedOrKey();
-                    return;
-                }
+                return storage.FindDatabaseFile() != null;
+            });
+            if (!hasDatabase)
+            {
+                ValidationErrorMessage = "Setup_Validation_NoDatabaseOnFtp".GetLocalizedOrKey();
+                return;
             }
 
             var confirmed = await ConfirmDatabaseReplacementAsync();
@@ -782,20 +810,12 @@ public partial class SetupViewModel : ObservableObject
             CurrentStep = SetupWizardStep.Progress;
             IsBusy = true;
 
-            using (var storage = new FtpStorage(
-                ImportFtpHost,
-                port,
-                ImportFtpUser,
-                ImportFtpPassword,
-                ImportFtpFolder,
-                ImportFtpEncoding,
-                !ImportFtpEnforceUnencrypted,
-                0,
-                ImportFtpAllowUntrustedCertificate))
+            await Task.Run(() =>
             {
+                using var storage = CreateStorage();
                 storage.Open();
                 BackupDatabaseImport.DownloadFromStorage(storage, DatabaseFile);
-            }
+            });
 
             await ReinitializeAfterImportAsync();
 

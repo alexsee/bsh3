@@ -236,7 +236,7 @@ public class SetupViewModelTests
         var test = viewModel.TestFtpConnectionCommand.ExecuteAsync(null);
 
         Assert.That(test.IsCompleted, Is.False);
-        Assert.That(viewModel.ProgressText, Is.EqualTo("SwitchStorage_Progress_Testing".GetLocalizedOrKey()));
+        Assert.That(viewModel.ProgressText, Is.EqualTo("ConnectionTest_Running".GetLocalizedOrKey()));
         Assert.That(viewModel.CanEdit, Is.False);
         Assert.That(viewModel.ConfirmCommand.CanExecute(null), Is.False);
         Assert.That(viewModel.CancelCommand.CanExecute(null), Is.True);

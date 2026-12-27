@@ -290,6 +290,9 @@ Diese Funktion ist derzeit nicht verfügbar, weil die Schnellvorschau nicht gefu
   <data name="Browser_PreviewRetrieveFailed_Title" xml:space="preserve">
     <value>Vorschau nicht verfügbar</value>
   </data>
+  <data name="ConnectionTest_Running" xml:space="preserve">
+    <value>Die Verbindung wird getestet…</value>
+  </data>
   <data name="CreateBackup_CreateButton" xml:space="preserve">
     <value>Sicherung erstellen</value>
   </data>
@@ -1530,9 +1533,6 @@ Möchten Sie trotzdem auf das neue Medium wechseln? Wenn Sie das alte Medium vor
   </data>
   <data name="SwitchStorage_Progress_Switching" xml:space="preserve">
     <value>Das Sicherungsmedium wird gewechselt…</value>
-  </data>
-  <data name="SwitchStorage_Progress_Testing" xml:space="preserve">
-    <value>Die Verbindung wird getestet…</value>
   </data>
   <data name="SwitchStorage_RefreshDrives" xml:space="preserve">
     <value>Laufwerke aktualisieren</value>

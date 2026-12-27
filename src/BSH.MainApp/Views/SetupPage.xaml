@@ -59,7 +59,7 @@
                     Text="{x:Bind ViewModel.Description, Mode=OneWay}" />
             </StackPanel>
 
-            <ScrollViewer Grid.Row="1" Margin="0,28,0,0" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer Grid.Row="1" Margin="0,28,0,0" IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}" VerticalScrollBarVisibility="Auto">
                 <Grid>
                     <!-- Welcome -->
                     <StackPanel
@@ -465,6 +465,17 @@
                     Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                     Text="{x:Bind ViewModel.ValidationErrorMessage, Mode=OneWay}"
                     TextWrapping="WrapWholeWords" />
+                <StackPanel
+                    Grid.Column="0"
+                    Orientation="Horizontal"
+                    Spacing="12"
+                    Visibility="{x:Bind ViewModel.IsTestingConnection, Mode=OneWay}">
+                    <ProgressRing Width="20" Height="20" IsActive="{x:Bind ViewModel.IsTestingConnection, Mode=OneWay}" />
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        AutomationProperties.LiveSetting="Polite"
+                        Text="{helpers:ResourceString Name=ConnectionTest_Running}" />
+                </StackPanel>
 
                 <Button
                     Grid.Column="1"

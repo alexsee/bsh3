@@ -293,7 +293,7 @@ public partial class SwitchStorageViewModel : ObservableObject
     {
         ClearMessages();
         IsTesting = true;
-        ProgressText = "SwitchStorage_Progress_Testing".GetLocalizedOrKey();
+        ProgressText = "ConnectionTest_Running".GetLocalizedOrKey();
 
         var problem = await Task.Run(findProblem);
         if (TaskCompletionSource.Task.IsCompleted)
