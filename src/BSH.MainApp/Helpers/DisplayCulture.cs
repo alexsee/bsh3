@@ -21,6 +21,12 @@ public static class DisplayCulture
     }
 
     /// <summary>
+    /// The clock for time pickers. By default, they use the Windows region even if the texts have another language.
+    /// </summary>
+    public static string ClockIdentifier =>
+        CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains('H') ? "24HourClock" : "12HourClock";
+
+    /// <summary>
     /// The date with the month as a word and without the day of the week, in the order of the current culture.
     /// </summary>
     public static string ToWrittenDate(DateTime date)
