@@ -84,6 +84,12 @@ public partial class App : Application
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown";
         AppEventLog.Initialize(AppEventLog.GetDirectory(DatabaseFile), "Backup Service Home 4", version);
 
+        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
+        if (shot != null)
+        {
+            Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = shot[0];
+        }
+
         _ = host.Value;
 
         InitializeComponent();
@@ -174,6 +180,40 @@ public partial class App : Application
 
         var autoStart = PreviewLaunch.IsAutoStart(Environment.GetCommandLineArgs());
         App.GetService<IActivationService>().ActivateForLaunch(args, showWindow: !autoStart || foregroundRequested);
+
+        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
+        if (shot != null)
+        {
+            MainWindow.AppWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(0, 0, 1024, 720));
+            await Task.Delay(3000);
+            var frame = App.GetService<INavigationService>().Frame!;
+            if (shot[1] == "settings")
+            {
+                var settings = App.GetService<SettingsViewModel>();
+                settings.OnNavigatedTo(null!);
+                settings.SelectedMediaType = MediaType.FileTransferServer;
+                settings.FtpRemoteHost = "192.0.2.1";
+                settings.FtpRemoteUser = "anna";
+                settings.FtpRemotePassword = "secret";
+                settings.FtpRemoteVisibility = Visibility.Visible;
+                settings.LocalDeviceVisibility = Visibility.Collapsed;
+                frame.DataContext = settings;
+                frame.Navigate(typeof(BSH.MainApp.Views.SettingsPages.TargetSettingsPage));
+                await Task.Delay(1500);
+                await settings.CheckFtpRemoteCommand.ExecuteAsync(null);
+            }
+            else
+            {
+                frame.Navigate(typeof(SetupPage));
+                var setup = ((SetupPage)frame.Content).ViewModel;
+                setup.CurrentStep = SetupWizardStep.Target;
+                setup.SelectedTargetKind = MediaTargetKind.Ftp;
+                setup.FtpHost = "192.0.2.1";
+                setup.FtpUser = "anna";
+                await Task.Delay(1500);
+                await setup.GoNextCommand.ExecuteAsync(null);
+            }
+        }
     }
 
     /// <summary>
