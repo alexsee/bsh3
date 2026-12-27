@@ -151,7 +151,10 @@ public class ServiceWirePipeTests
                 var source = Path.Combine(root.FullName, $"source-{index}.txt");
                 File.WriteAllText(source, $"content {index}");
                 var destination = Path.Combine(root.FullName, $"destination-{index}.txt");
-                return Task.Run(() => new VolumeShadowCopyClient(pipeName).CopyFile(source, destination));
+
+                // The copies block. On pool threads, they can keep the listener from accepting the next client in time.
+                return Task.Factory.StartNew(() => new VolumeShadowCopyClient(pipeName).CopyFile(source, destination),
+                    CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
             }).ToArray();
 
             Assert.That(Task.WaitAll(copies, TimeSpan.FromSeconds(30)), Is.True);
