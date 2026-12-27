@@ -412,7 +412,7 @@ public class MainViewModelSystemToggleTests
     [Test]
     public async Task ViewingTheFailedFiles_MarksThemAsSeen()
     {
-        var stored = new LastBackupResult { FailedFileCount = 1, FailedFiles = [new LastBackupFailedFile { Path = @"C:\a.txt" }] };
+        var stored = new LastBackupResult { CompletedAt = DateTime.Now, FailedFileCount = 1, FailedFiles = [new LastBackupFailedFile { Path = @"C:\a.txt" }] };
         var configuration = new FakeConfigurationManager { DbStatus = "0", LastBackupResult = stored.ToJson() };
         var queries = new ScriptedQueryManager();
         queries.LastBackup.SetResult(ExistingBackup);
