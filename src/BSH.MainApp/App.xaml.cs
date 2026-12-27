@@ -82,6 +82,12 @@ public partial class App : Application
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown";
         AppEventLog.Initialize(AppEventLog.GetDirectory(DatabaseFile), "Backup Service Home 4", version);
 
+        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
+        if (shot != null)
+        {
+            Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = shot[0];
+        }
+
         _ = host.Value;
 
         InitializeComponent();
@@ -172,6 +178,23 @@ public partial class App : Application
 
         var autoStart = PreviewLaunch.IsAutoStart(Environment.GetCommandLineArgs());
         App.GetService<IActivationService>().ActivateForLaunch(args, showWindow: !autoStart || foregroundRequested);
+
+        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
+        if (shot != null)
+        {
+            MainWindow.AppWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(0, 0, 1024, 720));
+            await Task.Delay(4000);
+            if (shot[1] == "closed")
+            {
+                await App.GetService<IPresentationService>().ShowAboutWindowAsync();
+            }
+            else
+            {
+                var viewModel = new AboutViewModel("4.0.0.0", _ => { });
+                viewModel.Components.First(item => item.Name == shot[1]).IsExpanded = true;
+                await new BSH.MainApp.Windows.AboutWindow(viewModel).ShowDialogAsync();
+            }
+        }
     }
 
     /// <summary>
