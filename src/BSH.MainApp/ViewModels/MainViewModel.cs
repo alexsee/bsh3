@@ -612,7 +612,7 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
     {
         if (lastResult != null)
         {
-            statusService.MarkFileErrorsAsSeen();
+            statusService.MarkErrorsAsSeen();
             await presentationService.ShowLastBackupFailedFilesAsync(lastResult);
         }
     }

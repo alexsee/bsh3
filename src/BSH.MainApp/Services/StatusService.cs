@@ -29,6 +29,11 @@ public class StatusService : IJobReport, IStatusService
 
     private ActionType lastFilesExceptionAction = ActionType.Check;
     private bool fileErrorsReported;
+    private bool lastActionSilent;
+
+    // Set while a lack of disk space is the latest error.
+    private DiskSpaceShortage? diskSpaceShortage;
+    private bool diskSpaceErrorReported;
 
     // Null when no job reported that the backup location is full.
     private long? requiredDiskSpaceBytes;
@@ -110,7 +115,9 @@ public class StatusService : IJobReport, IStatusService
         lastFileOverwriteChoice = RequestOverwriteResult.None;
         requiredDiskSpaceBytes = null;
         fileErrorsReported = false;
+        diskSpaceErrorReported = false;
         lastActionType = action;
+        lastActionSilent = silent;
         NotifyObservers(x => x.ReportAction(action, silent));
     }
 
@@ -119,10 +126,11 @@ public class StatusService : IJobReport, IStatusService
         JobState = jobState;
         NotifyObservers(x => x.ReportState(jobState));
 
-        // The files that failed before are now processed.
-        if (jobState == JobState.FINISHED && !fileErrorsReported && lastActionType == lastFilesExceptionAction)
+        // The job that failed before has now succeeded.
+        if (jobState == JobState.FINISHED && !fileErrorsReported && lastActionType == LatestErrorAction)
         {
-            MarkFileErrorsAsSeen();
+            diskSpaceShortage = null;
+            MarkErrorsAsSeen();
         }
 
         if (lastActionType != ActionType.Backup || configurationManager.InfoBackupDone != "1")
@@ -137,7 +145,7 @@ public class StatusService : IJobReport, IStatusService
                 "INFO_BACKUP_SUCCESSFUL_TEXT".GetLocalizedOrKey(),
                 ToastNotificationActivation.ActionOverview);
         }
-        else if (jobState == JobState.ERROR && !fileErrorsReported)
+        else if (jobState == JobState.ERROR && !fileErrorsReported && !diskSpaceErrorReported && requiredDiskSpaceBytes == null)
         {
             ShowNotification(
                 "INFO_BACKUP_UNSUCCESSFUL_TITLE".GetLocalizedOrKey(),
@@ -176,8 +184,13 @@ public class StatusService : IJobReport, IStatusService
         }
 
         // Several jobs of one action, such as deleting multiple backups, share a notification.
-        var notify = !fileErrorsReported;
+        // If the disk is full, that explains the failed files too.
+        var notify = !fileErrorsReported && !diskSpaceErrorReported;
         fileErrorsReported = true;
+        if (!diskSpaceErrorReported)
+        {
+            diskSpaceShortage = null;
+        }
 
         // The job does not wait for the user to close the report. App logs a failure as an unobserved task exception.
         _ = AnnounceFileErrorsAsync(files, lastActionType, silent, notify);
@@ -189,20 +202,27 @@ public class StatusService : IJobReport, IStatusService
     /// </summary>
     private async Task AnnounceFileErrorsAsync(IReadOnlyCollection<FileExceptionEntry> files, ActionType action, bool silent, bool notify)
     {
-        if (!silent && await presentationService.IsMainWindowOnScreenAsync())
+        if (await IsUserWatchingAsync(silent))
         {
-            MarkFileErrorsAsSeen();
+            MarkErrorsAsSeen();
             await presentationService.ShowFileExceptionsAsync(files, action);
             return;
         }
 
-        SetUnseenFileErrors(true);
+        SetUnseenErrors(true);
         if (notify)
         {
             var report = new FileErrorReport(action, PresentationService.CreateFileErrorItems(files));
-            ShowNotification(report.Title, "INFO_FILE_ERRORS_TEXT".GetLocalizedOrKey(), ToastNotificationActivation.ActionFileErrors);
+            ShowNotification(report.Title, "INFO_FILE_ERRORS_TEXT".GetLocalizedOrKey(), ToastNotificationActivation.ActionErrors);
         }
     }
+
+    private async Task<bool> IsUserWatchingAsync(bool silent)
+    {
+        return !silent && await presentationService.IsMainWindowOnScreenAsync();
+    }
+
+    private ActionType LatestErrorAction => diskSpaceShortage == null ? lastFilesExceptionAction : ActionType.Backup;
 
     public async Task<RequestOverwriteResult> RequestOverwrite(FileTableRow localFile, FileTableRow remoteFile)
     {
@@ -276,16 +296,22 @@ public class StatusService : IJobReport, IStatusService
         }
     }
 
-    public bool HasUnseenFileErrors
+    public bool HasUnseenErrors
     {
         get; private set;
     }
 
-    public event EventHandler? UnseenFileErrorsChanged;
+    public event EventHandler? UnseenErrorsChanged;
 
-    public async Task ShowFileErrorsAsync()
+    public async Task ShowErrorsAsync()
     {
-        MarkFileErrorsAsSeen();
+        MarkErrorsAsSeen();
+
+        if (diskSpaceShortage != null)
+        {
+            await presentationService.ShowErrorInsufficientDiskSpaceAsync(diskSpaceShortage);
+            return;
+        }
 
         if (LastFilesException.Count > 0)
         {
@@ -303,17 +329,17 @@ public class StatusService : IJobReport, IStatusService
         await presentationService.ShowMainWindowAsync();
     }
 
-    public void MarkFileErrorsAsSeen() => SetUnseenFileErrors(false);
+    public void MarkErrorsAsSeen() => SetUnseenErrors(false);
 
-    private void SetUnseenFileErrors(bool value)
+    private void SetUnseenErrors(bool value)
     {
-        if (HasUnseenFileErrors == value)
+        if (HasUnseenErrors == value)
         {
             return;
         }
 
-        HasUnseenFileErrors = value;
-        UnseenFileErrorsChanged?.Invoke(this, EventArgs.Empty);
+        HasUnseenErrors = value;
+        UnseenErrorsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void ReportInsufficientDiskSpace(long requiredBytes)
@@ -324,8 +350,22 @@ public class StatusService : IJobReport, IStatusService
     public async Task RequestShowErrorInsufficientDiskSpaceAsync()
     {
         _ = long.TryParse(configurationManager.FreeSpace, NumberStyles.Integer, CultureInfo.InvariantCulture, out var freeBytes);
-        await this.presentationService.ShowErrorInsufficientDiskSpaceAsync(
-            new DiskSpaceShortage(requiredDiskSpaceBytes.HasValue, requiredDiskSpaceBytes ?? 0, freeBytes));
+        var shortage = new DiskSpaceShortage(requiredDiskSpaceBytes.HasValue, requiredDiskSpaceBytes ?? 0, freeBytes);
+        diskSpaceShortage = shortage;
+        diskSpaceErrorReported = true;
+
+        if (await IsUserWatchingAsync(lastActionSilent))
+        {
+            MarkErrorsAsSeen();
+            await presentationService.ShowErrorInsufficientDiskSpaceAsync(shortage);
+            return;
+        }
+
+        SetUnseenErrors(true);
+        ShowNotification(
+            "InsufficientSpace_Title".GetLocalizedOrKey(),
+            (shortage.IsBackupLocationFull ? "INFO_BACKUP_LOCATION_FULL_TEXT" : "INFO_COMPUTER_FULL_TEXT").GetLocalizedOrKey(),
+            ToastNotificationActivation.ActionErrors);
     }
 
     private void ShowNotification(string title, string text, string action)

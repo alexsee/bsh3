@@ -20,12 +20,12 @@ public class ToastNotificationActivationTests
         Assert.That(ToastNotificationActivation.ResolvePageKey(arguments), Is.EqualTo(expectedPageKey));
     }
 
-    [TestCase("action=fileErrors", true)]
+    [TestCase("action=errors", true)]
     [TestCase("action=overview", false)]
     [TestCase(null, false)]
-    public void OnlyTheFileErrorNotificationOpensTheReport(string? arguments, bool expected)
+    public void OnlyTheErrorNotificationOpensTheReport(string? arguments, bool expected)
     {
-        Assert.That(ToastNotificationActivation.OpensFileErrors(arguments), Is.EqualTo(expected));
+        Assert.That(ToastNotificationActivation.OpensErrors(arguments), Is.EqualTo(expected));
     }
 
     [Test]

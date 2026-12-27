@@ -636,10 +636,10 @@ public class WinUiOrchestrationParityTests
         public void ReportInsufficientDiskSpace(long requiredBytes) { }
         public Task RequestShowErrorInsufficientDiskSpaceAsync() => Task.CompletedTask;
         public void SetSystemStatus(SystemStatus status) => SystemStatus = status;
-        public bool HasUnseenFileErrors => false;
-        public event EventHandler? UnseenFileErrorsChanged { add { } remove { } }
-        public Task ShowFileErrorsAsync() => Task.CompletedTask;
-        public void MarkFileErrorsAsSeen() { }
+        public bool HasUnseenErrors => false;
+        public event EventHandler? UnseenErrorsChanged { add { } remove { } }
+        public Task ShowErrorsAsync() => Task.CompletedTask;
+        public void MarkErrorsAsSeen() { }
         public void Initialize() { }
     }
 

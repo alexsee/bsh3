@@ -167,10 +167,15 @@ public sealed class JobSessionRunner
         if (!result.Canceled)
         {
             presenter.ReportAction(ActionType.Backup, silent);
+        }
+
+        // The reason comes before the state, so that the shell does not announce an unknown error first.
+        presenter.ReportInsufficientDiskSpace(result.RequiredDiskSpaceBytes);
+        if (!result.Canceled)
+        {
             presenter.ReportState(JobState.ERROR);
         }
 
-        presenter.ReportInsufficientDiskSpace(result.RequiredDiskSpaceBytes);
         await presenter.RequestShowErrorInsufficientDiskSpaceAsync();
     }
 
