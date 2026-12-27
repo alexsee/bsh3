@@ -34,6 +34,7 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Serilog;
 
 namespace BSH.MainApp;
@@ -81,12 +82,6 @@ public partial class App : Application
 
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown";
         AppEventLog.Initialize(AppEventLog.GetDirectory(DatabaseFile), "Backup Service Home 4", version);
-
-        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
-        if (shot != null)
-        {
-            Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = shot[0];
-        }
 
         _ = host.Value;
 
@@ -178,24 +173,6 @@ public partial class App : Application
 
         var autoStart = PreviewLaunch.IsAutoStart(Environment.GetCommandLineArgs());
         App.GetService<IActivationService>().ActivateForLaunch(args, showWindow: !autoStart || foregroundRequested);
-
-        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
-        if (shot != null)
-        {
-            MainWindow.AppWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(0, 0, 1024, 720));
-            await Task.Delay(3000);
-            var window = new BSH.MainApp.Windows.SwitchStorageWindow();
-            var viewModel = window.ViewModel;
-            var closed = window.ShowDialogAsync();
-            await Task.Delay(1000);
-            viewModel.SelectedMedium = viewModel.MediumOptions[1];
-            viewModel.FtpHost = "192.0.2.1";
-            viewModel.FtpUser = "anna";
-            await Task.Delay(500);
-            await viewModel.TestFtpConnectionCommand.ExecuteAsync(null);
-
-            await closed;
-        }
     }
 
     /// <summary>
@@ -291,6 +268,9 @@ public partial class App : Application
         var showMainWindowCommand = (XamlUICommand)Resources["ShowMainWindowCommand"];
         showMainWindowCommand.ExecuteRequested += ShowMainWindowCommand_ExecuteRequested;
 
+        var trayIconClickCommand = (XamlUICommand)Resources["TrayIconClickCommand"];
+        trayIconClickCommand.ExecuteRequested += TrayIconClickCommand_ExecuteRequested;
+
         var startManualBackupCommand = (XamlUICommand)Resources["StartManualBackupCommand"];
         startManualBackupCommand.ExecuteRequested += StartManualBackupCommand_ExecuteRequested;
 
@@ -301,6 +281,39 @@ public partial class App : Application
         // ForceCreate defaults to enabling Windows Efficiency Mode (EcoQoS + Idle priority)
         // for the whole process, which can starve the WinUI UI thread and tray icon loop.
         TrayIcon.ForceCreate(enablesEfficiencyMode: false);
+
+        var uiQueue = DispatcherQueue.GetForCurrentThread();
+        var statusService = App.GetService<IStatusService>();
+        statusService.UnseenFileErrorsChanged += (_, _) => uiQueue.TryEnqueue(UpdateTrayIcon);
+        if (statusService.HasUnseenFileErrors)
+        {
+            // A backup can fail before the icon exists.
+            UpdateTrayIcon();
+        }
+    }
+
+    private void UpdateTrayIcon()
+    {
+        if (TrayIcon == null)
+        {
+            return;
+        }
+
+        var hasErrors = App.GetService<IStatusService>().HasUnseenFileErrors;
+        TrayIcon.IconSource = new BitmapImage(new Uri(hasErrors ? "ms-appx:///Assets/status_red.ico" : "ms-appx:///Assets/app_ico.ico"));
+        TrayIcon.ToolTipText = (hasErrors ? "Tray_FileErrors" : "AppDisplayName").GetLocalizedOrKey();
+    }
+
+    private static async void TrayIconClickCommand_ExecuteRequested(XamlUICommand sender, ExecuteRequestedEventArgs args)
+    {
+        var statusService = App.GetService<IStatusService>();
+        if (statusService.HasUnseenFileErrors)
+        {
+            await statusService.ShowFileErrorsAsync();
+            return;
+        }
+
+        await App.GetService<IPresentationService>().ShowMainWindowAsync();
     }
 
     private async void StartManualBackupCommand_ExecuteRequested(XamlUICommand sender, ExecuteRequestedEventArgs args)
