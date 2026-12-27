@@ -82,6 +82,12 @@ public partial class App : Application
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown";
         AppEventLog.Initialize(AppEventLog.GetDirectory(DatabaseFile), "Backup Service Home 4", version);
 
+        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
+        if (shot != null)
+        {
+            Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = shot[0];
+        }
+
         _ = host.Value;
 
         InitializeComponent();
@@ -172,6 +178,24 @@ public partial class App : Application
 
         var autoStart = PreviewLaunch.IsAutoStart(Environment.GetCommandLineArgs());
         App.GetService<IActivationService>().ActivateForLaunch(args, showWindow: !autoStart || foregroundRequested);
+
+        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
+        if (shot != null)
+        {
+            MainWindow.AppWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(0, 0, 1024, 720));
+            await Task.Delay(3000);
+            var window = new BSH.MainApp.Windows.SwitchStorageWindow();
+            var viewModel = window.ViewModel;
+            var closed = window.ShowDialogAsync();
+            await Task.Delay(1000);
+            viewModel.SelectedMedium = viewModel.MediumOptions[1];
+            viewModel.FtpHost = "192.0.2.1";
+            viewModel.FtpUser = "anna";
+            await Task.Delay(500);
+            await viewModel.TestFtpConnectionCommand.ExecuteAsync(null);
+
+            await closed;
+        }
     }
 
     /// <summary>
