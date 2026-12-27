@@ -6,6 +6,8 @@ using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Models;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Models;
+using BSH.MainApp.ViewModels.Windows;
+using BSH.MainApp.Windows;
 using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -31,46 +33,8 @@ public class BrowserDialogService : IBrowserDialogService
     {
         return await App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
         {
-            var versionList = new ListView
-            {
-                SelectionMode = ListViewSelectionMode.Multiple,
-                ItemsSource = versions,
-                DisplayMemberPath = nameof(VersionDetails.CreationDate),
-                MaxHeight = 360
-            };
-
-            var dialog = new ContentDialog
-            {
-                XamlRoot = App.MainWindow.Content.XamlRoot,
-                Title = "Browser_DeleteBackups_Title".GetLocalizedOrKey(),
-                Content = versionList,
-                PrimaryButtonText = "MsgBox_Delete".GetLocalizedOrKey(),
-                CloseButtonText = "MsgBox_Cancel".GetLocalizedOrKey(),
-                DefaultButton = ContentDialogButton.Close
-            };
-
-            var result = await dialog.ShowAsync();
-            if (result != ContentDialogResult.Primary)
-            {
-                return Array.Empty<string>();
-            }
-
-            var selected = versionList.SelectedItems.Cast<VersionDetails>().Select(x => x.Id).ToArray();
-            if (selected.Length == 0)
-            {
-                return Array.Empty<string>();
-            }
-
-            var confirmDialog = new ContentDialog
-            {
-                XamlRoot = App.MainWindow.Content.XamlRoot,
-                Title = "Browser_DeleteBackups_Title".GetLocalizedOrKey(),
-                Content = new TextBlock { Text = "Browser_DeleteBackups_Confirm".GetLocalizedOrKey() },
-                PrimaryButtonText = "MsgBox_Yes".GetLocalizedOrKey(),
-                CloseButtonText = "MsgBox_No".GetLocalizedOrKey()
-            };
-
-            return await confirmDialog.ShowAsync() == ContentDialogResult.Primary ? selected : Array.Empty<string>();
+            var viewModel = new DeleteBackupsViewModel(versions);
+            return await new DeleteBackupsWindow(viewModel).ShowDialogAsync() ? viewModel.SelectedIds : [];
         });
     }
 
