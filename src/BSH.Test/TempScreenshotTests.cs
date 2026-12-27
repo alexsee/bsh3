@@ -14,11 +14,9 @@ namespace BSH.Test;
 
 public class TempScreenshotTests
 {
-    [TestCase("en-US|open")]
-    [TestCase("de-DE|open")]
-    [TestCase("en-US|tray")]
+    [TestCase("en-US|toast")]
     [TestCase("de-DE|toast")]
-    [TestCase("en-US|many")]
+    [TestCase("en-US|tray")]
     [Apartment(ApartmentState.STA)]
     public void Shot(string scenario)
     {
@@ -39,7 +37,15 @@ public class TempScreenshotTests
         Capture(scenario, "1-before");
         Thread.Sleep(6000);
         Capture(scenario, "2-reported");
-        Thread.Sleep(9000);
+        if (scenario.EndsWith("toast"))
+        {
+            OpenAndClickNotification(scenario);
+        }
+        else
+        {
+            Thread.Sleep(9000);
+        }
+
         Capture(scenario, "3-opened");
         TestContext.Out.WriteLine("Foreground: " + Foreground());
 
@@ -69,6 +75,39 @@ public class TempScreenshotTests
         }
 
         Assert.That(exited, Is.False);
+    }
+
+    private static void OpenAndClickNotification(string scenario)
+    {
+        keybd_event(0x5B, 0, 0, 0);
+        keybd_event(0x4E, 0, 0, 0);
+        keybd_event(0x4E, 0, 2, 0);
+        keybd_event(0x5B, 0, 2, 0);
+        Thread.Sleep(3000);
+        Capture(scenario, "2b-center");
+
+        const string script = @"
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+$all = [Windows.Automation.AutomationElement]::RootElement.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition)
+foreach ($e in $all) { $c = $e.Current; if ($c.Name -match 'could not be backed up|nicht gesichert') { $r = $c.BoundingRectangle; '{0};{1};{2};{3}' -f [int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2), $c.ClassName, $c.Name } }";
+        var info = new ProcessStartInfo("powershell.exe", "-NoProfile -EncodedCommand " + Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(script)))
+        {
+            RedirectStandardOutput = true,
+            UseShellExecute = false
+        };
+        using var powershell = Process.Start(info);
+        var output = powershell.StandardOutput.ReadToEnd();
+        TestContext.Out.WriteLine("Notification elements: " + output);
+        var hit = output.Split('\n', StringSplitOptions.RemoveEmptyEntries).LastOrDefault()?.Split(';');
+        if (hit?.Length >= 2)
+        {
+            SetCursorPos(int.Parse(hit[0]), int.Parse(hit[1]));
+            Thread.Sleep(300);
+            mouse_event(2, 0, 0, 0, 0);
+            mouse_event(4, 0, 0, 0, 0);
+        }
+
+        Thread.Sleep(5000);
     }
 
     private static void PromoteTrayIcon()
@@ -110,6 +149,15 @@ public class TempScreenshotTests
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetWindowText(nint window, System.Text.StringBuilder text, int length);
+
+    [DllImport("user32.dll")]
+    private static extern void keybd_event(byte key, byte scan, uint flags, nint extra);
+
+    [DllImport("user32.dll")]
+    private static extern void mouse_event(uint flags, int x, int y, uint data, nint extra);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetCursorPos(int x, int y);
 
     [DllImport("user32.dll")]
     private static extern bool MoveWindow(nint window, int x, int y, int width, int height, bool repaint);

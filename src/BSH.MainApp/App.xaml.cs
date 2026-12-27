@@ -212,11 +212,7 @@ public partial class App : Application
             });
 
             await Task.Delay(8000);
-            if (shot[1] == "toast")
-            {
-                App.GetService<IAppNotificationService>().Activate("action=fileErrors");
-            }
-            else if (shot[1] != "open")
+            if (shot[1] == "tray")
             {
                 ((XamlUICommand)Resources["TrayIconClickCommand"]).Execute(null);
             }
