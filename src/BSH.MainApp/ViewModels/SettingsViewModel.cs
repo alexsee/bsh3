@@ -270,20 +270,32 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         }
     }
 
+    [ObservableProperty]
+    public partial bool IsTestingFtpRemote { get; set; }
+
     [RelayCommand(CanExecute = nameof(CanExecuteCheckFtpRemote))]
     public async Task CheckFtpRemote()
     {
+        // The entries can be changed during the test.
         var probe = GetDisplayedFtpConnectionValues();
+        var encryption = !FtpRemoteEnforceUnencrypted;
+        var allowUntrustedCertificate = FtpRemoteAllowUntrustedCertificate;
         bool connected;
+        IsTestingFtpRemote = true;
         try
         {
-            connected = FtpStorage.CheckConnection(probe.Host, probe.Port, probe.User, probe.Password, probe.Path,
-                probe.Encoding, !FtpRemoteEnforceUnencrypted, FtpRemoteAllowUntrustedCertificate);
+            // A slow or missing server would freeze the window.
+            connected = await Task.Run(() => FtpStorage.CheckConnection(probe.Host, probe.Port, probe.User, probe.Password, probe.Path,
+                probe.Encoding, encryption, allowUntrustedCertificate));
         }
         catch (Exception ex)
         {
             Logger.Warning(ex, "FTP connection test failed.");
             connected = false;
+        }
+        finally
+        {
+            IsTestingFtpRemote = false;
         }
 
         if (connected)

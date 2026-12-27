@@ -3,6 +3,8 @@
 
 using System;
 using System.Collections.Generic;
+using System.Net;
+using System.Net.Sockets;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Contracts;
@@ -70,6 +72,30 @@ public class SettingsViewModelTests
         await harness.ViewModel.CheckFtpRemote();
 
         Assert.That(server.LoggedIn, Is.EqualTo(allowPlainFtp));
+        Assert.That(harness.PresentationService.MessageBoxCalls, Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task FtpConnectionTestDoesNotBlockThePage()
+    {
+        // Accepts the connection, but never answers.
+        using var server = new TcpListener(IPAddress.Loopback, 0);
+        server.Start();
+        var configuration = CreateFtpConfiguration();
+        configuration.FtpHost = "127.0.0.1";
+        configuration.FtpPort = ((IPEndPoint)server.LocalEndpoint).Port.ToString();
+        var harness = CreateHarness(configuration);
+        harness.ViewModel.OnNavigatedTo(null);
+
+        var test = harness.ViewModel.CheckFtpRemote();
+
+        Assert.That(test.IsCompleted, Is.False);
+        Assert.That(harness.ViewModel.IsTestingFtpRemote, Is.True);
+
+        server.Stop();
+        await test;
+
+        Assert.That(harness.ViewModel.IsTestingFtpRemote, Is.False);
         Assert.That(harness.PresentationService.MessageBoxCalls, Is.EqualTo(1));
     }
 

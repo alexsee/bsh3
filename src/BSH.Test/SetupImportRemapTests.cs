@@ -4,6 +4,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Net;
+using System.Net.Sockets;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Database;
@@ -51,6 +53,46 @@ public class SetupImportRemapTests
         Assert.That(await viewModel.FinishNewSetupAsync(), Is.True);
         Assert.That(configuration.FtpAllowUntrustedCertificate, Is.True);
         Assert.That(configuration.FtpEncryptionMode, Is.EqualTo("0"));
+    }
+
+    [TestCase(SetupWizardStep.Target)]
+    [TestCase(SetupWizardStep.ImportMedia)]
+    public async Task ConnectionTestDoesNotBlockTheWindow(SetupWizardStep step)
+    {
+        // Accepts the connection, but never answers.
+        using var server = new TcpListener(IPAddress.Loopback, 0);
+        server.Start();
+        var port = ((IPEndPoint)server.LocalEndpoint).Port.ToString();
+        var viewModel = new SetupViewModel(new FakeConfigurationManager(), null!, new StubOrchestrationService(),
+            new FakeJobService(), new StubNavigationService(), new FakePresentationService())
+        {
+            CurrentStep = step,
+            SelectedTargetKind = MediaTargetKind.Ftp,
+            FtpHost = "127.0.0.1",
+            FtpPort = port,
+            FtpUser = "user",
+            FtpEnforceUnencrypted = true,
+            SelectedImportSourceKind = SetupImportSourceKind.Ftp,
+            ImportFtpHost = "127.0.0.1",
+            ImportFtpPort = port,
+            ImportFtpUser = "user",
+            ImportFtpEnforceUnencrypted = true
+        };
+
+        var next = viewModel.GoNextCommand.ExecuteAsync(null);
+
+        Assert.That(next.IsCompleted, Is.False);
+        Assert.That(viewModel.IsTestingConnection, Is.True);
+        Assert.That(viewModel.CanEdit, Is.False);
+        Assert.That(viewModel.GoBackCommand.CanExecute(null), Is.False);
+
+        server.Stop();
+        await next;
+
+        Assert.That(viewModel.IsTestingConnection, Is.False);
+        Assert.That(viewModel.GoBackCommand.CanExecute(null), Is.True);
+        Assert.That(viewModel.CurrentStep, Is.EqualTo(step));
+        Assert.That(viewModel.ValidationErrorMessage, Is.Not.Null);
     }
 
     [TestCase("backup.bshdb")]
