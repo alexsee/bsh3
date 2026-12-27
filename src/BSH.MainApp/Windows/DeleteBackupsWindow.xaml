@@ -35,7 +35,7 @@
                 </Grid.RowDefinitions>
                 <!-- The margin aligns the box with the check boxes of the list. -->
                 <CheckBox x:Name="SelectAllCheckBox"
-                          Margin="16,0,0,0"
+                          Margin="14,0,0,0"
                           HorizontalAlignment="Left"
                           Click="SelectAllCheckBox_Click"
                           IsChecked="{x:Bind ViewModel.AreAllSelected, Mode=OneWay}"

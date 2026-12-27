@@ -285,7 +285,7 @@ public class ModalDialogViewModelTests
         viewModel.SetSelection([viewModel.Backups[150], viewModel.Backups[3]]);
         Assert.That(viewModel.AreAllSelected, Is.Null);
         Assert.That(viewModel.DeleteCommand.CanExecute(null), Is.True);
-        Assert.That(viewModel.SelectedIds, Is.EqualTo(new[] { "3", "150" }));
+        Assert.That(viewModel.GetSelectedIds(), Is.EqualTo(new[] { "3", "150" }));
 
         viewModel.SetSelection(viewModel.Backups);
         Assert.That(viewModel.AreAllSelected, Is.True);
@@ -303,7 +303,7 @@ public class ModalDialogViewModelTests
         viewModel.ConfirmAsync = _ => Task.FromResult(false);
         await viewModel.DeleteCommand.ExecuteAsync(null);
         Assert.That(viewModel.TaskCompletionSource.Task.IsCompleted, Is.False);
-        Assert.That(viewModel.SelectedIds, Is.EqualTo(new[] { "1" }));
+        Assert.That(viewModel.GetSelectedIds(), Is.EqualTo(new[] { "1" }));
 
         viewModel.ConfirmAsync = _ => Task.FromResult(true);
         await viewModel.DeleteCommand.ExecuteAsync(null);

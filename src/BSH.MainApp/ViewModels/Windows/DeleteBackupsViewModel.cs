@@ -28,14 +28,20 @@ public partial class DeleteBackupsViewModel : ObservableObject
     public Func<string, Task<bool>> ConfirmAsync { get; set; } = _ => Task.FromResult(false);
 
     /// <summary>
-    /// The selected backups in the order of the list.
-    /// </summary>
-    public IReadOnlyList<string> SelectedIds => Backups.Where(selection.Contains).Select(backup => backup.Id).ToList();
-
-    /// <summary>
     /// True or false when all or none of the backups are selected, otherwise null.
     /// </summary>
-    public bool? AreAllSelected => selection.Count == 0 ? false : selection.Count == Backups.Count ? true : null;
+    public bool? AreAllSelected
+    {
+        get
+        {
+            if (selection.Count == 0)
+            {
+                return false;
+            }
+
+            return selection.Count == Backups.Count ? true : null;
+        }
+    }
 
     public string SelectionText => Format("Browser_DeleteBackups_Selected", selection.Count, Backups.Count);
 
@@ -63,6 +69,11 @@ public partial class DeleteBackupsViewModel : ObservableObject
             return string.Join(Environment.NewLine + Environment.NewLine, lines);
         }
     }
+
+    /// <summary>
+    /// Returns the selected backups in the order of the list.
+    /// </summary>
+    public IReadOnlyList<string> GetSelectedIds() => Backups.Where(selection.Contains).Select(backup => backup.Id).ToList();
 
     public void SetSelection(IEnumerable<DeletableBackup> backups)
     {

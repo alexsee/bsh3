@@ -34,7 +34,7 @@ public class BrowserDialogService : IBrowserDialogService
         return await App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
         {
             var viewModel = new DeleteBackupsViewModel(versions);
-            return await new DeleteBackupsWindow(viewModel).ShowDialogAsync() ? viewModel.SelectedIds : [];
+            return await new DeleteBackupsWindow(viewModel).ShowDialogAsync() ? viewModel.GetSelectedIds() : [];
         });
     }
 
