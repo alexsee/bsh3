@@ -165,7 +165,9 @@ public class BackupService : IBackupService
                 await UpdateOldMediumAsync();
             }
 
-            await new MediumSwitch(configurationManager, dbClientFactory, storageFactory).RunAsync(applyTarget);
+            // The new medium can be slow, and the caller shows progress meanwhile.
+            var mediumSwitch = new MediumSwitch(configurationManager, dbClientFactory, storageFactory);
+            await Task.Run(() => mediumSwitch.RunAsync(applyTarget));
 
             // The cached check belongs to the old medium.
             lastMediaCheckResult = false;

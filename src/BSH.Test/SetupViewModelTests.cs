@@ -110,16 +110,72 @@ public class SetupViewModelTests
         Assert.That(viewModel.CancelCommand.CanExecute(null), Is.True);
     }
 
+    [Test]
+    public async Task SwitchShowsProgressAndLocksTheEntriesUntilItIsFinished()
+    {
+        var service = new FailingOnceSwitchStorageService(new OldMediumNotUpdatedException(new IOException("Simulated full medium")));
+        var viewModel = new SwitchStorageViewModel(service);
+        var steps = new List<(string? Text, bool CanEdit)>();
+        void AddStep() => steps.Add((viewModel.ProgressText, viewModel.CanEdit));
+        service.OnCheck = AddStep;
+        service.OnSwitch = AddStep;
+        viewModel.ConfirmWithoutOldMediumAsync = () =>
+        {
+            AddStep();
+            return Task.FromResult(true);
+        };
+        viewModel.SelectedMedium = viewModel.MediumOptions[0];
+        viewModel.SelectedDrive = new SetupDriveItem { DisplayName = "Test", RootPath = Path.GetTempPath(), DriveType = DriveType.Fixed };
+
+        await viewModel.ConfirmCommand.ExecuteAsync(null);
+
+        var switching = "SwitchStorage_Progress_Switching".GetLocalizedOrKey();
+        Assert.That(steps, Is.EqualTo(new (string?, bool)[]
+        {
+            ("SwitchStorage_Progress_Checking".GetLocalizedOrKey(), false),
+            (switching, false),
+            (null, false),
+            (switching, false),
+        }));
+        Assert.That(viewModel.HasProgress, Is.False);
+        Assert.That(viewModel.CanEdit, Is.True);
+    }
+
+    [Test]
+    public async Task MediumWithBackupsStopsTheSwitchAndUnlocksTheEntries()
+    {
+        var service = new FailingOnceSwitchStorageService(new IOException("Must not be reached")) { ContainsBackups = true };
+        var viewModel = new SwitchStorageViewModel(service);
+        viewModel.SelectedMedium = viewModel.MediumOptions[0];
+        viewModel.SelectedDrive = new SetupDriveItem { DisplayName = "Test", RootPath = Path.GetTempPath(), DriveType = DriveType.Fixed };
+
+        await viewModel.ConfirmCommand.ExecuteAsync(null);
+
+        Assert.That(viewModel.ValidationErrorMessage, Is.EqualTo("SwitchStorage_MediumNotEmpty".GetLocalizedOrKey()));
+        Assert.That(service.OldMediumUpdates, Is.Empty);
+        Assert.That(viewModel.HasProgress, Is.False);
+        Assert.That(viewModel.CanEdit, Is.True);
+    }
+
     private sealed class FailingOnceSwitchStorageService(Exception failure) : ISwitchStorageService
     {
         public List<bool> OldMediumUpdates { get; } = [];
+        public bool ContainsBackups { get; init; }
+        public Action? OnCheck { get; set; }
+        public Action? OnSwitch { get; set; }
 
-        public bool LocalTargetContainsBackupData(string driveRoot) => false;
+        public bool LocalTargetContainsBackupData(string driveRoot)
+        {
+            OnCheck?.Invoke();
+            return ContainsBackups;
+        }
+
         public Task<bool> TryChangeTargetWithoutBackupsAsync(Action<IConfigurationManager> applyTarget) => throw new NotSupportedException();
         public Task ChangeTargetAsync(Action<IConfigurationManager> applyTarget) => throw new NotSupportedException();
         public Task MoveBackupFolderAsync(string newFolder, Action<IConfigurationManager> applyTarget) => throw new NotSupportedException();
         public Task SwitchToLocalAsync(string driveRoot, string? mediaVolumeSerial, bool updateOldMedium)
         {
+            OnSwitch?.Invoke();
             OldMediumUpdates.Add(updateOldMedium);
             return OldMediumUpdates.Count == 1 ? Task.FromException(failure) : Task.CompletedTask;
         }

@@ -1406,7 +1406,7 @@ Version {0}</value>
     <value>Wechseln</value>
   </data>
   <data name="SwitchStorage_Description" xml:space="preserve">
-    <value>Wählen Sie ein neues leeres Sicherungsmedium. Bestehende Einstellungen bleiben erhalten, aber der Sicherungshistorie auf diesem PC wird geleert.</value>
+    <value>Wählen Sie ein neues leeres Sicherungsmedium. Bestehende Einstellungen bleiben erhalten, aber die Sicherungshistorie auf diesem PC wird geleert.</value>
   </data>
   <data name="SwitchStorage_EnforceUnencrypted" xml:space="preserve">
     <value>Unverschlüsselte Verbindung erzwingen</value>
@@ -1476,6 +1476,15 @@ Möchten Sie trotzdem auf das neue Medium wechseln? Wenn Sie das alte Medium vor
   </data>
   <data name="SwitchStorage_OldMedium_Continue" xml:space="preserve">
     <value>Trotzdem wechseln</value>
+  </data>
+  <data name="SwitchStorage_Progress_Checking" xml:space="preserve">
+    <value>Das neue Sicherungsmedium wird geprüft…</value>
+  </data>
+  <data name="SwitchStorage_Progress_Hint" xml:space="preserve">
+    <value>Das kann einige Minuten dauern, wenn ein Medium langsam reagiert. Das Fenster schließt sich, sobald der Wechsel abgeschlossen ist.</value>
+  </data>
+  <data name="SwitchStorage_Progress_Switching" xml:space="preserve">
+    <value>Das Sicherungsmedium wird gewechselt…</value>
   </data>
   <data name="SwitchStorage_RefreshDrives" xml:space="preserve">
     <value>Laufwerke aktualisieren</value>

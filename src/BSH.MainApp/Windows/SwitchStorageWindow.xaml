@@ -47,9 +47,23 @@
                 Grid.Row="1"
                 Header="{helpers:ResourceString Name=SwitchStorage_MediumType}"
                 HorizontalAlignment="Stretch"
+                IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}"
                 ItemsSource="{x:Bind ViewModel.MediumOptions}"
                 SelectedItem="{x:Bind ViewModel.SelectedMedium, Mode=TwoWay}"
                 DisplayMemberPath="DisplayName" />
+
+            <StackPanel Grid.Row="3" Spacing="8" Visibility="{x:Bind ViewModel.HasProgress, Mode=OneWay}">
+                <TextBlock
+                    AutomationProperties.LiveSetting="Polite"
+                    FontWeight="SemiBold"
+                    Text="{x:Bind ViewModel.ProgressText, Mode=OneWay}"
+                    TextWrapping="WrapWholeWords" />
+                <ProgressBar IsIndeterminate="{x:Bind ViewModel.HasProgress, Mode=OneWay}" />
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{helpers:ResourceString Name=SwitchStorage_Progress_Hint}"
+                    TextWrapping="WrapWholeWords" />
+            </StackPanel>
 
             <!-- Local drive -->
             <Grid Grid.Row="2" RowSpacing="12" Visibility="{x:Bind ViewModel.LocalTargetVisibility, Mode=OneWay}">
@@ -62,14 +76,15 @@
                 <ListView
                     Grid.Row="1"
                     MinHeight="160"
+                    IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}"
                     ItemsSource="{x:Bind ViewModel.AvailableDrives, Mode=OneWay}"
                     SelectedItem="{x:Bind ViewModel.SelectedDrive, Mode=TwoWay}"
                     DisplayMemberPath="DisplayName" />
-                <Button Grid.Row="2" Command="{x:Bind ViewModel.RefreshDrivesCommand}" Content="{helpers:ResourceString Name=SwitchStorage_RefreshDrives}" HorizontalAlignment="Left" />
+                <Button Grid.Row="2" IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}" Command="{x:Bind ViewModel.RefreshDrivesCommand}" Content="{helpers:ResourceString Name=SwitchStorage_RefreshDrives}" HorizontalAlignment="Left" />
             </Grid>
 
             <!-- FTP -->
-            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Visibility="{x:Bind ViewModel.FtpTargetVisibility, Mode=OneWay}">
+            <ScrollViewer Grid.Row="2" IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}" VerticalScrollBarVisibility="Auto" Visibility="{x:Bind ViewModel.FtpTargetVisibility, Mode=OneWay}">
                 <StackPanel Spacing="12">
                     <TextBlock FontWeight="SemiBold" Text="{helpers:ResourceString Name=SwitchStorage_FtpServer}" />
                     <TextBox Header="{helpers:ResourceString Name=SwitchStorage_FtpHost}" Text="{x:Bind ViewModel.FtpHost, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
@@ -89,7 +104,7 @@
             </ScrollViewer>
 
             <!-- UNC -->
-            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Visibility="{x:Bind ViewModel.UncTargetVisibility, Mode=OneWay}">
+            <ScrollViewer Grid.Row="2" IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}" VerticalScrollBarVisibility="Auto" Visibility="{x:Bind ViewModel.UncTargetVisibility, Mode=OneWay}">
                 <StackPanel Spacing="12">
                     <TextBlock FontWeight="SemiBold" Text="{helpers:ResourceString Name=Setup_Target_Unc_Title}" />
                     <TextBox Header="{helpers:ResourceString Name=Setup_Target_NetworkPath}" Text="{x:Bind ViewModel.UncPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />

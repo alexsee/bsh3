@@ -257,6 +257,21 @@ public class MediumSwitchTests
     }
 
     [Test]
+    public async Task SwitchDoesNotBlockTheCallerWhileTheNewMediumIsSlow()
+    {
+        using var storage = new StorageMock();
+        using var uploadCanFinish = new ManualResetEventSlim();
+        var uploadFinishedInTime = false;
+        storage.OnUploadDatabaseFile = () => uploadFinishedInTime = uploadCanFinish.Wait(TimeSpan.FromSeconds(10));
+
+        var switching = SwitchToNewFolderAsync(CreateBackupService(new StorageFactoryMock(storage)));
+        uploadCanFinish.Set();
+        await switching;
+
+        Assert.That(uploadFinishedInTime, Is.True, "The caller must be able to continue during the upload.");
+    }
+
+    [Test]
     public async Task SwitchIsRejectedWhileAJobIsRunning()
     {
         var mediumCheck = new TaskCompletionSource<bool>();

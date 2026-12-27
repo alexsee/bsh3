@@ -31,7 +31,19 @@ public partial class SwitchStorageViewModel : ObservableObject
     /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
+    [NotifyPropertyChangedFor(nameof(CanEdit))]
     public partial bool IsSwitching { get; set; }
+
+    public bool CanEdit => !IsSwitching;
+
+    /// <summary>
+    /// Says what the switch is doing. Null while nothing is running or the user is asked a question.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasProgress))]
+    public partial string? ProgressText { get; set; }
+
+    public bool HasProgress => ProgressText != null;
 
     public ObservableCollection<SetupDriveItem> AvailableDrives { get; } = new();
 
@@ -149,36 +161,31 @@ public partial class SwitchStorageViewModel : ObservableObject
                     return;
                 }
 
-                if (switchStorageService.LocalTargetContainsBackupData(SelectedDrive.RootPath))
-                {
-                    ValidationErrorMessage = "SwitchStorage_MediumNotEmpty".GetLocalizedOrKey();
-                    return;
-                }
-
-                await SwitchAsync(updateOldMedium => switchStorageService.SwitchToLocalAsync(
-                    SelectedDrive.RootPath,
-                    MediaTargetApplier.ResolveVolumeSerial(SelectedDrive.RootPath),
-                    updateOldMedium));
+                var driveRoot = SelectedDrive.RootPath;
+                await SwitchAsync(
+                    () => switchStorageService.LocalTargetContainsBackupData(driveRoot)
+                        ? "SwitchStorage_MediumNotEmpty".GetLocalizedOrKey()
+                        : null,
+                    async updateOldMedium => await switchStorageService.SwitchToLocalAsync(
+                        driveRoot,
+                        await Task.Run(() => MediaTargetApplier.ResolveVolumeSerial(driveRoot)),
+                        updateOldMedium));
                 return;
 
             case MediaTargetKind.Unc:
-                if (!TryValidateUnc(requireEmptyTarget: true, out var uncError))
-                {
-                    ValidationErrorMessage = uncError;
-                    return;
-                }
-
-                await SwitchAsync(updateOldMedium => switchStorageService.SwitchToUncAsync(CreateUncTarget(), updateOldMedium));
+                // The check runs in the background, where it must not change a property shown in the window.
+                UncPath = UncPath.Trim().Replace('/', '\\');
+                await SwitchAsync(
+                    () => TryValidateUnc(requireEmptyTarget: true, out var error) ? null : error,
+                    updateOldMedium => switchStorageService.SwitchToUncAsync(CreateUncTarget(), updateOldMedium));
                 return;
 
             case MediaTargetKind.Ftp:
-                if (!TryOpenFtp(requireEmptyTarget: true, out var error))
-                {
-                    ValidationErrorMessage = error;
-                    return;
-                }
-
-                await SwitchAsync(updateOldMedium => switchStorageService.SwitchToFtpAsync(CreateFtpTarget(), updateOldMedium));
+                // The check runs in the background, where it must not change a property shown in the window.
+                FtpFolder = FtpStorage.GetFtpPath(FtpFolder);
+                await SwitchAsync(
+                    () => TryOpenFtp(requireEmptyTarget: true, out var error) ? null : error,
+                    updateOldMedium => switchStorageService.SwitchToFtpAsync(CreateFtpTarget(), updateOldMedium));
                 return;
 
             default:
@@ -188,24 +195,37 @@ public partial class SwitchStorageViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Closes the window only after a successful switch, so the user can read the error and try again.
+    /// Checks the new medium and switches to it. Closes the window only after a successful switch,
+    /// so the user can read the error and try again.
     /// </summary>
-    private async Task SwitchAsync(Func<bool, Task> switchMedium)
+    /// <param name="findProblem">Returns why the new medium cannot be used, or null. Runs in the background.</param>
+    private async Task SwitchAsync(Func<string?> findProblem, Func<bool, Task> switchMedium)
     {
         IsSwitching = true;
         try
         {
+            ProgressText = "SwitchStorage_Progress_Checking".GetLocalizedOrKey();
+            var problem = await Task.Run(findProblem);
+            if (problem != null)
+            {
+                ValidationErrorMessage = problem;
+                return;
+            }
+
+            ProgressText = "SwitchStorage_Progress_Switching".GetLocalizedOrKey();
             try
             {
                 await switchMedium(true);
             }
             catch (OldMediumNotUpdatedException)
             {
+                ProgressText = null;
                 if (!await ConfirmWithoutOldMediumAsync())
                 {
                     return;
                 }
 
+                ProgressText = "SwitchStorage_Progress_Switching".GetLocalizedOrKey();
                 await switchMedium(false);
             }
         }
@@ -227,6 +247,7 @@ public partial class SwitchStorageViewModel : ObservableObject
         }
         finally
         {
+            ProgressText = null;
             IsSwitching = false;
         }
 
