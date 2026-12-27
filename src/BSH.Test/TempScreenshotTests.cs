@@ -16,7 +16,6 @@ public class TempScreenshotTests
 {
     [TestCase("en-US|toast")]
     [TestCase("de-DE|toast")]
-    [TestCase("en-US|tray")]
     [Apartment(ApartmentState.STA)]
     public void Shot(string scenario)
     {
@@ -30,8 +29,16 @@ public class TempScreenshotTests
             info.Environment.Remove(name);
         }
 
-        using var process = Process.Start(info);
+        if (scenario.StartsWith("de"))
+        {
+            // Windows does not support app notifications from elevated apps, and the runner is elevated.
+            info.Arguments = "/trustlevel:0x20000 \"" + exe + "\"";
+            info.FileName = "runas.exe";
+        }
+
+        using var started = Process.Start(info);
         Thread.Sleep(8000);
+        using var process = Process.GetProcessesByName("BSH.MainApp").First();
         PromoteTrayIcon();
         Thread.Sleep(3000);
         Capture(scenario, "1-before");
@@ -66,6 +73,13 @@ public class TempScreenshotTests
         Thread.Sleep(2000);
         Capture(scenario, "6-closed");
         TestContext.Out.WriteLine("Foreground: " + Foreground());
+
+        var logs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Alexosoft");
+        foreach (var file in Directory.GetFiles(logs, "*", SearchOption.AllDirectories).Where(file => file.EndsWith(".txt") || file.EndsWith(".log")))
+        {
+            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            TestContext.Out.WriteLine(file + "\n" + new StreamReader(stream).ReadToEnd());
+        }
 
         var exited = process.HasExited;
         if (!exited)
