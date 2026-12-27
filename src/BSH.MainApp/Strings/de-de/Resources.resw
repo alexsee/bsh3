@@ -277,6 +277,9 @@ Diese Funktion ist derzeit nicht verfügbar, weil die Schnellvorschau nicht gefu
   <data name="CreateBackup_FullBackup" xml:space="preserve">
     <value>Vollständige Sicherung erstellen</value>
   </data>
+  <data name="CreateBackup_FullBackup_Description" xml:space="preserve">
+    <value>Kopiert alle Dateien erneut, auch unveränderte. Das dauert länger und benötigt mehr Speicherplatz. Ohne diese Option werden nur neue und geänderte Dateien kopiert.</value>
+  </data>
   <data name="CreateBackup_Help_Description" xml:space="preserve">
     <value>Geben Sie eine Beschreibung für Ihre Sicherung ein</value>
   </data>
@@ -1232,6 +1235,9 @@ Zwei Ordner mit demselben Namen können nicht zusammen gesichert werden, weil si
   </data>
   <data name="Status_Cancel" xml:space="preserve">
     <value>Abbrechen</value>
+  </data>
+  <data name="Status_Canceling" xml:space="preserve">
+    <value>Wird abgebrochen…</value>
   </data>
   <data name="Status_DatabaseNotUpdated_Text" xml:space="preserve">
     <value>Die Datenbank auf dem Sicherungsmedium konnte nicht aktualisiert werden. Prüfen Sie, ob das Medium verbunden ist, und versuchen Sie es erneut.</value>

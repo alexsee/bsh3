@@ -13,6 +13,7 @@ using BSH.MainApp.Models;
 using BSH.MainApp.ViewModels;
 using BSH.MainApp.ViewModels.Windows;
 using BSH.Test.Fakes;
+using BSH.Test.Helpers;
 using NUnit.Framework;
 
 namespace BSH.Test;
@@ -108,6 +109,35 @@ public class SetupViewModelTests
         Assert.That(viewModel.TaskCompletionSource.Task.IsCompleted, Is.EqualTo(confirmed));
         Assert.That(viewModel.ValidationErrorMessage, Is.Null);
         Assert.That(viewModel.CancelCommand.CanExecute(null), Is.True);
+    }
+
+    [Test]
+    public async Task SuccessfulFtpTestIsNotShownAsAnError()
+    {
+        await using var server = new VersionMarkerFtpServer("7");
+        var viewModel = new SwitchStorageViewModel(null!);
+        viewModel.SelectedMedium = viewModel.MediumOptions[1];
+
+        viewModel.TestFtpConnectionCommand.Execute(null);
+
+        Assert.That(viewModel.ValidationErrorMessage, Is.EqualTo("SwitchStorage_FtpHostUserRequired".GetLocalizedOrKey()));
+        Assert.That(viewModel.HasConnectionSuccess, Is.False);
+
+        viewModel.FtpHost = "127.0.0.1";
+        viewModel.FtpPort = server.Port.ToString();
+        viewModel.FtpUser = "user";
+        viewModel.FtpPassword = "password";
+        viewModel.FtpFolder = "/backups";
+        viewModel.FtpEnforceUnencrypted = true;
+        viewModel.TestFtpConnectionCommand.Execute(null);
+
+        Assert.That(viewModel.ValidationErrorMessage, Is.Null);
+        Assert.That(viewModel.ConnectionSuccessMessage, Is.EqualTo("SwitchStorage_FtpConnectionSuccessful".GetLocalizedOrKey()));
+        Assert.That(viewModel.HasConnectionSuccess, Is.True);
+
+        viewModel.SelectedMedium = viewModel.MediumOptions[0];
+
+        Assert.That(viewModel.HasConnectionSuccess, Is.False);
     }
 
     private sealed class FailingOnceSwitchStorageService(Exception failure) : ISwitchStorageService

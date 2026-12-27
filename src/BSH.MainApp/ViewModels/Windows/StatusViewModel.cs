@@ -18,6 +18,7 @@ public partial class StatusViewModel : ObservableObject, IStatusReport
     private static readonly ILogger Logger = Log.ForContext<StatusViewModel>();
 
     private readonly DispatcherQueue? dispatcherQueue;
+    private readonly Action cancelJob;
     private readonly LatestValueUpdater<(int Total, int Current)> progressUpdater;
     private readonly LatestValueUpdater<string> fileProgressUpdater;
     private int isActive = 1;
@@ -43,6 +44,13 @@ public partial class StatusViewModel : ObservableObject, IStatusReport
     [ObservableProperty]
     public partial int SelectedCompletionActionIndex { get; set; } = 0;
 
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
+    [NotifyPropertyChangedFor(nameof(CancelText))]
+    public partial bool IsCanceling { get; set; }
+
+    public string CancelText => (IsCanceling ? "Status_Canceling" : "Status_Cancel").GetLocalizedOrKey();
+
     public TaskCompleteAction SelectedCompletionAction => SelectedCompletionActionIndex switch
     {
         1 => TaskCompleteAction.ShutdownPC,
@@ -55,9 +63,10 @@ public partial class StatusViewModel : ObservableObject, IStatusReport
     {
     }
 
-    public StatusViewModel(DispatcherQueue? dispatcherQueue)
+    public StatusViewModel(DispatcherQueue? dispatcherQueue, Action? cancelJob = null)
     {
         this.dispatcherQueue = dispatcherQueue;
+        this.cancelJob = cancelJob ?? (() => App.GetService<IJobService>().Cancel());
         // Drawing, input, and closing the window go before progress.
         progressUpdater = new(
             action => UpdateOnUiThread(action, DispatcherQueuePriority.Low),
@@ -116,11 +125,17 @@ public partial class StatusViewModel : ObservableObject, IStatusReport
         });
     }
 
-    [RelayCommand]
-    public void Cancel()
+    /// <summary>
+    /// The job may still finish a file or undo its changes, so the window stays open until it ends.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanCancel))]
+    private void Cancel()
     {
-        App.GetService<IJobService>().Cancel();
+        cancelJob();
+        IsCanceling = true;
     }
+
+    private bool CanCancel() => !IsCanceling;
 
     partial void OnSelectedCompletionActionIndexChanged(int value)
     {

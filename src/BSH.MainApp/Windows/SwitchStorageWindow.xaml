@@ -104,6 +104,10 @@
                 Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                 Text="{x:Bind ViewModel.ValidationErrorMessage, Mode=OneWay}"
                 TextWrapping="WrapWholeWords" />
+            <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.HasConnectionSuccess, Mode=OneWay}">
+                <FontIcon FontSize="16" Glyph="&#xE73E;" Foreground="{ThemeResource SystemFillColorSuccessBrush}" />
+                <TextBlock Foreground="{ThemeResource SystemFillColorSuccessBrush}" Text="{x:Bind ViewModel.ConnectionSuccessMessage, Mode=OneWay}" />
+            </StackPanel>
         </Grid>
 
         <Grid
