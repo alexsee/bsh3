@@ -82,12 +82,6 @@ public partial class App : Application
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown";
         AppEventLog.Initialize(AppEventLog.GetDirectory(DatabaseFile), "Backup Service Home 4", version);
 
-        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
-        if (shot != null)
-        {
-            Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = shot[0];
-        }
-
         _ = host.Value;
 
         InitializeComponent();
@@ -178,24 +172,6 @@ public partial class App : Application
 
         var autoStart = PreviewLaunch.IsAutoStart(Environment.GetCommandLineArgs());
         App.GetService<IActivationService>().ActivateForLaunch(args, showWindow: !autoStart || foregroundRequested);
-
-        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
-        if (shot != null)
-        {
-            MainWindow.AppWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(0, 0, 1024, 720));
-            await Task.Delay(4000);
-            var german = shot[0] == "de-DE";
-            var versions = Enumerable.Range(0, 150).Select(i => new Brightbits.BSH.Engine.Models.VersionDetails
-            {
-                Id = i.ToString(),
-                CreationDate = DateTime.Today.AddDays(-i).AddHours(9).AddMinutes(i * 7 % 60),
-                Title = i == 4 ? (german ? "Vor dem Windows-Update" : "Before the Windows update") : i == 6 ? "" : german ? "Automatische Sicherung" : "Automatic backup",
-                Description = i == 4 ? "Test" : "",
-                Stable = i == 4
-            }).ToList();
-            var ids = await App.GetService<IBrowserDialogService>().ShowDeleteBackupsWindowAsync(versions);
-            File.WriteAllText(shot[1], "ids:" + string.Join(",", ids));
-        }
     }
 
     /// <summary>
