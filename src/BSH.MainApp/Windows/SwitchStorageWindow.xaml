@@ -66,7 +66,8 @@
                 <TextBlock
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Text="{helpers:ResourceString Name=SwitchStorage_Progress_Hint}"
-                    TextWrapping="WrapWholeWords" />
+                    TextWrapping="WrapWholeWords"
+                    Visibility="{x:Bind ViewModel.IsSwitching, Mode=OneWay}" />
             </StackPanel>
 
             <!-- Local drive -->

@@ -31,13 +31,22 @@ public partial class SwitchStorageViewModel : ObservableObject
     /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ConfirmCommand))]
     [NotifyPropertyChangedFor(nameof(CanEdit))]
     public partial bool IsSwitching { get; set; }
 
-    public bool CanEdit => !IsSwitching;
+    /// <summary>
+    /// The window can be closed during a connection test, because the test changes nothing.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ConfirmCommand))]
+    [NotifyPropertyChangedFor(nameof(CanEdit))]
+    public partial bool IsTesting { get; set; }
+
+    public bool CanEdit => !IsSwitching && !IsTesting;
 
     /// <summary>
-    /// Says what the switch is doing. Null while nothing is running or the user is asked a question.
+    /// Says what the switch or the connection test is doing. Null while nothing is running or the user is asked a question.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasProgress))]
@@ -159,7 +168,7 @@ public partial class SwitchStorageViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanEdit))]
     private async Task ConfirmAsync()
     {
         ClearMessages();
@@ -185,18 +194,14 @@ public partial class SwitchStorageViewModel : ObservableObject
                 return;
 
             case MediaTargetKind.Unc:
-                // The check runs in the background, where it must not change a property shown in the window.
-                UncPath = UncPath.Trim().Replace('/', '\\');
                 await SwitchAsync(
-                    () => TryValidateUnc(requireEmptyTarget: true, out var error) ? null : error,
+                    PrepareUncCheck(requireEmptyTarget: true),
                     updateOldMedium => switchStorageService.SwitchToUncAsync(CreateUncTarget(), updateOldMedium));
                 return;
 
             case MediaTargetKind.Ftp:
-                // The check runs in the background, where it must not change a property shown in the window.
-                FtpFolder = FtpStorage.GetFtpPath(FtpFolder);
                 await SwitchAsync(
-                    () => TryOpenFtp(requireEmptyTarget: true, out var error) ? null : error,
+                    PrepareFtpCheck(requireEmptyTarget: true),
                     updateOldMedium => switchStorageService.SwitchToFtpAsync(CreateFtpTarget(), updateOldMedium));
                 return;
 
@@ -267,31 +272,63 @@ public partial class SwitchStorageViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void TestUncConnection()
+    private Task TestUncConnectionAsync()
     {
-        ClearMessages();
-        if (TryValidateUnc(requireEmptyTarget: false, out var error))
-        {
-            ConnectionSuccessMessage = "SwitchStorage_NetworkConnectionSuccessful".GetLocalizedOrKey();
-        }
-        else
-        {
-            ValidationErrorMessage = error;
-        }
+        return TestConnectionAsync(
+            PrepareUncCheck(requireEmptyTarget: false),
+            "SwitchStorage_NetworkConnectionSuccessful".GetLocalizedOrKey());
     }
 
     [RelayCommand]
-    private void TestFtpConnection()
+    private Task TestFtpConnectionAsync()
+    {
+        return TestConnectionAsync(
+            PrepareFtpCheck(requireEmptyTarget: false),
+            "SwitchStorage_FtpConnectionSuccessful".GetLocalizedOrKey());
+    }
+
+    /// <param name="findProblem">Returns why the medium cannot be reached, or null. Runs in the background.</param>
+    /// <param name="successMessage">Shown if there is no problem.</param>
+    private async Task TestConnectionAsync(Func<string?> findProblem, string successMessage)
     {
         ClearMessages();
-        if (TryOpenFtp(requireEmptyTarget: false, out var error))
+        IsTesting = true;
+        ProgressText = "SwitchStorage_Progress_Testing".GetLocalizedOrKey();
+
+        var problem = await Task.Run(findProblem);
+        if (TaskCompletionSource.Task.IsCompleted)
         {
-            ConnectionSuccessMessage = "SwitchStorage_FtpConnectionSuccessful".GetLocalizedOrKey();
+            // The window was closed during the test.
+            return;
+        }
+
+        ProgressText = null;
+        IsTesting = false;
+        if (problem == null)
+        {
+            ConnectionSuccessMessage = successMessage;
         }
         else
         {
-            ValidationErrorMessage = error;
+            ValidationErrorMessage = problem;
         }
+    }
+
+    /// <summary>
+    /// Normalizes the path first, because the check runs in the background, where it must not change
+    /// a property shown in the window.
+    /// </summary>
+    private Func<string?> PrepareUncCheck(bool requireEmptyTarget)
+    {
+        UncPath = UncPath.Trim().Replace('/', '\\');
+        return () => TryValidateUnc(requireEmptyTarget, out var error) ? null : error;
+    }
+
+    /// <inheritdoc cref="PrepareUncCheck"/>
+    private Func<string?> PrepareFtpCheck(bool requireEmptyTarget)
+    {
+        FtpFolder = FtpStorage.GetFtpPath(FtpFolder);
+        return () => TryOpenFtp(requireEmptyTarget, out var error) ? null : error;
     }
 
     [RelayCommand(CanExecute = nameof(CanCancel))]

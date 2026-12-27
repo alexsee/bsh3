@@ -5,6 +5,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Net.Sockets;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Contracts;
@@ -183,7 +185,7 @@ public class SetupViewModelTests
         var viewModel = new SwitchStorageViewModel(null!);
         viewModel.SelectedMedium = viewModel.MediumOptions[1];
 
-        viewModel.TestFtpConnectionCommand.Execute(null);
+        await viewModel.TestFtpConnectionCommand.ExecuteAsync(null);
 
         Assert.That(viewModel.ValidationErrorMessage, Is.EqualTo("SwitchStorage_FtpHostUserRequired".GetLocalizedOrKey()));
         Assert.That(viewModel.HasConnectionSuccess, Is.False);
@@ -194,7 +196,7 @@ public class SetupViewModelTests
         viewModel.FtpPassword = "password";
         viewModel.FtpFolder = "/backups";
         viewModel.FtpEnforceUnencrypted = true;
-        viewModel.TestFtpConnectionCommand.Execute(null);
+        await viewModel.TestFtpConnectionCommand.ExecuteAsync(null);
 
         Assert.That(viewModel.ValidationErrorMessage, Is.Null);
         Assert.That(viewModel.ConnectionSuccessMessage, Is.EqualTo("SwitchStorage_FtpConnectionSuccessful".GetLocalizedOrKey()));
@@ -206,14 +208,51 @@ public class SetupViewModelTests
     }
 
     [Test]
-    public void FailedNetworkTestIsShownAsAnError()
+    public async Task FailedNetworkTestIsShownAsAnError()
     {
         var viewModel = new SwitchStorageViewModel(null!) { UncPath = @"C:\Backups", ConnectionSuccessMessage = "Earlier success" };
 
-        viewModel.TestUncConnectionCommand.Execute(null);
+        await viewModel.TestUncConnectionCommand.ExecuteAsync(null);
 
         Assert.That(viewModel.ValidationErrorMessage, Is.EqualTo("Setup_Validation_EnterNetworkPath".GetLocalizedOrKey()));
         Assert.That(viewModel.HasConnectionSuccess, Is.False);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ConnectionTestDoesNotBlockTheWindowAndCanBeLeft(bool closeWindow)
+    {
+        // Accepts the connection, but never answers.
+        using var server = new TcpListener(IPAddress.Loopback, 0);
+        server.Start();
+        var viewModel = new SwitchStorageViewModel(null!)
+        {
+            FtpHost = "127.0.0.1",
+            FtpPort = ((IPEndPoint)server.LocalEndpoint).Port.ToString(),
+            FtpUser = "user",
+            FtpEnforceUnencrypted = true
+        };
+
+        var test = viewModel.TestFtpConnectionCommand.ExecuteAsync(null);
+
+        Assert.That(test.IsCompleted, Is.False);
+        Assert.That(viewModel.ProgressText, Is.EqualTo("SwitchStorage_Progress_Testing".GetLocalizedOrKey()));
+        Assert.That(viewModel.CanEdit, Is.False);
+        Assert.That(viewModel.ConfirmCommand.CanExecute(null), Is.False);
+        Assert.That(viewModel.CancelCommand.CanExecute(null), Is.True);
+
+        if (closeWindow)
+        {
+            viewModel.CancelCommand.Execute(null);
+        }
+
+        server.Stop();
+        await test;
+
+        Assert.That(viewModel.HasConnectionSuccess, Is.False);
+        Assert.That(viewModel.ValidationErrorMessage, closeWindow ? Is.Null : Is.Not.Null);
+        Assert.That(viewModel.CanEdit, Is.EqualTo(!closeWindow));
+        Assert.That(viewModel.ConfirmCommand.CanExecute(null), Is.EqualTo(!closeWindow));
     }
 
     private sealed class FailingOnceSwitchStorageService(Exception failure) : ISwitchStorageService

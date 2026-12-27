@@ -1525,6 +1525,9 @@ Möchten Sie trotzdem auf das neue Medium wechseln? Wenn Sie das alte Medium vor
   <data name="SwitchStorage_Progress_Switching" xml:space="preserve">
     <value>Das Sicherungsmedium wird gewechselt…</value>
   </data>
+  <data name="SwitchStorage_Progress_Testing" xml:space="preserve">
+    <value>Die Verbindung wird getestet…</value>
+  </data>
   <data name="SwitchStorage_RefreshDrives" xml:space="preserve">
     <value>Laufwerke aktualisieren</value>
   </data>
