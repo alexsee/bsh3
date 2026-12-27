@@ -29,9 +29,9 @@
       },
       "CommunityToolkit.WinUI.Extensions": {
         "type": "Direct",
-        "requested": "[8.3.261203, )",
-        "resolved": "8.3.261203",
-        "contentHash": "9Xtn0h72vvSYv1dZrAxPkiWLKci3gEaZJirZv9MvWW882FbhS0BbXk7H9tEfmoZZda+lGILUV55qaGiak/g00g==",
+        "requested": "[8.3.261208, )",
+        "resolved": "8.3.261208",
+        "contentHash": "MxTc3gluEZ5+FG1D5lnSNWSPzp+hjab21Spd8yWPZaU85CgbjkvU5HCqcTSKEH6haiMDLQsQX5JB/PadRJmvLQ==",
         "dependencies": {
           "CommunityToolkit.Common": "8.2.1",
           "Microsoft.WindowsAppSDK.WinUI": "1.8.260204000"
