@@ -186,6 +186,7 @@ public partial class App : Application
         {
             MainWindow.AppWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(0, 0, 1024, 720));
             await Task.Delay(3000);
+#pragma warning disable BSH0005 // Temporary screenshot data, removed before the merge.
             using (var db = App.GetService<IDbClientFactory>().CreateDbClient())
             {
                 await db.ExecuteNonQueryAsync("DELETE FROM versiontable");
@@ -196,6 +197,7 @@ public partial class App : Application
                 }
             }
 
+#pragma warning restore BSH0005
             await App.GetService<Brightbits.BSH.Engine.Contracts.Repo.IScheduleRepository>().ReplaceSchedulesAsync(
             [
                 new Brightbits.BSH.Engine.Models.ScheduleEntry { Type = 1, Date = new DateTime(2027, 3, 5, 16, 30, 0) },
