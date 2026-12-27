@@ -153,6 +153,31 @@ public class MainViewModelSystemToggleTests
     }
 
     [Test]
+    public async Task CancelingJob_IsShownUntilItEndsWhereverItWasCanceled()
+    {
+        var configuration = new FakeConfigurationManager { DbStatus = "0" };
+        var status = new ToggleStatusService { JobState = JobState.RUNNING };
+        var viewModel = Create(configuration, new ScriptedOrchestration(configuration), status);
+        viewModel.ReportState(JobState.RUNNING);
+        await DrainDispatcherAsync();
+        Assert.That(viewModel.CancelBackupText, Is.EqualTo("Status_Cancel".GetLocalizedOrKey()));
+        Assert.That(viewModel.CancelBackupCommand.CanExecute(null), Is.True);
+
+        status.IsCanceling = true;
+        viewModel.ReportCanceling();
+        await DrainDispatcherAsync();
+        Assert.That(viewModel.CancelBackupText, Is.EqualTo("Status_Canceling".GetLocalizedOrKey()));
+        Assert.That(viewModel.CancelBackupCommand.CanExecute(null), Is.False);
+
+        status.IsCanceling = false;
+        status.JobState = JobState.CANCELED;
+        viewModel.ReportState(JobState.CANCELED);
+        await DrainDispatcherAsync();
+        Assert.That(viewModel.CancelBackupText, Is.EqualTo("Status_Cancel".GetLocalizedOrKey()));
+        Assert.That(viewModel.CancelBackupCommand.CanExecute(null), Is.True);
+    }
+
+    [Test]
     public async Task FastJob_UpdatesProgressOnceWhenTheUiIsBusy()
     {
         var configuration = new FakeConfigurationManager { DbStatus = "0" };
@@ -604,6 +629,10 @@ public class MainViewModelSystemToggleTests
         public void AddObserver(IStatusReport jobReport, bool triggerLastState = false)
         {
         }
+
+        public bool IsCanceling { get; set; }
+
+        public void ReportCanceling() => IsCanceling = true;
 
         public bool IsTaskRunning() => false;
 

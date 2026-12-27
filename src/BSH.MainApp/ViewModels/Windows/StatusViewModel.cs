@@ -90,6 +90,9 @@ public partial class StatusViewModel : ObservableObject, IStatusReport
     {
         // not used
     }
+
+    public void ReportCanceling() => UpdateOnUiThread(() => IsCanceling = true);
+
     public void ReportSystemStatus(SystemStatus systemStatus)
     {
         // not used

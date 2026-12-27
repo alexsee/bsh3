@@ -441,7 +441,6 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
             return;
         }
 
-        var favorite = CurrentFavorite;
         var versionId = CurrentVersion.Id;
         var currentFolder = CurrentFolderPath[^1].FullPath;
         var searchTerms = CommittedSearchTerms;
@@ -449,17 +448,23 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
 
         LoadVersions();
 
-        CurrentVersion = Versions.First(x => x.Id == versionId);
-        CurrentFavorite = favorite;
+        // Selecting the backup would load the folder too, and a second load loses the scroll position.
+        SetCurrentVersionWithoutLoading(Versions.First(x => x.Id == versionId));
 
         var requestId = BeginContentRequest();
+        await LoadFavoritesAsync();
+        if (Favorites.Count > 0)
+        {
+            SelectFavoriteForPath(currentFolder);
+        }
+
         if (wasSearching)
         {
-            await LoadSearchResultsAsync(CurrentVersion.Id, searchTerms, requestId);
+            await LoadSearchResultsAsync(versionId, searchTerms, requestId);
         }
         else
         {
-            await LoadFolderAsync(CurrentVersion.Id, currentFolder, requestId);
+            await LoadFolderAsync(versionId, currentFolder, requestId);
         }
     }
 

@@ -270,6 +270,31 @@ public class StatusServiceTests
     private static Collection<FileExceptionEntry> CreateErrors() =>
         [new FileExceptionEntry { Exception = new DatabaseFileNotUpdatedException() }];
 
+    [Test]
+    public void Canceling_ReachesEveryViewUntilTheJobEnds()
+    {
+        var statusService = CreateService();
+        var overview = new RecordingStatusReport();
+        statusService.AddObserver(overview);
+
+        statusService.ReportCanceling();
+        Assert.That(statusService.IsCanceling, Is.False, "No job is running.");
+
+        statusService.ReportState(JobState.RUNNING);
+        statusService.ReportCanceling();
+        // Deleting several backups can report the state again.
+        statusService.ReportState(JobState.RUNNING);
+        var openedLater = new RecordingStatusReport();
+        statusService.AddObserver(openedLater, triggerLastState: true);
+
+        Assert.That(statusService.IsCanceling, Is.True);
+        Assert.That(overview.Cancellations, Is.EqualTo(1));
+        Assert.That(openedLater.Cancellations, Is.EqualTo(1));
+
+        statusService.ReportState(JobState.CANCELED);
+        Assert.That(statusService.IsCanceling, Is.False);
+    }
+
     private static StatusService CreateService()
     {
         return new StatusService(
@@ -341,6 +366,8 @@ public class StatusServiceTests
 
         public void ReportAction(ActionType action, bool silent) { }
         public void ReportState(JobState jobState) => States.Add(jobState);
+        public int Cancellations { get; private set; }
+        public void ReportCanceling() => Cancellations++;
         public void ReportStatus(string title, string text) => StatusTitles.Add(title);
         public void ReportProgress(int total, int current)
         {

@@ -753,6 +753,30 @@ public class BrowserViewModelTests
     }
 
     [Test]
+    public async Task RefreshLoadsTheFolderOnce()
+    {
+        var viewModel = CreateViewModel();
+        viewModel.CurrentVersion = Version("2");
+        await viewModel.LoadVersionCommand.ExecuteAsync(null);
+        // The page loads the backup whenever the selection in the list changes.
+        viewModel.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(BrowserViewModel.CurrentVersion))
+            {
+                viewModel.LoadVersionCommand.Execute(null);
+            }
+        };
+        var reloads = 0;
+        viewModel.ListingReloaded += (_, _) => reloads++;
+
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        Assert.That(reloads, Is.EqualTo(1), "A second load before the next layout loses the scroll position.");
+        Assert.That(viewModel.CurrentVersion?.Id, Is.EqualTo("2"));
+        Assert.That(viewModel.CurrentFavorite, Is.Not.Null);
+    }
+
+    [Test]
     public async Task ListingReloadedIsRaisedOnlyWhenTheSameSearchIsRepeated()
     {
         var viewModel = CreateViewModel();

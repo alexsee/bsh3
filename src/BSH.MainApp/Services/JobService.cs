@@ -82,6 +82,7 @@ public class JobService : IJobService, IDisposable
     {
         _logger.Debug("Cancellation of current task requested by user.");
         jobRuntime.Cancel();
+        statusService.ReportCanceling();
     }
 
     /// <summary>

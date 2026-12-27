@@ -13,7 +13,9 @@ using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Models;
 using BSH.MainApp.Services;
 using BSH.Test.Fakes;
+using Microsoft.UI.Xaml.Controls;
 using NUnit.Framework;
+using Windows.UI.Popups;
 
 namespace BSH.Test;
 
@@ -73,6 +75,26 @@ public class WinUIJobSessionPresenterTests
         }));
     }
 
+    [TestCase("running")]
+    [TestCase("medium")]
+    [TestCase("password")]
+    public async Task StartFailure_ClosesTheEmptyStatusWindowBeforeTheMessage(string failure)
+    {
+        var presentationService = new RecordingPresentationService();
+        var presenter = new WinUIJobSessionPresenter(presentationService, new StubStatusService(), () => { }, new CompletionActionService());
+        await presenter.ShowStatusWindowAsync();
+
+        await (failure switch
+        {
+            "running" => presenter.ShowErrorTaskRunningAsync(),
+            "medium" => presenter.ShowErrorDeviceNotReadyAsync(),
+            _ => presenter.ShowErrorPasswordRequiredAsync()
+        });
+        await presenter.CompleteAsync(honorCompletionActions: false);
+
+        Assert.That(presentationService.Windows, Is.EqualTo(new[] { "status opened", "status closed", "message" }));
+    }
+
     [Test]
     public void ReportInsufficientDiskSpace_ReachesTheStatusService()
     {
@@ -95,6 +117,26 @@ public class WinUIJobSessionPresenterTests
 
     private sealed class RecordingPresentationService : FakePresentationService
     {
+        public List<string> Windows { get; } = [];
+
+        public override Task ShowStatusWindowAsync()
+        {
+            Windows.Add("status opened");
+            return Task.CompletedTask;
+        }
+
+        public override Task<TaskCompleteAction> CloseStatusWindowAsync()
+        {
+            Windows.Add("status closed");
+            return Task.FromResult(TaskCompleteAction.NoAction);
+        }
+
+        public override Task<ContentDialogResult> ShowMessageBoxAsync(string title, string content, IList<IUICommand>? commands, uint defaultCommandIndex = 0, uint cancelCommandIndex = 1, MessageSeverity severity = MessageSeverity.Information)
+        {
+            Windows.Add("message");
+            return Task.FromResult(ContentDialogResult.Primary);
+        }
+
         public List<(ActionType Action, bool PreviousWasWrong)> Prompts { get; } = [];
 
         public override Task<(string? password, bool persist)> RequestPasswordAsync(ActionType action, bool previousWasWrong)
@@ -119,6 +161,8 @@ public class WinUIJobSessionPresenterTests
         public SystemStatus SystemStatus { get; set; }
 
         public void AddObserver(IStatusReport jobReport, bool triggerLastState = false) { }
+        public bool IsCanceling { get; set; }
+        public void ReportCanceling() => IsCanceling = true;
         public bool IsTaskRunning() => false;
         public void RemoveObserver(IStatusReport jobReport) { }
         public void ReportAction(ActionType action, bool silent) { }

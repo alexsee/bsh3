@@ -64,6 +64,13 @@ public interface IStatusService
     void ReportFileProgress(string file);
     void ReportProgress(int total, int current);
     void ReportState(JobState jobState);
+
+    /// <summary>
+    /// True from the user's cancellation until the running job ends.
+    /// </summary>
+    bool IsCanceling { get; }
+
+    void ReportCanceling();
     void ReportStatus(string title, string text);
     Task<RequestOverwriteResult> RequestOverwrite(FileTableRow localFile, FileTableRow remoteFile);
     void ReportInsufficientDiskSpace(long requiredBytes);
