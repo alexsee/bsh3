@@ -10,6 +10,7 @@ using Brightbits.BSH.Engine.Contracts.Repo;
 using Brightbits.BSH.Engine.Contracts.Services;
 using Brightbits.BSH.Engine.Contracts.Storage;
 using Brightbits.BSH.Engine.Database;
+using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Providers.Ports;
 using Brightbits.BSH.Engine.Repo;
 using Brightbits.BSH.Engine.Runtime;
@@ -82,6 +83,12 @@ public partial class App : Application
 
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown";
         AppEventLog.Initialize(AppEventLog.GetDirectory(DatabaseFile), "Backup Service Home 4", version);
+
+        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
+        if (shot != null)
+        {
+            Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = shot[0];
+        }
 
         _ = host.Value;
 
@@ -173,6 +180,47 @@ public partial class App : Application
 
         var autoStart = PreviewLaunch.IsAutoStart(Environment.GetCommandLineArgs());
         App.GetService<IActivationService>().ActivateForLaunch(args, showWindow: !autoStart || foregroundRequested);
+
+        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
+        if (shot != null)
+        {
+            MainWindow.AppWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(0, 0, 1024, 720));
+            var status = App.GetService<IStatusService>();
+            if (shot[1] != "open")
+            {
+                MainWindow.AppWindow.Hide();
+            }
+
+            // The test shows the tray icon in the taskbar meanwhile.
+            await Task.Delay(9000);
+            var files = new System.Collections.ObjectModel.Collection<Brightbits.BSH.Engine.Models.FileExceptionEntry>();
+            void Add(string folder, string name, Exception error) => files.Add(new() { File = new() { FilePath = folder, FileName = name }, Exception = error });
+            var inUse = new IOException("The process cannot access the file because it is being used by another process.", unchecked((int)0x80070020));
+            Add(@"C:\Users\Anna\Documents", "Budget 2026.xlsx", inUse);
+            Add(@"C:\Users\Anna\Documents\Outlook", "archive.pst", inUse);
+            Add(@"C:\Users\Anna\Pictures", "private.jpg", new UnauthorizedAccessException("Access to the path is denied."));
+            for (var i = 1; shot[1] == "many" && i <= 3000; i++)
+            {
+                Add(@"C:\Users\Anna\Projects\Website", $"page-{i:0000}.html", inUse);
+            }
+
+            await Task.Run(() =>
+            {
+                status.ReportAction(ActionType.Backup, shot[1] != "open");
+                status.ReportExceptions(files, shot[1] != "open");
+                status.ReportState(JobState.ERROR);
+            });
+
+            await Task.Delay(8000);
+            if (shot[1] == "toast")
+            {
+                App.GetService<IAppNotificationService>().Activate("action=fileErrors");
+            }
+            else if (shot[1] != "open")
+            {
+                ((XamlUICommand)Resources["TrayIconClickCommand"]).Execute(null);
+            }
+        }
     }
 
     /// <summary>
