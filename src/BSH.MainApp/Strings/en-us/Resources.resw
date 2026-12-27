@@ -277,6 +277,9 @@ This feature is currently not available because the quick preview could not be f
   <data name="CreateBackup_FullBackup" xml:space="preserve">
     <value>Create full backup</value>
   </data>
+  <data name="CreateBackup_FullBackup_Description" xml:space="preserve">
+    <value>Copies all files again, even unchanged ones. This takes longer and needs more storage space. Without this option, only new and changed files are copied.</value>
+  </data>
   <data name="CreateBackup_Help_Description" xml:space="preserve">
     <value>Enter a description for your backup</value>
   </data>
@@ -1232,6 +1235,9 @@ Two folders with the same name can't be backed up together, because their files 
   </data>
   <data name="Status_Cancel" xml:space="preserve">
     <value>Cancel</value>
+  </data>
+  <data name="Status_Canceling" xml:space="preserve">
+    <value>Canceling…</value>
   </data>
   <data name="Status_DatabaseNotUpdated_Text" xml:space="preserve">
     <value>The database on the backup medium could not be updated. Check that the medium is connected and try again.</value>

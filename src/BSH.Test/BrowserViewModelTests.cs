@@ -814,11 +814,11 @@ public class BrowserViewModelTests
         var edit = viewModel.EditBackupCommand.ExecuteAsync(null);
         viewModel.CurrentVersion = Version("1");
         presentationService.EditResult.SetResult(
-            (true, new EditBackupViewModel { Title = "Edited title", Description = "Edited description" }));
+            (true, new EditBackupViewModel { Title = "Edited title", Description = "Edited\rdescription" }));
         await edit;
 
         Assert.That(presentationService.EditedBackup?.Title, Is.EqualTo("v2"));
-        Assert.That(backupService.UpdateCalls, Is.EqualTo(new[] { ("2", "Edited title", "Edited description") }));
+        Assert.That(backupService.UpdateCalls, Is.EqualTo(new[] { ("2", "Edited title", $"Edited{Environment.NewLine}description") }));
         Assert.That(viewModel.CurrentVersion.Id, Is.EqualTo("1"), "Saving must keep the newly selected backup.");
     }
 

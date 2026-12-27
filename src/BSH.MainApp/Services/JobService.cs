@@ -119,6 +119,9 @@ public class JobService : IJobService, IDisposable
         _logger.Debug("Backup task is started with title: {Title}, description: {Description}, statusDialog: {StatusDialog}, fullBackup: {FullBackup}",
             title, description, statusDialog, fullBackup);
 
+        // A WinUI text box ends lines with a lone carriage return, but the WinForms text box needs CR LF.
+        description = description.ReplaceLineEndings();
+
         var result = await jobSessionRunner.RunSingleBackupAsync(title, description, presenter, statusDialog, fullBackup, sourceFolders, deferDiskSpaceError);
         if (!await HandleSessionStartAsync(result, "backup", statusDialog))
         {

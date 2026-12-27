@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System.Collections.Generic;
+using BSH.MainApp.Helpers;
 using BSH.MainApp.ViewModels.Windows;
 using NUnit.Framework;
 
@@ -58,5 +59,23 @@ public class StatusViewModelTests
         Assert.That(viewModel.CurrentProgress, Is.EqualTo(20));
         Assert.That(viewModel.CurrentFilePath, Is.Empty);
         Assert.That(viewModel.StatusTitle, Is.Empty);
+    }
+
+    [Test]
+    public void CancelShowsThatTheJobIsStoppingAndCannotBeRepeated()
+    {
+        var cancellations = 0;
+        var viewModel = new StatusViewModel(dispatcherQueue: null, () => cancellations++);
+        var changed = new List<string?>();
+        viewModel.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
+        Assert.That(viewModel.CancelCommand.CanExecute(null), Is.True);
+        Assert.That(viewModel.CancelText, Is.EqualTo("Status_Cancel".GetLocalizedOrKey()));
+
+        viewModel.CancelCommand.Execute(null);
+
+        Assert.That(cancellations, Is.EqualTo(1));
+        Assert.That(viewModel.CancelCommand.CanExecute(null), Is.False);
+        Assert.That(viewModel.CancelText, Is.EqualTo("Status_Canceling".GetLocalizedOrKey()));
+        Assert.That(changed, Does.Contain(nameof(StatusViewModel.CancelText)));
     }
 }
