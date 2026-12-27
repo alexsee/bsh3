@@ -1401,9 +1401,17 @@ Zwei Ordner mit demselben Namen können nicht zusammen gesichert werden, weil si
   <data name="Support_About" xml:space="preserve">
     <value>Über Backup Service Home 4</value>
   </data>
-  <data name="Support_About_Text" xml:space="preserve">
-    <value>Backup Service Home 4
-Version {0}</value>
+  <data name="About_Version" xml:space="preserve">
+    <value>Version {0}</value>
+  </data>
+  <data name="About_ThirdParty_Title" xml:space="preserve">
+    <value>Software von Drittanbietern</value>
+  </data>
+  <data name="About_ThirdParty_Text" xml:space="preserve">
+    <value>Diese App enthält Software von anderen. Wählen Sie einen Eintrag aus, um die Lizenz zu lesen.</value>
+  </data>
+  <data name="About_OpenNotices" xml:space="preserve">
+    <value>Hinweise zu enthaltener Software öffnen</value>
   </data>
   <data name="Support_CheckForUpdates" xml:space="preserve">
     <value>Nach Aktualisierungen suchen</value>

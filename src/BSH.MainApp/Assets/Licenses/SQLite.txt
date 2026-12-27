@@ -1,0 +1,4 @@
+SQLite and System.Data.SQLite are in the public domain.
+
+https://www.sqlite.org/copyright.html
+https://system.data.sqlite.org
