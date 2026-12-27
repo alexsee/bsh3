@@ -204,7 +204,12 @@ public partial class App : Application
 
                 status.ReportState(Brightbits.BSH.Engine.Jobs.JobState.ERROR);
             });
-            Log.Warning("SHOT waiting in Windows: {Count}", (await manager.GetAllAsync()).Count);
+            Log.Warning("SHOT waiting in Windows: {Count}", (await manager.GetAllAsync())?.Count);
+            if (shot[2] == "elevated")
+            {
+                await Task.Delay(6000);
+                ((XamlUICommand)Resources["TrayIconClickCommand"]).Execute(null);
+            }
         }
     }
 
@@ -313,7 +318,14 @@ public partial class App : Application
         TrayIcon = (TaskbarIcon)Resources["TrayIcon"];
         // ForceCreate defaults to enabling Windows Efficiency Mode (EcoQoS + Idle priority)
         // for the whole process, which can starve the WinUI UI thread and tray icon loop.
-        TrayIcon.ForceCreate(enablesEfficiencyMode: false);
+        try
+        {
+            TrayIcon.ForceCreate(enablesEfficiencyMode: false);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "SHOT no tray icon");
+        }
 
         var uiQueue = DispatcherQueue.GetForCurrentThread();
         var statusService = App.GetService<IStatusService>();

@@ -16,7 +16,7 @@ public class TempScreenshotTests
 {
     [TestCase("en-US|disk|elevated")]
     [TestCase("en-US|disk|standard")]
-    [TestCase("de-DE|disk|standard")]
+    [TestCase("de-DE|disk|elevated")]
     [TestCase("de-DE|files|standard")]
     [Apartment(ApartmentState.STA)]
     public void Shot(string scenario)
@@ -53,7 +53,7 @@ public class TempScreenshotTests
         Capture(scenario, "1-before");
         Thread.Sleep(6000);
         Capture(scenario, "2-reported");
-        if (true)
+        if (scenario.EndsWith("standard"))
         {
             OpenAndClickNotification(scenario);
         }
