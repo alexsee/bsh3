@@ -1,0 +1,4 @@
+The file preview uses the preview handler host from the Coding4Fun Developer Kit by Microsoft. Parts of it are based on code by Stephen Toub.
+
+http://blogs.msdn.com/toub/archive/2006/12/14/preview-handler-association-editor.aspx
+http://msdn.microsoft.com/msdnmag/issues/07/01/PreviewHandlers/default.aspx

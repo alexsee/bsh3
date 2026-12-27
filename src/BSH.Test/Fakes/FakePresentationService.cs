@@ -53,6 +53,8 @@ public class FakePresentationService : IPresentationService
 
     public virtual Task ShowLastBackupFailedFilesAsync(LastBackupResult result) => Task.CompletedTask;
 
+    public virtual Task<bool> IsMainWindowOnScreenAsync() => Task.FromResult(true);
+
     public virtual Task ShowMainWindowAsync() => Task.CompletedTask;
 
     public virtual Task ShowStatusWindowAsync() => Task.CompletedTask;

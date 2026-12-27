@@ -3,12 +3,14 @@
 
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
 using BSH.MainApp.Contracts;
+using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Helpers;
 using BSH.MainApp.Models;
 using BSH.MainApp.Services;
@@ -67,6 +69,88 @@ public class StatusServiceTests
         Assert.That(presentationService.ExceptionActions, Is.EqualTo(new[] { action }));
     }
 
+    [TestCase(true, true)]
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    public async Task ErrorsInTheBackgroundNotifyInsteadOfOpeningTheReport(bool silent, bool mainWindowOnScreen)
+    {
+        var presentationService = new RecordingPresentationService { MainWindowOnScreen = mainWindowOnScreen };
+        var notifications = new RecordingNotificationService();
+        // The setting for completed backups does not hide errors, and its own notification does not come on top.
+        var statusService = new StatusService(new FakeConfigurationManager { InfoBackupDone = "1" }, presentationService, notifications);
+        var changes = 0;
+        statusService.UnseenFileErrorsChanged += (_, _) => changes++;
+
+        ReportFailedJob(statusService, ActionType.Backup, silent);
+
+        Assert.That(presentationService.ExceptionActions, Is.Empty);
+        Assert.That(notifications.Payloads, Has.Count.EqualTo(1));
+        Assert.That(notifications.Payloads[0], Does.Contain("action=fileErrors"));
+        Assert.That(statusService.HasUnseenFileErrors, Is.True);
+
+        await statusService.ShowFileErrorsAsync();
+
+        Assert.That(presentationService.ExceptionActions, Is.EqualTo(new[] { ActionType.Backup }));
+        Assert.That(statusService.HasUnseenFileErrors, Is.False);
+        Assert.That(changes, Is.EqualTo(2));
+    }
+
+    [Test]
+    public void ErrorsOpenTheReportWhileTheMainWindowIsOnScreen()
+    {
+        var presentationService = new RecordingPresentationService();
+        var notifications = new RecordingNotificationService();
+        var statusService = new StatusService(new FakeConfigurationManager(), presentationService, notifications);
+
+        ReportFailedJob(statusService, ActionType.Backup, silent: false);
+
+        Assert.That(presentationService.ExceptionActions, Is.EqualTo(new[] { ActionType.Backup }));
+        Assert.That(notifications.Payloads, Is.Empty);
+        Assert.That(statusService.HasUnseenFileErrors, Is.False);
+    }
+
+    [TestCase(ActionType.Backup, false)]
+    [TestCase(ActionType.Delete, true)]
+    public void OnlyASuccessfulJobOfTheSameKindClearsUnseenErrors(ActionType nextAction, bool stillUnseen)
+    {
+        var statusService = CreateService();
+        ReportFailedJob(statusService, ActionType.Backup, silent: true);
+
+        statusService.ReportAction(nextAction, silent: true);
+        statusService.ReportState(JobState.FINISHED);
+
+        Assert.That(statusService.HasUnseenFileErrors, Is.EqualTo(stillUnseen));
+    }
+
+    [Test]
+    public void SeveralFailedJobsOfOneActionShareANotification()
+    {
+        var notifications = new RecordingNotificationService();
+        var statusService = new StatusService(new FakeConfigurationManager(), new RecordingPresentationService(), notifications);
+
+        statusService.ReportAction(ActionType.Delete, silent: true);
+        statusService.ReportExceptions(CreateErrors(), silent: true);
+        statusService.ReportExceptions(CreateErrors(), silent: true);
+
+        Assert.That(notifications.Payloads, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public async Task AfterARestartTheStoredBackupResultOpens()
+    {
+        var stored = new LastBackupResult { FailedFileCount = 1, FailedFiles = [new LastBackupFailedFile { Path = @"C:\a.txt" }] };
+        var presentationService = new RecordingPresentationService();
+        var configuration = new FakeConfigurationManager { LastBackupResult = stored.ToJson() };
+        var statusService = new StatusService(configuration, presentationService);
+
+        await statusService.ShowFileErrorsAsync();
+        configuration.LastBackupResult = "";
+        await statusService.ShowFileErrorsAsync();
+
+        Assert.That(presentationService.StoredResults, Is.EqualTo(1));
+        Assert.That(presentationService.MainWindowCalls, Is.EqualTo(1));
+    }
+
     [TestCase(ActionType.Backup, "Status_Errors_Backup_Title")]
     [TestCase(ActionType.Restore, "Status_Errors_Restore_Title")]
     [TestCase(ActionType.Delete, "Status_Errors_Delete_Title")]
@@ -106,6 +190,16 @@ public class StatusServiceTests
         }));
     }
 
+    private static void ReportFailedJob(StatusService statusService, ActionType action, bool silent)
+    {
+        statusService.ReportAction(action, silent);
+        statusService.ReportExceptions(CreateErrors(), silent);
+        statusService.ReportState(JobState.ERROR);
+    }
+
+    private static Collection<FileExceptionEntry> CreateErrors() =>
+        [new FileExceptionEntry { Exception = new DatabaseFileNotUpdatedException() }];
+
     private static StatusService CreateService()
     {
         return new StatusService(
@@ -117,6 +211,23 @@ public class StatusServiceTests
     {
         public List<ActionType> ExceptionActions { get; } = [];
         public List<DiskSpaceShortage> DiskSpaceShortages { get; } = [];
+        public bool MainWindowOnScreen { get; init; } = true;
+        public int StoredResults { get; private set; }
+        public int MainWindowCalls { get; private set; }
+
+        public override Task<bool> IsMainWindowOnScreenAsync() => Task.FromResult(MainWindowOnScreen);
+
+        public override Task ShowLastBackupFailedFilesAsync(LastBackupResult result)
+        {
+            StoredResults++;
+            return Task.CompletedTask;
+        }
+
+        public override Task ShowMainWindowAsync()
+        {
+            MainWindowCalls++;
+            return Task.CompletedTask;
+        }
 
         public override Task ShowErrorInsufficientDiskSpaceAsync(DiskSpaceShortage shortage)
         {
@@ -128,6 +239,20 @@ public class StatusServiceTests
         {
             ExceptionActions.Add(action);
             return Task.CompletedTask;
+        }
+    }
+
+    private sealed class RecordingNotificationService : IAppNotificationService
+    {
+        public List<string> Payloads { get; } = [];
+
+        public void Initialize() { }
+        public void Activate(string? arguments) { }
+        public void Unregister() { }
+        public bool Show(string payload)
+        {
+            Payloads.Add(payload);
+            return true;
         }
     }
 

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<winex:WindowEx xmlns:winex="using:WinUIEx"
+    x:Class="BSH.MainApp.Windows.AboutWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:helpers="using:BSH.MainApp.Helpers"
+    xmlns:viewmodels="using:BSH.MainApp.ViewModels.Windows"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Title="{helpers:ResourceString Name=Support_About}"
+    TaskBarIcon="{StaticResource AppIcon}"
+    Height="640" Width="600" MinHeight="480" MinWidth="500" IsResizable="True" IsMaximizable="True" IsMinimizable="False">
+
+    <Grid Background="{ThemeResource AppPageBackgroundBrush}" Loaded="RootGrid_Loaded">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid Margin="30,24,30,20" ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Image Width="56" Height="56" VerticalAlignment="Top" AutomationProperties.AccessibilityView="Raw" Source="/Assets/app_logo.png" />
+            <StackPanel Grid.Column="1" Spacing="4">
+                <TextBlock FontSize="24" FontWeight="SemiBold" Text="Backup Service Home 4" TextWrapping="Wrap" />
+                <TextBlock IsTextSelectionEnabled="True" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.VersionText}" />
+                <TextBlock Margin="0,8,0,0" Text="© 2008-2026 Alexander Seeliger Software" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                    <HyperlinkButton Padding="0,4" Command="{x:Bind ViewModel.OpenWebsiteCommand}" Content="www.brightbits.de" />
+                    <HyperlinkButton Padding="0,4" Command="{x:Bind ViewModel.OpenAppLicenseCommand}" Content="Apache License 2.0" />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+        <StackPanel Grid.Row="1" Margin="30,0,30,12" Spacing="4">
+            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{helpers:ResourceString Name=About_ThirdParty_Title}" />
+            <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{helpers:ResourceString Name=About_ThirdParty_Text}" TextWrapping="WrapWholeWords" />
+        </StackPanel>
+        <ScrollViewer Grid.Row="2" Padding="30,0,30,16">
+            <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.Components}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="viewmodels:ThirdPartyComponentViewModel">
+                        <Expander Margin="0,0,0,4"
+                                  HorizontalAlignment="Stretch"
+                                  HorizontalContentAlignment="Stretch"
+                                  AutomationProperties.Name="{x:Bind Name}"
+                                  IsExpanded="{x:Bind IsExpanded, Mode=TwoWay}">
+                            <Expander.Header>
+                                <StackPanel Padding="0,10">
+                                    <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
+                                    <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind Summary}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Expander.Header>
+                            <StackPanel Spacing="8">
+                                <HyperlinkButton Padding="0,4" Command="{x:Bind OpenNoticesCommand}" Content="{helpers:ResourceString Name=About_OpenNotices}" Visibility="{x:Bind HasNotices}" />
+                                <TextBlock FontSize="12" IsTextSelectionEnabled="True" Text="{x:Bind LicenseText, Mode=OneWay}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Expander>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <Grid Grid.Row="3" Background="{ThemeResource SolidBackgroundFillColorSecondaryBrush}" Padding="30,10" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+            <Button x:Name="CloseButton" MinWidth="100" HorizontalAlignment="Right" Command="{x:Bind ViewModel.CloseCommand}" Style="{StaticResource AccentButtonStyle}" Content="{helpers:ResourceString Name=MsgBox_OK}">
+                <Button.KeyboardAccelerators>
+                    <KeyboardAccelerator Key="Escape" />
+                </Button.KeyboardAccelerators>
+            </Button>
+        </Grid>
+    </Grid>
+</winex:WindowEx>

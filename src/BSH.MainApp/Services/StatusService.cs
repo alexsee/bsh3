@@ -27,6 +27,9 @@ public class StatusService : IJobReport, IStatusService
 
     private ActionType lastActionType = ActionType.Check;
 
+    private ActionType lastFilesExceptionAction = ActionType.Check;
+    private bool fileErrorsReported;
+
     // Null when no job reported that the backup location is full.
     private long? requiredDiskSpaceBytes;
 
@@ -106,6 +109,7 @@ public class StatusService : IJobReport, IStatusService
     {
         lastFileOverwriteChoice = RequestOverwriteResult.None;
         requiredDiskSpaceBytes = null;
+        fileErrorsReported = false;
         lastActionType = action;
         NotifyObservers(x => x.ReportAction(action, silent));
     }
@@ -114,6 +118,12 @@ public class StatusService : IJobReport, IStatusService
     {
         JobState = jobState;
         NotifyObservers(x => x.ReportState(jobState));
+
+        // The files that failed before are now processed.
+        if (jobState == JobState.FINISHED && !fileErrorsReported && lastActionType == lastFilesExceptionAction)
+        {
+            MarkFileErrorsAsSeen();
+        }
 
         if (lastActionType != ActionType.Backup || configurationManager.InfoBackupDone != "1")
         {
@@ -127,7 +137,7 @@ public class StatusService : IJobReport, IStatusService
                 "INFO_BACKUP_SUCCESSFUL_TEXT".GetLocalizedOrKey(),
                 ToastNotificationActivation.ActionOverview);
         }
-        else if (jobState == JobState.ERROR)
+        else if (jobState == JobState.ERROR && !fileErrorsReported)
         {
             ShowNotification(
                 "INFO_BACKUP_UNSUCCESSFUL_TITLE".GetLocalizedOrKey(),
@@ -159,12 +169,39 @@ public class StatusService : IJobReport, IStatusService
     public void ReportExceptions(Collection<FileExceptionEntry> files, bool silent)
     {
         LastFilesException = files;
-        if (files.Count == 0 || silent)
+        lastFilesExceptionAction = lastActionType;
+        if (files.Count == 0)
         {
             return;
         }
 
-        ShowExceptionDialog();
+        // Several jobs of one action, such as deleting multiple backups, share a notification.
+        var notify = !fileErrorsReported;
+        fileErrorsReported = true;
+
+        // The job does not wait for the user to close the report. App logs a failure as an unobserved task exception.
+        _ = AnnounceFileErrorsAsync(files, lastActionType, silent, notify);
+    }
+
+    /// <summary>
+    /// Opens the report only if the user is watching. In the background, a notification and the tray icon
+    /// point to it, so no window interrupts the user.
+    /// </summary>
+    private async Task AnnounceFileErrorsAsync(IReadOnlyCollection<FileExceptionEntry> files, ActionType action, bool silent, bool notify)
+    {
+        if (!silent && await presentationService.IsMainWindowOnScreenAsync())
+        {
+            MarkFileErrorsAsSeen();
+            await presentationService.ShowFileExceptionsAsync(files, action);
+            return;
+        }
+
+        SetUnseenFileErrors(true);
+        if (notify)
+        {
+            var report = new FileErrorReport(action, PresentationService.CreateFileErrorItems(files));
+            ShowNotification(report.Title, "INFO_FILE_ERRORS_TEXT".GetLocalizedOrKey(), ToastNotificationActivation.ActionFileErrors);
+        }
     }
 
     public async Task<RequestOverwriteResult> RequestOverwrite(FileTableRow localFile, FileTableRow remoteFile)
@@ -239,15 +276,44 @@ public class StatusService : IJobReport, IStatusService
         }
     }
 
-    public void ShowExceptionDialog()
+    public bool HasUnseenFileErrors
     {
-        if (LastFilesException == null || LastFilesException.Count == 0)
+        get; private set;
+    }
+
+    public event EventHandler? UnseenFileErrorsChanged;
+
+    public async Task ShowFileErrorsAsync()
+    {
+        MarkFileErrorsAsSeen();
+
+        if (LastFilesException.Count > 0)
+        {
+            await presentationService.ShowFileExceptionsAsync(LastFilesException, lastFilesExceptionAction);
+            return;
+        }
+
+        var lastResult = LastBackupResult.FromJson(configurationManager.LastBackupResult);
+        if (lastResult?.FailedFiles.Count > 0)
+        {
+            await presentationService.ShowLastBackupFailedFilesAsync(lastResult);
+            return;
+        }
+
+        await presentationService.ShowMainWindowAsync();
+    }
+
+    public void MarkFileErrorsAsSeen() => SetUnseenFileErrors(false);
+
+    private void SetUnseenFileErrors(bool value)
+    {
+        if (HasUnseenFileErrors == value)
         {
             return;
         }
 
-        // The job does not wait for the user to close the dialog. App logs a failure as an unobserved task exception.
-        _ = presentationService.ShowFileExceptionsAsync(LastFilesException, lastActionType);
+        HasUnseenFileErrors = value;
+        UnseenFileErrorsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void ReportInsufficientDiskSpace(long requiredBytes)

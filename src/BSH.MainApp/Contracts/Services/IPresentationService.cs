@@ -41,6 +41,11 @@ public interface IPresentationService
     Task<BackupFolderChange> ShowChangeBackupFolderWindowAsync(string currentFolder, string newFolder);
     Task ShowFileExceptionsAsync(IReadOnlyCollection<FileExceptionEntry> files, ActionType action);
     Task ShowLastBackupFailedFilesAsync(LastBackupResult result);
+
+    /// <summary>
+    /// Returns false while the main window is hidden in the tray or minimized.
+    /// </summary>
+    Task<bool> IsMainWindowOnScreenAsync();
     Task ShowMainWindowAsync();
     Task ShowStatusWindowAsync();
     Task<ContentDialogResult> ShowMessageBoxAsync(string title, string content, IList<IUICommand>? commands, uint defaultCommandIndex = 0, uint cancelCommandIndex = 1, MessageSeverity severity = MessageSeverity.Information);

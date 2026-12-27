@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<winex:WindowEx xmlns:winex="using:WinUIEx"
+    x:Class="BSH.MainApp.Windows.FileErrorWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BSH.MainApp.Controls"
+    xmlns:helpers="using:BSH.MainApp.Helpers"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    TaskBarIcon="{StaticResource AppIcon}"
+    Height="560" Width="700" MinHeight="360" MinWidth="500" IsResizable="True" IsMaximizable="True" IsMinimizable="False">
+
+    <Grid x:Name="RootGrid" Background="{ThemeResource AppPageBackgroundBrush}" Loaded="RootGrid_Loaded">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Key="Escape" Invoked="Escape_Invoked" />
+        </Grid.KeyboardAccelerators>
+
+        <Grid Margin="30,24,30,16" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <controls:SeverityIcon Width="32" Height="32" VerticalAlignment="Top" Severity="Warning" />
+            <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="24" FontWeight="SemiBold" Text="{x:Bind Report.Title}" TextWrapping="Wrap" />
+        </Grid>
+
+        <Border x:Name="ErrorListHost" Grid.Row="1" Margin="30,0,30,24" />
+
+        <Grid Grid.Row="2" Background="{ThemeResource SolidBackgroundFillColorSecondaryBrush}" Padding="30,10" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+            <Button x:Name="CopyButton" Click="CopyButton_Click" Content="{helpers:ResourceString Name=Status_FailedFiles_Copy}" />
+            <Button x:Name="CloseButton" MinWidth="100" HorizontalAlignment="Right" Click="CloseButton_Click" Content="{helpers:ResourceString Name=MsgBox_OK}" Style="{StaticResource AccentButtonStyle}" />
+        </Grid>
+    </Grid>
+</winex:WindowEx>

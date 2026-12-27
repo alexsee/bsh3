@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<winex:WindowEx xmlns:winex="using:WinUIEx"
+    x:Class="BSH.MainApp.Windows.DeleteBackupsWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:helpers="using:BSH.MainApp.Helpers"
+    xmlns:models="using:BSH.MainApp.Models"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Title="{helpers:ResourceString Name=Browser_DeleteBackups_Title}"
+    TaskBarIcon="{StaticResource AppIcon}"
+    Height="640" Width="600" MinHeight="480" MinWidth="500" IsResizable="True" IsMaximizable="True" IsMinimizable="False">
+
+    <Grid x:Name="RootGrid" Background="{ThemeResource AppPageBackgroundBrush}" Loaded="RootGrid_Loaded">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid Margin="30,24,30,20" RowSpacing="16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <FontIcon FontSize="22" Glyph="&#xE74D;" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+                <TextBlock VerticalAlignment="Center" FontSize="24" FontWeight="SemiBold" Text="{helpers:ResourceString Name=Browser_DeleteBackups_Title}" />
+            </StackPanel>
+            <TextBlock Grid.Row="1" TextWrapping="WrapWholeWords" Text="{helpers:ResourceString Name=Browser_DeleteBackups_Text}" />
+            <Grid Grid.Row="2" RowSpacing="4">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <!-- The margin aligns the box with the check boxes of the list. -->
+                <CheckBox x:Name="SelectAllCheckBox"
+                          Margin="14,0,0,0"
+                          HorizontalAlignment="Left"
+                          Click="SelectAllCheckBox_Click"
+                          IsChecked="{x:Bind ViewModel.AreAllSelected, Mode=OneWay}"
+                          Content="{helpers:ResourceString Name=CreateBackup_SelectAllSourceFolders}" />
+                <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.SelectionText, Mode=OneWay}" />
+                <ListView x:Name="BackupList"
+                          Grid.Row="1"
+                          AutomationProperties.Name="{helpers:ResourceString Name=Browser_DeleteBackups_Title}"
+                          ItemsSource="{x:Bind ViewModel.Backups}"
+                          SelectionChanged="BackupList_SelectionChanged"
+                          SelectionMode="Multiple">
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="models:DeletableBackup">
+                            <Grid Padding="0,8" ColumnSpacing="12" ToolTipService.ToolTip="{x:Bind Details}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{x:Bind Date}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                               Style="{ThemeResource CaptionTextBlockStyle}"
+                                               Text="{x:Bind Title}"
+                                               TextTrimming="CharacterEllipsis"
+                                               TextWrapping="NoWrap"
+                                               Visibility="{x:Bind HasTitle}" />
+                                </StackPanel>
+                                <FontIcon Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          FontSize="16"
+                                          Glyph="&#xE72E;"
+                                          ToolTipService.ToolTip="{helpers:ResourceString Name=Browser_DeleteBackups_Locked}"
+                                          Visibility="{x:Bind IsLocked}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </Grid>
+        </Grid>
+
+        <Grid Grid.Row="1" Background="{ThemeResource SolidBackgroundFillColorSecondaryBrush}" Padding="30,10" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+            <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                <Button MinWidth="100" Command="{x:Bind ViewModel.CancelCommand}" Content="{helpers:ResourceString Name=MsgBox_Cancel}">
+                    <Button.KeyboardAccelerators>
+                        <KeyboardAccelerator Key="Escape" />
+                    </Button.KeyboardAccelerators>
+                </Button>
+                <Button MinWidth="100" Command="{x:Bind ViewModel.DeleteCommand}" Style="{StaticResource AccentButtonStyle}" Content="{helpers:ResourceString Name=MsgBox_Delete}" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</winex:WindowEx>

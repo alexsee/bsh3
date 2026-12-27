@@ -243,6 +243,110 @@ public class ModalDialogViewModelTests
     }
 
     [Test]
+    public void DeleteBackups_ShowsDateTitleAndLockOfEachBackup()
+    {
+        var previousCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+            var viewModel = new DeleteBackupsViewModel(
+            [
+                new VersionDetails { Id = "2", CreationDate = new DateTime(2020, 5, 3, 16, 5, 42), Title = "Before the update", Description = "All photos", Stable = true },
+                new VersionDetails { Id = "1", CreationDate = new DateTime(2020, 5, 2, 8, 0, 0), Title = "" }
+            ]);
+
+            var titled = viewModel.Backups[0];
+            var untitled = viewModel.Backups[1];
+            Assert.Multiple(() =>
+            {
+                Assert.That(titled.Date, Is.EqualTo("3. Mai 2020 16:05"));
+                Assert.That(titled.Title, Is.EqualTo("Before the update"));
+                Assert.That(titled.IsLocked, Is.True);
+                Assert.That(titled.Details, Is.EqualTo("Before the update" + Environment.NewLine + "All photos"));
+                Assert.That(titled.ToString(), Does.StartWith("3. Mai 2020 16:05, Before the update, "));
+                Assert.That(untitled.HasTitle, Is.False);
+                Assert.That(untitled.Details, Is.Null);
+                Assert.That(untitled.ToString(), Is.EqualTo("2. Mai 2020 08:00"));
+            });
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previousCulture;
+        }
+    }
+
+    [Test]
+    public void DeleteBackups_NeedsASelectionAndKeepsTheListOrder()
+    {
+        var viewModel = CreateDeleteBackupsViewModel(200);
+        Assert.That(viewModel.AreAllSelected, Is.False);
+        Assert.That(viewModel.DeleteCommand.CanExecute(null), Is.False);
+
+        viewModel.SetSelection([viewModel.Backups[150], viewModel.Backups[3]]);
+        Assert.That(viewModel.AreAllSelected, Is.Null);
+        Assert.That(viewModel.DeleteCommand.CanExecute(null), Is.True);
+        Assert.That(viewModel.GetSelectedIds(), Is.EqualTo(new[] { "3", "150" }));
+
+        viewModel.SetSelection(viewModel.Backups);
+        Assert.That(viewModel.AreAllSelected, Is.True);
+
+        viewModel.SetSelection([]);
+        Assert.That(viewModel.DeleteCommand.CanExecute(null), Is.False);
+    }
+
+    [Test]
+    public async Task DeleteBackups_CompletesOnlyAfterTheConfirmation()
+    {
+        var viewModel = CreateDeleteBackupsViewModel(3);
+        viewModel.SetSelection([viewModel.Backups[1]]);
+
+        viewModel.ConfirmAsync = _ => Task.FromResult(false);
+        await viewModel.DeleteCommand.ExecuteAsync(null);
+        Assert.That(viewModel.TaskCompletionSource.Task.IsCompleted, Is.False);
+        Assert.That(viewModel.GetSelectedIds(), Is.EqualTo(new[] { "1" }));
+
+        viewModel.ConfirmAsync = _ => Task.FromResult(true);
+        await viewModel.DeleteCommand.ExecuteAsync(null);
+        Assert.That(await viewModel.TaskCompletionSource.Task, Is.True);
+    }
+
+    [Test]
+    public async Task DeleteBackupsWindowClosed_CompletesWaitAsCanceled()
+    {
+        var viewModel = CreateDeleteBackupsViewModel(1);
+
+        viewModel.OnWindowClosed();
+
+        Assert.That(await viewModel.TaskCompletionSource.Task, Is.False);
+    }
+
+    [TestCase(new[] { 1 }, "Browser_DeleteBackups_ConfirmOne")]
+    [TestCase(new[] { 1, 2 }, "Browser_DeleteBackups_Confirm")]
+    [TestCase(new[] { 0 }, "Browser_DeleteBackups_ConfirmOne", "Browser_DeleteBackups_ConfirmLocked")]
+    [TestCase(new[] { 0, 1, 2 }, "Browser_DeleteBackups_Confirm", "Browser_DeleteBackups_ConfirmLocked", "Browser_DeleteBackups_ConfirmAll")]
+    public void DeleteBackups_ConfirmationNamesTheRisks(int[] selected, params string[] expectedKeys)
+    {
+        var viewModel = CreateDeleteBackupsViewModel(3);
+
+        viewModel.SetSelection(selected.Select(index => viewModel.Backups[index]));
+
+        // Without the app's resources, the texts are the resource keys.
+        var lines = viewModel.ConfirmationText.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        Assert.That(lines, Is.EqualTo(expectedKeys));
+    }
+
+    private static DeleteBackupsViewModel CreateDeleteBackupsViewModel(int count)
+    {
+        return new DeleteBackupsViewModel(Enumerable.Range(0, count).Select(index => new VersionDetails
+        {
+            Id = index.ToString(CultureInfo.InvariantCulture),
+            CreationDate = new DateTime(2020, 12, 31).AddDays(-index),
+            Title = "Automatic backup",
+            Stable = index == 0
+        }));
+    }
+
+    [Test]
     public async Task EditBackupWindowClosed_CompletesWaitAsCanceled()
     {
         var viewModel = new EditBackupViewModel();
