@@ -1492,6 +1492,9 @@ Do you want to switch to the new medium anyway? If you want to update the old me
   <data name="SwitchStorage_Progress_Switching" xml:space="preserve">
     <value>Switching to the new backup medium…</value>
   </data>
+  <data name="SwitchStorage_Progress_Testing" xml:space="preserve">
+    <value>Testing the connection…</value>
+  </data>
   <data name="SwitchStorage_RefreshDrives" xml:space="preserve">
     <value>Refresh drives</value>
   </data>
