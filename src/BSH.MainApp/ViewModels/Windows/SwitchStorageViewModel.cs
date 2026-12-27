@@ -114,12 +114,6 @@ public partial class SwitchStorageViewModel : ObservableObject
     [ObservableProperty]
     public partial string? ValidationErrorMessage { get; set; }
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasConnectionSuccess))]
-    public partial string? ConnectionSuccessMessage { get; set; }
-
-    public bool HasConnectionSuccess => !string.IsNullOrEmpty(ConnectionSuccessMessage);
-
     public SwitchStorageViewModel(ISwitchStorageService switchStorageService)
     {
         this.switchStorageService = switchStorageService;
@@ -135,13 +129,7 @@ public partial class SwitchStorageViewModel : ObservableObject
     partial void OnSelectedMediumChanged(MediaTargetOption? value)
     {
         UpdateTargetVisibility();
-        ClearMessages();
-    }
-
-    private void ClearMessages()
-    {
         ValidationErrorMessage = null;
-        ConnectionSuccessMessage = null;
     }
 
     [RelayCommand]
@@ -162,7 +150,7 @@ public partial class SwitchStorageViewModel : ObservableObject
     [RelayCommand]
     private async Task ConfirmAsync()
     {
-        ClearMessages();
+        ValidationErrorMessage = null;
 
         switch (SelectedMedium?.Kind)
         {
@@ -269,29 +257,19 @@ public partial class SwitchStorageViewModel : ObservableObject
     [RelayCommand]
     private void TestUncConnection()
     {
-        ClearMessages();
-        if (TryValidateUnc(requireEmptyTarget: false, out var error))
-        {
-            ConnectionSuccessMessage = "SwitchStorage_NetworkConnectionSuccessful".GetLocalizedOrKey();
-        }
-        else
-        {
-            ValidationErrorMessage = error;
-        }
+        ValidationErrorMessage = null;
+        ValidationErrorMessage = TryValidateUnc(requireEmptyTarget: false, out var error)
+            ? "SwitchStorage_NetworkConnectionSuccessful".GetLocalizedOrKey()
+            : error;
     }
 
     [RelayCommand]
     private void TestFtpConnection()
     {
-        ClearMessages();
-        if (TryOpenFtp(requireEmptyTarget: false, out var error))
-        {
-            ConnectionSuccessMessage = "SwitchStorage_FtpConnectionSuccessful".GetLocalizedOrKey();
-        }
-        else
-        {
-            ValidationErrorMessage = error;
-        }
+        ValidationErrorMessage = null;
+        ValidationErrorMessage = TryOpenFtp(requireEmptyTarget: false, out var error)
+            ? "SwitchStorage_FtpConnectionSuccessful".GetLocalizedOrKey()
+            : error;
     }
 
     [RelayCommand(CanExecute = nameof(CanCancel))]

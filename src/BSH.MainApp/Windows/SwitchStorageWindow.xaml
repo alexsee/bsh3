@@ -32,20 +32,16 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <Grid Grid.Row="0" ColumnSpacing="12">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
+            <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12">
                 <FontIcon FontSize="22" Glyph="&#xEDA2;" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
-                <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                <StackPanel Spacing="4" VerticalAlignment="Center">
                     <TextBlock FontSize="24" FontWeight="SemiBold" Text="{helpers:ResourceString Name=SwitchStorage_Title}" />
                     <TextBlock
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Text="{helpers:ResourceString Name=SwitchStorage_Description}"
                         TextWrapping="WrapWholeWords" />
                 </StackPanel>
-            </Grid>
+            </StackPanel>
 
             <ComboBox
                 Grid.Row="1"
@@ -123,10 +119,6 @@
                 Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                 Text="{x:Bind ViewModel.ValidationErrorMessage, Mode=OneWay}"
                 TextWrapping="WrapWholeWords" />
-            <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.HasConnectionSuccess, Mode=OneWay}">
-                <FontIcon FontSize="16" Glyph="&#xE73E;" Foreground="{ThemeResource SystemFillColorSuccessBrush}" />
-                <TextBlock Foreground="{ThemeResource SystemFillColorSuccessBrush}" Text="{x:Bind ViewModel.ConnectionSuccessMessage, Mode=OneWay}" />
-            </StackPanel>
         </Grid>
 
         <Grid
