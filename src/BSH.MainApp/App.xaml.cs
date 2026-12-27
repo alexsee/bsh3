@@ -259,7 +259,7 @@ public partial class App : Application
         return true;
     }
 
-    private static void BringPreviewToFront()
+    private static async void BringPreviewToFront()
     {
         var window = mainWindow;
         if (window == null)
@@ -270,6 +270,14 @@ public partial class App : Application
 
         try
         {
+            // Windows may start a second process for a click on the notification. That process only signals this one.
+            var statusService = App.GetService<IStatusService>();
+            if (statusService.HasUnseenErrors)
+            {
+                await statusService.ShowErrorsAsync();
+                return;
+            }
+
             window.AppWindow.Show();
             window.Activate();
             window.AppWindow.MoveInZOrderAtTop();
