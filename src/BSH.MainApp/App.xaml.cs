@@ -76,6 +76,12 @@ public partial class App : Application
 
     public App()
     {
+        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
+        if (shot != null)
+        {
+            Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = shot[0];
+        }
+
         // Show dates and numbers in the language of the texts. The UI culture is not set, so texts from the
         // engine are English on an English Windows. German is their default for all other languages.
         System.Globalization.CultureInfo.DefaultThreadCurrentCulture = DisplayCulture.Resolve(
@@ -174,6 +180,45 @@ public partial class App : Application
 
         var autoStart = PreviewLaunch.IsAutoStart(Environment.GetCommandLineArgs());
         App.GetService<IActivationService>().ActivateForLaunch(args, showWindow: !autoStart || foregroundRequested);
+
+        var shot = Environment.GetEnvironmentVariable("BSH_SHOT")?.Split('|');
+        if (shot != null)
+        {
+            MainWindow.AppWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(0, 0, 1024, 720));
+            await Task.Delay(3000);
+            using (var db = App.GetService<IDbClientFactory>().CreateDbClient())
+            {
+                await db.ExecuteNonQueryAsync("DELETE FROM versiontable");
+                for (var i = 0; i < 8; i++)
+                {
+                    var stamp = DateTime.Today.AddDays(-i * 3).AddHours(16).AddMinutes(5).ToString("dd-MM-yyyy HH-mm-ss", System.Globalization.CultureInfo.InvariantCulture);
+                    await db.ExecuteNonQueryAsync($"INSERT INTO versiontable (versionDate, versionTitle, versionDescription, versionType, versionStatus, versionStable, versionSources) VALUES ('{stamp}', 'Test {i}', '', 2, 0, 0, 'C:\\Test')");
+                }
+            }
+
+            await App.GetService<Brightbits.BSH.Engine.Contracts.Repo.IScheduleRepository>().ReplaceSchedulesAsync(
+            [
+                new Brightbits.BSH.Engine.Models.ScheduleEntry { Type = 1, Date = new DateTime(2027, 3, 5, 16, 30, 0) },
+                new Brightbits.BSH.Engine.Models.ScheduleEntry { Type = 3, Date = new DateTime(2026, 3, 5, 16, 30, 0) },
+                new Brightbits.BSH.Engine.Models.ScheduleEntry { Type = 4, Date = new DateTime(2026, 3, 5, 16, 30, 0) }
+            ]);
+            var file = new Brightbits.BSH.Engine.Models.FileTableRow { FileName = "a.txt", FileSize = 1536, FileDateModified = new DateTime(2026, 5, 30, 16, 0, 42) };
+            switch (shot[1])
+            {
+                case "schedule":
+                    await App.GetService<IPresentationService>().ShowScheduleEditorWindowAsync();
+                    break;
+                case "overwrite":
+                    await App.GetService<IPresentationService>().RequestOverwriteAsync(file, file);
+                    break;
+                case "browser":
+                    App.GetService<INavigationService>().NavigateTo(typeof(BSH.MainApp.ViewModels.BrowserViewModel).FullName!);
+                    break;
+                default:
+                    App.GetService<INavigationService>().NavigateTo(typeof(BSH.MainApp.ViewModels.MainViewModel).FullName!);
+                    break;
+            }
+        }
     }
 
     /// <summary>
