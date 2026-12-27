@@ -115,10 +115,8 @@ public class PresentationService : IPresentationService
     {
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown";
 
-        await ShowMessageBoxAsync(
-            "Support_About".GetLocalizedOrKey(),
-            string.Format("Support_About_Text".GetLocalizedOrKey(), version),
-            [new UICommand("MsgBox_OK".GetLocalizedOrKey())]);
+        await App.MainWindow.DispatcherQueue.EnqueueAsync(
+            () => new AboutWindow(new AboutViewModel(version, OpenShellTarget)).ShowDialogAsync());
     }
 
     public Task OpenHelpSupportAsync()
