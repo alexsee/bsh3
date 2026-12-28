@@ -141,7 +141,7 @@ public class AppNotificationService : IAppNotificationService, IDisposable
         });
     }
 
-    public void Unregister()
+    private void Unregister()
     {
         if (!_isRegistered)
         {

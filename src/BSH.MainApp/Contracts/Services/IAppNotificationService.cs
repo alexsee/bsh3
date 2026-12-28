@@ -10,6 +10,4 @@ public interface IAppNotificationService
     bool Show(string payload);
 
     void Activate(string? arguments);
-
-    void Unregister();
 }

@@ -238,7 +238,7 @@ public class SetupImportRemapTests
 
     private sealed class StubNavigationService : INavigationService
     {
-        public Frame? Frame { get; set; }
+        public Frame? Frame { get; }
         public bool NavigateTo(string pageKey, object? parameter = null, bool clearNavigation = false) => true;
     }
 

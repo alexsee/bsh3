@@ -137,11 +137,6 @@ public partial class StatusViewModel : ObservableObject, IStatusReport
 
     private bool CanCancel() => !IsCanceling;
 
-    partial void OnSelectedCompletionActionIndexChanged(int value)
-    {
-        OnPropertyChanged(nameof(SelectedCompletionAction));
-    }
-
     private bool IsActive => Volatile.Read(ref isActive) == 1;
 
     private bool UpdateOnUiThread(Action action, DispatcherQueuePriority priority = DispatcherQueuePriority.Normal)

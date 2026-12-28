@@ -3,11 +3,9 @@
 
 using System.Text.Json;
 
-using BSH.MainApp.Core.Contracts.Services;
-
 namespace BSH.MainApp.Core.Services;
 
-public class FileService : IFileService
+public class FileService
 {
     public T? Read<T>(string folderPath, string fileName)
     {

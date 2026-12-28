@@ -9,7 +9,7 @@ public interface INavigationService
 {
     Frame? Frame
     {
-        get; set;
+        get;
     }
 
     bool NavigateTo(string pageKey, object? parameter = null, bool clearNavigation = false);

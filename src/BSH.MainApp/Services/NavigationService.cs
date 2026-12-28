@@ -29,13 +29,6 @@ public class NavigationService : INavigationService
 
             return _frame;
         }
-
-        set
-        {
-            UnregisterFrameEvents();
-            _frame = value;
-            RegisterFrameEvents();
-        }
     }
 
     public NavigationService(IPageService pageService, IConfigurationManager configurationManager)
@@ -49,14 +42,6 @@ public class NavigationService : INavigationService
         if (Frame != null)
         {
             Frame.Navigated += OnNavigated;
-        }
-    }
-
-    private void UnregisterFrameEvents()
-    {
-        if (Frame != null)
-        {
-            Frame.Navigated -= OnNavigated;
         }
     }
 
