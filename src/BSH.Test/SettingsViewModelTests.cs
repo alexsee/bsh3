@@ -658,6 +658,19 @@ public class SettingsViewModelTests
         Assert.That(configuration.SourceFolder, Is.EqualTo(@"C:\Documents|Q:\Photos"));
     }
 
+    [Test]
+    public void OpeningSettings_KeepsOutdatedBackupReminder()
+    {
+        var configuration = new FakeConfigurationManager { RemindAfterDays = "7" };
+        var harness = CreateHarness(configuration);
+
+        harness.ViewModel.OnNavigatedTo(null);
+
+        Assert.That(configuration.RemindAfterDays, Is.EqualTo("7"));
+        Assert.That(harness.ViewModel.EnableNotificationWhenBackupOutdated, Is.True);
+        Assert.That(harness.ViewModel.NotificationWhenBackupOutdated, Is.EqualTo(7));
+    }
+
     [TestCase(TaskType.Auto, TaskType.Manual)]
     [TestCase(TaskType.Schedule, TaskType.Manual)]
     [TestCase(TaskType.Manual, TaskType.Auto)]
