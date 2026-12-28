@@ -138,15 +138,7 @@ public partial class ucConfig : IMainTabs
         configurationManager.ShowWaitOnMediaAutoBackups = chkWaitOnMediaInteractive.Checked ? "1" : "0";
 
         // compression exclusion
-        if (lstExcludeCompress.Items.Count == 0)
-        {
-            configurationManager.ExcludeCompression = "";
-        }
-        else
-        {
-            var excludeCompression = string.Join("|", lstExcludeCompress.Items.Cast<object>().Select(x => lstExcludeCompress.GetItemText(x)));
-            configurationManager.ExcludeCompression = excludeCompression;
-        }
+        configurationManager.ExcludeCompression = string.Join("|", lstExcludeCompress.Items.Cast<object>().Select(x => lstExcludeCompress.GetItemText(x)));
 
         configurationManager.RemindAfterDays = chkRemind.Checked ? ((int)nudRemind.Value).ToString() : "";
 
@@ -432,32 +424,10 @@ public partial class ucConfig : IMainTabs
 
         lvSource.Items.Add(folderPath, 0);
 
-        // wait for task if running
-        if (StatusController.Current.IsTaskRunning())
-        {
-            using var dlgShortStatus = new frmShortStatus();
-            Enabled = false;
-            dlgShortStatus.lblStatus.Text = Resources.DLG_UC_CONFIG_STATUS_WAIT_FOR_FINISH_TEXT;
-            dlgShortStatus.Show();
-
-            while (StatusController.Current.IsTaskRunning())
-            {
-                Application.DoEvents();
-            }
-
-            dlgShortStatus.Hide();
-            Enabled = true;
-        }
+        WaitForRunningTask();
 
         // store source folder
-        if (lvSource.Items.Count == 0)
-        {
-            BackupLogic.ConfigurationManager.SourceFolder = "";
-        }
-        else
-        {
-            BackupLogic.ConfigurationManager.SourceFolder = string.Join("|", lvSource.Items.Cast<ListViewItem>().Select(x => x.Text));
-        }
+        BackupLogic.ConfigurationManager.SourceFolder = string.Join("|", lvSource.Items.Cast<ListViewItem>().Select(x => x.Text));
     }
 
     private void cmdDeleteSource_Click(object sender, EventArgs e)
@@ -470,14 +440,7 @@ public partial class ucConfig : IMainTabs
         lvSource.SelectedItems[0].Remove();
 
         // store source folders
-        if (lvSource.Items.Count == 0)
-        {
-            BackupLogic.ConfigurationManager.SourceFolder = "";
-        }
-        else
-        {
-            BackupLogic.ConfigurationManager.SourceFolder = string.Join("|", lvSource.Items.Cast<ListViewItem>().Select(x => x.Text));
-        }
+        BackupLogic.ConfigurationManager.SourceFolder = string.Join("|", lvSource.Items.Cast<ListViewItem>().Select(x => x.Text));
 
         cmdDeleteSource_Click(sender, e);
     }

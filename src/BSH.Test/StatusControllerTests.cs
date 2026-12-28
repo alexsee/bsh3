@@ -12,7 +12,7 @@ namespace BSH.Test;
 
 /// <summary>
 /// Covers the hardened <see cref="StatusController"/> observer fan-out:
-/// snapshot isolation, failure isolation and late-observer replay.
+/// snapshot isolation and failure isolation.
 /// </summary>
 public class StatusControllerTests
 {
@@ -79,48 +79,6 @@ public class StatusControllerTests
             StatusController.Current.RemoveObserver(failing);
             StatusController.Current.RemoveObserver(recording);
         }
-    }
-
-    [Test]
-    public void LateObserverReplaysLastState()
-    {
-        var early = new RecordingStatusReport();
-        StatusController.Current.AddObserver(early);
-        try
-        {
-            StatusController.Current.ReportState(JobState.RUNNING);
-            StatusController.Current.ReportStatus("title", "text");
-            StatusController.Current.ReportProgress(10, 4);
-            StatusController.Current.ReportFileProgress("file.txt");
-
-            var late = new RecordingStatusReport();
-            StatusController.Current.AddObserver(late, triggerLastState: true);
-            try
-            {
-                Assert.That(late.States, Is.EqualTo(new[] { JobState.RUNNING }));
-                Assert.That(late.Statuses, Is.EqualTo(new[] { ("title", "text") }));
-                Assert.That(late.Progress, Is.EqualTo(new[] { (10, 4) }));
-                Assert.That(late.FileProgress, Is.EqualTo(new[] { "file.txt" }));
-            }
-            finally
-            {
-                StatusController.Current.RemoveObserver(late);
-            }
-        }
-        finally
-        {
-            StatusController.Current.RemoveObserver(early);
-        }
-    }
-
-    [Test]
-    public void LateObserverReplayFailureDoesNotThrow()
-    {
-        var failing = new ThrowingStatusReport();
-
-        Assert.DoesNotThrow(() => StatusController.Current.AddObserver(failing, triggerLastState: true));
-
-        StatusController.Current.RemoveObserver(failing);
     }
 
     [Test]

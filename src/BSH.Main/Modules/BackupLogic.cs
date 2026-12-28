@@ -62,20 +62,9 @@ static class BackupLogic
         get; private set;
     }
 
-    public static IVersionQueryRepository VersionQueryRepository
-    {
-        get; private set;
-    }
-
-    public static IBackupMutationRepository BackupMutationRepository
-    {
-        get; private set;
-    }
-
     public static string DatabaseFile = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) + @"\Alexosoft\Backup Service Home 3\backupservicehome.bshdb";
 
     private static MediaArrivalBackupWatch mediaArrivalWatch;
-    private static IFileCollectorServiceFactory fileCollectorServiceFactory;
 
     private static ISchedulerAdapter schedulerService;
     private static ISchedulerAdapterFactory schedulerAdapterFactory;
@@ -89,11 +78,8 @@ static class BackupLogic
         QueryManager = null;
         ScheduleRepository = null;
         ScheduleSettingsService = null;
-        VersionQueryRepository = null;
-        BackupMutationRepository = null;
         BackupService = null;
         BackupController = null;
-        fileCollectorServiceFactory = null;
         mediaArrivalWatch?.Stop();
         mediaArrivalWatch = null;
         schedulerAdapterFactory = null;
@@ -138,9 +124,6 @@ static class BackupLogic
         QueryManager = new QueryManager(DbClientFactory, ConfigurationManager, storageFactory);
         ScheduleRepository = new ScheduleRepository(DbClientFactory);
         ScheduleSettingsService = new ScheduleSettingsService(ConfigurationManager, ScheduleRepository);
-        VersionQueryRepository = new VersionQueryRepository();
-        BackupMutationRepository = new BackupMutationRepository(DbClientFactory);
-        fileCollectorServiceFactory = new FileCollectorServiceFactory();
         mediaArrivalWatch = new MediaArrivalBackupWatch(ConfigurationManager, new MediaWatcherFactory());
         schedulerAdapterFactory = new SchedulerAdapterFactory();
 
@@ -150,9 +133,9 @@ static class BackupLogic
             DbClientFactory,
             storageFactory,
             new VolumeShadowCopyClient(),
-            fileCollectorServiceFactory,
-            VersionQueryRepository,
-            BackupMutationRepository);
+            new FileCollectorServiceFactory(),
+            new VersionQueryRepository(),
+            new BackupMutationRepository(DbClientFactory));
 
         BackupController = new BackupController(
             BackupService,
@@ -329,7 +312,6 @@ static class BackupLogic
         BackupController?.Interrupt();
 
         // stop all systems
-        StopFullAutomatedSystem();
         StopScheduleSystem();
         StopDoBackupWhenDriveIsAvailable();
         StopUserReminder();
@@ -417,19 +399,7 @@ static class BackupLogic
         schedulerService.ScheduleAutoBackup(RunAutoBackup);
 
         // start backup when device is connected
-        DoBackupWhenDriveIsAvailable(RunBackupMethod.Auto);
-    }
-
-    public static void StopFullAutomatedSystem()
-    {
-        // stop scheduler
-        if (schedulerService == null)
-        {
-            return;
-        }
-
-        schedulerService.Stop();
-        Log.Information("Service for \"Full automatic backup\" is stopped.");
+        DoBackupWhenDriveIsAvailable(RunAutoBackup);
     }
 
     private static async Task RunAutoBackup()
@@ -447,7 +417,7 @@ static class BackupLogic
                 ScheduleSettingsService.LoadAutomaticPolicy);
             if (!result.Succeeded)
             {
-                await WatchIfMediaMissing(RunBackupMethod.Auto);
+                await WatchIfMediaMissing(RunAutoBackup);
             }
         }
         finally
@@ -484,7 +454,7 @@ static class BackupLogic
         foreach (var schedule in schedules)
         {
             registration.Register(schedule, schedulerService, thScheduleSysRunBackup,
-                () => DoBackupWhenDriveIsAvailable(RunBackupMethod.Schedule), DateTime.Now);
+                () => DoBackupWhenDriveIsAvailable(thScheduleSysRunBackup), DateTime.Now);
         }
     }
 
@@ -492,7 +462,7 @@ static class BackupLogic
     {
         if (schedulerService != null)
         {
-            Log.Information("Service for \"Scheduled backups\" is stopped.");
+            Log.Information("Service for automatic or scheduled backups is stopped.");
             schedulerService.Stop();
             schedulerService = null;
         }
@@ -522,7 +492,7 @@ static class BackupLogic
                 ScheduleSettingsService.LoadPolicy);
             if (!result.Succeeded)
             {
-                await WatchIfMediaMissing(RunBackupMethod.Schedule);
+                await WatchIfMediaMissing(thScheduleSysRunBackup);
             }
         }
         finally
@@ -542,15 +512,9 @@ static class BackupLogic
 
     #endregion
 
-    public enum RunBackupMethod
+    public static void DoBackupWhenDriveIsAvailable(Func<Task> runBackup)
     {
-        Schedule,
-        Auto
-    }
-
-    public static void DoBackupWhenDriveIsAvailable(RunBackupMethod RunBackupDelegate)
-    {
-        mediaArrivalWatch?.Start(GetRunBackup(RunBackupDelegate), CheckBackupMediaAsync);
+        mediaArrivalWatch?.Start(runBackup, CheckBackupMediaAsync);
     }
 
     public static void StopDoBackupWhenDriveIsAvailable()
@@ -558,29 +522,14 @@ static class BackupLogic
         mediaArrivalWatch?.Stop();
     }
 
-    private static Task WatchIfMediaMissing(RunBackupMethod runBackupDelegate)
+    private static Task WatchIfMediaMissing(Func<Task> runBackup)
     {
         if (mediaArrivalWatch == null)
         {
             return Task.CompletedTask;
         }
 
-        return mediaArrivalWatch.StartIfMediaMissing(GetRunBackup(runBackupDelegate), CheckBackupMediaAsync);
-    }
-
-    private static Func<Task> GetRunBackup(RunBackupMethod runBackupDelegate)
-    {
-        if (runBackupDelegate == RunBackupMethod.Auto)
-        {
-            return RunAutoBackup;
-        }
-
-        if (runBackupDelegate == RunBackupMethod.Schedule)
-        {
-            return thScheduleSysRunBackup;
-        }
-
-        return () => Task.CompletedTask;
+        return mediaArrivalWatch.StartIfMediaMissing(runBackup, CheckBackupMediaAsync);
     }
 
     private static Task<bool> CheckBackupMediaAsync()
