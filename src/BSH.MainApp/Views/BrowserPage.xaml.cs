@@ -2,12 +2,14 @@
 // Licensed under the Apache License, Version 2.0.
 
 using Brightbits.BSH.Engine.Models;
+using BSH.MainApp.Helpers;
 using BSH.MainApp.Models;
 using BSH.MainApp.Utils;
 using BSH.MainApp.ViewModels;
 using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 
 namespace BSH.MainApp.Views;
@@ -25,6 +27,7 @@ public sealed partial class BrowserPage : Page
         Loaded += BrowserPage_Loaded;
         Unloaded += BrowserPage_Unloaded;
         ViewModel.ListingReloaded += ViewModel_ListingReloaded;
+        ViewModel.ListingSorted += ViewModel_ListingSorted;
     }
 
     private async void BrowserPage_Loaded(object sender, RoutedEventArgs e)
@@ -85,6 +88,26 @@ public sealed partial class BrowserPage : Page
         scrollViewer.ChangeView(null, offset, null, disableAnimation: true);
     }
 
+    private void ViewModel_ListingSorted(object? sender, IReadOnlyList<FileOrFolderItem> selectedItems)
+    {
+        // Selecting thousands of items one by one is slow, so select ranges and update the view model once.
+        FilesListView.SelectionChanged -= FilesListView_SelectionChanged;
+        try
+        {
+            foreach (var (start, length) in BrowserItemSorter.FindRanges(ViewModel.Items, selectedItems))
+            {
+                FilesListView.SelectRange(new ItemIndexRange(start, (uint)length));
+            }
+        }
+        finally
+        {
+            FilesListView.SelectionChanged += FilesListView_SelectionChanged;
+        }
+
+        UpdateSelectedItems();
+        FilesListView.ScrollIntoView(FilesListView.SelectedItem);
+    }
+
     private ListViewSelectionMode GetFilesSelectionMode(bool isMultiSelectMode) =>
         isMultiSelectMode ? ListViewSelectionMode.Multiple : ListViewSelectionMode.Extended;
 
@@ -98,7 +121,9 @@ public sealed partial class BrowserPage : Page
         await ViewModel.CommitSearchCommand.ExecuteAsync(null);
     }
 
-    private void FilesListView_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void FilesListView_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateSelectedItems();
+
+    private void UpdateSelectedItems()
     {
         ViewModel.SelectedItems.Clear();
         foreach (var item in FilesListView.SelectedItems.OfType<FileOrFolderItem>())

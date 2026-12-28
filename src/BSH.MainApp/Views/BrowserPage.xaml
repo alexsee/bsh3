@@ -108,6 +108,14 @@
             <Setter Property="MinHeight" Value="0" />
         </Style>
 
+        <Style x:Key="ColumnHeaderButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+            <Setter Property="Padding" Value="5,3" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+        </Style>
+
         <Style
             x:Key="SideBarTitleStyle"
             TargetType="TextBlock">
@@ -362,9 +370,62 @@
                     </Grid>
 
                     <Grid Grid.Row="1">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Outside the list, so the headers stay visible while scrolling. -->
+                        <Grid Padding="10,6,12,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="200" />
+                                <ColumnDefinition Width="100" />
+                            </Grid.ColumnDefinitions>
+                            <Button
+                                x:Name="NameColumnHeader"
+                                Command="{x:Bind ViewModel.SortByCommand}"
+                                CommandParameter="{x:Bind models:BrowserSortColumn.Name}"
+                                AutomationProperties.Name="{x:Bind helpers:BrowserColumnHeader.GetAccessibleName('Browser_Column_Name', models:BrowserSortColumn.Name, ViewModel.SortColumn, ViewModel.SortDescending), Mode=OneWay}"
+                                Style="{StaticResource ColumnHeaderButtonStyle}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="{helpers:ResourceString Name=Browser_Column_Name}" Style="{ThemeResource CaptionTextBlockStyle}" />
+                                    <FontIcon FontSize="10" Glyph="{x:Bind helpers:BrowserColumnHeader.GetSortGlyph(models:BrowserSortColumn.Name, ViewModel.SortColumn, ViewModel.SortDescending), Mode=OneWay}" />
+                                </StackPanel>
+                            </Button>
+                            <Button
+                                x:Name="LastModifiedColumnHeader"
+                                Grid.Column="1"
+                                Margin="-6,0,0,0"
+                                Command="{x:Bind ViewModel.SortByCommand}"
+                                CommandParameter="{x:Bind models:BrowserSortColumn.LastModified}"
+                                AutomationProperties.Name="{x:Bind helpers:BrowserColumnHeader.GetAccessibleName('Browser_Column_LastModified', models:BrowserSortColumn.LastModified, ViewModel.SortColumn, ViewModel.SortDescending), Mode=OneWay}"
+                                Style="{StaticResource ColumnHeaderButtonStyle}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="{helpers:ResourceString Name=Browser_Column_LastModified}" Style="{ThemeResource CaptionTextBlockStyle}" />
+                                    <FontIcon FontSize="10" Glyph="{x:Bind helpers:BrowserColumnHeader.GetSortGlyph(models:BrowserSortColumn.LastModified, ViewModel.SortColumn, ViewModel.SortDescending), Mode=OneWay}" />
+                                </StackPanel>
+                            </Button>
+                            <Button
+                                x:Name="SizeColumnHeader"
+                                Grid.Column="2"
+                                Margin="0,0,-6,0"
+                                HorizontalContentAlignment="Right"
+                                Command="{x:Bind ViewModel.SortByCommand}"
+                                CommandParameter="{x:Bind models:BrowserSortColumn.Size}"
+                                AutomationProperties.Name="{x:Bind helpers:BrowserColumnHeader.GetAccessibleName('Browser_Column_Size', models:BrowserSortColumn.Size, ViewModel.SortColumn, ViewModel.SortDescending), Mode=OneWay}"
+                                Style="{StaticResource ColumnHeaderButtonStyle}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="{helpers:ResourceString Name=Browser_Column_Size}" Style="{ThemeResource CaptionTextBlockStyle}" />
+                                    <FontIcon FontSize="10" Glyph="{x:Bind helpers:BrowserColumnHeader.GetSortGlyph(models:BrowserSortColumn.Size, ViewModel.SortColumn, ViewModel.SortDescending), Mode=OneWay}" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
                         <!-- ListView already scrolls. An outer ScrollViewer disables virtualization and freezes large folders. -->
                         <ListView
                             x:Name="FilesListView"
+                            Grid.Row="1"
                             SelectionMode="{x:Bind GetFilesSelectionMode(ViewModel.IsMultiSelectMode), Mode=OneWay}"
                             IsMultiSelectCheckBoxEnabled="{x:Bind ViewModel.IsMultiSelectMode, Mode=OneWay}"
                             ItemsSource="{x:Bind ViewModel.Items, Mode=OneWay}"
@@ -386,20 +447,6 @@
                                     <MenuFlyoutItem Command="{x:Bind ViewModel.DeleteSelectedContentCommand}" Text="{helpers:ResourceString Name=Browser_DeleteSelectedFromAllBackups}" />
                                 </MenuFlyout>
                             </ListView.ContextFlyout>
-                            <ListView.HeaderTemplate>
-                                <DataTemplate>
-                                    <Grid Padding="12">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="200"/>
-                                            <ColumnDefinition Width="100"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{helpers:ResourceString Name=Browser_Column_Name}" Style="{ThemeResource CaptionTextBlockStyle}"/>
-                                        <TextBlock Grid.Column="1" Text="{helpers:ResourceString Name=Browser_Column_LastModified}" Style="{ThemeResource CaptionTextBlockStyle}"/>
-                                        <TextBlock Grid.Column="2" Text="{helpers:ResourceString Name=Browser_Column_Size}" Style="{ThemeResource CaptionTextBlockStyle}"/>
-                                    </Grid>
-                                </DataTemplate>
-                            </ListView.HeaderTemplate>
                             <ListView.ItemTemplate>
                                 <DataTemplate x:Name="TableDataTemplate" x:DataType="models:FileOrFolderItem">
                                     <Grid Height="30" Opacity="{x:Bind IsDimmed, Mode=OneWay, Converter={StaticResource DimmedOpacityConverter}}">
@@ -420,6 +467,7 @@
                             </ListView.ItemTemplate>
                         </ListView>
                         <StackPanel
+                            Grid.Row="1"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             Spacing="8"

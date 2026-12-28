@@ -90,6 +90,12 @@
   <data name="Browser_Column_Size" xml:space="preserve">
     <value>Size</value>
   </data>
+  <data name="Browser_Column_SortedAscending" xml:space="preserve">
+    <value>{0}, sorted ascending</value>
+  </data>
+  <data name="Browser_Column_SortedDescending" xml:space="preserve">
+    <value>{0}, sorted descending</value>
+  </data>
   <data name="Browser_DeleteBackup" xml:space="preserve">
     <value>Delete backup</value>
   </data>
