@@ -890,6 +890,51 @@ namespace BSH.Main.Properties {
         }
         
         /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Die Kennwörter stimmen nicht überein. Bitte prüfen Sie beide. ähnelt.
+        /// </summary>
+        public static string DLG_NEW_PASSWORD_MISMATCH_TEXT {
+            get {
+                return ResourceManager.GetString("DLG_NEW_PASSWORD_MISMATCH_TEXT", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Festlegen ähnelt.
+        /// </summary>
+        public static string DLG_NEW_PASSWORD_OK {
+            get {
+                return ResourceManager.GetString("DLG_NEW_PASSWORD_OK", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Kennwort bestätigen: ähnelt.
+        /// </summary>
+        public static string DLG_NEW_PASSWORD_REPEAT {
+            get {
+                return ResourceManager.GetString("DLG_NEW_PASSWORD_REPEAT", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Mit diesem Kennwort werden Ihre Sicherungen verschlüsselt. Bewahren Sie es gut auf, denn ohne das Kennwort können Sie Ihre Dateien nicht wiederherstellen. ähnelt.
+        /// </summary>
+        public static string DLG_NEW_PASSWORD_TEXT {
+            get {
+                return ResourceManager.GetString("DLG_NEW_PASSWORD_TEXT", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Kennwort festlegen ähnelt.
+        /// </summary>
+        public static string DLG_NEW_PASSWORD_TITLE {
+            get {
+                return ResourceManager.GetString("DLG_NEW_PASSWORD_TITLE", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Wartungsaufgabe wird durchgeführt... ähnelt.
         /// </summary>
         public static string DLG_SHORT_STATUS_DEFAULT_STATUS_TEXT {

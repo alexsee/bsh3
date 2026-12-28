@@ -527,7 +527,7 @@ public partial class ucConfig : IMainTabs
     private void cmdEncrypt_Click(object sender, EventArgs e)
     {
         // setup encryption
-        var (password, _) = PresentationController.Current.RequestPassword();
+        var password = PresentationController.RequestNewPassword();
         if (password == null)
         {
             return;

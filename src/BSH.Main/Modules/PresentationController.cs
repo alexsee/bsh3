@@ -135,6 +135,15 @@ public class PresentationController
         return (null, false);
     }
 
+    /// <summary>
+    /// Asks for a password that encrypts the backups from now on. Returns null if the user cancels.
+    /// </summary>
+    public static string RequestNewPassword()
+    {
+        using var passwordWindow = new frmPassword(isNewPassword: true);
+        return passwordWindow.ShowDialog() == DialogResult.OK ? passwordWindow.txtPassword.Text : null;
+    }
+
     public static void ShowErrorInsufficientDiskSpace()
     {
         using var errorWindow = new frmErrorInsufficientDiskSpace();
