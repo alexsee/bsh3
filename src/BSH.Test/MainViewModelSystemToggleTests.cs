@@ -4,7 +4,6 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -15,7 +14,6 @@ using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Runtime;
-using BSH.MainApp.Contracts;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Helpers;
 using BSH.MainApp.Models;
@@ -606,85 +604,10 @@ public class MainViewModelSystemToggleTests
         public Task RefreshAutomationAsync() => Task.CompletedTask;
     }
 
-    private sealed class ToggleStatusService : IStatusService
+    private sealed class ToggleStatusService : FakeStatusService
     {
-        public JobState JobState { get; set; }
-
-        public RequestOverwriteResult LastFileOverwriteChoice => RequestOverwriteResult.None;
-
-        public string LastFileProgress { get; set; } = "";
-
-        public Collection<FileExceptionEntry> LastFilesException { get; set; } = new Collection<FileExceptionEntry>();
-
-        public int LastProgressCurrent { get; set; }
-
-        public int LastProgressTotal { get; set; }
-
-        public string LastStatusText { get; set; } = "";
-
-        public string LastStatusTitle { get; set; } = "";
-
-        public SystemStatus SystemStatus { get; set; }
-
-        public void AddObserver(IStatusReport jobReport, bool triggerLastState = false)
-        {
-        }
-
-        public bool IsCanceling { get; set; }
-
-        public void ReportCanceling() => IsCanceling = true;
-
-        public bool IsTaskRunning() => false;
-
-        public void RemoveObserver(IStatusReport jobReport)
-        {
-        }
-
-        public void ReportAction(ActionType action, bool silent)
-        {
-        }
-
-        public void ReportExceptions(Collection<FileExceptionEntry> files, bool silent)
-        {
-        }
-
-        public void ReportFileProgress(string file)
-        {
-        }
-
-        public void ReportProgress(int total, int current)
-        {
-        }
-
-        public void ReportState(JobState jobState)
-        {
-        }
-
-        public void ReportStatus(string title, string text)
-        {
-        }
-
-        public Task<RequestOverwriteResult> RequestOverwrite(FileTableRow localFile, FileTableRow remoteFile)
-        {
-            return Task.FromResult(RequestOverwriteResult.None);
-        }
-
-        public void ReportInsufficientDiskSpace(long requiredBytes) { }
-        public Task RequestShowErrorInsufficientDiskSpaceAsync() => Task.CompletedTask;
-
-        public void SetSystemStatus(SystemStatus status)
-        {
-            SystemStatus = status;
-        }
-
-        public bool HasUnseenErrors => false;
-        public event EventHandler? UnseenErrorsChanged { add { } remove { } }
-        public Task ShowErrorsAsync() => Task.CompletedTask;
         public int ErrorsSeenCalls { get; private set; }
-        public void MarkErrorsAsSeen() => ErrorsSeenCalls++;
 
-        public void Initialize()
-        {
-        }
+        public override void MarkErrorsAsSeen() => ErrorsSeenCalls++;
     }
 }

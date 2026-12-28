@@ -126,14 +126,6 @@ public class BackupJob : Job
         folderExclusions = SourceFolders.CreateExclusions(configurationManager);
     }
 
-    /// <summary>
-    /// Starts the backup task and copies files from the sources to the backup
-    /// device. The method also executes database queries to update and retrieve
-    /// details for incremental backups.
-    /// </summary>
-    /// <exception cref="DeviceNotReadyException"></exception>
-    /// <exception cref="NoSourceFolderSelectedException"></exception>
-    /// <exception cref="DatabaseFileNotUpdatedException"></exception>
     public async Task BackupAsync(CancellationToken token)
     {
         ApplyJobCulture();
@@ -700,10 +692,6 @@ public class BackupJob : Job
         new NameFileExclusion(configurationManager)
     ];
 
-    /// <summary>
-    /// Stores the information that a folder junction is present for the
-    /// backuped folder in the database.
-    /// </summary>
     private void SaveJunction(FileTableRow file, DbClient dbClient, BackupProgress progress)
     {
         var path = Path.GetDirectoryName(file.FileNamePath());
@@ -727,15 +715,14 @@ public class BackupJob : Job
     }
 
     /// <summary>
-    /// Copies a single file from the local source to the backup device via the
-    /// StorageManager. A locked file is retried once from a volume shadow copy.
-    /// The retry keeps the compression and encryption chosen for the backup.
+    /// Copies a single file from the local source to the backup device. A locked file is
+    /// retried once from a volume shadow copy. The retry keeps the compression and encryption chosen for
+    /// the backup.
     /// </summary>
     /// <param name="firstError">
     /// Set for the retry, which reads from a volume shadow copy. A further failure is reported and not retried.
     /// This error is reported if no shadow copy can be made, because it tells the user what is wrong with the file.
     /// </param>
-    /// <exception cref="FileNotProcessedException"></exception>
     private async Task CopyFileToDeviceAsync(FileTableRow file, long? fileId, long newVersionId, string newVersionDate, DbClient dbClient, BackupProgress progress, Exception firstError = null)
     {
         var useVss = firstError != null;
@@ -771,7 +758,6 @@ public class BackupJob : Job
                 throw new FileNotProcessedException(ex);
             }
 
-            // special exception --> stop backup
             if (Win32Stuff.IsDiskFull(ex))
             {
                 throw new FileNotProcessedException(ex, true);

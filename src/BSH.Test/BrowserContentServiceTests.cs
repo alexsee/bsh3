@@ -2,7 +2,6 @@
 // Licensed under the Apache License, Version 2.0.
 
 using Brightbits.BSH.Engine.Models;
-using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Models;
 using BSH.MainApp.Services;
 using BSH.Test.Fakes;
@@ -170,7 +169,7 @@ public class BrowserContentServiceTests
     private static BrowserContentService CreateService(string sourceFolder, FakeQueryManager? queryManager = null)
     {
         return new BrowserContentService(
-            queryManager ?? new UnusedQueryManager(),
+            queryManager ?? new FakeQueryManager(),
             new BrowserFavoritesService(new MemoryLocalSettingsService()),
             new FakeConfigurationManager { SourceFolder = sourceFolder });
     }
@@ -181,27 +180,6 @@ public class BrowserContentServiceTests
             queryManager,
             new BrowserFavoritesService(new MemoryLocalSettingsService()),
             new FakeConfigurationManager());
-    }
-
-    private sealed class MemoryLocalSettingsService : ILocalSettingsService
-    {
-        private readonly Dictionary<string, object?> settings = [];
-
-        public Task<T?> ReadSettingAsync<T>(string key)
-        {
-            if (!settings.TryGetValue(key, out var value))
-            {
-                return Task.FromResult(default(T));
-            }
-
-            return Task.FromResult((T?)value);
-        }
-
-        public Task SaveSettingAsync<T>(string key, T value)
-        {
-            settings[key] = value;
-            return Task.CompletedTask;
-        }
     }
 
     private sealed class ChangedFoldersQueryManager : FakeQueryManager
@@ -238,13 +216,5 @@ public class BrowserContentServiceTests
                 .Where(x => string.Equals(x.FilePath, path, StringComparison.OrdinalIgnoreCase))
                 .ToList());
         }
-    }
-
-    private sealed class UnusedQueryManager : FakeQueryManager
-    {
-        public override Task<VersionDetails> GetLastBackupAsync() => Task.FromResult(new VersionDetails());
-        public override Task<VersionDetails> GetLastFullBackupAsync() => Task.FromResult(new VersionDetails());
-        public override Task<VersionDetails> GetOldestBackupAsync() => Task.FromResult(new VersionDetails());
-        public override Task<VersionDetails> GetVersionByIdAsync(string id) => Task.FromResult(new VersionDetails { Id = id });
     }
 }

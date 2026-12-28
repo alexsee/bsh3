@@ -44,9 +44,6 @@ public class DeleteSingleJob : Job
     /// </summary>
     /// <param name="fileFilter">The exact file name, or empty to delete a folder.</param>
     /// <param name="pathFilter">The literal database path of the file parent or selected folder.</param>
-    /// <param name="versionIds">Optional version IDs to scope the delete; null/empty means all versions.</param>
-    /// <exception cref="DeviceNotReadyException"></exception>
-    /// <exception cref="DatabaseFileNotUpdatedException"></exception>
     public async Task DeleteSingleAsync(
         string fileFilter,
         string pathFilter,

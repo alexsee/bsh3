@@ -5,7 +5,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using AutoUpdaterDotNET;
-using Brightbits.BSH.Engine.Runtime.Ports;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Models;
 using BSH.MainApp.Services;
@@ -22,7 +21,7 @@ public class ApplicationUpdateServiceTests
     [Test]
     public async Task AutoSearchPreferenceDefaultsToTrueAndIsPersisted()
     {
-        var settings = new TestLocalSettingsService();
+        var settings = new MemoryLocalSettingsService();
         var service = CreateService(settings);
 
         Assert.That(await service.GetAutoSearchEnabledAsync(), Is.True);
@@ -38,7 +37,7 @@ public class ApplicationUpdateServiceTests
     [TestCase(true)]
     public async Task CheckAsyncAlwaysUsesThePreviewFeed(bool? downloadBeta)
     {
-        var settings = new TestLocalSettingsService();
+        var settings = new MemoryLocalSettingsService();
         if (downloadBeta.HasValue)
         {
             await settings.SaveSettingAsync("DownloadBeta", downloadBeta.Value);
@@ -55,7 +54,7 @@ public class ApplicationUpdateServiceTests
     [Test]
     public async Task MaybeCheckOnStartupAsyncSkipsWhenDisabled()
     {
-        var settings = new TestLocalSettingsService();
+        var settings = new MemoryLocalSettingsService();
         await settings.SaveSettingAsync(ApplicationUpdateService.AutoSearchUpdatesSettingKey, false);
         var started = new List<string>();
         var service = CreateService(settings, started.Add);
@@ -68,7 +67,7 @@ public class ApplicationUpdateServiceTests
     [Test]
     public async Task MaybeCheckOnStartupAsyncChecksWhenEnabled()
     {
-        var settings = new TestLocalSettingsService();
+        var settings = new MemoryLocalSettingsService();
         await settings.SaveSettingAsync(ApplicationUpdateService.AutoSearchUpdatesSettingKey, true);
         var started = new List<string>();
         var service = CreateService(settings, started.Add);
@@ -81,7 +80,7 @@ public class ApplicationUpdateServiceTests
     [Test]
     public async Task ResetUniqueUserIdAsyncReplacesStoredId()
     {
-        var settings = new TestLocalSettingsService();
+        var settings = new MemoryLocalSettingsService();
         await settings.SaveSettingAsync(ApplicationUpdateService.UniqueUserIdSettingKey, "old-id");
         var service = CreateService(settings);
 
@@ -94,7 +93,7 @@ public class ApplicationUpdateServiceTests
     [Test]
     public async Task WinUIStoredPasswordAdapterClearsPassword()
     {
-        var settings = new TestLocalSettingsService();
+        var settings = new MemoryLocalSettingsService();
         await settings.SaveSettingAsync(WinUIStoredPasswordAdapter.SettingKey, "encrypted-password");
         var adapter = new WinUIStoredPasswordAdapter(settings);
 
@@ -107,7 +106,7 @@ public class ApplicationUpdateServiceTests
     public void MainWindowViewModelRoutesUpdateAndPasswordSupportActions()
     {
         var updates = new RecordingUpdateService();
-        var passwords = new RecordingStoredPasswordAdapter();
+        var passwords = new FakeStoredPasswordAdapter();
         var viewModel = new MainWindowViewModel(
             presentationService: null,
             navigationService: null,
@@ -122,8 +121,8 @@ public class ApplicationUpdateServiceTests
         Assert.That(updates.CheckCalls, Is.EqualTo(1));
         Assert.That(updates.LastNotifyWhenUpToDate, Is.True);
         Assert.That(updates.ResetUniqueUserIdCalls, Is.EqualTo(1));
-        Assert.That(passwords.StoreCalls, Is.EqualTo(1));
-        Assert.That(passwords.LastStoredPassword, Is.EqualTo(string.Empty));
+        Assert.That(passwords.StorePasswordCalls, Is.EqualTo(1));
+        Assert.That(passwords.StoredPassword, Is.EqualTo(string.Empty));
     }
 
     [Test]
@@ -205,7 +204,7 @@ public class ApplicationUpdateServiceTests
         List<UpdateInfoEventArgs> forms)
     {
         return new ApplicationUpdateService(
-            new TestLocalSettingsService(),
+            new MemoryLocalSettingsService(),
             () => new RecordingPresentation(dialogs),
             _ => { },
             forms.Add);
@@ -216,35 +215,9 @@ public class ApplicationUpdateServiceTests
         Action<string>? startUpdateCheck = null)
     {
         return new ApplicationUpdateService(
-            localSettingsService ?? new TestLocalSettingsService(),
+            localSettingsService ?? new MemoryLocalSettingsService(),
             presentationServiceFactory: () => throw new InvalidOperationException("Presentation is not used by these tests."),
             startUpdateCheck: startUpdateCheck ?? (_ => { }));
-    }
-
-    private sealed class TestLocalSettingsService : ILocalSettingsService
-    {
-        private readonly Dictionary<string, object?> values = new();
-
-        public Task<T?> ReadSettingAsync<T>(string key)
-        {
-            if (!values.TryGetValue(key, out var value) || value is null)
-            {
-                return Task.FromResult<T?>(default);
-            }
-
-            if (value is T typed)
-            {
-                return Task.FromResult<T?>(typed);
-            }
-
-            return Task.FromResult<T?>((T)Convert.ChangeType(value, typeof(T)));
-        }
-
-        public Task SaveSettingAsync<T>(string key, T value)
-        {
-            values[key] = value;
-            return Task.CompletedTask;
-        }
     }
 
     private sealed class RecordingUpdateService : IUpdateService
@@ -270,21 +243,6 @@ public class ApplicationUpdateServiceTests
         {
             ResetUniqueUserIdCalls++;
             return Task.FromResult("new-id");
-        }
-    }
-
-    private sealed class RecordingStoredPasswordAdapter : IStoredPasswordAdapter
-    {
-        public int StoreCalls { get; private set; }
-        public string? LastStoredPassword { get; private set; }
-
-        public Task<string> GetPasswordAsync() => Task.FromResult(string.Empty);
-
-        public Task StorePasswordAsync(string password)
-        {
-            StoreCalls++;
-            LastStoredPassword = password;
-            return Task.CompletedTask;
         }
     }
 

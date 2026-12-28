@@ -54,9 +54,6 @@ public static class FileSystemIconHelpers
         }
     }
 
-    /// <summary>
-    /// Clear the icon cache.
-    /// </summary>
     public static void ClearIconCache()
     {
         cachedIcons.Clear();
@@ -69,12 +66,9 @@ public static class FileSystemIconHelpers
     internal static string? GetIconCacheKey(string? fileName, uint size)
     {
         var extension = ExtensionOf(fileName);
-        if (extension == null)
-        {
-            return null;
-        }
-
-        return FormatCacheKey(extension, size);
+        return extension == null
+            ? null
+            : string.Concat(extension.ToLowerInvariant(), "_", size.ToString(CultureInfo.InvariantCulture));
     }
 
     /// <summary>
@@ -189,7 +183,7 @@ public static class FileSystemIconHelpers
         var systemDpi = GetDpiForSystem();
         // The current window's scale determines the required pixels; shell lists use system DPI.
         var devicePixels = ToDevicePixels(requestedSize, displayDpi == 0 ? systemDpi : displayDpi);
-        var key = FormatCacheKey(extension, devicePixels);
+        var key = GetIconCacheKey(fileName, devicePixels)!;
         if (cachedIcons.TryGetValue(key, out var cached))
         {
             return cached;
@@ -202,11 +196,6 @@ public static class FileSystemIconHelpers
         }
 
         return cachedIcons.GetOrAdd(key, created);
-    }
-
-    private static string FormatCacheKey(string extension, uint size)
-    {
-        return string.Concat(extension.ToLowerInvariant(), "_", size.ToString(CultureInfo.InvariantCulture));
     }
 
     private static uint CurrentDisplayDpi()

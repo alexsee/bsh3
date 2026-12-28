@@ -44,7 +44,6 @@ public partial class ucConfig : IMainTabs
 
     internal void CloseTab(bool restartBackupSystem)
     {
-        // hide tabs
         Visible = false;
         if (!save)
         {
@@ -56,7 +55,6 @@ public partial class ucConfig : IMainTabs
 
     public void OpenTab()
     {
-        // Tab anzeigen
         Visible = true;
 
         LoadSettings();
@@ -110,7 +108,6 @@ public partial class ucConfig : IMainTabs
             }
         }
 
-        // backup mode
         if (rbFAB.Checked)
         {
             configurationManager.TaskType = TaskType.Auto;
@@ -124,16 +121,12 @@ public partial class ucConfig : IMainTabs
             configurationManager.TaskType = TaskType.Manual;
         }
 
-        // compression / encryption
         configurationManager.Compression = rdCompress.Checked ? 1 : 0;
 
-        // free space
         configurationManager.RemindSpace = chkRemindSpace.Checked ? ((int)txtRemindSpace.Value).ToString() : "-1";
 
-        // shutdown, if battery powered
         configurationManager.DeativateAutoBackupsWhenAkku = chkDeactivateAutoBackupsWhenAkku.Checked ? "1" : "0";
 
-        // cancel, if media is available
         configurationManager.Medium = chkAbortWhenNotAvailable.Checked ? "1" : "0";
 
         configurationManager.ShowLocalizedPath = chkShowLocalized.Checked ? "1" : "0";
@@ -147,7 +140,6 @@ public partial class ucConfig : IMainTabs
         // compression exclusion
         configurationManager.ExcludeCompression = string.Join("|", lstExcludeCompress.Items.Cast<object>().Select(x => lstExcludeCompress.GetItemText(x)));
 
-        // compression factor
         configurationManager.RemindAfterDays = chkRemind.Checked ? ((int)nudRemind.Value).ToString() : "";
 
         if (restartBackupSystem)
@@ -232,7 +224,6 @@ public partial class ucConfig : IMainTabs
     {
         lvSource.Items.Clear();
 
-        // load sources
         if (!string.IsNullOrEmpty(BackupLogic.ConfigurationManager.SourceFolder))
         {
             var sources = BackupLogic.ConfigurationManager.SourceFolder.Split('|');
@@ -242,7 +233,6 @@ public partial class ucConfig : IMainTabs
             }
         }
 
-        // load backup storage
         ShowMediaType(BackupLogic.ConfigurationManager.MediumType == MediaType.FileTransferServer ? 1 : 0);
 
         var configurationManager = BackupLogic.ConfigurationManager;
@@ -264,14 +254,12 @@ public partial class ucConfig : IMainTabs
             chkFtpEncryption.Checked = true;
         }
 
-        // UNC authentication
         if (MediaTargetApplier.IsUncPath(txtBackupPath.Text))
         {
             txtUNCUsername.Text = configurationManager.UNCUsername;
             txtUNCPassword.Text = Crypto.DecryptString(configurationManager.UNCPassword, System.Security.Cryptography.DataProtectionScope.LocalMachine);
         }
 
-        // backup mode
         if (configurationManager.TaskType == TaskType.Auto)
         {
             rbFAB.Checked = true;
@@ -285,7 +273,6 @@ public partial class ucConfig : IMainTabs
             rbMB.Checked = true;
         }
 
-        // encryption
         if (configurationManager.Encrypt == 1)
         {
             plCompressEncrypt.Enabled = false;
@@ -325,7 +312,6 @@ public partial class ucConfig : IMainTabs
 
         chkWaitOnMediaInteractive.Checked = configurationManager.ShowWaitOnMediaAutoBackups == "1";
 
-        // compression exclusion
         if (!string.IsNullOrEmpty(configurationManager.ExcludeCompression))
         {
             var excludeCompression = configurationManager.ExcludeCompression.Split('|');
@@ -349,7 +335,6 @@ public partial class ucConfig : IMainTabs
 
     private async void cmdChange_Click(object sender, EventArgs e)
     {
-        // select folder from computer
         using var dlgFolderBrowser = new FolderBrowserDialog();
         dlgFolderBrowser.ShowNewFolderButton = true;
 
@@ -358,7 +343,6 @@ public partial class ucConfig : IMainTabs
             return;
         }
 
-        // show change path window
         var formChangePath = new frmChangePath();
         var result = formChangePath.ShowDialog();
 
@@ -368,14 +352,12 @@ public partial class ucConfig : IMainTabs
         {
             if (result == DialogResult.OK)
             {
-                // move
                 await RunWithStatusAsync(
                     Resources.DLG_UC_CONFIG_STATUS_MOVE_BACKUP_TEXT,
                     () => BackupLogic.BackupService.MoveBackupFolderAsync(folder, configuration => ApplyFolder(configuration, folder)));
             }
             else if (result == DialogResult.Ignore)
             {
-                // use
                 await BackupLogic.BackupService.ChangeTargetAsync(configuration => ApplyFolder(configuration, folder));
             }
             else
@@ -421,7 +403,6 @@ public partial class ucConfig : IMainTabs
 
     private void AddSourceFolder(string folderPath)
     {
-        // check same folder name
         foreach (ListViewItem entry in lvSource.Items)
         {
             if (string.Compare(new DirectoryInfo(entry.Text).Name, new DirectoryInfo(folderPath).Name, true) == 0)
@@ -451,7 +432,6 @@ public partial class ucConfig : IMainTabs
 
     private void cmdDeleteSource_Click(object sender, EventArgs e)
     {
-        // delete entry
         if (lvSource.SelectedItems.Count <= 0)
         {
             return;
@@ -469,7 +449,6 @@ public partial class ucConfig : IMainTabs
     {
         try
         {
-            // check FTP
             var profile = FtpStorage.CheckConnection(txtFTPServer.Text, Convert.ToInt32(txtFTPPort.Text), txtFTPUsername.Text, txtFTPPassword.Text, txtFTPPath.Text, Convert.ToString(cboFtpEncoding.SelectedItem), !chkFtpEncryption.Checked, chkFtpAllowUntrustedCertificate.Checked);
 
             if (profile)
@@ -489,7 +468,6 @@ public partial class ucConfig : IMainTabs
 
     private void cmdEncrypt_Click(object sender, EventArgs e)
     {
-        // setup encryption
         var password = PresentationController.RequestNewPassword();
         if (password == null)
         {
@@ -536,11 +514,15 @@ public partial class ucConfig : IMainTabs
 
             Enabled = false;
 
-            var task = BackupLogic.BackupService.StartEdit(statusWindowReport, new CancellationTokenSource().Token, true);
-            await task.ConfigureAwait(true);
-            statusWindow.Close();
-
-            Enabled = true;
+            try
+            {
+                await BackupLogic.BackupService.StartEdit(statusWindowReport, new CancellationTokenSource().Token, true).ConfigureAwait(true);
+            }
+            finally
+            {
+                statusWindow.Close();
+                Enabled = true;
+            }
         }
 
         OpenTab();
@@ -802,7 +784,6 @@ public partial class ucConfig : IMainTabs
             extension = "." + extension;
         }
 
-        // check if entry is already present
         foreach (var entry2 in lstExcludeCompress.Items)
         {
             if ((lstExcludeCompress.GetItemText(entry2) ?? "") == extension)

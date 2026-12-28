@@ -160,6 +160,16 @@ public static class MediaTargetApplier
     }
 
     /// <summary>
+    /// Uses the folder that the backup was imported from. The backup could last have used an FTP server.
+    /// The imported credentials stay, because the folder can be on a network drive.
+    /// </summary>
+    public static void ApplyImportedFolder(IConfigurationManager configurationManager, string folder)
+    {
+        configurationManager.MediumType = MediaType.LocalDevice;
+        configurationManager.BackupFolder = folder;
+    }
+
+    /// <summary>
     /// Returns an action that restores the current folder target after a new one could not be saved.
     /// </summary>
     internal static Action CaptureFolderTarget(IConfigurationManager configurationManager)

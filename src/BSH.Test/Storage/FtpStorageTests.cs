@@ -21,10 +21,6 @@ using NUnit.Framework;
 
 namespace BSH.Test.Storage;
 
-/// <summary>
-/// Covers the hardened <see cref="FtpStorage"/> construction and temporary-file
-/// handling without requiring a live FTP server.
-/// </summary>
 public class FtpStorageTests
 {
     private string temporaryDirectory;

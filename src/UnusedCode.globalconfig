@@ -1,0 +1,9 @@
+is_global = true
+
+# The build only enforces the rules listed here. The other code style rules stay hints in the editor,
+# so Directory.Build.props does not use this file there.
+dotnet_analyzer_diagnostic.category-Style.severity = none
+
+# Unused private members, and private fields that are only written.
+dotnet_diagnostic.IDE0051.severity = error
+dotnet_diagnostic.IDE0052.severity = error

@@ -17,7 +17,9 @@ static class Program
 {
     public const string APP_TITLE = "Backup Service Home";
 
+#pragma warning disable IDE0052 // The field keeps the mutex alive, so that a second instance can find it.
     private static System.Threading.Mutex mutex;
+#pragma warning restore IDE0052
 
     public static string CurrentVersion => Assembly.GetExecutingAssembly().GetName().Version.ToString();
 
@@ -27,7 +29,6 @@ static class Program
         Log.Logger = new LoggerConfiguration().ReadFrom.AppSettings().CreateLogger();
         Log.Information("{APP_TITLE} {CurrentVersion} started.", APP_TITLE, CurrentVersion);
 
-        // set current culture
         Application.EnableVisualStyles();
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
@@ -36,15 +37,12 @@ static class Program
 
         try
         {
-            // load application settings
             Settings.Default.Reload();
             Parser.Default.ParseArguments<Options>(args)
                 .WithParsed(RunOptions);
 
-            // activate text rendering
             Application.SetCompatibleTextRenderingDefault(true);
 
-            // activate global exception handling
             Application.ThreadException += ExceptionController.HandleGlobalException;
             AppDomain.CurrentDomain.UnhandledException += ExceptionController.HandleGlobalException;
             Application.ApplicationExit += ApplicationExit;
@@ -52,18 +50,15 @@ static class Program
             NotificationController.Current.InitializeSystemTrayIcon();
             Microsoft.Win32.SystemEvents.SessionEnding += Shutdown;
 
-            // setup software updater
             var uniqueUserId = GetUniqueUserId();
 
             AutoUpdater.ApplicationExitEvent += AutoUpdater_ApplicationExitEvent;
             AutoUpdater.HttpUserAgent = $"{APP_TITLE}/{CurrentVersion} {uniqueUserId}";
             AutoUpdater.TopMost = true;
-            AutoUpdater.CheckForUpdateEvent += AutoUpdater_CheckForUpdateEvent;
+            AutoUpdater.CheckForUpdateEvent += UpdateCheck.Current.OnChecked;
 
-            // start backup engine
             BackupLogic.StartupAsync().Wait();
 
-            // parse command line if system is configured
             if (BackupLogic.ConfigurationManager?.IsConfigured == "1")
             {
                 CheckCommands(args);
@@ -71,6 +66,8 @@ static class Program
 
             Settings.Default.Save();
 
+            // The updater needs the running message loop.
+            Application.Idle += CheckForUpdatesAtStart;
             Application.Run();
         }
         catch (Exception ex)
@@ -79,22 +76,14 @@ static class Program
         }
     }
 
-    private static void AutoUpdater_CheckForUpdateEvent(UpdateInfoEventArgs args)
+    private static void CheckForUpdatesAtStart(object sender, EventArgs e)
     {
-        if (!args.IsUpdateAvailable)
-        {
-            Log.Information("No updates found; Current version: {CurrentVersion}", CurrentVersion);
-
-            MessageBox.Show(Resources.MSG_NO_UPDATE_FOUND_TEXT, Resources.MSG_NO_UPDATE_FOUND_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Information);
-            return;
-        }
-
-        AutoUpdater.ShowUpdateForm(args);
+        Application.Idle -= CheckForUpdatesAtStart;
+        UpdateCheck.Current.CheckAtStart();
     }
 
     private static void AutoUpdater_ApplicationExitEvent()
     {
-        // close application
         Settings.Default.Save();
         AppLifecycle.Exit();
     }
@@ -131,13 +120,11 @@ static class Program
 
     private static void RunOptions(Options opts)
     {
-        // delayed start
         if (opts.DelayedStart)
         {
             System.Threading.Thread.Sleep(10000);
         }
 
-        // set database file
         if (!string.IsNullOrEmpty(opts.DatabaseFile) && System.IO.File.Exists(opts.DatabaseFile))
         {
             BackupLogic.DatabaseFile = opts.DatabaseFile;
@@ -168,7 +155,6 @@ static class Program
 
     private static int ShowConfigurationWindowExitCode()
     {
-        // show configuration window
         PresentationController.Current.ShowMainWindow();
 
         return 0;
@@ -176,7 +162,6 @@ static class Program
 
     private static int ShowBackupbrowserWindowExitCode()
     {
-        // show backup browser window
         PresentationController.Current.ShowBackupBrowserWindow();
 
         return 0;
@@ -184,7 +169,6 @@ static class Program
 
     private static int StartBackupCommandExitCode(StartBackupCommandOptions opts)
     {
-        // run automatic backup deletion
         if (opts.AutoDeletion)
         {
             Task.Run(BackupLogic.CommandAutoDelete).GetAwaiter().GetResult();

@@ -213,16 +213,13 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         suppressTargetSettingsPersistence = true;
         try
         {
-            // selected media type
             this.SelectedMediaType = this.configurationManager.MediumType;
             UpdateTargetVisibility();
 
-            // local device
             this.LocalDevicePath = this.configurationManager.BackupFolder;
             this.LocalUNCUser = this.configurationManager.UNCUsername;
             this.LocalUNCPassword = DecryptConfigurationPassword(this.configurationManager.UNCPassword);
 
-            // ftp remote
             this.FtpRemoteHost = this.configurationManager.FtpHost;
             this.FtpRemotePort = string.IsNullOrEmpty(this.configurationManager.FtpPort) ? 21 : int.Parse(this.configurationManager.FtpPort);
             this.FtpRemoteUser = this.configurationManager.FtpUser;
@@ -727,7 +724,6 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         }
         else if (newValue == ModeType.Encryption)
         {
-            // setup encryption
             var password = await presentationController.RequestNewPasswordAsync();
             if (password == null)
             {
@@ -950,7 +946,7 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
 
     partial void OnEnableNotificationWhenBackupOutdatedChanged(bool oldValue, bool newValue)
     {
-        if (oldValue == newValue) return;
+        if (suppressEnhancedSettingsPersistence || oldValue == newValue) return;
         if (newValue)
         {
             this.configurationManager.RemindAfterDays = this.NotificationWhenBackupOutdated.ToString();
@@ -963,7 +959,7 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
 
     partial void OnNotificationWhenBackupOutdatedChanged(int oldValue, int newValue)
     {
-        if (oldValue == newValue) return;
+        if (suppressEnhancedSettingsPersistence || oldValue == newValue) return;
         if (newValue == 0) return;
         this.configurationManager.RemindAfterDays = newValue.ToString();
     }

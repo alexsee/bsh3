@@ -84,11 +84,9 @@ public partial class ucOverview : IMainTabs, IStatusReport
 
             hasScheduleWarning = false;
 
-            // retrieve details from database
             var freeSpace = long.Parse(BackupLogic.ConfigurationManager.FreeSpace);
             lblBdSpaceAvailable.Text = (freeSpace == 0L) ? Resources.DLG_UC_OVERVIEW_LBL_FREE_SPACE_NOT_AVAILABLE_TEXT : freeSpace.Bytes().Humanize();
 
-            // compression
             if (BackupLogic.ConfigurationManager.Compression == 1)
             {
                 var oldestBackup = await BackupLogic.QueryManager.GetOldestBackupAsync();
@@ -98,7 +96,6 @@ public partial class ucOverview : IMainTabs, IStatusReport
             }
             else
             {
-                // compute device full date
                 lblOldBackup.Text = Resources.DLG_UC_OVERVIEW_LBL_BACKUP_MEDIUM_FULL_TEXT;
                 lblBdOldestBackup.Text = Resources.DLG_UC_OVERVIEW_LBL_BACKUP_FULL_NOT_DETERMINED_TEXT;
 
@@ -121,7 +118,6 @@ public partial class ucOverview : IMainTabs, IStatusReport
                 }
             }
 
-            // retrieve newest backup
             var lastBackup = await BackupLogic.QueryManager.GetLastBackupAsync();
             lblBdNewestBackup.Text = (lastBackup != null) ? lastBackup.CreationDate.Humanize(false) : Resources.DLG_UC_OVERVIEW_LBL_NO_BACKUP_TEXT;
 
@@ -148,7 +144,6 @@ public partial class ucOverview : IMainTabs, IStatusReport
             Log.Warning(ex, "ucOverview.RefreshInfo ignored an exception.");
         }
 
-        // refresh status
         llShowExceptionDialog.Visible = false;
         if (StatusController.Current.SystemStatus != SystemStatus.ACTIVATED)
         {
@@ -196,12 +191,10 @@ public partial class ucOverview : IMainTabs, IStatusReport
             }
             else if (StatusController.Current.JobState == JobState.RUNNING)
             {
-                // update status text
                 lblBdStatus.Text = string.IsNullOrEmpty(StatusController.Current.LastFileProgress) ? StatusController.Current.LastStatusText : (System.IO.Path.GetFileName(StatusController.Current.LastFileProgress) + " wird gesichert...");
                 pbStatus.Maximum = StatusController.Current.LastProgressTotal;
                 pbStatus.Value = StatusController.Current.LastProgressCurrent;
 
-                // show status state
                 picDataType.Image = Resources.status_running;
                 loadingCircle.Visible = true;
                 plStatus.Visible = true;
@@ -258,10 +251,8 @@ public partial class ucOverview : IMainTabs, IStatusReport
                     infoText.Append(Resources.DLG_UC_OVERVIEW_LBL_STATUS_OK);
                 }
 
-                // source folder
                 infoText.Append(string.Format(Resources.DLG_UC_OVERVIEW_LBL_SOURCE_FOLDERS_TEXT, BackupLogic.ConfigurationManager.SourceFolder.Split('|').Length));
 
-                // backup type
                 if (BackupLogic.ConfigurationManager.TaskType == TaskType.Auto)
                 {
                     infoText.Append(Resources.DLG_UC_OVERVIEW_LBL_AUTO_BACKUP_TEXT);
@@ -275,7 +266,6 @@ public partial class ucOverview : IMainTabs, IStatusReport
                     infoText.Append(Resources.DLG_UC_OVERVIEW_LBL_MANUAL_BACKUP_TEXT);
                 }
 
-                // backup device
                 if (BackupLogic.ConfigurationManager.MediumType != MediaType.FileTransferServer)
                 {
                     infoText.Append(Resources.DLG_UC_OVERVIEW_LBL_ON_TEXT);
@@ -307,7 +297,6 @@ public partial class ucOverview : IMainTabs, IStatusReport
                     infoText.Append(string.Format(Resources.DLG_UC_OVERVIEW_LBL_MEDIA_FTP_BACKUP_TEXT, BackupLogic.ConfigurationManager.FtpHost));
                 }
 
-                // compressed or encrypted
                 if (BackupLogic.ConfigurationManager.Compression == 1)
                 {
                     infoText.Append(Resources.DLG_UC_OVERVIEW_LBL_COMPRESSED_TEXT);
@@ -352,7 +341,6 @@ public partial class ucOverview : IMainTabs, IStatusReport
         }
         else
         {
-            // start backup
             await BackupLogic.BackupController.CreateBackupAsync(Resources.BACKUP_TITLE_MANUAL, "", true);
         }
     }

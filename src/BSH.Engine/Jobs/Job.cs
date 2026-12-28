@@ -72,11 +72,6 @@ public abstract class Job : IDisposable
         this.FileErrorList = new Collection<FileExceptionEntry>();
     }
 
-    /// <summary>
-    /// Adds the given exception to the file exception list.
-    /// </summary>
-    /// <param name="file">The file that could not be copied.</param>
-    /// <param name="ex">The exception that occured.</param>
     protected FileExceptionEntry AddFileErrorToList(FileTableRow file, Exception ex)
     {
         var fileExceptionEntry = new FileExceptionEntry()
@@ -248,10 +243,6 @@ public abstract class Job : IDisposable
         }
     }
 
-    /// <summary>
-    /// Deletes a single file from the backup device via the storage provider.
-    /// </summary>
-    /// <exception cref="FileNotProcessedException"></exception>
     protected void DeleteFileFromDevice(string fileName, string filePath, string longFileName, string folder, string fileType)
     {
         var kind = fileType.ToFileTypeKind();
@@ -291,7 +282,6 @@ public abstract class Job : IDisposable
     /// <summary>
     /// Updates the storage after the deletions are committed and reports the result of the job.
     /// </summary>
-    /// <exception cref="DatabaseFileNotUpdatedException"></exception>
     protected async Task FinishDeletionAsync(bool canceled)
     {
         if (FileErrorList.Count > 0)
@@ -324,7 +314,6 @@ public abstract class Job : IDisposable
     /// <summary>
     /// Updates the database on the storage device. Storage must still be open.
     /// </summary>
-    /// <exception cref="DatabaseFileNotUpdatedException"></exception>
     protected void UpdateDatabaseOnStorage()
     {
         try
@@ -356,9 +345,6 @@ public abstract class Job : IDisposable
         }
     }
 
-    /// <summary>
-    /// Updates the free disk space on the database.
-    /// </summary>
     protected async Task UpdateFreeDiskSpaceAsync()
     {
         try
