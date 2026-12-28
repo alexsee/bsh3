@@ -23,7 +23,7 @@ namespace Brightbits.BSH.Controls.UI
     /// </summary>
     public class ListViewColumnSorter : IComparer
     {
-        private readonly IComparer comparer = new CaseInsensitiveComparer();
+        private readonly CaseInsensitiveComparer comparer = new CaseInsensitiveComparer();
 
         /// <summary>
         /// Class constructor.  Initializes various elements
