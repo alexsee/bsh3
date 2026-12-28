@@ -183,10 +183,11 @@ static class BackupLogic
 
     public static async Task StartSystemAsync(bool doOn = false)
     {
-        ShowInterruptedBackupWarning();
-
         // check system status
-        if (doOn || ConfigurationManager.DbStatus == "0")
+        var isActive = doOn || ConfigurationManager.DbStatus == "0";
+        ShowStartWarning(isActive && IsFreeSpaceLow());
+
+        if (isActive)
         {
             // check battery status
             if (ConfigurationManager.DeativateAutoBackupsWhenAkku == "1")
@@ -218,16 +219,6 @@ static class BackupLogic
             else
             {
                 StatusController.Current.SetSystemStatus(SystemStatus.PAUSED_DUE_TO_BATTERY);
-            }
-
-            // check free space
-            if (double.TryParse(ConfigurationManager.RemindSpace, out var reminderMegabytes) &&
-                reminderMegabytes >= 0 &&
-                double.TryParse(ConfigurationManager.FreeSpace, out var freeBytes) &&
-                freeBytes != 0 &&
-                freeBytes < reminderMegabytes * 1024L * 1024L)
-            {
-                NotificationController.Current.ShowIconBalloon(5000, Resources.INFO_NO_DISKSPACE_LEFT_TITLE, Resources.INFO_NO_DISKSPACE_LEFT_TEXT, ToolTipIcon.Warning);
             }
 
             // check if backup is running
@@ -270,15 +261,45 @@ static class BackupLogic
         }
     }
 
-    private static void ShowInterruptedBackupWarning()
+    private static bool IsFreeSpaceLow()
     {
-        if (string.IsNullOrEmpty(ConfigurationManager.LastVersionDate) || StatusController.Current.IsTaskRunning())
+        return double.TryParse(ConfigurationManager.RemindSpace, out var reminderMegabytes) &&
+            reminderMegabytes >= 0 &&
+            double.TryParse(ConfigurationManager.FreeSpace, out var freeBytes) &&
+            freeBytes != 0 &&
+            freeBytes < reminderMegabytes * 1024L * 1024L;
+    }
+
+    /// <summary>
+    /// Shows the warnings of the system start without waiting for the user, so that automatic backups start
+    /// even if nobody is at the computer.
+    /// </summary>
+    private static void ShowStartWarning(bool freeSpaceLow)
+    {
+        var interrupted = !string.IsNullOrEmpty(ConfigurationManager.LastVersionDate) && !StatusController.Current.IsTaskRunning();
+        if (GetStartWarning(interrupted, freeSpaceLow) is { } warning)
         {
-            return;
+            NotificationController.Current.ShowIconBalloon(5000, warning.Title, warning.Text, ToolTipIcon.Warning);
         }
 
-        MessageBox.Show(Resources.INFO_BACKUP_INTERRUPTED_TEXT, Resources.INFO_BACKUP_INTERRUPTED_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-        ConfigurationManager.LastVersionDate = "";
+        if (interrupted)
+        {
+            ConfigurationManager.LastVersionDate = "";
+        }
+    }
+
+    /// <summary>
+    /// Combines the warnings, because a second balloon would replace the first one.
+    /// </summary>
+    internal static (string Title, string Text)? GetStartWarning(bool interrupted, bool freeSpaceLow)
+    {
+        return (interrupted, freeSpaceLow) switch
+        {
+            (true, true) => (Resources.INFO_BACKUP_INTERRUPTED_TITLE, Resources.INFO_BACKUP_INTERRUPTED_TEXT + "\n" + Resources.INFO_NO_DISKSPACE_LEFT_TEXT),
+            (true, false) => (Resources.INFO_BACKUP_INTERRUPTED_TITLE, Resources.INFO_BACKUP_INTERRUPTED_TEXT),
+            (false, true) => (Resources.INFO_NO_DISKSPACE_LEFT_TITLE, Resources.INFO_NO_DISKSPACE_LEFT_TEXT),
+            _ => null
+        };
     }
 
     private static async void RemindUserOldBackup(object sender, EventArgs e)

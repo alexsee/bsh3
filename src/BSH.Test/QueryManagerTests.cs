@@ -321,7 +321,29 @@ public class QueryManagerTests
         Assert.That(result.Size, Is.EqualTo(100d));
         Assert.That(result.Created, Is.EqualTo(new DateTime(2021, 1, 1)));
         Assert.That(result.Modified, Is.EqualTo(new DateTime(2021, 1, 1)));
-        Assert.That(result.AvailableVersions.Select(x => x.Id), Is.EqualTo(new[] { "2", "1" }));
+        Assert.That(result.AvailableVersions.Select(x => x.Backup.Id), Is.EqualTo(new[] { "2", "1" }));
+    }
+
+    [Test]
+    public async Task GetFileDetailsAsyncListsTheModifiedDateOfTheFileInEachVersion()
+    {
+        // Backup 3 stored a changed copy, backup 4 links it again, and backup 5 is not active.
+        foreach (var (id, status) in new[] { (3, 0), (4, 0), (5, 1) })
+        {
+            await JobSeedHelper.SeedVersionAsync(dbClientFactory, id, $"0{id}-01-2021 00-00-00", versionStatus: status);
+        }
+
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, fileFolder) VALUES (10, 1, 1, '', '2021-01-03 08:30:00', '2021-01-01 00:00:00', 120, 3, 1, '03-01-2021 00-00-00')");
+        // A damaged backup can link a file twice. Preview reads the first link, so the list has to show its date.
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (10, 3), (10, 4), (1, 4), (10, 5)");
+
+        var result = await queryManager.GetFileDetailsAsync("2", "file1.txt", "\\source_1\\");
+
+        var original = new DateTime(2021, 1, 1);
+        var changed = new DateTime(2021, 1, 3, 8, 30, 0);
+        Assert.That(
+            result.AvailableVersions.Select(x => (x.Backup.Id, x.Modified)),
+            Is.EqualTo(new[] { ("4", changed), ("3", changed), ("2", original), ("1", original) }));
     }
 
     [TestCase("\\source_1\\")]

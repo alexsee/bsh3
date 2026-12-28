@@ -187,9 +187,17 @@ public sealed partial class BrowserPage : Page
         }
     }
 
+    private async void PreviewFileVersion_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: VersionDetails version })
+        {
+            await ViewModel.PreviewFileVersionCommand.ExecuteAsync(version);
+        }
+    }
+
     private async void JumpToFileVersion_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: VersionDetails version })
+        if (sender is FrameworkElement { Tag: VersionDetails version })
         {
             await ViewModel.JumpToFileVersionCommand.ExecuteAsync(version);
         }
@@ -197,9 +205,17 @@ public sealed partial class BrowserPage : Page
 
     private async void RestoreFileVersion_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: VersionDetails version })
+        if (sender is FrameworkElement { Tag: VersionDetails version })
         {
             await ViewModel.RestoreFileVersionCommand.ExecuteAsync(version);
+        }
+    }
+
+    private async void RestoreFileVersionTo_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: VersionDetails version })
+        {
+            await ViewModel.RestoreFileVersionToCommand.ExecuteAsync(version);
         }
     }
 

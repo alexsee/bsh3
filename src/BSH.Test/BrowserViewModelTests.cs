@@ -102,7 +102,7 @@ public class BrowserViewModelTests
         var older = Version("1");
         var queryManager = new BrowserQueryManager
         {
-            FileDetails = new FileDetails { AvailableVersions = [older] }
+            FileDetails = new FileDetails { AvailableVersions = [Available(older)] }
         };
         var jobs = new BrowserJobService();
         var viewModel = CreateViewModel(queryManager, jobs);
@@ -120,6 +120,54 @@ public class BrowserViewModelTests
     }
 
     [Test]
+    public async Task PreviewFileVersionOpensRequestedVersionWithoutChangingTheBackup()
+    {
+        var older = Version("1");
+        var preview = new BrowserPreviewServiceFake();
+        var viewModel = CreateFileVersionViewModel(older, previewService: preview);
+
+        await viewModel.PreviewFileVersionCommand.ExecuteAsync(older);
+
+        Assert.That(preview.PreviewCalls, Is.EqualTo(new[] { ("1", "report.txt", @"\source\docs\") }));
+        Assert.That(viewModel.CurrentVersion?.Id, Is.EqualTo("2"));
+    }
+
+    [TestCase(@"D:\RestoreHere")]
+    [TestCase(null)]
+    public async Task RestoreFileVersionToRestoresRequestedVersionUnlessThePickerIsCanceled(string? destination)
+    {
+        var older = Version("1");
+        var jobs = new BrowserJobService();
+        var viewModel = CreateFileVersionViewModel(
+            older, jobs, new BrowserDialogService { DestinationFolder = destination });
+
+        await viewModel.RestoreFileVersionToCommand.ExecuteAsync(older);
+
+        var expected = destination == null
+            ? Array.Empty<(string, string, string)>()
+            : [("1", @"\source\docs\report.txt", destination)];
+        Assert.That(jobs.RestoreCalls, Is.EqualTo(expected));
+        Assert.That(viewModel.CurrentVersion?.Id, Is.EqualTo("2"));
+    }
+
+    [Test]
+    public async Task FileVersionActionsIgnoreBackupsWithoutTheFile()
+    {
+        var jobs = new BrowserJobService();
+        var dialogs = new BrowserDialogService { DestinationFolder = @"D:\RestoreHere" };
+        var preview = new BrowserPreviewServiceFake();
+        var viewModel = CreateFileVersionViewModel(Version("1"), jobs, dialogs, preview);
+
+        await viewModel.PreviewFileVersionCommand.ExecuteAsync(Version("3"));
+        await viewModel.RestoreFileVersionCommand.ExecuteAsync(Version("3"));
+        await viewModel.RestoreFileVersionToCommand.ExecuteAsync(Version("3"));
+
+        Assert.That(preview.PreviewCalls, Is.Empty);
+        Assert.That(dialogs.DestinationPickerPrompted, Is.False);
+        Assert.That(jobs.RestoreCalls, Is.Empty);
+    }
+
+    [Test]
     public async Task JumpToFileVersionLeavesSearchAndSelectsFileInItsFolder()
     {
         var older = Version("1");
@@ -127,7 +175,7 @@ public class BrowserViewModelTests
         var file = new FileTableRow { FileName = "report.txt", FilePath = @"\source\docs\" };
         var queryManager = new BrowserQueryManager
         {
-            FileDetails = new FileDetails { AvailableVersions = [older, current] },
+            FileDetails = new FileDetails { AvailableVersions = [Available(older), Available(current)] },
             Files = [file],
             SearchResults = [file]
         };
@@ -990,6 +1038,28 @@ public class BrowserViewModelTests
             previewService ?? new BrowserPreviewServiceFake(),
             viewPreferencesService);
     }
+
+    /// <summary>
+    /// Shows the details of a file while backup 2 is selected. Only <paramref name="available"/> contains the file.
+    /// </summary>
+    private static BrowserViewModel CreateFileVersionViewModel(
+        VersionDetails available,
+        BrowserJobService? jobService = null,
+        BrowserDialogService? browserDialogService = null,
+        BrowserPreviewServiceFake? previewService = null)
+    {
+        var queryManager = new BrowserQueryManager
+        {
+            FileDetails = new FileDetails { AvailableVersions = [Available(available)] }
+        };
+        var viewModel = CreateViewModel(queryManager, jobService, browserDialogService, previewService: previewService);
+        viewModel.CurrentVersion = Version("2");
+        viewModel.ToggleInfoPane = true;
+        viewModel.CurrentItem = new FileOrFolderItem { Name = "report.txt", FullPath = @"\source\docs\", IsFile = true };
+        return viewModel;
+    }
+
+    private static AvailableFileVersion Available(VersionDetails backup) => new(backup, backup.CreationDate.AddDays(-1));
 
     private static VersionDetails Version(string id) => new()
     {

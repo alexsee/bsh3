@@ -7,6 +7,7 @@
     xmlns:helpers="using:BSH.MainApp.Helpers"
     xmlns:converters="using:BSH.MainApp.Converters"
     xmlns:models="using:BSH.MainApp.Models"
+    xmlns:utils="using:BSH.MainApp.Utils"
     xmlns:i="using:Microsoft.Xaml.Interactivity"
     xmlns:engine="using:Brightbits.BSH.Engine.Models"
     mc:Ignorable="d">
@@ -495,6 +496,8 @@
                                 <TextBlock Style="{StaticResource InfoPaneTitleStyle}" Text="{helpers:ResourceString Name=Browser_Column_Path}" />
                                 <TextBlock Text="{x:Bind ViewModel.InfoPaneItem.FullPath, Mode=OneWay}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
                                 <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.InfoPaneItem.IsFile, Mode=OneWay}">
+                                    <TextBlock Style="{StaticResource InfoPaneTitleStyle}" Text="{helpers:ResourceString Name=Browser_FileDetails_FileType}" />
+                                    <TextBlock Text="{x:Bind utils:FileTypeNames.GetTypeName(ViewModel.InfoPaneItem.Name), Mode=OneWay}" TextWrapping="Wrap" />
                                     <TextBlock Style="{StaticResource InfoPaneTitleStyle}" Text="{helpers:ResourceString Name=Browser_Column_DateCreated}" />
                                     <TextBlock Text="{x:Bind ViewModel.InfoPaneItem.FileDateCreated, Mode=OneWay, Converter={StaticResource BrowserDateTimeConverter}}" />
                                     <TextBlock Style="{StaticResource InfoPaneTitleStyle}" Text="{helpers:ResourceString Name=Browser_Column_LastModified}" />
@@ -517,34 +520,61 @@
                                             </Style>
                                         </ListView.ItemContainerStyle>
                                         <ListView.ItemTemplate>
-                                            <DataTemplate x:DataType="engine:VersionDetails">
+                                            <DataTemplate x:DataType="engine:AvailableFileVersion">
                                                 <!-- The version list has its own overlay scrollbar. -->
-                                                <Grid ColumnSpacing="4" Padding="0,2,16,2">
+                                                <Grid ColumnSpacing="4" Padding="0,2,16,6">
                                                     <ToolTipService.ToolTip>
-                                                        <ToolTip Content="{x:Bind}" ContentTemplate="{StaticResource VersionToolTipContentTemplate}" Opened="VersionToolTip_Opened" />
+                                                        <ToolTip Content="{x:Bind Backup}" ContentTemplate="{StaticResource VersionToolTipContentTemplate}" Opened="VersionToolTip_Opened" />
                                                     </ToolTipService.ToolTip>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*" />
                                                         <ColumnDefinition Width="Auto" />
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
-                                                    <StackPanel Spacing="2" VerticalAlignment="Center">
-                                                        <TextBlock Text="{x:Bind CreationDate, Converter={StaticResource BrowserDateTimeConverter}, ConverterParameter=Version}" TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock Text="{x:Bind Title}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                                   TextWrapping="Wrap" Visibility="{x:Bind Title, Converter={StaticResource EmptyStringToVisibilityConverter}}" />
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
+                                                    </Grid.RowDefinitions>
+                                                    <TextBlock VerticalAlignment="Center" Text="{x:Bind Backup.CreationDate, Converter={StaticResource BrowserDateTimeConverter}, ConverterParameter=Version}" TextTrimming="CharacterEllipsis" />
+                                                    <Button Grid.Column="1" Style="{StaticResource VersionActionButtonStyle}"
+                                                            ToolTipService.ToolTip="{helpers:ResourceString Name=Browser_QuickPreview}"
+                                                            AutomationProperties.Name="{helpers:ResourceString Name=Browser_QuickPreview}"
+                                                            Tag="{x:Bind Backup}" Click="PreviewFileVersion_Click">
+                                                        <FontIcon FontSize="12" Glyph="&#xE8FF;" />
+                                                    </Button>
+                                                    <Button Grid.Column="2" Style="{StaticResource VersionActionButtonStyle}"
+                                                            ToolTipService.ToolTip="{helpers:ResourceString Name=Browser_FileDetails_MoreActions}"
+                                                            AutomationProperties.Name="{helpers:ResourceString Name=Browser_FileDetails_MoreActions}">
+                                                        <FontIcon FontSize="12" Glyph="&#xE712;" />
+                                                        <Button.Flyout>
+                                                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                                <MenuFlyoutItem Text="{helpers:ResourceString Name=Browser_Restore}" Tag="{x:Bind Backup}" Click="RestoreFileVersion_Click">
+                                                                    <MenuFlyoutItem.Icon>
+                                                                        <FontIcon Glyph="&#xE8C8;" />
+                                                                    </MenuFlyoutItem.Icon>
+                                                                </MenuFlyoutItem>
+                                                                <MenuFlyoutItem Text="{helpers:ResourceString Name=Browser_RestoreTo}" Tag="{x:Bind Backup}" Click="RestoreFileVersionTo_Click">
+                                                                    <MenuFlyoutItem.Icon>
+                                                                        <FontIcon Glyph="&#xE8B7;" />
+                                                                    </MenuFlyoutItem.Icon>
+                                                                </MenuFlyoutItem>
+                                                                <MenuFlyoutSeparator />
+                                                                <MenuFlyoutItem Text="{helpers:ResourceString Name=Browser_FileDetails_JumpToVersion}" Tag="{x:Bind Backup}" Click="JumpToFileVersion_Click">
+                                                                    <MenuFlyoutItem.Icon>
+                                                                        <FontIcon Glyph="&#xE72A;" />
+                                                                    </MenuFlyoutItem.Icon>
+                                                                </MenuFlyoutItem>
+                                                            </MenuFlyout>
+                                                        </Button.Flyout>
+                                                    </Button>
+                                                    <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Spacing="2">
+                                                        <TextBlock Text="{x:Bind Backup.Title}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                   TextWrapping="Wrap" Visibility="{x:Bind Backup.Title, Converter={StaticResource EmptyStringToVisibilityConverter}}" />
+                                                        <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap">
+                                                            <Run Text="{helpers:ResourceString Name=Browser_Column_LastModified}" />
+                                                            <Run Text="{x:Bind Modified, Converter={StaticResource BrowserDateTimeConverter}}" />
+                                                        </TextBlock>
                                                     </StackPanel>
-                                                    <Button Grid.Column="1" Style="{StaticResource VersionActionButtonStyle}" VerticalAlignment="Top"
-                                                            ToolTipService.ToolTip="{helpers:ResourceString Name=Browser_FileDetails_JumpToVersion}"
-                                                            AutomationProperties.Name="{helpers:ResourceString Name=Browser_FileDetails_JumpToVersion}"
-                                                            Tag="{x:Bind}" Click="JumpToFileVersion_Click">
-                                                        <FontIcon FontSize="12" Glyph="&#xE72A;" />
-                                                    </Button>
-                                                    <Button Grid.Column="2" Style="{StaticResource VersionActionButtonStyle}" VerticalAlignment="Top"
-                                                            ToolTipService.ToolTip="{helpers:ResourceString Name=Browser_Restore}"
-                                                            AutomationProperties.Name="{helpers:ResourceString Name=Browser_Restore}"
-                                                            Tag="{x:Bind}" Click="RestoreFileVersion_Click">
-                                                        <FontIcon FontSize="12" Glyph="&#xE8C8;" />
-                                                    </Button>
                                                 </Grid>
                                             </DataTemplate>
                                         </ListView.ItemTemplate>
