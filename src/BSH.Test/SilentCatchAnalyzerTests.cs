@@ -1,15 +1,11 @@
 // Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
-using System;
-using System.Collections.Immutable;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Brightbits.BSH.Analyzers;
+using BSH.Test.Helpers;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.Diagnostics;
 using NUnit.Framework;
 
 namespace BSH.Test;
@@ -48,20 +44,7 @@ public class SilentCatchAnalyzerTests
             }
             """;
 
-        var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES"))
-            .Split(Path.PathSeparator).Select(path => MetadataReference.CreateFromFile(path));
-        var compilation = CSharpCompilation.Create(
-            assemblyName,
-            new[] { CSharpSyntaxTree.ParseText(source) },
-            references,
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-
-        Assert.That(compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error), Is.Empty,
-            "Each fixture must compile, so a compiler error cannot masquerade as enforcement.");
-
-        var diagnostics = await compilation
-            .WithAnalyzers(ImmutableArray.Create<DiagnosticAnalyzer>(new SilentCatchAnalyzer()))
-            .GetAnalyzerDiagnosticsAsync();
+        var diagnostics = await AnalyzerRunner.RunAsync(new SilentCatchAnalyzer(), assemblyName, source);
 
         Assert.That(diagnostics.Length, Is.EqualTo(expectedCount));
         Assert.That(diagnostics.All(d => d.Id == SilentCatchAnalyzer.DiagnosticId && d.Severity == DiagnosticSeverity.Error), Is.True);
