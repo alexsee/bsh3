@@ -55,7 +55,7 @@ static class Program
             AutoUpdater.ApplicationExitEvent += AutoUpdater_ApplicationExitEvent;
             AutoUpdater.HttpUserAgent = $"{APP_TITLE}/{CurrentVersion} {uniqueUserId}";
             AutoUpdater.TopMost = true;
-            AutoUpdater.CheckForUpdateEvent += AutoUpdater_CheckForUpdateEvent;
+            AutoUpdater.CheckForUpdateEvent += UpdateCheck.Current.OnChecked;
 
             BackupLogic.StartupAsync().Wait();
 
@@ -66,6 +66,8 @@ static class Program
 
             Settings.Default.Save();
 
+            // The updater needs the running message loop.
+            Application.Idle += CheckForUpdatesAtStart;
             Application.Run();
         }
         catch (Exception ex)
@@ -74,17 +76,10 @@ static class Program
         }
     }
 
-    private static void AutoUpdater_CheckForUpdateEvent(UpdateInfoEventArgs args)
+    private static void CheckForUpdatesAtStart(object sender, EventArgs e)
     {
-        if (!args.IsUpdateAvailable)
-        {
-            Log.Information("No updates found; Current version: {CurrentVersion}", CurrentVersion);
-
-            MessageBox.Show(Resources.MSG_NO_UPDATE_FOUND_TEXT, Resources.MSG_NO_UPDATE_FOUND_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Information);
-            return;
-        }
-
-        AutoUpdater.ShowUpdateForm(args);
+        Application.Idle -= CheckForUpdatesAtStart;
+        UpdateCheck.Current.CheckAtStart();
     }
 
     private static void AutoUpdater_ApplicationExitEvent()
