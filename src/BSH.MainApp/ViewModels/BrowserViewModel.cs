@@ -123,8 +123,8 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
     public event EventHandler? ListingReloaded;
 
     /// <summary>
-    /// Raised right after <see cref="Items"/> was refilled in another order. Carries the items that
-    /// were selected before, so the page can select them again.
+    /// Raised right after <see cref="Items"/> was refilled in another order while items were selected.
+    /// Carries those items, so the page can select them again.
     /// </summary>
     public event EventHandler<IReadOnlyList<FileOrFolderItem>>? ListingSorted;
 
@@ -498,7 +498,10 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
         CurrentItem = null;
         FillItems(Items.ToList());
         CurrentItem = currentItem;
-        ListingSorted?.Invoke(this, selectedItems);
+        if (selectedItems.Count > 0)
+        {
+            ListingSorted?.Invoke(this, selectedItems);
+        }
     }
 
     [RelayCommand]

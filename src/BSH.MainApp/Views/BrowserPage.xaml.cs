@@ -18,7 +18,6 @@ public sealed partial class BrowserPage : Page
 {
     private XamlRoot? iconXamlRoot;
     private uint iconDpi;
-    private bool suppressSelectionChanged;
 
     public BrowserViewModel ViewModel { get; } = App.GetService<BrowserViewModel>();
 
@@ -91,13 +90,8 @@ public sealed partial class BrowserPage : Page
 
     private void ViewModel_ListingSorted(object? sender, IReadOnlyList<FileOrFolderItem> selectedItems)
     {
-        if (selectedItems.Count == 0)
-        {
-            return;
-        }
-
         // Selecting thousands of items one by one is slow, so select ranges and update the view model once.
-        suppressSelectionChanged = true;
+        FilesListView.SelectionChanged -= FilesListView_SelectionChanged;
         try
         {
             foreach (var (start, length) in BrowserItemSorter.FindRanges(ViewModel.Items, selectedItems))
@@ -107,7 +101,7 @@ public sealed partial class BrowserPage : Page
         }
         finally
         {
-            suppressSelectionChanged = false;
+            FilesListView.SelectionChanged += FilesListView_SelectionChanged;
         }
 
         UpdateSelectedItems();
@@ -127,13 +121,7 @@ public sealed partial class BrowserPage : Page
         await ViewModel.CommitSearchCommand.ExecuteAsync(null);
     }
 
-    private void FilesListView_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (!suppressSelectionChanged)
-        {
-            UpdateSelectedItems();
-        }
-    }
+    private void FilesListView_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateSelectedItems();
 
     private void UpdateSelectedItems()
     {
