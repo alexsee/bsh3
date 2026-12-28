@@ -8,7 +8,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Brightbits.BSH.Engine;
-using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Security;
 using Brightbits.BSH.Engine.Services;
@@ -451,6 +450,8 @@ public partial class ucDoConfigure : IMainTabs
                 lblStatus.Text = Resources.DLG_UC_DO_CONFIGURE_STATUS_IMPORT_TEXT;
                 Application.DoEvents();
 
+                string databaseFile = null;
+
                 // local or network directory
                 if (tcStep5.SelectedIndex == 0)
                 {
@@ -463,7 +464,7 @@ public partial class ucDoConfigure : IMainTabs
                         return;
                     }
 
-                    var databaseFile = BackupDatabaseFile.FindInFolder(lvBackups.SelectedItems[0].Tag.ToString());
+                    databaseFile = BackupDatabaseFile.FindInFolder(lvBackups.SelectedItems[0].Tag.ToString());
                     if (databaseFile == null)
                     {
                         // database does not exist anymore
@@ -472,10 +473,6 @@ public partial class ucDoConfigure : IMainTabs
                         await ShowWizardStepAsync(iWizardStep);
                         return;
                     }
-
-                    // copy database from backup device
-                    DeleteCurrentDatabaseFile();
-                    File.Copy(databaseFile, BackupLogic.DatabaseFile, true);
                 }
                 else if (tcStep5.SelectedIndex == 1)
                 {
@@ -507,7 +504,7 @@ public partial class ucDoConfigure : IMainTabs
                 }
                 else
                 {
-                    var databaseFile = BackupDatabaseFile.FindInFolder(txtPath.Text);
+                    databaseFile = BackupDatabaseFile.FindInFolder(txtPath.Text);
                     if (databaseFile == null)
                     {
                         // database does not exist
@@ -516,45 +513,58 @@ public partial class ucDoConfigure : IMainTabs
                         await ShowWizardStepAsync(iWizardStep);
                         return;
                     }
+                }
 
+                var imported = false;
+                try
+                {
                     // copy database from backup device
-                    DeleteCurrentDatabaseFile();
-                    File.Copy(databaseFile, BackupLogic.DatabaseFile, true);
+                    if (databaseFile != null)
+                    {
+                        DeleteCurrentDatabaseFile();
+                        File.Copy(databaseFile, BackupLogic.DatabaseFile, true);
+                    }
+
+                    // start backup logic
+                    await BackupLogic.StartupAsync();
+
+                    // adjust configuration
+                    if (tcStep5.SelectedIndex == 0)
+                    {
+                        // refresh directory
+                        MediaTargetApplier.ApplyImportedFolder(BackupLogic.ConfigurationManager, lvBackups.SelectedItems[0].Tag.ToString());
+
+                        await BackupDatabaseImport.ConvertFileTypesForLocalImportAsync(BackupLogic.DbClientFactory);
+                    }
+                    else if (tcStep5.SelectedIndex == 1)
+                    {
+                        // refresh ftp credentials
+                        MediaTargetApplier.ApplyFtpTarget(
+                            BackupLogic.ConfigurationManager, txtFTPServer2.Text, txtFTPPort2.Text, txtFTPUser2.Text,
+                            txtFTPPass2.Text, txtFTPPath2.Text, Convert.ToString(cboFtpEncoding2.SelectedItem),
+                            chkFtpEncryption2.Checked ? "0" : "3", chkFtpAllowUntrustedCertificate2.Checked);
+
+                        await BackupDatabaseImport.ConvertFileTypesForFtpImportAsync(BackupLogic.DbClientFactory);
+                    }
+                    else
+                    {
+                        // refresh directory
+                        MediaTargetApplier.ApplyImportedFolder(BackupLogic.ConfigurationManager, txtPath.Text);
+                    }
+
+                    imported = true;
                 }
-
-                // start backup logic
-                await BackupLogic.StartupAsync();
-
-                // adjust configuration
-                if (tcStep5.SelectedIndex == 0)
+                finally
                 {
-                    // refresh directory
-                    ApplyImportedFolder(BackupLogic.ConfigurationManager, lvBackups.SelectedItems[0].Tag.ToString());
-
-                    await BackupDatabaseImport.ConvertFileTypesForLocalImportAsync(BackupLogic.DbClientFactory);
-                }
-                else if (tcStep5.SelectedIndex == 1)
-                {
-                    // refresh ftp credentials
-                    MediaTargetApplier.ApplyFtpTarget(
-                        BackupLogic.ConfigurationManager, txtFTPServer2.Text, txtFTPPort2.Text, txtFTPUser2.Text,
-                        txtFTPPass2.Text, txtFTPPath2.Text, Convert.ToString(cboFtpEncoding2.SelectedItem),
-                        chkFtpEncryption2.Checked ? "0" : "3", chkFtpAllowUntrustedCertificate2.Checked);
-
-                    await BackupDatabaseImport.ConvertFileTypesForFtpImportAsync(BackupLogic.DbClientFactory);
-                }
-                else
-                {
-                    // refresh directory
-                    ApplyImportedFolder(BackupLogic.ConfigurationManager, txtPath.Text);
+                    // After a failure, the user can go back and select another backup.
+                    cmdBack.Enabled = !imported;
+                    cmdNext.Enabled = imported;
                 }
 
                 // show controls
                 tbControl.SelectedTab = tbStep7;
                 lblTitle.Text = Resources.WELCOMETITLE_STEP_7;
                 lblDescription.Text = Resources.WELCOME_STEP_7;
-                cmdBack.Enabled = false;
-                cmdNext.Enabled = true;
                 lvSourceDirs.Items.Clear();
 
                 foreach (var entry in BackupLogic.ConfigurationManager.SourceFolder.Split('|'))
@@ -586,12 +596,6 @@ public partial class ucDoConfigure : IMainTabs
                 await BackupLogic.StartSystemAsync(true);
                 break;
         }
-    }
-
-    internal static void ApplyImportedFolder(IConfigurationManager configurationManager, string folder)
-    {
-        configurationManager.BackupFolder = folder;
-        configurationManager.MediumType = MediaType.LocalDevice;
     }
 
     private static void DeleteCurrentDatabaseFile()

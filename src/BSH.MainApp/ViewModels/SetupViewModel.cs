@@ -745,8 +745,7 @@ public partial class SetupViewModel : ObservableObject
             setupService.ReplaceDatabaseWithCopy(sourceDatabase, DatabaseFile);
             await ReinitializeAfterImportAsync();
 
-            configurationManager.BackupFolder = folderPath;
-            configurationManager.MediumType = MediaType.LocalDevice;
+            MediaTargetApplier.ApplyImportedFolder(configurationManager, folderPath);
 
             if (sourceKind == SetupImportSourceKind.LocalMedia)
             {
