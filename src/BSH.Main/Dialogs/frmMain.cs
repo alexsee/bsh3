@@ -6,7 +6,6 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.Windows.Forms;
-using AutoUpdaterDotNET;
 using Brightbits.BSH.Engine.Database;
 using BSH.Main.Properties;
 using Serilog;
@@ -241,14 +240,7 @@ public partial class frmMain
 
     private void AufAktualisierungenPrüfenToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        if (Settings.Default.DownloadBeta)
-        {
-            AutoUpdater.Start("https://updates.brightbits.de/backup_service_home/v3/auto_updater_beta.xml");
-        }
-        else
-        {
-            AutoUpdater.Start("https://updates.brightbits.de/backup_service_home/v3/auto_updater.xml");
-        }
+        UpdateCheck.Current.CheckForUser();
     }
 
     private async void ZurücksetzenToolStripMenuItem_Click(object sender, EventArgs e)
