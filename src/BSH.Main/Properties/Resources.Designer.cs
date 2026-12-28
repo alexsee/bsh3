@@ -1880,16 +1880,6 @@ namespace BSH.Main.Properties {
         /// <summary>
         ///   Sucht eine lokalisierte Ressource vom Typ System.Drawing.Bitmap.
         /// </summary>
-        public static System.Drawing.Bitmap folder_icon_48 {
-            get {
-                object obj = ResourceManager.GetObject("folder_icon_48", resourceCulture);
-                return ((System.Drawing.Bitmap)(obj));
-            }
-        }
-        
-        /// <summary>
-        ///   Sucht eine lokalisierte Ressource vom Typ System.Drawing.Bitmap.
-        /// </summary>
         public static System.Drawing.Bitmap grid_view_icon_24 {
             get {
                 object obj = ResourceManager.GetObject("grid_view_icon_24", resourceCulture);

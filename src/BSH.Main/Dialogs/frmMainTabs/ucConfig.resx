@@ -165,9 +165,6 @@
   <data name="&gt;&gt;rbTSB.Type" xml:space="preserve">
     <value>System.Windows.Forms.RadioButton, System.Windows.Forms, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
-  <data name="&gt;&gt;tbCompressionLevel.Name" xml:space="preserve">
-    <value>tbCompressionLevel</value>
-  </data>
   <data name="cmdEncrypt.Size" type="System.Drawing.Size, System.Drawing">
     <value>142, 48</value>
   </data>
@@ -270,9 +267,6 @@
   <data name="Label5.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
     <value>4, 0, 4, 0</value>
   </data>
-  <data name="ColumnHeader4.Width" type="System.Int32, mscorlib">
-    <value>464</value>
-  </data>
   <data name="Label4.AutoSize" type="System.Boolean, mscorlib">
     <value>True</value>
   </data>
@@ -315,9 +309,6 @@
   <data name="cmdExcludeCompress.TabIndex" type="System.Int32, mscorlib">
     <value>108</value>
   </data>
-  <data name="&gt;&gt;tbCompressionLevel.ZOrder" xml:space="preserve">
-    <value>2</value>
-  </data>
   <data name="&gt;&gt;cmdDeactivateEncrypt.Type" xml:space="preserve">
     <value>System.Windows.Forms.Button, System.Windows.Forms, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
@@ -332,9 +323,6 @@
   </data>
   <data name="plUNCAuthentication.TabIndex" type="System.Int32, mscorlib">
     <value>85</value>
-  </data>
-  <data name="&gt;&gt;tbCompressionLevel.Type" xml:space="preserve">
-    <value>System.Windows.Forms.TrackBar, System.Windows.Forms, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
   <data name="&gt;&gt;tcOptions.ZOrder" xml:space="preserve">
     <value>2</value>
@@ -383,9 +371,6 @@
   </data>
   <data name="Label2.Size" type="System.Drawing.Size, System.Drawing">
     <value>183, 28</value>
-  </data>
-  <data name="&gt;&gt;ColumnHeader3.Type" xml:space="preserve">
-    <value>System.Windows.Forms.ColumnHeader, System.Windows.Forms, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
   <data name="txtUNCUsername.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
     <value>4, 4, 4, 4</value>
@@ -464,9 +449,6 @@
   </data>
   <data name="&gt;&gt;cmdEncrypt.ZOrder" xml:space="preserve">
     <value>2</value>
-  </data>
-  <data name="tbCompressionLevel.Location" type="System.Drawing.Point, System.Drawing">
-    <value>50, 124</value>
   </data>
   <data name="TabPage3.ToolTip" xml:space="preserve">
     <value />
@@ -603,9 +585,6 @@
   <data name="Label10.ToolTip" xml:space="preserve">
     <value />
   </data>
-  <data name="tbCompressionLevel.Enabled" type="System.Boolean, mscorlib">
-    <value>False</value>
-  </data>
   <data name="&gt;&gt;cmdDeleteExcludeCompress.ZOrder" xml:space="preserve">
     <value>1</value>
   </data>
@@ -727,9 +706,6 @@
   <data name="&gt;&gt;TabPage3.Parent" xml:space="preserve">
     <value>tcOptions</value>
   </data>
-  <data name="ColumnHeader6.Width" type="System.Int32, mscorlib">
-    <value>521</value>
-  </data>
   <data name="txtFTPPort.ToolTip" xml:space="preserve">
     <value />
   </data>
@@ -756,9 +732,6 @@
   </data>
   <data name="Label7.Text" xml:space="preserve">
     <value>Verzeichnis:</value>
-  </data>
-  <data name="&gt;&gt;ColumnHeader4.Type" xml:space="preserve">
-    <value>System.Windows.Forms.ColumnHeader, System.Windows.Forms, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
   <data name="&gt;&gt;rdNoCompress.Parent" xml:space="preserve">
     <value>plCompressEncrypt</value>
@@ -858,12 +831,6 @@
   </data>
   <data name="chkShowLocalized.ToolTip" xml:space="preserve">
     <value />
-  </data>
-  <data name="&gt;&gt;ColumnHeader6.Type" xml:space="preserve">
-    <value>System.Windows.Forms.ColumnHeader, System.Windows.Forms, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;ColumnHeader4.Name" xml:space="preserve">
-    <value>ColumnHeader4</value>
   </data>
   <data name="&gt;&gt;txtFTPPassword.Parent" xml:space="preserve">
     <value>plFTP</value>
@@ -1012,9 +979,6 @@
   <data name="&gt;&gt;Label1.Parent" xml:space="preserve">
     <value>TabPage5</value>
   </data>
-  <data name="ColumnHeader3.Width" type="System.Int32, mscorlib">
-    <value>464</value>
-  </data>
   <data name="&gt;&gt;rbMB.Type" xml:space="preserve">
     <value>System.Windows.Forms.RadioButton, System.Windows.Forms, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
@@ -1117,9 +1081,6 @@
   <data name="Label7.ToolTip" xml:space="preserve">
     <value />
   </data>
-  <data name="&gt;&gt;ColumnHeader3.Name" xml:space="preserve">
-    <value>ColumnHeader3</value>
-  </data>
   <data name="Label6.Size" type="System.Drawing.Size, System.Drawing">
     <value>465, 32</value>
   </data>
@@ -1173,9 +1134,6 @@
   </data>
   <data name="&gt;&gt;rbTSB.ZOrder" xml:space="preserve">
     <value>4</value>
-  </data>
-  <data name="&gt;&gt;ColumnHeader6.Name" xml:space="preserve">
-    <value>ColumnHeader6</value>
   </data>
   <data name="Label5.Location" type="System.Drawing.Point, System.Drawing">
     <value>45, 99</value>
@@ -1459,9 +1417,6 @@ rückwirkend angewendet werden.</value>
   <data name="cmdAddExcludeCompress.Size" type="System.Drawing.Size, System.Drawing">
     <value>150, 48</value>
   </data>
-  <data name="&gt;&gt;tbCompressionLevel.Parent" xml:space="preserve">
-    <value>plCompressEncrypt</value>
-  </data>
   <data name="cmdDeleteSource.Enabled" type="System.Boolean, mscorlib">
     <value>False</value>
   </data>
@@ -1549,14 +1504,8 @@ rückwirkend angewendet werden.</value>
   <data name="&gt;&gt;Label15.Name" xml:space="preserve">
     <value>Label15</value>
   </data>
-  <data name="tbCompressionLevel.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
-    <value>4, 4, 4, 4</value>
-  </data>
   <data name="Label3.ToolTip" xml:space="preserve">
     <value />
-  </data>
-  <data name="tbCompressionLevel.Size" type="System.Drawing.Size, System.Drawing">
-    <value>674, 69</value>
   </data>
   <data name="&gt;&gt;cmdEditSchedule.Name" xml:space="preserve">
     <value>cmdEditSchedule</value>
@@ -1623,9 +1572,6 @@ rückwirkend angewendet werden.</value>
   </data>
   <data name="lstExcludeCompress.Size" type="System.Drawing.Size, System.Drawing">
     <value>727, 262</value>
-  </data>
-  <data name="ColumnHeader7.Width" type="System.Int32, mscorlib">
-    <value>521</value>
   </data>
   <data name="&gt;&gt;txtUNCUsername.Parent" xml:space="preserve">
     <value>plUNCAuthentication</value>
@@ -1744,9 +1690,6 @@ neues (leeres) Medium ohne die Einstellungen zu verlieren.</value>
   </data>
   <data name="rdEncrypt.CheckAlign" type="System.Drawing.ContentAlignment, System.Drawing">
     <value>TopLeft</value>
-  </data>
-  <data name="tbCompressionLevel.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Left, Right</value>
   </data>
   <data name="&gt;&gt;txtBackupPath.Type" xml:space="preserve">
     <value>System.Windows.Forms.TextBox, System.Windows.Forms, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
@@ -1909,9 +1852,6 @@ neues (leeres) Medium ohne die Einstellungen zu verlieren.</value>
   </data>
   <data name="Label1.AutoSize" type="System.Boolean, mscorlib">
     <value>True</value>
-  </data>
-  <data name="tbCompressionLevel.ToolTip" xml:space="preserve">
-    <value />
   </data>
   <data name="cmdEncrypt.ToolTip" xml:space="preserve">
     <value />
@@ -2217,9 +2157,6 @@ Sie erstellen die Sicherungen manuell.</value>
   <data name="&gt;&gt;Label3.Name" xml:space="preserve">
     <value>Label3</value>
   </data>
-  <data name="&gt;&gt;ColumnHeader7.Type" xml:space="preserve">
-    <value>System.Windows.Forms.ColumnHeader, System.Windows.Forms, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
   <data name="cmdFTPCheck.TabIndex" type="System.Int32, mscorlib">
     <value>91</value>
   </data>
@@ -2349,9 +2286,6 @@ Sie erstellen die Sicherungen manuell.</value>
   <data name="Label5.Size" type="System.Drawing.Size, System.Drawing">
     <value>100, 28</value>
   </data>
-  <data name="&gt;&gt;ColumnHeader7.Name" xml:space="preserve">
-    <value>ColumnHeader7</value>
-  </data>
   <data name="&gt;&gt;cboMedia.Parent" xml:space="preserve">
     <value>TabPage5</value>
   </data>
@@ -2366,9 +2300,6 @@ Sie erstellen die Sicherungen manuell.</value>
   </data>
   <data name="&gt;&gt;TabPage2.Name" xml:space="preserve">
     <value>TabPage2</value>
-  </data>
-  <data name="tbCompressionLevel.TabIndex" type="System.Int32, mscorlib">
-    <value>106</value>
   </data>
   <data name="TabPage4.Padding" type="System.Windows.Forms.Padding, System.Windows.Forms">
     <value>4, 4, 4, 4</value>

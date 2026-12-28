@@ -122,7 +122,6 @@ namespace Brightbits.BSH.Main
             lblIntegrityCheck = new Label();
             Label4 = new Label();
             imgFileType = new PictureBox();
-            AllesWiederherstellenToolStripMenuItem = new ToolStripMenuItem();
             ((System.ComponentModel.ISupportInitialize)SplitContainer1).BeginInit();
             SplitContainer1.Panel1.SuspendLayout();
             SplitContainer1.Panel2.SuspendLayout();
@@ -881,11 +880,6 @@ namespace Brightbits.BSH.Main
             imgFileType.TabStop = false;
             ttMain.SetToolTip(imgFileType, resources.GetString("imgFileType.ToolTip"));
             // 
-            // AllesWiederherstellenToolStripMenuItem
-            // 
-            resources.ApplyResources(AllesWiederherstellenToolStripMenuItem, "AllesWiederherstellenToolStripMenuItem");
-            AllesWiederherstellenToolStripMenuItem.Name = "AllesWiederherstellenToolStripMenuItem";
-            // 
             // frmBrowser
             // 
             resources.ApplyResources(this, "$this");
@@ -1028,7 +1022,6 @@ namespace Brightbits.BSH.Main
         internal Panel Panel2;
         internal ToolStripSeparator ToolStripMenuItem5;
         internal ToolStripMenuItem DateiOrdnerAusSicherungenLöschenToolStripMenuItem;
-        internal ToolStripMenuItem AllesWiederherstellenToolStripMenuItem;
         internal ToolStripMenuItem AllesWiederherstellenToolStripMenuItem1;
         internal ucNavigation UcNav;
         internal Panel panel4;
