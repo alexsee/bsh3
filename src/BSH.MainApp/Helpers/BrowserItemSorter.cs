@@ -36,6 +36,36 @@ public static class BrowserItemSorter
             .ToList();
     }
 
+    /// <summary>
+    /// Finds the runs of neighboring items in the listing that are in <paramref name="wanted"/>.
+    /// </summary>
+    public static IEnumerable<(int Start, int Length)> FindRanges(
+        IReadOnlyList<FileOrFolderItem> items,
+        IEnumerable<FileOrFolderItem> wanted)
+    {
+        var wantedItems = wanted.ToHashSet();
+        var length = 0;
+        for (var i = 0; i < items.Count; i++)
+        {
+            if (wantedItems.Contains(items[i]))
+            {
+                length++;
+                continue;
+            }
+
+            if (length > 0)
+            {
+                yield return (i - length, length);
+                length = 0;
+            }
+        }
+
+        if (length > 0)
+        {
+            yield return (items.Count - length, length);
+        }
+    }
+
     private static IOrderedEnumerable<FileOrFolderItem> ThenBy<TKey>(
         IOrderedEnumerable<FileOrFolderItem> items,
         Func<FileOrFolderItem, TKey> key,

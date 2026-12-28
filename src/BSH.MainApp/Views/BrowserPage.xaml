@@ -385,11 +385,11 @@
                                 x:Name="NameColumnHeader"
                                 Command="{x:Bind ViewModel.SortByCommand}"
                                 CommandParameter="{x:Bind models:BrowserSortColumn.Name}"
-                                AutomationProperties.Name="{x:Bind GetColumnHeaderName('Browser_Column_Name', models:BrowserSortColumn.Name, ViewModel.SortColumn, ViewModel.SortDescending), Mode=OneWay}"
+                                AutomationProperties.Name="{x:Bind helpers:BrowserColumnHeader.GetAccessibleName('Browser_Column_Name', models:BrowserSortColumn.Name, ViewModel.SortColumn, ViewModel.SortDescending), Mode=OneWay}"
                                 Style="{StaticResource ColumnHeaderButtonStyle}">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <TextBlock Text="{helpers:ResourceString Name=Browser_Column_Name}" Style="{ThemeResource CaptionTextBlockStyle}" />
-                                    <FontIcon FontSize="10" Glyph="{x:Bind GetSortGlyph(models:BrowserSortColumn.Name, ViewModel.SortColumn, ViewModel.SortDescending), Mode=OneWay}" />
+                                    <FontIcon FontSize="10" Glyph="{x:Bind helpers:BrowserColumnHeader.GetSortGlyph(models:BrowserSortColumn.Name, ViewModel.SortColumn, ViewModel.SortDescending), Mode=OneWay}" />
                                 </StackPanel>
                             </Button>
                             <Button
@@ -398,11 +398,11 @@
                                 Margin="-6,0,0,0"
                                 Command="{x:Bind ViewModel.SortByCommand}"
                                 CommandParameter="{x:Bind models:BrowserSortColumn.LastModified}"
-                                AutomationProperties.Name="{x:Bind GetColumnHeaderName('Browser_Column_LastModified', models:BrowserSortColumn.LastModified, ViewModel.SortColumn, ViewModel.SortDescending), Mode=OneWay}"
+                                AutomationProperties.Name="{x:Bind helpers:BrowserColumnHeader.GetAccessibleName('Browser_Column_LastModified', models:BrowserSortColumn.LastModified, ViewModel.SortColumn, ViewModel.SortDescending), Mode=OneWay}"
                                 Style="{StaticResource ColumnHeaderButtonStyle}">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <TextBlock Text="{helpers:ResourceString Name=Browser_Column_LastModified}" Style="{ThemeResource CaptionTextBlockStyle}" />
-                                    <FontIcon FontSize="10" Glyph="{x:Bind GetSortGlyph(models:BrowserSortColumn.LastModified, ViewModel.SortColumn, ViewModel.SortDescending), Mode=OneWay}" />
+                                    <FontIcon FontSize="10" Glyph="{x:Bind helpers:BrowserColumnHeader.GetSortGlyph(models:BrowserSortColumn.LastModified, ViewModel.SortColumn, ViewModel.SortDescending), Mode=OneWay}" />
                                 </StackPanel>
                             </Button>
                             <Button
@@ -412,11 +412,11 @@
                                 HorizontalContentAlignment="Right"
                                 Command="{x:Bind ViewModel.SortByCommand}"
                                 CommandParameter="{x:Bind models:BrowserSortColumn.Size}"
-                                AutomationProperties.Name="{x:Bind GetColumnHeaderName('Browser_Column_Size', models:BrowserSortColumn.Size, ViewModel.SortColumn, ViewModel.SortDescending), Mode=OneWay}"
+                                AutomationProperties.Name="{x:Bind helpers:BrowserColumnHeader.GetAccessibleName('Browser_Column_Size', models:BrowserSortColumn.Size, ViewModel.SortColumn, ViewModel.SortDescending), Mode=OneWay}"
                                 Style="{StaticResource ColumnHeaderButtonStyle}">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <TextBlock Text="{helpers:ResourceString Name=Browser_Column_Size}" Style="{ThemeResource CaptionTextBlockStyle}" />
-                                    <FontIcon FontSize="10" Glyph="{x:Bind GetSortGlyph(models:BrowserSortColumn.Size, ViewModel.SortColumn, ViewModel.SortDescending), Mode=OneWay}" />
+                                    <FontIcon FontSize="10" Glyph="{x:Bind helpers:BrowserColumnHeader.GetSortGlyph(models:BrowserSortColumn.Size, ViewModel.SortColumn, ViewModel.SortDescending), Mode=OneWay}" />
                                 </StackPanel>
                             </Button>
                         </Grid>

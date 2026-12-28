@@ -1,7 +1,6 @@
 ﻿// Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
-using System.Globalization;
 using Brightbits.BSH.Engine.Models;
 using BSH.MainApp.Helpers;
 using BSH.MainApp.Models;
@@ -92,39 +91,18 @@ public sealed partial class BrowserPage : Page
 
     private void ViewModel_ListingSorted(object? sender, IReadOnlyList<FileOrFolderItem> selectedItems)
     {
-        // The view model restores a single selected item itself.
-        if (selectedItems.Count > 1)
+        if (selectedItems.Count == 0)
         {
-            SelectItems(selectedItems.ToHashSet());
+            return;
         }
 
-        if (selectedItems.Count > 0)
-        {
-            FilesListView.ScrollIntoView(FilesListView.SelectedItem);
-        }
-    }
-
-    /// <summary>
-    /// Selects by index range, because adding thousands of items one by one is slow.
-    /// </summary>
-    private void SelectItems(HashSet<FileOrFolderItem> items)
-    {
+        // Selecting thousands of items one by one is slow, so select ranges and update the view model once.
         suppressSelectionChanged = true;
         try
         {
-            var start = -1;
-            for (var i = 0; i <= ViewModel.Items.Count; i++)
+            foreach (var (start, length) in BrowserItemSorter.FindRanges(ViewModel.Items, selectedItems))
             {
-                var isSelected = i < ViewModel.Items.Count && items.Contains(ViewModel.Items[i]);
-                if (isSelected && start < 0)
-                {
-                    start = i;
-                }
-                else if (!isSelected && start >= 0)
-                {
-                    FilesListView.SelectRange(new ItemIndexRange(start, (uint)(i - start)));
-                    start = -1;
-                }
+                FilesListView.SelectRange(new ItemIndexRange(start, (uint)length));
             }
         }
         finally
@@ -133,32 +111,7 @@ public sealed partial class BrowserPage : Page
         }
 
         UpdateSelectedItems();
-    }
-
-    private string GetSortGlyph(BrowserSortColumn column, BrowserSortColumn sortColumn, bool descending)
-    {
-        if (column != sortColumn)
-        {
-            return string.Empty;
-        }
-
-        return descending ? "\uE70D" : "\uE70E";
-    }
-
-    private string GetColumnHeaderName(
-        string labelKey,
-        BrowserSortColumn column,
-        BrowserSortColumn sortColumn,
-        bool descending)
-    {
-        var label = labelKey.GetLocalizedOrKey();
-        if (column != sortColumn)
-        {
-            return label;
-        }
-
-        var format = (descending ? "Browser_Column_SortedDescending" : "Browser_Column_SortedAscending").GetLocalizedOrKey();
-        return string.Format(CultureInfo.CurrentCulture, format, label);
+        FilesListView.ScrollIntoView(FilesListView.SelectedItem);
     }
 
     private ListViewSelectionMode GetFilesSelectionMode(bool isMultiSelectMode) =>
