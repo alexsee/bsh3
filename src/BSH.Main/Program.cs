@@ -17,7 +17,9 @@ static class Program
 {
     public const string APP_TITLE = "Backup Service Home";
 
+#pragma warning disable IDE0052 // The field keeps the mutex alive, so that a second instance can find it.
     private static System.Threading.Mutex mutex;
+#pragma warning restore IDE0052
 
     public static string CurrentVersion => Assembly.GetExecutingAssembly().GetName().Version.ToString();
 

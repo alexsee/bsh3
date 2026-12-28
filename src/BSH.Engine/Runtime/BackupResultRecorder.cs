@@ -47,8 +47,6 @@ public sealed class BackupResultRecorder
         this.clock = clock ?? (() => DateTime.Now);
     }
 
-    public LastBackupResult Load() => LastBackupResult.FromJson(configurationManager.LastBackupResult);
-
     /// <summary>
     /// Captures the state needed to tell afterwards whether the backup wrote a new version.
     /// </summary>

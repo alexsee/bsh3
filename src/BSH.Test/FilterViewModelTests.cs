@@ -5,6 +5,7 @@ using System.Linq;
 using BSH.MainApp.Models;
 using BSH.MainApp.ViewModels.Windows;
 using BSH.Test.Fakes;
+using BSH.Test.Helpers;
 using NUnit.Framework;
 
 namespace BSH.Test;
@@ -180,6 +181,17 @@ public class FilterViewModelTests
         viewModel.SaveToConfiguration();
 
         Assert.That(configuration.ExcludeFile, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void OpeningAndSaving_ChangesNoSetting([Values] bool optionsOn)
+    {
+        var configuration = ExistingSettings.Create(optionsOn: optionsOn);
+        var before = ExistingSettings.Read(configuration);
+
+        new FilterViewModel(configuration).SaveToConfiguration();
+
+        Assert.That(ExistingSettings.Read(configuration), Is.EqualTo(before));
     }
 
     [Test]
