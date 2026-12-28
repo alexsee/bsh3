@@ -16,8 +16,6 @@ public class JobService : IJobService, IDisposable
 {
     private readonly ILogger _logger = Log.ForContext<JobService>();
 
-    private readonly IBackupService backupService;
-
     private readonly IConfigurationManager configurationManager;
     private readonly IStatusService statusService;
     private readonly IPresentationService presentationService;
@@ -39,7 +37,6 @@ public class JobService : IJobService, IDisposable
         ArgumentNullException.ThrowIfNull(waitForMediaServiceFactory);
         ArgumentNullException.ThrowIfNull(storedPasswordAdapter);
 
-        this.backupService = backupService;
         this.configurationManager = configurationManager;
         this.statusService = statusService;
         this.presentationService = presentationService;

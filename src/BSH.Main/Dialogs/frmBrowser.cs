@@ -277,26 +277,21 @@ public partial class frmBrowser : IStatusReport
             path = path[..^1];
         }
 
-        var destFolder = await BackupLogic.QueryManager.GetFullRestoreFolderAsync(path, selectedVersion.Id);
-        if (destFolder == null)
-        {
-            lvFiles.EndUpdate();
-            lvFiles.Focus();
-
-            LCFiles.LoadingCircleControl.Active = false;
-            tsslblStatus.Text = Resources.DLG_BACKUPBROWSER_STATUS_NO_SOURCE_FOLDER_TEXT;
-
-            return;
-        }
-
-        UcNav.Path = path;
-        UcNav.PathLocalized = await BackupLogic.QueryManager.GetLocalizedPathAsync(path);
-        UcNav.CreateNavi(destFolder);
-
-        selectedFolder = path;
-
         try
         {
+            var destFolder = await BackupLogic.QueryManager.GetFullRestoreFolderAsync(path, selectedVersion.Id);
+            if (destFolder == null)
+            {
+                tsslblStatus.Text = Resources.DLG_BACKUPBROWSER_STATUS_NO_SOURCE_FOLDER_TEXT;
+                return;
+            }
+
+            UcNav.Path = path;
+            UcNav.PathLocalized = await BackupLogic.QueryManager.GetLocalizedPathAsync(path);
+            UcNav.CreateNavi(destFolder);
+
+            selectedFolder = path;
+
             await Task.WhenAll(CreateFolderListAsync(path), CreateFilesListAsync(path));
             tsslblStatus.Text = Resources.DLG_BACKUPBROWSER_MSG_INFO_READY;
         }
@@ -305,11 +300,13 @@ public partial class frmBrowser : IStatusReport
             this._logger.Error(ex, "Exception during backup browser file collection.");
             tsslblStatus.Text = Resources.DLG_BACKUPBROWSER_MSG_ERROR_ERROR_LOAD;
         }
+        finally
+        {
+            lvFiles.EndUpdate();
+            lvFiles.Focus();
 
-        lvFiles.EndUpdate();
-        lvFiles.Focus();
-
-        LCFiles.LoadingCircleControl.Active = false;
+            LCFiles.LoadingCircleControl.Active = false;
+        }
 
         if (lvFiles.Items.Count > 0)
         {
@@ -1244,10 +1241,15 @@ public partial class frmBrowser : IStatusReport
         }
 
         Enabled = false;
+        try
+        {
+            await BackupLogic.BackupController.DeleteBackupAsync(selectedVersion.Id, true);
+        }
+        finally
+        {
+            Enabled = true;
+        }
 
-        await BackupLogic.BackupController.DeleteBackupAsync(selectedVersion.Id, true);
-
-        Enabled = true;
         await ReloadBrowserAsync();
     }
 

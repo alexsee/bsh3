@@ -43,10 +43,10 @@ public partial class frmFilter
                 }
             }
 
-            chkFilesBigger.Checked = !string.IsNullOrEmpty(BackupLogic.ConfigurationManager.ExcludeFileBigger);
+            chkFilesBigger.Checked = MaxFileSize.TryGetMegabytes(BackupLogic.ConfigurationManager.ExcludeFileBigger, out var maxFileSize);
             if (chkFilesBigger.Checked)
             {
-                txtFilesBigger.Value = decimal.Parse(BackupLogic.ConfigurationManager.ExcludeFileBigger);
+                txtFilesBigger.Value = maxFileSize;
             }
 
             foreach (var entry in BackupLogic.ConfigurationManager.ExcludeFile.Split('|'))
@@ -98,7 +98,7 @@ public partial class frmFilter
 
         if (chkFilesBigger.Checked)
         {
-            BackupLogic.ConfigurationManager.ExcludeFileBigger = txtFilesBigger.Value.ToString();
+            BackupLogic.ConfigurationManager.ExcludeFileBigger = MaxFileSize.FromMegabytes(txtFilesBigger.Value);
         }
         else
         {
