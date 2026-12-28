@@ -83,19 +83,16 @@ public partial class StatusViewModel : ObservableObject, IStatusReport
 
     public void ReportAction(ActionType action, bool silent)
     {
-        // not used
     }
 
     public void ReportState(JobState jobState)
     {
-        // not used
     }
 
     public void ReportCanceling() => UpdateOnUiThread(() => IsCanceling = true);
 
     public void ReportSystemStatus(SystemStatus systemStatus)
     {
-        // not used
     }
 
     public void ReportFileProgress(string file) => fileProgressUpdater.Report(file);

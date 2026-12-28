@@ -105,14 +105,12 @@ static class BackupLogic
 
         try
         {
-            // init database and configuration manager
             DbClientFactory = new DbClientFactory();
             await DbClientFactory.InitializeAsync(DatabaseFile);
 
             ConfigurationManager = new ConfigurationManager(DbClientFactory);
             await ConfigurationManager.InitializeAsync();
 
-            // database migration?
             var dbMigration = new DbMigrationService(DbClientFactory, ConfigurationManager);
             await dbMigration.InitializeAsync();
             return true;
@@ -121,7 +119,6 @@ static class BackupLogic
         {
             ResetStartupServices();
 
-            // global error
             ExceptionController.HandleGlobalException(null, new System.Threading.ThreadExceptionEventArgs(ex));
             return false;
         }
@@ -132,13 +129,11 @@ static class BackupLogic
     /// </summary>
     public static async Task StartupAsync()
     {
-        // init database
         if (!await LoadDatabaseAsync())
         {
             return;
         }
 
-        // start main system
         var storageFactory = new StorageFactory(ConfigurationManager);
         QueryManager = new QueryManager(DbClientFactory, ConfigurationManager, storageFactory);
         ScheduleRepository = new ScheduleRepository(DbClientFactory);
@@ -169,33 +164,27 @@ static class BackupLogic
                 return await waitForMediaService.ExecuteAsync();
             });
 
-        // first time start?
         if (ConfigurationManager.IsConfigured == "0")
         {
-            // Status: unconfigured
             StatusController.Current.SetSystemStatus(SystemStatus.NOT_CONFIGURED);
             return;
         }
 
-        // Status: OK
         await StartSystemAsync();
     }
 
     public static async Task StartSystemAsync(bool doOn = false)
     {
-        // check system status
         var isActive = doOn || ConfigurationManager.DbStatus == "0";
         ShowStartWarning(isActive && IsFreeSpaceLow());
 
         if (isActive)
         {
-            // check battery status
             if (ConfigurationManager.DeativateAutoBackupsWhenAkku == "1")
             {
                 StartBatteryCheck();
             }
 
-            // is system activated?
             if (doOn)
             {
                 ConfigurationManager.DbStatus = "0";
@@ -203,10 +192,8 @@ static class BackupLogic
 
             StatusController.Current.SetSystemStatus(SystemStatus.ACTIVATED);
 
-            // are we running on battery mode?
             if (SystemInformation.PowerStatus.BatteryChargeStatus == BatteryChargeStatus.NoSystemBattery || SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Online || ConfigurationManager.DeativateAutoBackupsWhenAkku == "0")
             {
-                // automatic or scheduled backups
                 if (ConfigurationManager.TaskType == TaskType.Auto)
                 {
                     StartFullAutomatedSystem();
@@ -221,13 +208,11 @@ static class BackupLogic
                 StatusController.Current.SetSystemStatus(SystemStatus.PAUSED_DUE_TO_BATTERY);
             }
 
-            // check if backup is running
             if (StatusController.Current.IsTaskRunning())
             {
                 return;
             }
 
-            // remind user about last backup
             if (int.TryParse(ConfigurationManager.RemindAfterDays, out var remindAfterDays))
             {
                 var lastBackup = await QueryManager.GetLastBackupAsync();
@@ -376,7 +361,6 @@ static class BackupLogic
             return;
         }
 
-        // observe battery status
         if (SystemInformation.PowerStatus.BatteryChargeStatus != BatteryChargeStatus.NoSystemBattery)
         {
             LastBatteryStatus = SystemInformation.PowerStatus.PowerLineStatus;
@@ -392,7 +376,6 @@ static class BackupLogic
             return;
         }
 
-        // stop battery status observation
         SystemEvents.PowerModeChanged -= PowerChanged;
         BatteryStatusUnderCheck = false;
     }
@@ -409,7 +392,6 @@ static class BackupLogic
         {
             LastBatteryStatus = SystemInformation.PowerStatus.PowerLineStatus;
 
-            // check status
             if (SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Online)
             {
                 await StartSystemAsync();
@@ -430,7 +412,6 @@ static class BackupLogic
     {
         Log.Information("Service for \"Full automatic backup\" is started.");
 
-        // start scheduler
         schedulerService = schedulerAdapterFactory.Create();
         schedulerService.Start();
         schedulerService.ScheduleAutoBackup(RunAutoBackup);
@@ -455,15 +436,12 @@ static class BackupLogic
     {
         Log.Information("Automatic backup is scheduled and will be performed now.");
 
-        // stop automatic backup when device ready
         StopDoBackupWhenDriveIsAvailable();
 
-        // lower process priority
         Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.BelowNormal;
 
         try
         {
-            // run backup
             var result = await CreateScheduledBackupRunner().RunAsync(
                 deferDiskSpaceError => BackupController.CreateBackupAsync("Automatisches Backup", "", false, deferDiskSpaceError: deferDiskSpaceError),
                 ScheduleSettingsService.LoadAutomaticPolicy);
@@ -527,10 +505,8 @@ static class BackupLogic
     {
         Log.Information("Scheduled backup is planned and will be performed now.");
 
-        // Automatisches nachholen abbrechen
         StopDoBackupWhenDriveIsAvailable();
 
-        // Priorität heruntersetzen
         Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.BelowNormal;
 
         try
@@ -541,7 +517,6 @@ static class BackupLogic
                 : null;
             var FullBackup = schedulePolicy.ShouldPerformFullBackup(lastFullBackup?.CreationDate, DateTime.Now);
 
-            // Backup durchführen
             var result = await CreateScheduledBackupRunner().RunAsync(
                 deferDiskSpaceError => BackupController.CreateBackupAsync(Resources.BACKUP_TITLE_AUTOMATIC, "", false, FullBackup, deferDiskSpaceError: deferDiskSpaceError),
                 ScheduleSettingsService.LoadPolicy);
@@ -615,13 +590,11 @@ static class BackupLogic
 
     public static async Task CommandAutoDelete()
     {
-        // check device
         if (!await BackupService.CheckMedia())
         {
             return;
         }
 
-        // delete old versions
         await CreateScheduledBackupRunner().RemoveOldBackupsAsync(ScheduleSettingsService.LoadAutomaticPolicy());
     }
 

@@ -120,7 +120,6 @@ public class StatusController
         JobState = jobState;
         NotifyObservers(x => x.ReportState(jobState));
 
-        // finished successfully
         if (jobState == JobState.FINISHED && lastActionType == ActionType.Backup && BackupLogic.ConfigurationManager.InfoBackupDone == "1")
         {
             NotificationController.Current.ShowIconBalloon(5000, Resources.INFO_BACKUP_SUCCESSFUL_TITLE, Resources.INFO_BACKUP_SUCCESSFUL_TEXT, ToolTipIcon.Info);
@@ -185,14 +184,12 @@ public class StatusController
 
         dlgFilesOverwrite.picIco2.Image = dlgFilesOverwrite.picIco1.Image;
 
-        // cancel
         if (dlgFilesOverwrite.ShowDialog() == DialogResult.Cancel)
         {
             BackupLogic.BackupController.Cancel();
             return RequestOverwriteResult.NoOverwrite;
         }
 
-        // overwrite
         if (dlgFilesOverwrite.DialogResult == DialogResult.OK)
         {
             if (dlgFilesOverwrite.chkAllConflicts.Checked)
@@ -204,7 +201,6 @@ public class StatusController
             return RequestOverwriteResult.Overwrite;
         }
 
-        // ignore
         if (dlgFilesOverwrite.DialogResult == DialogResult.Ignore)
         {
             if (dlgFilesOverwrite.chkAllConflicts.Checked)
@@ -298,7 +294,6 @@ public class StatusController
 
         foreach (var entry in entries)
         {
-            // show inner exception if file not processed exception
             var exception = entry.Exception is FileNotProcessedException { InnerException: { } innerException }
                 ? innerException
                 : entry.Exception;

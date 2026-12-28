@@ -22,9 +22,6 @@ using NUnit.Framework;
 
 namespace BSH.Test;
 
-/// <summary>
-/// Covers the hardened <see cref="Job"/> observer and storage-version paths.
-/// </summary>
 public class JobTests
 {
     [Test]

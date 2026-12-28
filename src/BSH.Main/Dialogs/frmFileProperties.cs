@@ -60,10 +60,8 @@ public partial class frmFileProperties
 
     private async void cmdRestore_Click(object sender, EventArgs e)
     {
-        // Zielverzeichnis
         var destination = "";
 
-        // Rechte Maustaste?
         if ((ModifierKeys & Keys.Control) == Keys.Control)
         {
             using var dlgFolderBrowser = new FolderBrowserDialog();

@@ -15,8 +15,5 @@ public interface IStoredPasswordAdapter
     /// </summary>
     Task<string> GetPasswordAsync();
 
-    /// <summary>
-    /// Persists the provided password for later use.
-    /// </summary>
     Task StorePasswordAsync(string password);
 }

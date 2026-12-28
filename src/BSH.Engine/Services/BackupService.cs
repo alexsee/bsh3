@@ -92,7 +92,6 @@ public class BackupService : IBackupService
         {
             using var storage = storageFactory.GetCurrentStorageProvider();
 
-            // have we checked before?
             // A successful read-only check says nothing about write access.
             var cachedResultApplies = useRecentResult && lastMediaCheckResult && (lastMediaCheckRequiredWriteAccess || !requireWriteAccess);
             if (cachedResultApplies && storage.Kind != StorageProviderKind.Ftp && clock().Subtract(lastMediaCheckDate).TotalSeconds < 30)
@@ -114,9 +113,6 @@ public class BackupService : IBackupService
         }
     }
 
-    /// <summary>
-    /// Sets the current password.
-    /// </summary>
     public void SetPassword(string password)
     {
         this.password = password;
@@ -337,9 +333,6 @@ public class BackupService : IBackupService
         }
     }
 
-    /// <summary>
-    /// Starts a backup job with the given parameters.
-    /// </summary>
     public Task StartBackup(
         string title,
         string description,
@@ -372,9 +365,6 @@ public class BackupService : IBackupService
         return StartJob(jobReport, ActionType.Backup, CreateJob, backupJob => backupJob.BackupAsync(cancellationToken), cancellationToken, silent, requirePassword: true);
     }
 
-    /// <summary>
-    /// Starts a restore job with the given parameters.
-    /// </summary>
     public Task StartRestore(
         string version,
         string file,
@@ -402,9 +392,6 @@ public class BackupService : IBackupService
         return StartJob(jobReport, ActionType.Restore, CreateJob, restoreJob => restoreJob.RestoreAsync(cancellationToken), cancellationToken, silent, requirePassword: true);
     }
 
-    /// <summary>
-    /// Starts a deletion job for the given version.
-    /// </summary>
     public Task StartDelete(
         string version,
         IJobReport jobReport,
@@ -426,7 +413,6 @@ public class BackupService : IBackupService
     }
 
     /// <summary>
-    /// Starts a new single deletion job given the file or path filter.
     /// When <paramref name="versionIds"/> is provided, only those backup versions are targeted.
     /// </summary>
     public Task StartDeleteSingle(
@@ -447,9 +433,6 @@ public class BackupService : IBackupService
         return StartJob(jobReport, ActionType.Delete, CreateJob, deleteJob => deleteJob.DeleteSingleAsync(fileFilter, pathFilter, versionIds, cancellationToken), cancellationToken, silent);
     }
 
-    /// <summary>
-    /// Starts a new edit job.
-    /// </summary>
     public Task StartEdit(
         IJobReport jobReport,
         CancellationToken cancellationToken,
@@ -567,17 +550,11 @@ public class BackupService : IBackupService
         }
     }
 
-    /// <summary>
-    /// Sets the stable state of a backup.
-    /// </summary>
     public async Task SetStableAsync(string version, bool stable)
     {
         await backupMutationRepository.SetVersionStableAsync(version, stable);
     }
 
-    /// <summary>
-    /// Edits the details of a version.
-    /// </summary>
     public async Task UpdateVersionAsync(string version, VersionDetails versionDetails)
     {
         ArgumentNullException.ThrowIfNull(versionDetails);

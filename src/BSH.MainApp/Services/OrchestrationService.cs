@@ -38,7 +38,6 @@ public class OrchestrationService : IOrchestrationService
 
     public async Task InitializeAsync()
     {
-        // check if database is configured
         if (configurationManager.IsConfigured == "0")
         {
             return;
@@ -53,9 +52,6 @@ public class OrchestrationService : IOrchestrationService
 
         if (turnOn || configurationManager.DbStatus == "0")
         {
-            // start system
-
-            // is system turned on?
             if (turnOn)
             {
                 configurationManager.DbStatus = "0";
@@ -63,10 +59,8 @@ public class OrchestrationService : IOrchestrationService
 
             await ApplyAutomationPolicyAsync(stopFirst: false);
 
-            // check free space
             CheckFreeDiskSpaceNotification();
 
-            // check if backup is running
             if (statusService.IsTaskRunning())
             {
                 return;
@@ -90,14 +84,12 @@ public class OrchestrationService : IOrchestrationService
         // interrupt a running job first so it does not keep working while the system reports stopped
         jobService.Interrupt();
 
-        // stop all services
         scheduledBackupService.Stop();
         if (turnOff)
         {
             StopPowerStatusMonitoring();
         }
 
-        // set status to deactivated
         statusService.SetSystemStatus(SystemStatus.DEACTIVATED);
     }
 

@@ -213,7 +213,6 @@ public partial class App : Application
         // Create the hidden window on the UI thread before background services use its dispatcher.
         _ = MainWindow;
 
-        // start application
         App.GetService<IStatusService>().Initialize();
 
         await App.GetService<IOrchestrationService>().InitializeAsync();
