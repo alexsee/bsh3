@@ -385,12 +385,7 @@ public class QueryManager : IQueryManager
 
         return new FileDetails
         {
-            Name = file.FileName,
             RestorePath = await GetFullRestoreFilePathAsync(file.FileName, file.FilePath, version),
-            Type = GetFileTypeDisplayName(file.FileType),
-            Size = file.FileSize,
-            Created = file.FileDateCreated,
-            Modified = file.FileDateModified,
             AvailableVersions = await GetAvailableFileVersionsAsync(file.FileName, file.FilePath)
         };
     }
@@ -541,18 +536,6 @@ public class QueryManager : IQueryManager
         return versions;
     }
 
-    private static string GetFileTypeDisplayName(string fileType)
-    {
-        return fileType.ToFileTypeKind() switch
-        {
-            FileTypeKind.RegularCopy => "Regular copy",
-            FileTypeKind.Compressed or FileTypeKind.StoredCompressed => "Compressed",
-            FileTypeKind.StoredCopy => "Stored copy",
-            FileTypeKind.StoredEncrypted or FileTypeKind.Encrypted => "Encrypted",
-            _ => "Unknown"
-        };
-    }
-
     /// <summary>
     /// Returns a local file path if the file is directly accessible, otherwise null.
     /// </summary>
@@ -653,25 +636,6 @@ public class QueryManager : IQueryManager
         }
 
         return (localFilePath, true);
-    }
-
-    /// <summary>
-    /// Returns true if the given backup stored a new or modified file anywhere below the given path.
-    /// The path is matched literally as a case-insensitive prefix.
-    /// </summary>
-    public async Task<bool> HasChangesOrNewAsync(string path, string versionId)
-    {
-        using var dbClient = dbClientFactory.CreateDbClient();
-        var parameters = new (string, object)[]
-        {
-            ("versionId", versionId),
-            ("folderPrefix", path)
-        };
-        var result = await dbClient.ExecuteScalarAsync(
-            CommandType.Text,
-            "SELECT COUNT(1) FROM fileversiontable, filetable WHERE filetable.fileID = fileversiontable.fileID AND filePackage = @versionId AND " + DeleteContentFilter.MatchDirectoryPrefix("filetable.filePath"),
-            parameters);
-        return Convert.ToInt32(result) > 0;
     }
 
     /// <summary>

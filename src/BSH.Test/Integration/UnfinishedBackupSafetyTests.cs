@@ -210,12 +210,13 @@ public class UnfinishedBackupSafetyTests
     public async Task ContinuedBackup_ShowsItsNewFiles()
     {
         await BackupAsync();
-        Write("d.txt", "new file");
+        Directory.CreateDirectory(Path.Combine(sourceDir, "sub"));
+        Write(Path.Combine("sub", "d.txt"), "new file");
         await InterruptAsync(4);
         await BackupAsync();
 
         var version = await context.QueryManager.GetLastBackupAsync();
-        Assert.That(await context.QueryManager.HasChangesOrNewAsync(@"\source\", version.Id), Is.True);
+        Assert.That(await context.QueryManager.GetChangedChildFoldersAsync(version.Id, @"\source\"), Is.EquivalentTo(new[] { "sub" }));
     }
 
     [Test]
