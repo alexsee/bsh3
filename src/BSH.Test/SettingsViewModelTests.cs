@@ -629,6 +629,35 @@ public class SettingsViewModelTests
         Assert.That(configuration.RemindSpace, Is.EqualTo("-1"));
     }
 
+    [TestCase("Q:\\Photos\0", "Settings_Sources_InvalidPath")]
+    [TestCase("Q:\\", "Settings_Sources_DriveRootRisky")]
+    [TestCase("Q:\\Elsewhere\\documents", "Settings_Sources_SameName")]
+    public void AddingAnUnsuitableSourceFolderShowsWhyAndKeepsTheSources(string folder, string messageKey)
+    {
+        var configuration = new FakeConfigurationManager { SourceFolder = @"C:\Documents" };
+        var harness = CreateHarness(configuration);
+        harness.ViewModel.OnNavigatedTo(null);
+
+        Assert.That(harness.ViewModel.TryAddSourceFolderPath(folder), Is.False);
+
+        Assert.That(harness.ViewModel.SourceValidationErrorMessage, Is.EqualTo(messageKey.GetLocalizedOrKey()));
+        Assert.That(configuration.SourceFolder, Is.EqualTo(@"C:\Documents"));
+    }
+
+    [Test]
+    public void AddingASourceFolderSavesItAndClearsTheMessage()
+    {
+        var configuration = new FakeConfigurationManager { SourceFolder = @"C:\Documents" };
+        var harness = CreateHarness(configuration);
+        harness.ViewModel.OnNavigatedTo(null);
+        harness.ViewModel.TryAddSourceFolderPath(@"Q:\");
+
+        Assert.That(harness.ViewModel.TryAddSourceFolderPath(@"Q:\Photos\"), Is.True);
+
+        Assert.That(harness.ViewModel.SourceValidationErrorMessage, Is.Null);
+        Assert.That(configuration.SourceFolder, Is.EqualTo(@"C:\Documents|Q:\Photos"));
+    }
+
     [TestCase(TaskType.Auto, TaskType.Manual)]
     [TestCase(TaskType.Schedule, TaskType.Manual)]
     [TestCase(TaskType.Manual, TaskType.Auto)]
