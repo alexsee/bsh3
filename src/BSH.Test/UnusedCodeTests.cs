@@ -38,7 +38,7 @@ public class UnusedCodeTests
         Assert.That(unused, Does.Not.Contain("BSH.Test.Helpers.UnusedMethodFinder.Find"));
     }
 
-    private static void NeverCalled()
+    internal static void NeverCalled()
     {
     }
 }
