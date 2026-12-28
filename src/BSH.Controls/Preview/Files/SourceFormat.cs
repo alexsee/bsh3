@@ -20,10 +20,9 @@
  */
 #endregion
 
-// Altered for Backup Service Home: removed the unused private sub-code mode.
+// Altered for Backup Service Home: removed the unused private sub-code mode,
+// line numbers, alternating line background and configurable tab width.
 
-using System;
-using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -34,43 +33,7 @@ namespace Manoli.Utils.CSharpFormat
     /// </summary>
     public abstract class SourceFormat
     {
-        protected SourceFormat()
-        {
-            TabSpaces = 4;
-            LineNumbers = false;
-            Alternate = false;
-        }
-
-        /// <summary>
-        /// Gets or sets the tabs width.
-        /// </summary>
-        /// <value>The number of space characters to substitute for tab 
-        /// characters. The default is <b>4</b>, unless overridden is a 
-        /// derived class.</value>
-        public byte TabSpaces
-        {
-            get; set;
-        }
-
-        /// <summary>
-        /// Enables or disables line numbers in output.
-        /// </summary>
-        /// <value>When <b>true</b>, line numbers are generated. 
-        /// The default is <b>false</b>.</value>
-        public bool LineNumbers
-        {
-            get; set;
-        }
-
-        /// <summary>
-        /// Enables or disables alternating line background.
-        /// </summary>
-        /// <value>When <b>true</b>, lines background is alternated. 
-        /// The default is <b>false</b>.</value>
-        public bool Alternate
-        {
-            get; set;
-        }
+        private const int TabSpaces = 4;
 
         /// <summary>
         /// Transforms a source code string to HTML 4.01.
@@ -78,7 +41,20 @@ namespace Manoli.Utils.CSharpFormat
         /// <returns>A string containing the HTML formatted code.</returns>
         public string FormatCode(string source)
         {
-            return FormatCode(source, LineNumbers, Alternate);
+            //replace special characters
+            StringBuilder sb = new(source);
+
+            sb.Replace("&", "&amp;");
+            sb.Replace("<", "&lt;");
+            sb.Replace(">", "&gt;");
+            sb.Replace("\t", new string(' ', TabSpaces));
+
+            //color the code
+            source = CodeRegex.Replace(sb.ToString(), new MatchEvaluator(this.MatchEval));
+
+            //have to use a <pre> because IE below ver 6 does not understand
+            //the "white-space: pre" CSS value
+            return "<pre class=\"csharpcode\">\n" + source + "</pre>";
         }
 
         /// <summary>
@@ -97,78 +73,5 @@ namespace Manoli.Utils.CSharpFormat
         /// single regular expression match.</param>
         /// <returns>A string containing the HTML code fragment.</returns>
         protected abstract string MatchEval(Match match);
-
-        private string FormatCode(string source, bool lineNumbers,
-            bool alternate)
-        {
-            //replace special characters
-            StringBuilder sb = new(source);
-
-            sb.Replace("&", "&amp;");
-            sb.Replace("<", "&lt;");
-            sb.Replace(">", "&gt;");
-            sb.Replace("\t", string.Empty.PadRight(TabSpaces));
-
-            //color the code
-            source = CodeRegex.Replace(sb.ToString(), new MatchEvaluator(this.MatchEval));
-
-            sb = new StringBuilder();
-
-            if (lineNumbers || alternate) //we have to process the code line by line
-            {
-                sb.Append("<div class=\"csharpcode\">\n");
-
-                StringReader reader = new(source);
-                int i = 0;
-                string spaces = "    ";
-                int order;
-                string line;
-                while ((line = reader.ReadLine()) != null)
-                {
-                    i++;
-                    if (alternate && ((i % 2) == 1))
-                    {
-                        sb.Append("<pre class=\"alt\">");
-                    }
-                    else
-                    {
-                        sb.Append("<pre>");
-                    }
-
-                    if (lineNumbers)
-                    {
-                        order = (int)Math.Log10(i);
-                        sb.Append("<span class=\"lnum\">"
-                            + spaces[..(3 - order)] + i.ToString()
-                            + ":  </span>");
-                    }
-
-                    if (line.Length == 0)
-                    {
-                        sb.Append("&nbsp;");
-                    }
-                    else
-                    {
-                        sb.Append(line);
-                    }
-
-                    sb.Append("</pre>\n");
-                }
-                reader.Close();
-                sb.Append("</div>");
-            }
-            else
-            {
-                //have to use a <pre> because IE below ver 6 does not understand 
-                //the "white-space: pre" CSS value
-                sb.Append("<pre class=\"csharpcode\">\n");
-
-                sb.Append(source);
-                sb.Append("</pre>");
-            }
-
-            return sb.ToString();
-        }
-
     }
 }

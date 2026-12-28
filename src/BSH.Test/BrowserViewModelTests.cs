@@ -1261,27 +1261,6 @@ public class BrowserViewModelTests
         }
     }
 
-    private sealed class MemoryLocalSettingsService : ILocalSettingsService
-    {
-        private readonly Dictionary<string, object?> settings = [];
-
-        public Task<T?> ReadSettingAsync<T>(string key)
-        {
-            if (!settings.TryGetValue(key, out var value))
-            {
-                return Task.FromResult(default(T));
-            }
-
-            return Task.FromResult((T?)value);
-        }
-
-        public Task SaveSettingAsync<T>(string key, T value)
-        {
-            settings[key] = value;
-            return Task.CompletedTask;
-        }
-    }
-
     private sealed class FailingBrowserViewPreferencesService : IBrowserViewPreferencesService
     {
         public Task<bool> GetInfoPaneVisibleAsync() => throw new InvalidOperationException("settings unavailable");

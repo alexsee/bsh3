@@ -3,14 +3,11 @@
 
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Threading;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
-using Brightbits.BSH.Engine.Runtime.Ports;
-using BSH.MainApp.Contracts;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Models;
 using BSH.MainApp.Services;
@@ -401,7 +398,7 @@ public class WinUiOrchestrationParityTests
             new TestStatusService(),
             new FakePresentationService(),
             new CompletionActionService(),
-            new TestStoredPasswordAdapter(),
+            new FakeStoredPasswordAdapter(),
             () => waitForMediaService);
 
         var result = await jobService.CheckMediaAsync(ActionType.Backup, silent);
@@ -451,7 +448,7 @@ public class WinUiOrchestrationParityTests
             new TestStatusService(),
             new FakePresentationService(),
             new CompletionActionService(),
-            new TestStoredPasswordAdapter(),
+            new FakeStoredPasswordAdapter(),
             () => waitForMediaService);
 
         await jobService.CheckMediaAsync(action);
@@ -469,7 +466,7 @@ public class WinUiOrchestrationParityTests
             new TestStatusService(),
             new FakePresentationService(),
             new CompletionActionService(),
-            new TestStoredPasswordAdapter(),
+            new FakeStoredPasswordAdapter(),
             () => new TestWaitForMediaService());
 
         await jobService.CreateBackupAsync("Title", "First line\rSecond line", statusDialog: false);
@@ -611,38 +608,9 @@ public class WinUiOrchestrationParityTests
         Assert.That(PowerStatusService.DetermineIsRunningOnBattery(batteryStatus, powerSupplyStatus), Is.EqualTo(expected));
     }
 
-    private sealed class TestStatusService : IStatusService
+    private sealed class TestStatusService : FakeStatusService
     {
-        public JobState JobState { get; set; }
-        public RequestOverwriteResult LastFileOverwriteChoice => RequestOverwriteResult.None;
-        public string LastFileProgress { get; set; } = "";
-        public Collection<FileExceptionEntry> LastFilesException { get; set; } = new();
-        public int LastProgressCurrent { get; set; }
-        public int LastProgressTotal { get; set; }
-        public string LastStatusText { get; set; } = "";
-        public string LastStatusTitle { get; set; } = "";
-        public SystemStatus SystemStatus { get; set; }
-
-        public void AddObserver(IStatusReport jobReport, bool triggerLastState = false) { }
-        public bool IsCanceling { get; set; }
-        public void ReportCanceling() => IsCanceling = true;
-        public bool IsTaskRunning() => JobState == JobState.RUNNING;
-        public void RemoveObserver(IStatusReport jobReport) { }
-        public void ReportAction(ActionType action, bool silent) { }
-        public void ReportExceptions(Collection<FileExceptionEntry> files, bool silent) { }
-        public void ReportFileProgress(string file) { }
-        public void ReportProgress(int total, int current) { }
-        public void ReportState(JobState jobState) => JobState = jobState;
-        public void ReportStatus(string title, string text) { }
-        public Task<RequestOverwriteResult> RequestOverwrite(FileTableRow localFile, FileTableRow remoteFile) => Task.FromResult(RequestOverwriteResult.None);
-        public void ReportInsufficientDiskSpace(long requiredBytes) { }
-        public Task RequestShowErrorInsufficientDiskSpaceAsync() => Task.CompletedTask;
-        public void SetSystemStatus(SystemStatus status) => SystemStatus = status;
-        public bool HasUnseenErrors => false;
-        public event EventHandler? UnseenErrorsChanged { add { } remove { } }
-        public Task ShowErrorsAsync() => Task.CompletedTask;
-        public void MarkErrorsAsSeen() { }
-        public void Initialize() { }
+        public override bool IsTaskRunning() => JobState == JobState.RUNNING;
     }
 
     private sealed class TestScheduledBackupService : IScheduledBackupService
@@ -717,19 +685,8 @@ public class WinUiOrchestrationParityTests
     private sealed class TestQueryManager : FakeQueryManager
     {
         public VersionDetails? LastBackup { get; set; }
-        public List<VersionDetails> Versions { get; set; } = new();
 
-        public override Task<string> GetBackVersionWhereFileAsync(string startVersion, string searchString) => Task.FromResult("");
-        public override Task<string> GetBackVersionWhereFilesInFolderAsync(string startVersion, string path) => Task.FromResult("");
-        public override string GetFileNameFromDrive(FileTableRow file) => "";
-        public override Task<(string, bool)> GetFileNameFromDriveAsync(int versionId, string fileName, string filePath, string password) => Task.FromResult(("", false));
-        public override Task<FileDetails> GetFileDetailsAsync(string version, string fileName, string filePath) => Task.FromResult(new FileDetails());
-        public override Task<string> GetFullRestoreFolderAsync(string folder, string version) => Task.FromResult("");
         public override Task<VersionDetails> GetLastBackupAsync() => Task.FromResult(LastBackup);
-        public override Task<string> GetNextVersionWhereFileAsync(string startVersion, string searchString) => Task.FromResult("");
-        public override Task<string> GetNextVersionWhereFilesInFolderAsync(string startVersion, string path) => Task.FromResult("");
-        public override Task<int> GetNumberOfVersionsAsync() => Task.FromResult(Versions.Count);
-        public override List<VersionDetails> GetVersions(bool desc = true) => Versions;
     }
 
     private sealed class TestWaitForMediaService : IWaitForMediaService
@@ -744,12 +701,6 @@ public class WinUiOrchestrationParityTests
             CancellationTokenSource = cancellationTokenSource;
             return Task.FromResult(Result);
         }
-    }
-
-    private sealed class TestStoredPasswordAdapter : IStoredPasswordAdapter
-    {
-        public Task<string> GetPasswordAsync() => Task.FromResult("");
-        public Task StorePasswordAsync(string password) => Task.CompletedTask;
     }
 
     private sealed class TestBackupService : FakeBackupService

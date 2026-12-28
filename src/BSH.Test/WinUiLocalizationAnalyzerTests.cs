@@ -3,13 +3,11 @@
 
 using System;
 using System.Collections.Immutable;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Brightbits.BSH.Analyzers;
+using BSH.Test.Helpers;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.Diagnostics;
 using NUnit.Framework;
 
 namespace BSH.Test;
@@ -93,28 +91,11 @@ public class WinUiLocalizationAnalyzerTests
         Assert.That(diagnostics, Is.Empty);
     }
 
-    private static async Task<ImmutableArray<Diagnostic>> AnalyzeAsync(string source)
-    {
-        var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES"))
-            .Split(Path.PathSeparator)
-            .Where(path =>
-            {
-                var fileName = Path.GetFileName(path);
-                return !fileName.StartsWith("CommunityToolkit.", StringComparison.OrdinalIgnoreCase) &&
-                       !fileName.StartsWith("BSH.", StringComparison.OrdinalIgnoreCase);
-            })
-            .Select(path => MetadataReference.CreateFromFile(path));
-        var compilation = CSharpCompilation.Create(
+    private static Task<ImmutableArray<Diagnostic>> AnalyzeAsync(string source) =>
+        AnalyzerRunner.RunAsync(
+            new WinUiLocalizationAnalyzer(),
             "BSH.MainApp",
-            new[] { CSharpSyntaxTree.ParseText(SharedStubs), CSharpSyntaxTree.ParseText(source) },
-            references,
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-
-        Assert.That(compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error), Is.Empty,
-            "Each fixture must compile, so a compiler error cannot masquerade as enforcement.");
-
-        return await compilation
-            .WithAnalyzers(ImmutableArray.Create<DiagnosticAnalyzer>(new WinUiLocalizationAnalyzer()))
-            .GetAnalyzerDiagnosticsAsync();
-    }
+            fileName => !fileName.StartsWith("CommunityToolkit.", StringComparison.OrdinalIgnoreCase) &&
+                        !fileName.StartsWith("BSH.", StringComparison.OrdinalIgnoreCase),
+            SharedStubs, source);
 }

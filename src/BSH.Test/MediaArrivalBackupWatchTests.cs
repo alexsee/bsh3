@@ -303,25 +303,4 @@ public class MediaArrivalBackupWatchTests
             return watcher;
         }
     }
-
-    private sealed class FakeMediaWatcher : IMediaWatcher
-    {
-        private EventHandler<string> deviceAdded;
-
-        public event EventHandler<string> DeviceAdded
-        {
-            add => deviceAdded += value;
-            remove => deviceAdded -= value;
-        }
-
-        public int StartWatchingCount { get; private set; }
-        public int StopWatchingCount { get; private set; }
-        public int DeviceAddedSubscriberCount => deviceAdded?.GetInvocationList().Length ?? 0;
-
-        public void StartWatching() => StartWatchingCount++;
-
-        public void StopWatching() => StopWatchingCount++;
-
-        public void Arrive(string driveLetter) => deviceAdded?.Invoke(this, driveLetter);
-    }
 }
