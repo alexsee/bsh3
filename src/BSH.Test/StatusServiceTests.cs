@@ -348,7 +348,6 @@ public class StatusServiceTests
 
         public void Initialize() { }
         public void Activate(string? arguments) { }
-        public void Unregister() { }
         public bool Show(string payload)
         {
             Payloads.Add(payload);

@@ -117,7 +117,7 @@ public class ActivationServiceTests
         public string? NotificationArgument { get; private set; }
         public SetupRouting SetupRouting { get; }
         public ActivationService Activation { get; }
-        public Frame? Frame { get; set; }
+        public Frame? Frame { get; }
 
         public TestShell(string configured)
         {
@@ -146,6 +146,5 @@ public class ActivationServiceTests
 
         public void Initialize() => throw new NotSupportedException();
         public bool Show(string payload) => throw new NotSupportedException();
-        public void Unregister() => throw new NotSupportedException();
     }
 }

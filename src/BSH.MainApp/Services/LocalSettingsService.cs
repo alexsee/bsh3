@@ -4,11 +4,10 @@
 using System.Text.Json;
 
 using BSH.MainApp.Contracts.Services;
-using BSH.MainApp.Core.Contracts.Services;
+using BSH.MainApp.Core.Services;
 using BSH.MainApp.Models;
 
 using Microsoft.Extensions.Options;
-using Windows.Storage;
 
 namespace BSH.MainApp.Services;
 
@@ -17,7 +16,7 @@ public class LocalSettingsService : ILocalSettingsService
     private const string _defaultApplicationDataFolder = "BSH.MainApp/ApplicationData";
     private const string _defaultLocalSettingsFile = "LocalSettings.json";
 
-    private readonly IFileService _fileService;
+    private readonly FileService _fileService;
     private readonly LocalSettingsOptions _options;
 
     private readonly string _localApplicationData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
@@ -28,7 +27,7 @@ public class LocalSettingsService : ILocalSettingsService
 
     private bool _isInitialized;
 
-    public LocalSettingsService(IFileService fileService, IOptions<LocalSettingsOptions> options)
+    public LocalSettingsService(FileService fileService, IOptions<LocalSettingsOptions> options)
     {
         _fileService = fileService;
         _options = options.Value;
@@ -51,21 +50,11 @@ public class LocalSettingsService : ILocalSettingsService
 
     public async Task<T?> ReadSettingAsync<T>(string key)
     {
-        if (RuntimeHelper.IsMSIX)
-        {
-            if (ApplicationData.Current.LocalSettings.Values.TryGetValue(key, out var obj))
-            {
-                return JsonSerializer.Deserialize<T>((string)obj);
-            }
-        }
-        else
-        {
-            await InitializeAsync();
+        await InitializeAsync();
 
-            if (_settings != null && _settings.TryGetValue(key, out var obj))
-            {
-                return JsonSerializer.Deserialize<T>((string)obj);
-            }
+        if (_settings != null && _settings.TryGetValue(key, out var obj))
+        {
+            return JsonSerializer.Deserialize<T>(obj);
         }
 
         return default;
@@ -73,17 +62,10 @@ public class LocalSettingsService : ILocalSettingsService
 
     public async Task SaveSettingAsync<T>(string key, T value)
     {
-        if (RuntimeHelper.IsMSIX)
-        {
-            ApplicationData.Current.LocalSettings.Values[key] = JsonSerializer.Serialize(value);
-        }
-        else
-        {
-            await InitializeAsync();
+        await InitializeAsync();
 
-            _settings[key] = JsonSerializer.Serialize(value);
+        _settings[key] = JsonSerializer.Serialize(value);
 
-            await Task.Run(() => _fileService.Save(_applicationDataFolder, _localsettingsFile, _settings));
-        }
+        await Task.Run(() => _fileService.Save(_applicationDataFolder, _localsettingsFile, _settings));
     }
 }

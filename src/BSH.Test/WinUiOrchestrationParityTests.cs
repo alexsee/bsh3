@@ -711,7 +711,6 @@ public class WinUiOrchestrationParityTests
             Payloads.Add(payload);
             return true;
         }
-        public void Unregister() { }
     }
 
     private sealed class TestQueryManager : FakeQueryManager

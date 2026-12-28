@@ -701,7 +701,6 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         this.configurationManager.ShowWaitOnMediaAutoBackups = newValue ? "1" : "0";
     }
 
-    [RelayCommand]
     public async Task ChangeModeTypeAsync(ModeType newValue)
     {
         var oldValue = ModeType;

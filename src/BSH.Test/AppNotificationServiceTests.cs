@@ -103,7 +103,6 @@ public class AppNotificationServiceTests
         public Frame Frame
         {
             get;
-            set;
         }
 
         public bool NavigateTo(string pageKey, object parameter = null, bool clearNavigation = false)

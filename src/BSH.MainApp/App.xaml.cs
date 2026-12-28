@@ -18,14 +18,12 @@ using Brightbits.BSH.Engine.Services;
 using Brightbits.BSH.Engine.Services.FileCollector;
 using Brightbits.BSH.Engine.Storage;
 using BSH.MainApp.Contracts.Services;
-using BSH.MainApp.Core.Contracts.Services;
 using BSH.MainApp.Core.Services;
 using BSH.MainApp.Models;
 using BSH.MainApp.Notifications;
 using BSH.MainApp.Services;
 using BSH.MainApp.ViewModels;
 using BSH.MainApp.ViewModels.Windows;
-using BSH.MainApp.Views;
 using BSH.Service.Shared;
 using H.NotifyIcon;
 using Microsoft.Extensions.DependencyInjection;
@@ -407,7 +405,7 @@ public partial class App : Application
             services.AddSingleton<ILocalSettingsService, LocalSettingsService>();
 
             // Core Services
-            services.AddSingleton<IFileService, FileService>();
+            services.AddSingleton<FileService>();
             services.AddSingleton<IStatusService, StatusService>();
             services.AddSingleton<IBrowserFavoritesService, BrowserFavoritesService>();
             services.AddSingleton<IBrowserViewPreferencesService, BrowserViewPreferencesService>();
@@ -452,15 +450,11 @@ public partial class App : Application
 
             services.AddSingleton<DispatcherQueue>((x) => DispatcherQueue.GetForCurrentThread());
 
-            // Views and ViewModels
+            // ViewModels
             services.AddTransient<BrowserViewModel>();
-            services.AddTransient<BrowserPage>();
             services.AddTransient<MainViewModel>();
-            services.AddTransient<MainPage>();
             services.AddTransient<SettingsViewModel>();
-            services.AddTransient<SettingsPage>();
             services.AddTransient<SetupViewModel>();
-            services.AddTransient<SetupPage>();
 
             services.AddTransient<NewBackupViewModel>();
             services.AddTransient<FilterViewModel>();
