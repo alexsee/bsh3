@@ -96,34 +96,12 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
             return false;
         }
 
-        if (!PathRules.TryNormalizeFolderPath(folderPath, out var fullPath))
+        if (!SourceFolderRules.TryAddSourceFolder(this.Sources, folderPath, this.configurationManager, out var error))
         {
-            SourceValidationErrorMessage = "Settings_Sources_InvalidPath".GetLocalizedOrKey();
+            SourceValidationErrorMessage = error;
             return false;
         }
 
-        if (PathRules.IsDriveRoot(fullPath))
-        {
-            SourceValidationErrorMessage = "Settings_Sources_DriveRootRisky".GetLocalizedOrKey();
-            return false;
-        }
-
-        var folderName = Path.GetFileName(fullPath);
-        if (this.Sources.Any(source =>
-            string.Equals(Path.GetFileName(source.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)), folderName, StringComparison.OrdinalIgnoreCase)))
-        {
-            SourceValidationErrorMessage = "Settings_Sources_SameName".GetLocalizedOrKey();
-            return false;
-        }
-
-        var conflictMessage = SourceFolderRules.GetStoredNameConflictMessage(this.Sources, fullPath, this.configurationManager);
-        if (conflictMessage != null)
-        {
-            SourceValidationErrorMessage = conflictMessage;
-            return false;
-        }
-
-        this.Sources.Add(fullPath);
         this.configurationManager.SourceFolder = string.Join("|", this.Sources);
         return true;
     }

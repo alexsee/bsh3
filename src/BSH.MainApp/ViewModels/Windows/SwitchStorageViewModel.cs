@@ -157,14 +157,9 @@ public partial class SwitchStorageViewModel : ObservableObject
     private void RefreshDrives()
     {
         AvailableDrives.Clear();
-        foreach (var drive in DriveInfo.GetDrives().Where(drive => drive.IsReady))
+        foreach (var drive in SetupDriveItem.GetReadyDrives())
         {
-            AvailableDrives.Add(new SetupDriveItem
-            {
-                DisplayName = $"{drive.Name} ({SafeVolumeLabel(drive)})",
-                RootPath = drive.RootDirectory.FullName,
-                DriveType = drive.DriveType
-            });
+            AvailableDrives.Add(drive);
         }
     }
 
@@ -452,18 +447,6 @@ public partial class SwitchStorageViewModel : ObservableObject
         LocalTargetVisibility = kind == MediaTargetKind.LocalDrive ? Visibility.Visible : Visibility.Collapsed;
         FtpTargetVisibility = kind == MediaTargetKind.Ftp ? Visibility.Visible : Visibility.Collapsed;
         UncTargetVisibility = kind == MediaTargetKind.Unc ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    private static string SafeVolumeLabel(DriveInfo drive)
-    {
-        try
-        {
-            return drive.VolumeLabel;
-        }
-        catch
-        {
-            return drive.DriveType.ToString();
-        }
     }
 }
 

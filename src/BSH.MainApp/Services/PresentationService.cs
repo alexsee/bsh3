@@ -7,7 +7,6 @@ using System.Reflection;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Contracts.Database;
-using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
@@ -154,8 +153,7 @@ public class PresentationService : IPresentationService
 
         await App.GetService<IOrchestrationService>().StopAsync(turnOff: true);
 
-        DbClientFactory.ClosePool();
-        DeleteDatabaseFiles(App.DatabaseFile);
+        App.GetService<ISetupService>().PrepareDatabaseReplacement(App.DatabaseFile);
 
         await App.GetService<IDbClientFactory>().InitializeAsync(App.DatabaseFile);
         await App.GetService<IConfigurationManager>().InitializeAsync();
@@ -305,17 +303,6 @@ public class PresentationService : IPresentationService
         {
             // Opening support/log targets is best-effort, matching legacy behavior.
             Log.Warning(ex, "PresentationService.OpenShellTarget ignored an exception.");
-        }
-    }
-
-    private static void DeleteDatabaseFiles(string databaseFile)
-    {
-        foreach (var path in new[] { databaseFile, databaseFile + "-wal", databaseFile + "-shm" })
-        {
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
         }
     }
 
