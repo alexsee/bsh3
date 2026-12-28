@@ -10,9 +10,6 @@ using Serilog;
 
 namespace Brightbits.BSH.Engine.Database;
 
-/// <summary>
-/// SQLite database client used by the backup engine.
-/// </summary>
 public class DbClient : IDisposable
 {
     private const int DefaultCommandTimeout = 60000;
@@ -22,9 +19,6 @@ public class DbClient : IDisposable
     bool _keepConnectionOpen;
     bool _disposed;
 
-    /// <summary>
-    /// Creates a SQLite client for the given connection string.
-    /// </summary>
     public DbClient(string connectionString)
     {
         _connection = new SQLiteConnection(connectionString);
@@ -80,9 +74,6 @@ public class DbClient : IDisposable
         _transaction = _connection.BeginTransaction();
     }
 
-    /// <summary>
-    /// Commits an open transaction to the database.
-    /// </summary>
     public void CommitTransaction()
     {
         if (_transaction != null)
@@ -95,9 +86,6 @@ public class DbClient : IDisposable
         CloseConnection();
     }
 
-    /// <summary>
-    /// Rolls back all changes to the database from this transaction.
-    /// </summary>
     public void RollbackTransaction()
     {
         if (_transaction != null)
@@ -139,9 +127,6 @@ public class DbClient : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    /// <summary>
-    /// Executes a query and returns the result as a <see cref="DataSet"/>.
-    /// </summary>
     public DataSet ExecuteDataSet(CommandType commandType, string commandText, (string, object)[] parameters)
     {
         OpenConnection();
@@ -259,9 +244,6 @@ public class DbClient : IDisposable
         return new PreparedCommand(CreateCommand(CommandType.Text, commandText, parameters));
     }
 
-    /// <summary>
-    /// Creates a new command bound to the current connection and transaction.
-    /// </summary>
     private SQLiteCommand CreateCommand(CommandType commandType, string commandText, (string, object)[] parameters)
     {
         var command = _connection.CreateCommand();

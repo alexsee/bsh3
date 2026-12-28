@@ -3,6 +3,7 @@
 
 using BSH.MainApp.ViewModels.Windows;
 using BSH.Test.Fakes;
+using BSH.Test.Helpers;
 using NUnit.Framework;
 
 namespace BSH.Test;
@@ -32,6 +33,17 @@ public class CompressionExclusionsViewModelTests
             Assert.That(viewModel.TaskCompletionSource.Task.Result, Is.True);
             Assert.That(viewModel.AddFileTypeCommand.CanExecute("foo/bar"), Is.False);
         });
+    }
+
+    [Test]
+    public void OpeningAndSaving_ChangesNoSetting([Values] bool optionsOn)
+    {
+        var configuration = ExistingSettings.Create(optionsOn: optionsOn);
+        var before = ExistingSettings.Read(configuration);
+
+        new CompressionExclusionsViewModel(configuration).SaveCommand.Execute(null);
+
+        Assert.That(ExistingSettings.Read(configuration), Is.EqualTo(before));
     }
 
     [Test]

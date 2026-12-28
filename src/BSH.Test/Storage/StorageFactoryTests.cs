@@ -10,9 +10,6 @@ using NUnit.Framework;
 
 namespace BSH.Test.Storage;
 
-/// <summary>
-/// Covers the typed <see cref="StorageFactory"/> provider selection.
-/// </summary>
 public class StorageFactoryTests
 {
     [TestCase(MediaType.FileTransferServer, typeof(FtpStorage))]

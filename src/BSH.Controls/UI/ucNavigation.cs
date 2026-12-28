@@ -41,7 +41,6 @@ namespace Brightbits.BSH.Main
                 entry.Dispose();
             }
 
-            // construct new path controls
             string[] sPath = txtPath.Text.Split('\\');
             string[] sPathLocalized = PathLocalized.Split('\\');
 
@@ -54,7 +53,6 @@ namespace Brightbits.BSH.Main
 
             for (var i = 0; i < sPath.Length; i++)
             {
-                // create item
                 var newEntry = new ucNavigationItem();
                 if (i == 0)
                 {
@@ -68,7 +66,6 @@ namespace Brightbits.BSH.Main
                 newEntry.Height = flpNavi.Height;
                 newEntry.Width = newEntry.getWidth();
 
-                // build original path
                 var tmpPath = new StringBuilder();
                 for (var j = 0; j <= i; j++)
                 {
@@ -129,7 +126,6 @@ namespace Brightbits.BSH.Main
 
         private void ucNavigation_Resize(object sender, EventArgs e)
         {
-            // adjust width
             int maxWidth = 0;
             foreach (Control entry in flpNavi.Controls)
             {
@@ -138,7 +134,6 @@ namespace Brightbits.BSH.Main
 
             flpNavi.Width = maxWidth;
 
-            // reset navigation area
             if (maxWidth > plNavi.Width)
             {
                 flpNavi.Left = plNavi.Width - maxWidth - 10;

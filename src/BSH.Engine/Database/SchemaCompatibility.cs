@@ -10,9 +10,7 @@ using Brightbits.BSH.Engine.Exceptions;
 namespace Brightbits.BSH.Engine.Database;
 
 /// <summary>
-/// Schema versions understood by this build. Version 10 adds lookup indexes
-/// used by incremental backups and version browsing. Version 11 stores since when a
-/// backup has been valid.
+/// Schema versions understood by this build.
 /// </summary>
 public static class SchemaCompatibility
 {

@@ -104,13 +104,14 @@ public sealed class RestoreStateInFinallyAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    private static IOperation? GetFunction(IOperation operation) =>
+    private static IOperation GetFunction(IOperation operation) =>
         Ancestors(operation).FirstOrDefault(x => x is IAnonymousFunctionOperation or ILocalFunctionOperation);
 
-    private static IOperation? GetBlock(IOperation operation) =>
-        Ancestors(operation).FirstOrDefault(x => x is IBlockOperation or ISwitchCaseOperation);
+    // The code after a try block can belong to the code inside it.
+    private static IOperation GetBlock(IOperation operation) =>
+        Ancestors(operation).FirstOrDefault(x => x is (IBlockOperation or ISwitchCaseOperation) && !IsTryBody(x));
 
-    private static bool IsInside(IOperation operation, IOperation? container) =>
+    private static bool IsInside(IOperation operation, IOperation container) =>
         Ancestors(operation).Contains(container);
 
     private static bool IsInFinally(IOperation operation) =>
@@ -120,7 +121,10 @@ public sealed class RestoreStateInFinallyAnalyzer : DiagnosticAnalyzer
     /// The code after a catch-all also runs after a failure, so it can change the state back.
     /// </summary>
     private static bool IsFailureHandled(IOperation operation) =>
-        Ancestors(operation).Any(x => x.Parent is ITryOperation tryOperation && tryOperation.Body == x && tryOperation.Catches.Any(IsCatchAll));
+        Ancestors(operation).Any(x => IsTryBody(x) && ((ITryOperation)x.Parent).Catches.Any(IsCatchAll));
+
+    private static bool IsTryBody(IOperation operation) =>
+        operation.Parent is ITryOperation tryOperation && tryOperation.Body == operation;
 
     private static bool IsCatchAll(ICatchClauseOperation clause) =>
         clause.Filter == null &&

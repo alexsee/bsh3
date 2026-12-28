@@ -19,9 +19,6 @@ using Serilog;
 
 namespace Brightbits.BSH.Engine.Jobs;
 
-/// <summary>
-/// Deletes an entire backup version from storage and the database.
-/// </summary>
 public class DeleteJob : Job
 {
     private static readonly ILogger _logger = Log.ForContext<DeleteJob>();
@@ -55,8 +52,6 @@ public class DeleteJob : Job
     /// Starts the delete task and removes files from the backup device that
     /// are only needed to restore the specific backup.
     /// </summary>
-    /// <exception cref="DeviceNotReadyException"></exception>
-    /// <exception cref="DatabaseFileNotUpdatedException"></exception>
     public async Task DeleteAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();

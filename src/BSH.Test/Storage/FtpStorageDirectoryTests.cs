@@ -17,9 +17,6 @@ using NUnit.Framework;
 
 namespace BSH.Test.Storage;
 
-/// <summary>
-/// Covers how <see cref="FtpStorage"/> creates the directories of uploaded files.
-/// </summary>
 public class FtpStorageDirectoryTests
 {
     private readonly ConcurrentDictionary<string, byte[]> files = new();

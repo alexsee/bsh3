@@ -15,9 +15,6 @@ using Resources = BSH.Main.Properties.Resources;
 
 namespace BSH.Test;
 
-/// <summary>
-/// Covers the warnings that the classic app shows when it starts.
-/// </summary>
 public class LegacyStartWarningTests
 {
     // Windows cuts off longer balloon texts.

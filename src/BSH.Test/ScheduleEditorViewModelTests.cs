@@ -10,6 +10,7 @@ using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Services;
 using BSH.MainApp.ViewModels.Windows;
 using BSH.Test.Fakes;
+using BSH.Test.Helpers;
 using NUnit.Framework;
 
 namespace BSH.Test;
@@ -19,9 +20,12 @@ public class ScheduleEditorViewModelTests
 {
     private static readonly DateTime Now = new(2026, 10, 17, 12, 30, 0);
 
-    private static (ScheduleEditorViewModel ViewModel, FakeConfigurationManager Configuration, InMemoryScheduleRepository Repository) Create(params ScheduleEntry[] entries)
+    private static (ScheduleEditorViewModel ViewModel, FakeConfigurationManager Configuration, InMemoryScheduleRepository Repository) Create(params ScheduleEntry[] entries) =>
+        Create(new FakeConfigurationManager(), entries);
+
+    private static (ScheduleEditorViewModel ViewModel, FakeConfigurationManager Configuration, InMemoryScheduleRepository Repository) Create(
+        FakeConfigurationManager configuration, params ScheduleEntry[] entries)
     {
-        var configuration = new FakeConfigurationManager();
         var repository = new InMemoryScheduleRepository(entries);
         var viewModel = new ScheduleEditorViewModel(
             new ScheduleSettingsService(configuration, repository),
@@ -79,6 +83,21 @@ public class ScheduleEditorViewModelTests
         await viewModel.SaveCommand.ExecuteAsync(null);
 
         Assert.That(repository.Entries, Is.EqualTo(new[] { keep }));
+    }
+
+    [Test]
+    public async Task OpeningAndSaving_ChangesNoSetting([Values] bool optionsOn)
+    {
+        var settings = ExistingSettings.Create(optionsOn: optionsOn);
+        var before = ExistingSettings.Read(settings);
+        var entry = new ScheduleEntry { Type = (int)ScheduleEntryKind.Daily, Date = new DateTime(2020, 1, 1, 9, 0, 0) };
+        var (viewModel, _, repository) = Create(settings, entry);
+
+        await viewModel.InitializeAsync();
+        await viewModel.SaveCommand.ExecuteAsync(null);
+
+        Assert.That(ExistingSettings.Read(settings), Is.EqualTo(before));
+        Assert.That(repository.Entries, Is.EqualTo(new[] { entry }));
     }
 
     [Test]

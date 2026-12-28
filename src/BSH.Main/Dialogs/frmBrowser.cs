@@ -33,7 +33,6 @@ public partial class frmBrowser : IStatusReport
     {
         InitializeComponent();
 
-        // restore window size
         try
         {
             Size = Settings.Default.BrowserSize;
@@ -69,7 +68,6 @@ public partial class frmBrowser : IStatusReport
         CancelSearch();
         bSearch = false;
 
-        // set version
         selectedVersion = version;
         VersionAlsStabilMarkierenToolStripMenuItem.Checked = version.Stable;
 
@@ -80,7 +78,6 @@ public partial class frmBrowser : IStatusReport
     {
         try
         {
-            // check if medium is readable
             isMedium = await BackupLogic.BackupController.CheckMediaAsync(ActionType.Preview, true);
         }
         catch
@@ -112,14 +109,10 @@ public partial class frmBrowser : IStatusReport
         return false;
     }
 
-    /// <summary>
-    /// Retrieves the list of sub folders for a given folder and adds them to the ListView.
-    /// </summary>
     private async Task CreateFolderListAsync(string path)
     {
         var folders = await BackupLogic.QueryManager.GetFolderListAsync(selectedVersion.Id, $"\\{path}\\");
 
-        // determine the above folder
         if (!string.IsNullOrEmpty(selectedFolder))
         {
             var splitF = selectedFolder.Split('\\');
@@ -137,7 +130,6 @@ public partial class frmBrowser : IStatusReport
 
         var currentFolderIdx = path.Split('\\').Length - 1;
 
-        // show folder
         if (lvFiles.SelectedItems.Count <= 0)
         {
             lblFileName.Text = path.Split('\\')[currentFolderIdx];
@@ -151,14 +143,12 @@ public partial class frmBrowser : IStatusReport
         // loaded once for all sub folders, and only if there is one to check
         IReadOnlySet<string> changedFolders = null;
 
-        // retrieve sub folders for this folder
         foreach (var folder in folders)
         {
             var folderPaths = folder.Split('\\');
 
             if (folderPaths.Length - 1 >= currentFolderIdx + 1)
             {
-                // determine sub folder
                 var newFolder = new ListViewItem
                 {
                     Text = folderPaths[currentFolderIdx + 1]
@@ -171,7 +161,6 @@ public partial class frmBrowser : IStatusReport
 
                 var folderTag = "\\" + string.Join("\\", folderPaths.Take(currentFolderIdx + 2)) + "\\";
 
-                // create dummy item
                 newFolder.Tag = folderTag;
                 newFolder.Name = newFolder.Text;
                 if (!lvFiles.Items.ContainsKey(newFolder.Text))
@@ -181,7 +170,6 @@ public partial class frmBrowser : IStatusReport
                     newFolder.SubItems.Add(CreateStringListViewSubItem("Ordner"));
                     newFolder.Group = lvFiles.Groups["Ordner"];
 
-                    // localize folder
                     newFolder.Text = System.IO.Path.GetFileName(await BackupLogic.QueryManager.GetLocalizedPathAsync(folderTag));
                     if (chkFilesOfThisVersion.Checked)
                     {
@@ -200,9 +188,6 @@ public partial class frmBrowser : IStatusReport
         }
     }
 
-    /// <summary>
-    /// Retrieves a list of files of the selected folder and adds them to the ListView.
-    /// </summary>
     private async Task CreateFilesListAsync(string path)
     {
         var files = await BackupLogic.QueryManager.GetFilesByVersionAsync(selectedVersion.Id, $"\\{path}\\");
@@ -214,11 +199,9 @@ public partial class frmBrowser : IStatusReport
                 continue;
             }
 
-            // create listviewitem
             var fileListItem = new ListViewItem();
             fileListItem.Text = file.FileName;
 
-            // add file attributes
             fileListItem.SubItems.Add(CreateFileSizeListViewSubItem(file.FileSize));
             fileListItem.SubItems.Add(CreateStringListViewSubItem(""));
             fileListItem.SubItems.Add(CreateDateTimeListViewSubItem(file.FileDateModified));
@@ -227,18 +210,15 @@ public partial class frmBrowser : IStatusReport
             fileListItem.ForeColor = (file.FileStatus == "1" ? Color.Black : Color.Red);
             fileListItem.Tag = file.FilePath;
 
-            // get icon image
             try
             {
                 GetImageKey(file, fileListItem);
             }
             catch (Exception ex)
             {
-                // could not retrieve icon
                 this._logger.Warning(ex, "Could not retrieve icon for file: %s", file.FileName);
             }
 
-            // add to group files
             fileListItem.Group = lvFiles.Groups["Dateien"];
             lvFiles.Items.Add(fileListItem);
         }
@@ -271,9 +251,6 @@ public partial class frmBrowser : IStatusReport
         };
     }
 
-    /// <summary>
-    /// Opens the folder by retrieving files and folders of the selected path.
-    /// </summary>
     public async Task OpenFolderAsync(string path)
     {
         if (path == null)
@@ -284,14 +261,12 @@ public partial class frmBrowser : IStatusReport
         CancelSearch();
         bSearch = false;
 
-        // update UI
         lvFiles.BeginUpdate();
         lvFiles.Items.Clear();
 
         LCFiles.LoadingCircleControl.Active = true;
         tsslblStatus.Text = Resources.DLG_BACKUPBROWSER_STATUS_LOADING_TEXT;
 
-        // adjust path
         if (path.StartsWith('\\'))
         {
             path = path[1..];
@@ -304,7 +279,6 @@ public partial class frmBrowser : IStatusReport
 
         try
         {
-            // fill navigation
             var destFolder = await BackupLogic.QueryManager.GetFullRestoreFolderAsync(path, selectedVersion.Id);
             if (destFolder == null)
             {
@@ -318,7 +292,6 @@ public partial class frmBrowser : IStatusReport
 
             selectedFolder = path;
 
-            // retrieve folder and files list
             await Task.WhenAll(CreateFolderListAsync(path), CreateFilesListAsync(path));
             tsslblStatus.Text = Resources.DLG_BACKUPBROWSER_MSG_INFO_READY;
         }
@@ -329,7 +302,6 @@ public partial class frmBrowser : IStatusReport
         }
         finally
         {
-            // update UI
             lvFiles.EndUpdate();
             lvFiles.Focus();
 
@@ -341,14 +313,10 @@ public partial class frmBrowser : IStatusReport
             lvFiles.FocusedItem = lvFiles.Items[0];
         }
 
-        // select first item
         lvFiles.Select();
         lvFiles_SelectedIndexChanged(null, null);
     }
 
-    /// <summary>
-    /// Retrieves the icon of the given file and sets it to the ListViewItem.
-    /// </summary>
     private void GetImageKey(FileTableRow file, ListViewItem listViewItem)
     {
         var extensionKey = System.IO.Path.GetExtension(file.FileName).ToUpper();
@@ -363,10 +331,8 @@ public partial class frmBrowser : IStatusReport
             return;
         }
 
-        // is file directly accessible?
         if (isMedium && file.FileType == "1")
         {
-            // get file path
             var fileName = BackupLogic.QueryManager.GetFileNameFromDrive(file);
 
             if (IsFileAvailable(fileName))
@@ -387,16 +353,13 @@ public partial class frmBrowser : IStatusReport
 
                 listViewItem.SubItems[2].Text = BrowserFileIcons.GetTypeName(file.FileName);
 
-                // set icon to ListViewItem
                 listViewItem.ImageKey = isExe ? fileInfo.Name : fileInfo.Extension.ToUpper();
                 return;
             }
         }
 
-        // file not directly accessible, so generate temporary file
         if (ilBigIcons.Images.ContainsKey(extensionKey))
         {
-            // we already have retrieved file icon
             listViewItem.ImageKey = extensionKey;
             listViewItem.SubItems[2].Text = BrowserFileIcons.GetTypeName(file.FileName);
         }
@@ -404,7 +367,6 @@ public partial class frmBrowser : IStatusReport
         {
             try
             {
-                // determine file details
                 var tmpFile = System.IO.Path.GetTempFileName();
                 var tmpFilePath = System.IO.Path.GetDirectoryName(tmpFile) + @"\bshicon" + System.IO.Path.GetExtension(file.FileName);
 
@@ -415,7 +377,6 @@ public partial class frmBrowser : IStatusReport
 
                 System.IO.File.Move(tmpFile, tmpFilePath);
 
-                // retrieve file icon
                 var fileInfo = new System.IO.FileInfo(tmpFilePath);
                 var fiIcon = Icon.ExtractAssociatedIcon(fileInfo.FullName);
 
@@ -425,7 +386,6 @@ public partial class frmBrowser : IStatusReport
                     ilSmallIcons.Images.Add(fileInfo.Extension.ToUpper(), fiIcon);
                 }
 
-                // set icon to ListViewItem
                 listViewItem.ImageKey = fileInfo.Extension.ToUpper();
                 listViewItem.SubItems[2].Text = BrowserFileIcons.GetTypeName(file.FileName);
                 System.IO.File.Delete(tmpFilePath);
@@ -491,7 +451,6 @@ public partial class frmBrowser : IStatusReport
 
     private async void frmBrowser_Load(object sender, EventArgs e)
     {
-        // load column sorter
         lvwColumnSorter = new ListViewColumnSorter();
         lvFiles.ListViewItemSorter = lvwColumnSorter;
 
@@ -504,7 +463,6 @@ public partial class frmBrowser : IStatusReport
             _logger.Warning(ex, "frmBrowser.frmBrowser_Load ignored an exception.");
         }
 
-        // get dpi setting and adjust the icons
         var dpi = GetDPISetting();
         ilSmallIcons.ImageSize = new Size((int)Math.Round(16d / 96d * (double)dpi.Key), (int)Math.Round(16d / 96d * (double)dpi.Value));
         if (16d / 96d * (double)dpi.Key > 16d)
@@ -516,7 +474,6 @@ public partial class frmBrowser : IStatusReport
             LCFiles.Height = 33;
         }
 
-        // get current drive
         try
         {
             if (BackupLogic.ConfigurationManager.MediumType == MediaType.LocalDevice
@@ -531,20 +488,16 @@ public partial class frmBrowser : IStatusReport
             _logger.Error(ex, ex.Message);
         }
 
-        // register for backup updates
         StatusController.Current.AddObserver(this);
 
-        // load versions
         await ReloadBrowserAsync();
 
-        // retrieve favorites
         await ReadFavoritsAsync();
         await CheckMediumAvailability();
     }
 
     private async Task ReadFavoritsAsync(bool versionChanged = false)
     {
-        // update UI
         lvFavorite.Items.Clear();
         lvFavorite.BeginUpdate();
 
@@ -565,7 +518,6 @@ public partial class frmBrowser : IStatusReport
                 sourceFolders = selectedVersion.Sources;
             }
 
-            // retrieve source folders
             foreach (var source in sourceFolders.Split('|'))
             {
                 var folderName = SourceRoot.GetFolderName(source);
@@ -603,7 +555,6 @@ public partial class frmBrowser : IStatusReport
                     entry = entry[..^1];
                 }
 
-                // determine folder path
                 var newEntry = new ListViewItem
                 {
                     Text = favoriteNames[i],
@@ -615,7 +566,6 @@ public partial class frmBrowser : IStatusReport
                 lvFavorite.Items.Add(newEntry);
             }
 
-            // reload window
             await GetExplorerFoldersAsync(versionChanged);
         }
         catch (Exception ex)
@@ -623,7 +573,6 @@ public partial class frmBrowser : IStatusReport
             _logger.Warning(ex, "frmBrowser.ReadFavoritsAsync ignored an exception.");
         }
 
-        // set favorites list height
         try
         {
             if (lvFavorite.Items.Count > 5)
@@ -667,15 +616,12 @@ public partial class frmBrowser : IStatusReport
 
     private async Task GetExplorerFoldersAsync(bool VersionChanged = false)
     {
-        // determine new windows
         var explorerFolders = GetWindowsExplorerPaths();
         var sourceFolders = BackupLogic.ConfigurationManager.SourceFolder.Split('|');
         var result = new List<ExplorerWindow>();
 
-        // only select explorer windows
         foreach (var entry in explorerFolders)
         {
-            // filder source folders
             foreach (var folder in sourceFolders)
             {
                 if (!entry.Path.Contains(folder, StringComparison.OrdinalIgnoreCase))
@@ -700,7 +646,6 @@ public partial class frmBrowser : IStatusReport
             }
         }
 
-        // add folders to favorites
         foreach (var entry in result)
         {
             var newEntry = new ListViewItem
@@ -713,7 +658,6 @@ public partial class frmBrowser : IStatusReport
             lvFavorite.Items.Add(newEntry);
         }
 
-        // reload selected folder if not already loaded
         if (!string.IsNullOrEmpty(selectedFolder))
         {
             if (VersionChanged)
@@ -723,13 +667,11 @@ public partial class frmBrowser : IStatusReport
         }
         else if (result.Count == 1)
         {
-            // navigate to folder
             lvFavorite.Items[^1].Selected = true;
             await OpenFolderAsync(lvFavorite.Items[^1].Tag.ToString());
         }
         else
         {
-            // navigate to first folder
             lvFavorite.Items[0].Selected = true;
             await OpenFolderAsync(lvFavorite.Items[0].Tag.ToString());
         }
@@ -739,7 +681,6 @@ public partial class frmBrowser : IStatusReport
     {
         if (e.KeyCode == Keys.Space)
         {
-            // quick preview
             if (lvFiles.SelectedItems.Count != 0 && lvFiles.SelectedItems[0].ImageKey != "folder")
             {
                 await PreviewSelectedFileAsync();
@@ -747,7 +688,6 @@ public partial class frmBrowser : IStatusReport
         }
         else if (e.KeyCode == Keys.Enter)
         {
-            // open folder
             if (lvFiles.SelectedItems.Count == 1 && lvFiles.SelectedItems[0].ImageKey == "folder")
             {
                 await OpenFolderAsync(lvFiles.SelectedItems[0].Tag.ToString());
@@ -755,7 +695,6 @@ public partial class frmBrowser : IStatusReport
         }
         else if (e.KeyCode == Keys.Back)
         {
-            // previous folder
             btnBack_Click(null, null);
         }
     }
@@ -769,19 +708,16 @@ public partial class frmBrowser : IStatusReport
 
         if (lvFiles.SelectedItems[0].ImageKey == "folder")
         {
-            // open folder
             await OpenFolderAsync(lvFiles.SelectedItems[0].Tag.ToString());
         }
         else
         {
-            // show file settings
             EigenschaftenToolStripMenuItem_Click(null, null);
         }
     }
 
     private void lvFiles_SelectedIndexChanged(object sender, EventArgs e)
     {
-        // show file details
         try
         {
             lblIntegrityCheck.Text = "";
@@ -796,7 +732,6 @@ public partial class frmBrowser : IStatusReport
                 SchnellansichtToolStripMenuItem1.Enabled = false;
                 EigenschaftenToolStripMenuItem1.Enabled = false;
 
-                // show folder name
                 var sSelFolderSplit = selectedFolder.Split('\\');
                 lblFileName.Text = sSelFolderSplit[sSelFolderSplit.Length - 1];
                 lblFileType.Text = '\\' + selectedFolder + '\\';
@@ -850,11 +785,8 @@ public partial class frmBrowser : IStatusReport
     {
         try
         {
-            // Itemlabel von | befreien
             var newLabel = e.Label.Replace("|", "");
 
-            // Bearbeiten des Labels abgeschlossen, also speichern
-            // Ordner suchen
             var saved = Settings.Default.BrowserFavorits.Split('|');
             var savedName = Settings.Default.BrowserFavoritsName.Split('|');
 
@@ -865,16 +797,13 @@ public partial class frmBrowser : IStatusReport
             {
                 var entry = saved[i];
 
-                // Einträge neuschreiben
                 if ((entry ?? "") == (lvFavorite.Items[e.Item].Tag.ToString() ?? ""))
                 {
-                    // Gesuchte Item gefunden, also verändern
                     Settings.Default.BrowserFavorits += entry + "|";
                     Settings.Default.BrowserFavoritsName += newLabel + "|";
                 }
                 else
                 {
-                    // Nicht das gesuchte Item, also normal speichern
                     Settings.Default.BrowserFavorits += entry + "|";
                     Settings.Default.BrowserFavoritsName += savedName[i] + "|";
                 }
@@ -890,10 +819,8 @@ public partial class frmBrowser : IStatusReport
     {
         try
         {
-            // check if is favorite
             if (!string.IsNullOrEmpty(lvFavorite.Items[e.Item].ImageKey))
             {
-                // deny editing
                 e.CancelEdit = true;
             }
         }
@@ -925,7 +852,6 @@ public partial class frmBrowser : IStatusReport
 
     private async Task AVersionList1_ItemClick(aVersionListItem sender)
     {
-        // change version
         await ChangeVersionAsync(sender.Version);
 
         var backupDate = Convert.ToDateTime(sender.Version.CreationDate, CultureInfo.CreateSpecificCulture("de-DE"));
@@ -958,10 +884,8 @@ public partial class frmBrowser : IStatusReport
             return;
         }
 
-        // set destination folder
         var destinationFolder = "";
 
-        // STRG is hold
         if ((ModifierKeys & Keys.Control) == Keys.Control)
         {
             using var dlgFolderBrowser = new FolderBrowserDialog();
@@ -973,14 +897,12 @@ public partial class frmBrowser : IStatusReport
             destinationFolder = dlgFolderBrowser.SelectedPath;
         }
 
-        // selected folders/files restore
         if (lvFiles.SelectedItems.Count > 0)
         {
             var FilesOrFolders = new List<string>();
 
             foreach (ListViewItem entry in lvFiles.SelectedItems)
             {
-                // folder or file
                 if (entry.ImageKey == "folder")
                 {
                     FilesOrFolders.Add(entry.Tag.ToString());
@@ -995,7 +917,6 @@ public partial class frmBrowser : IStatusReport
         }
         else
         {
-            // restore entire folder
             await BackupLogic.BackupController.RestoreBackupAsync(selectedVersion.Id, '\\' + selectedFolder + '\\', destinationFolder);
         }
     }
@@ -1004,34 +925,27 @@ public partial class frmBrowser : IStatusReport
     {
         if (lvFiles.SelectedItems.Count > 0)
         {
-            // directory or file
             if (lvFiles.SelectedItems[0].ImageKey == "folder")
             {
-                // add
                 Settings.Default.BrowserFavorits += "|" + lvFiles.SelectedItems[0].Tag.ToString();
                 Settings.Default.BrowserFavoritsName += "|" + lvFiles.SelectedItems[0].Text;
 
-                // store
                 Settings.Default.Save();
             }
         }
         else
         {
-            // add
             Settings.Default.BrowserFavorits += "|" + '\\' + selectedFolder + '\\';
             Settings.Default.BrowserFavoritsName += "|" + System.IO.Path.GetFileName(await BackupLogic.QueryManager.GetLocalizedPathAsync('\\' + selectedFolder + '\\'));
 
-            // store
             Settings.Default.Save();
         }
 
-        // reload favorites
         await ReadFavoritsAsync();
     }
 
     private void cmnuFavorits_Opening(object sender, System.ComponentModel.CancelEventArgs e)
     {
-        // Prüfen, ob Ordner
         if (lvFavorite.SelectedItems.Count <= 0)
         {
             e.Cancel = true;
@@ -1046,7 +960,6 @@ public partial class frmBrowser : IStatusReport
 
     private async void LöschenToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        // delete folder
         if (lvFavorite.SelectedItems.Count <= 0)
         {
             return;
@@ -1054,7 +967,6 @@ public partial class frmBrowser : IStatusReport
 
         if (lvFavorite.SelectedItems[0].ImageIndex == 1)
         {
-            // determine folder
             var saved = Settings.Default.BrowserFavorits.Split('|');
             var savedName = Settings.Default.BrowserFavoritsName.Split('|');
 
@@ -1065,7 +977,6 @@ public partial class frmBrowser : IStatusReport
             {
                 var entry = saved[i];
 
-                // rewrite favorites list
                 if ((entry ?? "") != (lvFavorite.SelectedItems[0].Tag.ToString() ?? ""))
                 {
                     Settings.Default.BrowserFavorits += entry + "|";
@@ -1076,17 +987,14 @@ public partial class frmBrowser : IStatusReport
             Settings.Default.BrowserFavorits = Settings.Default.BrowserFavorits[..^1];
             Settings.Default.BrowserFavoritsName = Settings.Default.BrowserFavoritsName[..^1];
 
-            // save settings
             Settings.Default.Save();
         }
 
-        // reload favorites
         await ReadFavoritsAsync();
     }
 
     private void WiederherstellenToolStripMenuItem_MouseClick(object sender, EventArgs e)
     {
-        // restore folder or files
         cmdRestore_MouseClick(null, new MouseEventArgs(MouseButtons.None, 1, 0, 0, 0));
     }
 
@@ -1332,7 +1240,6 @@ public partial class frmBrowser : IStatusReport
             return;
         }
 
-        // delete version
         Enabled = false;
         try
         {
@@ -1348,7 +1255,6 @@ public partial class frmBrowser : IStatusReport
 
     private async Task ReloadBrowserAsync()
     {
-        // retrieve versions
         var lstVersions = BackupLogic.QueryManager.GetVersions(true);
         if (lstVersions.Count <= 0)
         {
@@ -1373,7 +1279,6 @@ public partial class frmBrowser : IStatusReport
             AVersionList1.Items.Add(newEntry);
         }
 
-        // switch to current version
         AVersionList1.DrawItems();
         await AVersionList1.SelectItemAsync(lstVersions[0].Id);
 
@@ -1449,7 +1354,6 @@ public partial class frmBrowser : IStatusReport
             return;
         }
 
-        // Eigenschaften anzeigen
         using var dlgFileProperties = new frmFileProperties();
         dlgFileProperties.BrowserWindow = this;
         dlgFileProperties.lblFileName.Text = lvFiles.SelectedItems[0].Text;
@@ -1539,7 +1443,6 @@ public partial class frmBrowser : IStatusReport
             }
         }
 
-        // load versions
         await ReloadBrowserAsync();
     }
 
@@ -1653,7 +1556,6 @@ public partial class frmBrowser : IStatusReport
         // Without a selection, Restore uses the folder that was open before the search.
         WiederherstellenToolStripMenuItem1.Enabled = !bSearch || lvFiles.SelectedItems.Count > 0;
 
-        // Einzelne Datei / Ordner Löschen klappt nur für ein Eintrag
         DateiOrdnerAusSicherungenLöschenToolStripMenuItem.Enabled = lvFiles.SelectedItems.Count == 1;
     }
 
@@ -1661,10 +1563,8 @@ public partial class frmBrowser : IStatusReport
     {
         try
         {
-            // Determine if clicked column Is already the column that Is being sorted.
             if (e.Column == lvwColumnSorter.SortColumn)
             {
-                // Reverse the current sort direction for this column.
                 if (lvwColumnSorter.Order == SortOrder.Ascending)
                 {
                     lvwColumnSorter.Order = SortOrder.Descending;
@@ -1676,12 +1576,10 @@ public partial class frmBrowser : IStatusReport
             }
             else
             {
-                // Set the column number that Is to be sorted; default to ascending.
                 lvwColumnSorter.SortColumn = e.Column;
                 lvwColumnSorter.Order = SortOrder.Ascending;
             }
 
-            // Perform the sort with these New sort options.
             lvFiles.Sort();
         }
         catch (Exception ex)

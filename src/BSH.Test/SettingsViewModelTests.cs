@@ -630,6 +630,19 @@ public class SettingsViewModelTests
     }
 
     [Test]
+    public void OpeningAndLeavingSettings_ChangesNoSetting([Values] StoredTarget target, [Values] bool optionsOn)
+    {
+        var configuration = ExistingSettings.Create(target, optionsOn);
+        var before = ExistingSettings.Read(configuration);
+        var harness = CreateHarness(configuration);
+
+        harness.ViewModel.OnNavigatedTo(null);
+        harness.ViewModel.OnNavigatedFrom();
+
+        Assert.That(ExistingSettings.Read(configuration), Is.EqualTo(before));
+    }
+
+    [Test]
     public void OpeningSettings_KeepsOutdatedBackupReminder()
     {
         var configuration = new FakeConfigurationManager { RemindAfterDays = "7" };

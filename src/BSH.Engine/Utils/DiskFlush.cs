@@ -18,7 +18,6 @@ internal static class DiskFlush
     private static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(200);
 
     /// <exception cref="IOException">The file is missing, in use, or could not be written.</exception>
-    /// <exception cref="UnauthorizedAccessException"></exception>
     public static void Flush(string path)
     {
         var attributes = File.GetAttributes(path);

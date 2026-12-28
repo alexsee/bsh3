@@ -95,6 +95,17 @@ public class MediaTargetApplierTests
     }
 
     [Test]
+    public void ApplyImportedFolder_StopsUsingTheFtpServerOfTheImportedBackup()
+    {
+        var configuration = new FakeConfigurationManager { MediumType = MediaType.FileTransferServer };
+
+        MediaTargetApplier.ApplyImportedFolder(configuration, @"D:\Backup");
+
+        Assert.That(configuration.BackupFolder, Is.EqualTo(@"D:\Backup"));
+        Assert.That(configuration.MediumType, Is.EqualTo(MediaType.LocalDevice));
+    }
+
+    [Test]
     public void ApplyEmptyLocalTarget_ClearsFolderSerialUncAndFtpFields()
     {
         var configuration = new FakeConfigurationManager
