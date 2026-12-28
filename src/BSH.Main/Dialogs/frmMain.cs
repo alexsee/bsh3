@@ -21,7 +21,6 @@ public partial class frmMain
         InitializeComponent();
     }
 
-    // Öffentliche Variablen
     public enum AvailableTabs
     {
         TabNothing = -1,
@@ -30,7 +29,6 @@ public partial class frmMain
         TabOverview = 2
     }
 
-    // Interne Variablen
     private IMainTabs _iMTCurrentTab;
     private AvailableTabs _aCurrentTab;
     private bool _closingForApplicationExit;
@@ -58,7 +56,6 @@ public partial class frmMain
 
                 plMain.Controls.Clear();
 
-                // Neues Tab laden
                 switch (_aCurrentTab)
                 {
                     case AvailableTabs.TabOverview:
@@ -69,7 +66,6 @@ public partial class frmMain
                         _iMTCurrentTab.UserControlInstance.Dock = DockStyle.Fill;
                         plMain.Controls.Add((Control)_iMTCurrentTab);
 
-                        // Home-Button anzeigen
                         picHome.Image = Resources.home_icon_48;
                         picHome.Tag = "home";
                         picHome.Cursor = Cursors.Default;
@@ -84,7 +80,6 @@ public partial class frmMain
                         _iMTCurrentTab.UserControlInstance.Dock = DockStyle.Fill;
                         plMain.Controls.Add((Control)_iMTCurrentTab);
 
-                        // Zurück-Button anzeigen
                         picHome.Image = Resources.arrow_back_icon_48;
                         picHome.Tag = "config";
                         picHome.Cursor = Cursors.Hand;
@@ -99,7 +94,6 @@ public partial class frmMain
                         _iMTCurrentTab.UserControlInstance.Dock = DockStyle.Fill;
                         plMain.Controls.Add((Control)_iMTCurrentTab);
 
-                        // Home-Button anzeigen
                         picHome.Image = Resources.home_icon_48;
                         picHome.Tag = "home";
                         picHome.Cursor = Cursors.Default;
@@ -111,13 +105,11 @@ public partial class frmMain
                         return;
                 }
 
-                // Tab anzeigen
                 _iMTCurrentTab.OpenTab();
                 lblHeadTitle.Text = _iMTCurrentTab.Title;
             }
             catch (Exception ex)
             {
-                // ignore error
                 _logger.Error(ex, "An exception during the opening of the tab occured.");
             }
         }
@@ -173,7 +165,6 @@ public partial class frmMain
 
     private void frmMain_Load(object sender, EventArgs e)
     {
-        // Tabs laden und entsprechendes Tab öffnen
         switch (StatusController.Current.SystemStatus)
         {
             case SystemStatus.ACTIVATED:
@@ -195,7 +186,6 @@ public partial class frmMain
 
         Show();
 
-        // Mit Windows starten
         try
         {
             var keyValue = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run").GetValue("BackupServiceHome3Run");
@@ -204,7 +194,6 @@ public partial class frmMain
                 MitWindowsStartenToolStripMenuItem.Checked = true;
             }
 
-            // Betaversionen herunterladen?
             BetaversionenÜberAktualiserungenHerunterladenToolStripMenuItem.Checked = Settings.Default.DownloadBeta;
             AutomatischNachAktualisierungenSuchenToolStripMenuItem.Checked = Settings.Default.AutoSearchUpdates;
         }
@@ -218,7 +207,6 @@ public partial class frmMain
     {
         if (picHome.Tag.ToString() == "config")
         {
-            // Hauptseite anzeigen
             CurrentTab = AvailableTabs.TabOverview;
         }
     }
@@ -235,13 +223,11 @@ public partial class frmMain
         {
             if (MitWindowsStartenToolStripMenuItem.Checked)
             {
-                // Ausschalten
                 Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", true).DeleteValue("BackupServiceHome3Run");
                 MitWindowsStartenToolStripMenuItem.Checked = false;
             }
             else
             {
-                // Aktivieren
                 Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", true).SetValue("BackupServiceHome3Run", "\"" + Application.ExecutablePath + "\" -delayedstart");
                 MitWindowsStartenToolStripMenuItem.Checked = true;
             }
@@ -261,7 +247,6 @@ public partial class frmMain
     {
         if (MessageBox.Show(Resources.DLG_MAIN_MSG_RESET_TEXT, Resources.DLG_MAIN_MSG_RESET_TITLE, MessageBoxButtons.YesNo, MessageBoxIcon.Exclamation) == DialogResult.Yes)
         {
-            // Gesamte Konfiguration zurücksetzen
             CurrentTab = AvailableTabs.TabNothing;
             BackupLogic.StopSystem();
             DbClientFactory.ClosePool();

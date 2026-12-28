@@ -36,7 +36,7 @@ public static class DiskSpacePreflight
 
     /// <summary>
     /// True only when free space is known (positive) and below the estimate.
-    /// Zero or negative free space means unknown (FTP/WebDAV/error) — soft skip.
+    /// Zero or negative free space means unknown (FTP/error) — soft skip.
     /// </summary>
     public static bool IsClearlyInsufficient(long freeSpaceBytes, long estimatedRequiredBytes)
         => freeSpaceBytes > 0 && estimatedRequiredBytes > freeSpaceBytes;

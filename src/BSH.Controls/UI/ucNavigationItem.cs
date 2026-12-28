@@ -30,7 +30,6 @@ namespace Brightbits.BSH.Main
         public int getWidth()
         {
 
-            // Größe anpassen
             return lblText.Left + lblText.Width;
         }
 

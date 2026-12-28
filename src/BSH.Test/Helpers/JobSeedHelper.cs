@@ -43,7 +43,6 @@ public static class JobSeedHelper
         var escapedPath = filePath.Replace("'", "''");
         var escapedLong = (longFileName ?? "").Replace("'", "''");
 
-        // Insert filetable row only when this fileId is new.
         using (var dbClient = dbClientFactory.CreateDbClient())
         {
             var existing = await dbClient.ExecuteScalarAsync($"SELECT COUNT(*) FROM filetable WHERE fileID = {fileId}");

@@ -6,9 +6,6 @@ using NUnit.Framework;
 
 namespace BSH.Test;
 
-/// <summary>
-/// Covers the shared <see cref="FileTypeKind"/> storage-type classification.
-/// </summary>
 public class FileTypeKindTests
 {
     [TestCase(1, FileTypeKind.RegularCopy)]
