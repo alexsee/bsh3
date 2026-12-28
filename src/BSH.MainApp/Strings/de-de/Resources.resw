@@ -1621,6 +1621,12 @@ Das Medium wird automatisch erkannt.</value>
   <data name="WaitForMedium_Title" xml:space="preserve">
     <value>Backup Service Home wartet auf das Medium</value>
   </data>
+  <data name="Browser_FileDetails_FileType" xml:space="preserve">
+    <value>Dateityp</value>
+  </data>
+  <data name="Browser_FileDetails_MoreActions" xml:space="preserve">
+    <value>Weitere Aktionen</value>
+  </data>
   <data name="Browser_FileDetails_JumpToVersion" xml:space="preserve">
     <value>Zur Version</value>
   </data>

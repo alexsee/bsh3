@@ -35,7 +35,7 @@ public static class DeleteSingleCandidateVersions
         var details = await queryManager.GetFileDetailsAsync(currentVersionId, fileName, filePath);
         if (details?.AvailableVersions is { Count: > 0 })
         {
-            return details.AvailableVersions.ToList();
+            return details.AvailableVersions.Select(version => version.Backup).ToList();
         }
 
         return allVersions;

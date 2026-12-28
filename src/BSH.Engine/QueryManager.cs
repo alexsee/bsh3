@@ -391,7 +391,7 @@ public class QueryManager : IQueryManager
             Size = file.FileSize,
             Created = file.FileDateCreated,
             Modified = file.FileDateModified,
-            AvailableVersions = (await GetAvailableVersionsForDeleteAsync([new(file.FileName, GetPathWithSlashes(file.FilePath))]))[0]
+            AvailableVersions = await GetAvailableFileVersionsAsync(file.FileName, file.FilePath)
         };
     }
 
@@ -423,6 +423,43 @@ public class QueryManager : IQueryManager
         var file = await reader.ReadAsync() ? FileTableRow.FromReaderFile(reader) : null;
         await reader.CloseAsync();
         return file;
+    }
+
+    /// <summary>
+    /// Returns the active backups that contain exactly this file, newest first.
+    /// </summary>
+    private async Task<IReadOnlyList<AvailableFileVersion>> GetAvailableFileVersionsAsync(string fileName, string filePath)
+    {
+        var result = new List<AvailableFileVersion>();
+        using var dbClient = dbClientFactory.CreateDbClient();
+        var parameters = new (string, object)[] {
+            ("fileName", fileName),
+            ("filePath", GetPathWithSlashes(filePath))
+        };
+
+        // CROSS JOIN keeps SQLite from reading every file of the backups first.
+        // If a backup links the file more than once, MIN makes SQLite take the date from the first link,
+        // which is also the one that preview reads.
+        using var reader = await dbClient.ExecuteDataReaderAsync(
+            CommandType.Text,
+            "SELECT versiontable.*, fileversiontable.fileDateModified, MIN(filelink.rowid) " +
+            "FROM filetable " +
+            "CROSS JOIN fileversiontable ON fileversiontable.fileID = filetable.fileID " +
+            "CROSS JOIN filelink ON filelink.fileversionID = fileversiontable.fileversionID " +
+            "CROSS JOIN versiontable ON versiontable.versionID = filelink.versionID " +
+            "WHERE filetable.filePath = @filePath AND filetable.fileName = @fileName " +
+            "AND versiontable.versionStatus = 0 " +
+            "GROUP BY versiontable.versionID " +
+            "ORDER BY versiontable.versionID DESC",
+            parameters);
+
+        while (await reader.ReadAsync())
+        {
+            result.Add(new AvailableFileVersion(VersionDetails.FromReader(reader), reader.GetDateTime("fileDateModified")));
+        }
+
+        await reader.CloseAsync();
+        return result;
     }
 
     private async Task<string> GetFullRestoreFilePathAsync(string fileName, string filePath, string version)
