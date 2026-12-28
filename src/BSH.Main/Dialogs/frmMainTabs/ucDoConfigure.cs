@@ -8,6 +8,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Brightbits.BSH.Engine;
+using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Security;
 using Brightbits.BSH.Engine.Services;
@@ -528,8 +529,7 @@ public partial class ucDoConfigure : IMainTabs
                 if (tcStep5.SelectedIndex == 0)
                 {
                     // refresh directory
-                    BackupLogic.ConfigurationManager.BackupFolder = lvBackups.SelectedItems[0].Tag.ToString();
-                    BackupLogic.ConfigurationManager.MediumType = MediaType.LocalDevice;
+                    ApplyImportedFolder(BackupLogic.ConfigurationManager, lvBackups.SelectedItems[0].Tag.ToString());
 
                     await BackupDatabaseImport.ConvertFileTypesForLocalImportAsync(BackupLogic.DbClientFactory);
                 }
@@ -546,7 +546,7 @@ public partial class ucDoConfigure : IMainTabs
                 else
                 {
                     // refresh directory
-                    BackupLogic.ConfigurationManager.BackupFolder = txtPath.Text;
+                    ApplyImportedFolder(BackupLogic.ConfigurationManager, txtPath.Text);
                 }
 
                 // show controls
@@ -586,6 +586,12 @@ public partial class ucDoConfigure : IMainTabs
                 await BackupLogic.StartSystemAsync(true);
                 break;
         }
+    }
+
+    internal static void ApplyImportedFolder(IConfigurationManager configurationManager, string folder)
+    {
+        configurationManager.BackupFolder = folder;
+        configurationManager.MediumType = MediaType.LocalDevice;
     }
 
     private static void DeleteCurrentDatabaseFile()
