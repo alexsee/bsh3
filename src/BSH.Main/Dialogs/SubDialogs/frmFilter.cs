@@ -82,26 +82,10 @@ public partial class frmFilter
         // Einstellungen speichern
 
         // Verzeichnisse ausschließen
-        if (lstExcludeFolders.Items.Count > 0)
-        {
-            var sExcludeFolders = string.Join("|", lstExcludeFolders.Items.Cast<object>().Select(x => lstExcludeFolders.GetItemText(x)));
-            BackupLogic.ConfigurationManager.ExcludeFolder = sExcludeFolders;
-        }
-        else
-        {
-            BackupLogic.ConfigurationManager.ExcludeFolder = "";
-        }
+        BackupLogic.ConfigurationManager.ExcludeFolder = string.Join("|", GetRules(lstExcludeFolders));
 
         // Dateitypen ausschließen
-        if (lstExcludeFiles.Items.Count > 0)
-        {
-            var sExcludeFiles = string.Join("|", lstExcludeFiles.Items.Cast<object>().Select(x => lstExcludeFiles.GetItemText(x)));
-            BackupLogic.ConfigurationManager.ExcludeFileTypes = sExcludeFiles;
-        }
-        else
-        {
-            BackupLogic.ConfigurationManager.ExcludeFileTypes = "";
-        }
+        BackupLogic.ConfigurationManager.ExcludeFileTypes = string.Join("|", GetRules(lstExcludeFiles));
 
         // Dateigröße einschränken
         if (chkFilesBigger.Checked)
@@ -131,15 +115,7 @@ public partial class frmFilter
         }
 
         // Datei ausschließen
-        if (lstExcludeSingleFile.Items.Count > 0)
-        {
-            var sExcludeSingleFile = string.Join("|", lstExcludeSingleFile.Items.Cast<object>().Select(lstExcludeSingleFile.GetItemText));
-            BackupLogic.ConfigurationManager.ExcludeFile = sExcludeSingleFile;
-        }
-        else
-        {
-            BackupLogic.ConfigurationManager.ExcludeFile = "";
-        }
+        BackupLogic.ConfigurationManager.ExcludeFile = string.Join("|", GetRules(lstExcludeSingleFile));
 
         BackupLogic.ConfigurationManager.IncludeSystemFolders = chkIncludeSystemFolders.Checked ? "1" : "0";
 

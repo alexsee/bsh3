@@ -55,11 +55,6 @@ public class StatusController
         get; set;
     }
 
-    public string LastStatusTitle
-    {
-        get; set;
-    }
-
     public string LastStatusText
     {
         get; set;
@@ -134,7 +129,6 @@ public class StatusController
 
     public void ReportStatus(string title, string text)
     {
-        LastStatusTitle = title;
         LastStatusText = text;
         NotifyObservers(x => x.ReportStatus(title, text));
     }
@@ -219,33 +213,13 @@ public class StatusController
         return RequestOverwriteResult.NoOverwrite;
     }
 
-    public void AddObserver(IStatusReport jobReport, bool triggerLastState = false)
+    public void AddObserver(IStatusReport jobReport)
     {
         ArgumentNullException.ThrowIfNull(jobReport);
 
         lock (observersLock)
         {
             observers.Add(jobReport);
-        }
-
-        if (triggerLastState)
-        {
-            try
-            {
-                jobReport.ReportSystemStatus(SystemStatus);
-                jobReport.ReportState(JobState);
-
-                if (JobState == JobState.RUNNING)
-                {
-                    jobReport.ReportStatus(LastStatusTitle, LastStatusText);
-                    jobReport.ReportProgress(LastProgressTotal, LastProgressCurrent);
-                    jobReport.ReportFileProgress(LastFileProgress);
-                }
-            }
-            catch (Exception ex)
-            {
-                Logger.Warning(ex, "Status observer replay failed.");
-            }
         }
     }
 

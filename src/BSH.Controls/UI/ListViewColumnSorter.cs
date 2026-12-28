@@ -23,8 +23,7 @@ namespace Brightbits.BSH.Controls.UI
     /// </summary>
     public class ListViewColumnSorter : IComparer
     {
-        private readonly IComparer dateTimeComparer = new DateTimeComparer();
-        private readonly IComparer stringComparer = new CaseInsensitiveComparer();
+        private readonly IComparer comparer = new CaseInsensitiveComparer();
 
         /// <summary>
         /// Class constructor.  Initializes various elements
@@ -61,29 +60,13 @@ namespace Brightbits.BSH.Controls.UI
                     return 0;
                 }
 
-                if (SortColumn == 0)
-                {
-                    compareResult = stringComparer.Compare(listviewX.Text, listviewY.Text);
-                }
-                else if (listviewX.SubItems[SortColumn].Tag is DateTime &&
-                    listviewY.SubItems[SortColumn].Tag is DateTime)
-                {
-                    compareResult = dateTimeComparer.Compare(listviewX.SubItems[SortColumn].Tag, listviewY.SubItems[SortColumn].Tag);
-                }
-                else if (listviewX.SubItems[SortColumn].Tag is string &&
-                    listviewY.SubItems[SortColumn].Tag is string)
-                {
-                    compareResult = stringComparer.Compare(listviewX.SubItems[SortColumn].Tag, listviewY.SubItems[SortColumn].Tag);
-                }
-                else if (listviewX.SubItems[SortColumn].Tag is double &&
-                    listviewY.SubItems[SortColumn].Tag is double)
-                {
-                    compareResult = ((double)listviewX.SubItems[SortColumn].Tag).CompareTo((double)listviewY.SubItems[SortColumn].Tag);
-                }
-                else
-                {
-                    compareResult = 0;
-                }
+                var valueX = SortColumn == 0 ? listviewX.Text : listviewX.SubItems[SortColumn].Tag;
+                var valueY = SortColumn == 0 ? listviewY.Text : listviewY.SubItems[SortColumn].Tag;
+
+                // Folders and files have different value types in the same column.
+                compareResult = valueX != null && valueX.GetType() == valueY?.GetType()
+                    ? comparer.Compare(valueX, valueY)
+                    : 0;
             }
             catch
             {
