@@ -341,9 +341,9 @@ public class DeleteTests
             new() { Id = "1", CreationDate = new DateTime(2021, 1, 1) },
             new() { Id = "2", CreationDate = new DateTime(2021, 1, 10) },
         };
-        var available = new List<VersionDetails>
+        var available = new List<AvailableFileVersion>
         {
-            new() { Id = "2", CreationDate = new DateTime(2021, 1, 10) },
+            new(new VersionDetails { Id = "2", CreationDate = new DateTime(2021, 1, 10) }, new DateTime(2021, 1, 9)),
         };
         var queryManager = new CandidateQueryManager(new FileDetails { AvailableVersions = available });
 

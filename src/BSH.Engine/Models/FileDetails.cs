@@ -38,7 +38,7 @@ public class FileDetails
         get; set;
     }
 
-    public IReadOnlyList<VersionDetails> AvailableVersions
+    public IReadOnlyList<AvailableFileVersion> AvailableVersions
     {
         get; set;
     } = [];

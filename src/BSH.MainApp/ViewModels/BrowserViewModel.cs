@@ -260,7 +260,10 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
             if (details != null)
             {
                 details.AvailableVersions = details.AvailableVersions
-                    .Select(availableVersion => Versions.FirstOrDefault(candidate => candidate.Id == availableVersion.Id) ?? availableVersion)
+                    .Select(available => available with
+                    {
+                        Backup = Versions.FirstOrDefault(candidate => candidate.Id == available.Backup.Id) ?? available.Backup
+                    })
                     .ToArray();
             }
 
@@ -584,13 +587,21 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
         return "\\" + path + "\\";
     }
 
+    /// <summary>
+    /// Returns the selected file if the given backup contains it, otherwise null.
+    /// </summary>
+    private FileOrFolderItem? GetCurrentFileIn(VersionDetails version) =>
+        CurrentItem is { IsFile: true } item
+            && CurrentFileDetails?.AvailableVersions.Any(x => x.Backup.Id == version.Id) == true
+            ? item
+            : null;
+
     [RelayCommand]
     private async Task JumpToFileVersion(VersionDetails version)
     {
-        var item = CurrentItem;
+        var item = GetCurrentFileIn(version);
         var matchingVersion = Versions.FirstOrDefault(x => x.Id == version.Id);
-        if (item?.IsFile != true || matchingVersion == null
-            || CurrentFileDetails?.AvailableVersions.Any(x => x.Id == version.Id) != true)
+        if (item == null || matchingVersion == null)
         {
             return;
         }
@@ -620,14 +631,43 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
     [RelayCommand]
     private async Task RestoreFileVersion(VersionDetails version)
     {
-        var item = CurrentItem;
-        if (item?.IsFile != true
-            || CurrentFileDetails?.AvailableVersions.Any(x => x.Id == version.Id) != true)
+        var item = GetCurrentFileIn(version);
+        if (item == null)
         {
             return;
         }
 
         await jobService.RestoreBackupAsync(version.Id, ToRestorePath(item), string.Empty);
+    }
+
+    [RelayCommand]
+    private async Task RestoreFileVersionTo(VersionDetails version)
+    {
+        var item = GetCurrentFileIn(version);
+        if (item == null)
+        {
+            return;
+        }
+
+        var destination = await browserDialogService.PickRestoreDestinationFolderAsync();
+        if (destination == null)
+        {
+            return;
+        }
+
+        await jobService.RestoreBackupAsync(version.Id, ToRestorePath(item), destination);
+    }
+
+    [RelayCommand]
+    private async Task PreviewFileVersion(VersionDetails version)
+    {
+        var item = GetCurrentFileIn(version);
+        if (item == null)
+        {
+            return;
+        }
+
+        await browserPreviewService.PreviewFileAsync(version.Id, item.Name, item.FullPath);
     }
 
     [RelayCommand(CanExecute = nameof(HasFileSelected))]
