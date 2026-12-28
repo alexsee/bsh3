@@ -1223,7 +1223,6 @@ public partial class frmBrowser : IStatusReport
         EigenschaftenToolStripMenuItem.Enabled = false;
         SchnellansichtToolStripMenuItem1.Enabled = false;
         EigenschaftenToolStripMenuItem1.Enabled = false;
-        WiederherstellenToolStripMenuItem1.Enabled = false;
     }
 
     private async Task SearchAsync(Func<string, string, Task<string>> findVersion = null)
@@ -1650,6 +1649,9 @@ public partial class frmBrowser : IStatusReport
 
     private void cmnuListRight_Opening(object sender, System.ComponentModel.CancelEventArgs e)
     {
+        // Without a selection, Restore uses the folder that was open before the search.
+        WiederherstellenToolStripMenuItem1.Enabled = !bSearch || lvFiles.SelectedItems.Count > 0;
+
         // Einzelne Datei / Ordner Löschen klappt nur für ein Eintrag
         DateiOrdnerAusSicherungenLöschenToolStripMenuItem.Enabled = lvFiles.SelectedItems.Count == 1;
     }
