@@ -30,10 +30,6 @@ namespace Brightbits.BSH.Main
             components = new System.ComponentModel.Container();
             var resources = new System.ComponentModel.ComponentResourceManager(typeof(ucConfig));
             ImageList1 = new ImageList(components);
-            ColumnHeader3 = new ColumnHeader();
-            ColumnHeader4 = new ColumnHeader();
-            ColumnHeader6 = new ColumnHeader();
-            ColumnHeader7 = new ColumnHeader();
             TabPage4 = new TabPage();
             chkWaitOnMediaInteractive = new CheckBox();
             chkRemind = new CheckBox();
@@ -129,22 +125,6 @@ namespace Brightbits.BSH.Main
             ImageList1.Images.SetKeyName(0, "fixed");
             ImageList1.Images.SetKeyName(1, "removable");
             ImageList1.Images.SetKeyName(2, "remote");
-            // 
-            // ColumnHeader3
-            // 
-            resources.ApplyResources(ColumnHeader3, "ColumnHeader3");
-            // 
-            // ColumnHeader4
-            // 
-            resources.ApplyResources(ColumnHeader4, "ColumnHeader4");
-            // 
-            // ColumnHeader6
-            // 
-            resources.ApplyResources(ColumnHeader6, "ColumnHeader6");
-            // 
-            // ColumnHeader7
-            // 
-            resources.ApplyResources(ColumnHeader7, "ColumnHeader7");
             // 
             // TabPage4
             // 
@@ -779,11 +759,7 @@ namespace Brightbits.BSH.Main
             ResumeLayout(false);
         }
 
-        internal ColumnHeader ColumnHeader3;
-        internal ColumnHeader ColumnHeader4;
-        internal ColumnHeader ColumnHeader6;
         internal ImageList ImageList1;
-        internal ColumnHeader ColumnHeader7;
         internal TabPage TabPage4;
         internal CheckBox chkAbortWhenNotAvailable;
         internal CheckBox chkRemindSpace;
