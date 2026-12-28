@@ -155,6 +155,13 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
     [ObservableProperty]
     public partial string? ProgressCountText { get; set; }
 
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CancelBackupCommand))]
+    [NotifyPropertyChangedFor(nameof(CancelBackupText))]
+    public partial bool IsCanceling { get; set; }
+
+    public string CancelBackupText => (IsCanceling ? "Status_Canceling" : "Status_Cancel").GetLocalizedOrKey();
+
     // Hand-written so SyncSystemEnabledFromConfiguration can update the toggle
     // through the backing field without starting or stopping the system.
     private bool isSystemEnabled;
@@ -646,11 +653,15 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
         IsSystemEnabled = true;
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanCancelBackup))]
     private void CancelBackup()
     {
         jobService.Cancel();
     }
+
+    private bool CanCancelBackup() => !IsCanceling;
+
+    public void ReportCanceling() => EnqueueUi(() => IsCanceling = statusService.IsCanceling);
 
     public void ReportAction(ActionType action, bool silent)
     {
@@ -668,6 +679,7 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
     {
         EnqueueUi(async () =>
         {
+            IsCanceling = statusService.IsCanceling;
             if (!systemToggleInFlight)
             {
                 CanToggleSystem = jobState != JobState.RUNNING;

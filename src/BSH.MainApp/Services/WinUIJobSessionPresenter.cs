@@ -63,6 +63,18 @@ public sealed class WinUIJobSessionPresenter : IJobSessionPresenter
         }
     }
 
+    /// <summary>
+    /// The job did not start, so the status window is empty. It stays on top and would cover the message.
+    /// </summary>
+    private async Task CloseUnusedStatusWindowAsync()
+    {
+        if (statusWindowShown)
+        {
+            await presentationService.CloseStatusWindowAsync();
+            statusWindowShown = false;
+        }
+    }
+
     private static TaskCompleteAction ResolveCompletionAction(
         bool triggerShutdown,
         bool honorCompletionActions,
@@ -76,27 +88,30 @@ public sealed class WinUIJobSessionPresenter : IJobSessionPresenter
         return honorCompletionActions ? selectedAction : TaskCompleteAction.NoAction;
     }
 
-    public Task ShowErrorTaskRunningAsync()
+    public async Task ShowErrorTaskRunningAsync()
     {
-        return presentationService.ShowMessageBoxAsync(
+        await CloseUnusedStatusWindowAsync();
+        await presentationService.ShowMessageBoxAsync(
             "MSG_TASK_RUNNING_TITLE".GetLocalizedOrKey(),
             "MSG_TASK_RUNNING_TEXT".GetLocalizedOrKey(),
             null,
             severity: MessageSeverity.Warning);
     }
 
-    public Task ShowErrorDeviceNotReadyAsync()
+    public async Task ShowErrorDeviceNotReadyAsync()
     {
-        return presentationService.ShowMessageBoxAsync(
+        await CloseUnusedStatusWindowAsync();
+        await presentationService.ShowMessageBoxAsync(
             "MSG_BACKUP_DEVICE_NOT_READY_TITLE".GetLocalizedOrKey(),
             "MSG_BACKUP_DEVICE_NOT_READY_TEXT".GetLocalizedOrKey(),
             null,
             severity: MessageSeverity.Warning);
     }
 
-    public Task ShowErrorPasswordRequiredAsync()
+    public async Task ShowErrorPasswordRequiredAsync()
     {
-        return presentationService.ShowMessageBoxAsync(
+        await CloseUnusedStatusWindowAsync();
+        await presentationService.ShowMessageBoxAsync(
             "Password_Required_Title".GetLocalizedOrKey(),
             "Password_Required_Text".GetLocalizedOrKey(),
             null,

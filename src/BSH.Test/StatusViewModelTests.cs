@@ -62,6 +62,17 @@ public class StatusViewModelTests
     }
 
     [Test]
+    public void CancelOnTheOverviewIsShownToo()
+    {
+        var viewModel = new StatusViewModel(dispatcherQueue: null, () => { });
+
+        viewModel.ReportCanceling();
+
+        Assert.That(viewModel.CancelCommand.CanExecute(null), Is.False);
+        Assert.That(viewModel.CancelText, Is.EqualTo("Status_Canceling".GetLocalizedOrKey()));
+    }
+
+    [Test]
     public void CancelShowsThatTheJobIsStoppingAndCannotBeRepeated()
     {
         var cancellations = 0;

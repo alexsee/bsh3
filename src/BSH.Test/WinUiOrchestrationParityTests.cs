@@ -624,6 +624,8 @@ public class WinUiOrchestrationParityTests
         public SystemStatus SystemStatus { get; set; }
 
         public void AddObserver(IStatusReport jobReport, bool triggerLastState = false) { }
+        public bool IsCanceling { get; set; }
+        public void ReportCanceling() => IsCanceling = true;
         public bool IsTaskRunning() => JobState == JobState.RUNNING;
         public void RemoveObserver(IStatusReport jobReport) { }
         public void ReportAction(ActionType action, bool silent) { }

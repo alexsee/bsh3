@@ -121,8 +121,30 @@ public class StatusService : IJobReport, IStatusService
         NotifyObservers(x => x.ReportAction(action, silent));
     }
 
+    public bool IsCanceling
+    {
+        get; private set;
+    }
+
+    public void ReportCanceling()
+    {
+        // Without a running job, no end would reset it.
+        if (JobState != JobState.RUNNING)
+        {
+            return;
+        }
+
+        IsCanceling = true;
+        NotifyObservers(x => x.ReportCanceling());
+    }
+
     public void ReportState(JobState jobState)
     {
+        if (jobState != JobState.RUNNING || JobState != JobState.RUNNING)
+        {
+            IsCanceling = false;
+        }
+
         JobState = jobState;
         NotifyObservers(x => x.ReportState(jobState));
 
@@ -258,6 +280,10 @@ public class StatusService : IJobReport, IStatusService
                     jobReport.ReportStatus(LastStatusTitle, LastStatusText);
                     jobReport.ReportProgress(LastProgressTotal, LastProgressCurrent);
                     jobReport.ReportFileProgress(LastFileProgress);
+                    if (IsCanceling)
+                    {
+                        jobReport.ReportCanceling();
+                    }
                 }
             }
             catch (Exception ex)
