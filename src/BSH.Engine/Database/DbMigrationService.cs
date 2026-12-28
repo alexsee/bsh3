@@ -33,7 +33,6 @@ public class DbMigrationService : IDbMigrationService
 
         using var dbClient = dbClientFactory.CreateDbClient();
 
-        // no version at all
         if (string.IsNullOrEmpty(configurationManager.DBVersion))
         {
             configurationManager.DBVersion = "1";

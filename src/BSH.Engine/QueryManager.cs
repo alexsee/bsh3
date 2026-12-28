@@ -266,9 +266,6 @@ public class QueryManager : IQueryManager
         }
     }
 
-    /// <summary>
-    /// Returns a list of all versions for a given file.
-    /// </summary>
     public async Task<List<FileTableRow>> GetVersionsByFileAsync(string fileName, string filePath)
     {
         var result = new List<FileTableRow>();
@@ -301,9 +298,6 @@ public class QueryManager : IQueryManager
         return result;
     }
 
-    /// <summary>
-    /// Returns a list of all files for the given version and path.
-    /// </summary>
     public async Task<List<FileTableRow>> GetFilesByVersionAsync(string version, string path)
     {
         var result = new List<FileTableRow>();

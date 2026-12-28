@@ -14,9 +14,6 @@ using Resources = BSH.Main.Properties.Resources;
 
 namespace BSH.Test;
 
-/// <summary>
-/// Covers WinForms tray status updates.
-/// </summary>
 public class NotificationControllerTests
 {
     [Test]

@@ -54,9 +54,6 @@ public static class FileSystemIconHelpers
         }
     }
 
-    /// <summary>
-    /// Clear the icon cache.
-    /// </summary>
     public static void ClearIconCache()
     {
         cachedIcons.Clear();

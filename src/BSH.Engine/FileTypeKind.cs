@@ -32,9 +32,6 @@ public enum FileTypeKind
     Encrypted = 6
 }
 
-/// <summary>
-/// Helpers for <see cref="FileTypeKind"/> classification.
-/// </summary>
 public static class FileTypeKindExtensions
 {
     public static FileTypeKind ToFileTypeKind(this int value)

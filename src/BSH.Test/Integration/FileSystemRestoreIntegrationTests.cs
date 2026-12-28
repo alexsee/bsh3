@@ -23,9 +23,6 @@ using NUnit.Framework;
 
 namespace BSH.Test.Integration;
 
-/// <summary>
-/// Real filesystem backup ↔ restore round-trips via <see cref="FileSystemStorage"/>.
-/// </summary>
 [Category("Integration")]
 public class FileSystemRestoreIntegrationTests
 {

@@ -29,9 +29,6 @@ public class DbClientFactory : IDbClientFactory
         return new DbClient($"Data Source={databaseFile};Mode=ReadWriteCreate;PRAGMA journal_mode=WAL;");
     }
 
-    /// <summary>
-    /// Clears all pooled database connections.
-    /// </summary>
     public static void ClosePool()
     {
         SQLiteConnection.ClearAllPools();

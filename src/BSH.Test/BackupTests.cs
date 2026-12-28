@@ -90,7 +90,6 @@ public class BackupTests
         backupJob.Title = "Blub";
         backupJob.Description = "";
 
-        // start backup
         var token = new CancellationTokenSource().Token;
         Assert.ThrowsAsync<NoSourceFolderSelectedException>(async () => await backupJob.BackupAsync(token));
     }
@@ -104,7 +103,6 @@ public class BackupTests
         backupJob.Title = "Blub";
         backupJob.Description = "";
 
-        // start backup
         var token = new CancellationTokenSource().Token;
         Assert.ThrowsAsync<DeviceNotReadyException>(async () => await backupJob.BackupAsync(token));
     }
@@ -152,19 +150,15 @@ public class BackupTests
         backupJob.Title = "Blub";
         backupJob.Description = "";
 
-        // start backup
         var token = new CancellationTokenSource().Token;
         await backupJob.BackupAsync(token);
 
-        // check version
         var version = await this.queryManager.GetLastBackupAsync();
         Assert.That(version.Id, Is.EqualTo("1"));
 
-        // start second backup with a changed file
         file.FileSize = 2048;
         await backupJob.BackupAsync(token);
 
-        // check version
         version = await this.queryManager.GetLastBackupAsync();
         Assert.That(version.Id, Is.EqualTo("2"));
     }
@@ -226,21 +220,17 @@ public class BackupTests
     [Test]
     public async Task TestCompressedFull()
     {
-        // set compressed state
         this.configurationManager.Compression = 1;
 
-        // generate backup job
         var fs = new StorageMock();
         using var backupJob = new BackupJob(fs, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository);
         backupJob.SourceFolder = "D:\\Meine Dokumente";
         backupJob.Title = "Blub";
         backupJob.Description = "";
 
-        // start backup
         var token = new CancellationTokenSource().Token;
         await backupJob.BackupAsync(token);
 
-        // check version
         var version = await this.queryManager.GetLastBackupAsync();
         Assert.That(version.Id, Is.EqualTo("1"));
     }
@@ -496,11 +486,9 @@ public class BackupTests
     [Test]
     public async Task TestEncryptedFull()
     {
-        // set compressed state
         this.configurationManager.Encrypt = 1;
         this.configurationManager.EncryptPassMD5 = "cc03e747a6afbbcbf8be7668acfebee5";
 
-        // generate backup job
         var fs = new StorageMock();
         using var backupJob = new BackupJob(fs, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository);
         backupJob.SourceFolder = "D:\\Meine Dokumente";
@@ -508,11 +496,9 @@ public class BackupTests
         backupJob.Description = "";
         backupJob.Password = "test123";
 
-        // start backup
         var token = new CancellationTokenSource().Token;
         await backupJob.BackupAsync(token);
 
-        // check version
         var version = await this.queryManager.GetLastBackupAsync();
         Assert.That(version.Id, Is.EqualTo("1"));
     }
@@ -520,7 +506,6 @@ public class BackupTests
     [Test]
     public async Task TestFullFail()
     {
-        // generate backup job
         var fs = new StorageMock(false, true);
 
         using var backupJob = new BackupJob(fs, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository);
@@ -528,13 +513,11 @@ public class BackupTests
         backupJob.Title = "Blub";
         backupJob.Description = "";
 
-        // start backup
         var token = new CancellationTokenSource().Token;
         await backupJob.BackupAsync(token);
 
         Assert.That(backupJob.FileErrorList.Count, Is.Not.Zero);
 
-        // check version
         var version = await this.queryManager.GetLastBackupAsync();
         Assert.That(version, Is.Null);
     }
@@ -542,7 +525,6 @@ public class BackupTests
     [Test]
     public async Task TestFullDrive()
     {
-        // generate backup job
         var fs = new StorageMock();
 
         using var backupJob = new BackupJob(fs, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository);
@@ -550,11 +532,9 @@ public class BackupTests
         backupJob.Title = "Blub";
         backupJob.Description = "";
 
-        // start backup
         var token = new CancellationTokenSource().Token;
         await backupJob.BackupAsync(token);
 
-        // check version
         var version = await this.queryManager.GetLastBackupAsync();
         Assert.That(version.Id, Is.EqualTo("1"));
     }
@@ -568,14 +548,12 @@ public class BackupTests
         backupJob.Title = "Blub";
         backupJob.Description = "";
 
-        // start backup
         var tokenSource = new CancellationTokenSource();
         var token = tokenSource.Token;
         await tokenSource.CancelAsync();
 
         await backupJob.BackupAsync(token);
 
-        // check version
         var version = await this.queryManager.GetLastBackupAsync();
         Assert.That(version, Is.Null);
     }

@@ -7,15 +7,8 @@ using Brightbits.BSH.Engine.Jobs;
 
 namespace Brightbits.BSH.Engine.Runtime.Ports;
 
-/// <summary>
-/// Defines the contract for job-session presentation in a specific product (WinForms, CLI, etc.).
-/// Unifies session lifecycle, progress/state reporting, and in-session interaction responsibilities.
-/// </summary>
 public interface IJobSessionPresenter : IJobReport
 {
-    /// <summary>
-    /// Shows the status window for the running job session.
-    /// </summary>
     Task ShowStatusWindowAsync();
 
     /// <summary>
@@ -24,14 +17,8 @@ public interface IJobSessionPresenter : IJobReport
     /// </summary>
     Task CompleteAsync(bool triggerShutdown = false, bool honorCompletionActions = true);
 
-    /// <summary>
-    /// Shows error dialog when another task is already running.
-    /// </summary>
     Task ShowErrorTaskRunningAsync();
 
-    /// <summary>
-    /// Shows error dialog when the backup device is not ready.
-    /// </summary>
     Task ShowErrorDeviceNotReadyAsync();
 
     /// <summary>
@@ -39,15 +26,9 @@ public interface IJobSessionPresenter : IJobReport
     /// </summary>
     Task ShowErrorPasswordRequiredAsync();
 
-    /// <summary>
-    /// Requests the password from the user for the current live session.
-    /// </summary>
     /// <param name="action">The action that needs the password, so the prompt can name it.</param>
     Task<JobSessionPasswordRequest> RequestPasswordAsync(ActionType action);
 
-    /// <summary>
-    /// Shows an error when the entered password is incorrect.
-    /// </summary>
     Task ShowErrorPasswordWrongAsync();
 
     /// <summary>
