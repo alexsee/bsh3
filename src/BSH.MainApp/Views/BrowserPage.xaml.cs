@@ -135,7 +135,7 @@ public sealed partial class BrowserPage : Page
         UpdateSelectedItems();
     }
 
-    private static string GetSortGlyph(BrowserSortColumn column, BrowserSortColumn sortColumn, bool descending)
+    private string GetSortGlyph(BrowserSortColumn column, BrowserSortColumn sortColumn, bool descending)
     {
         if (column != sortColumn)
         {
@@ -145,7 +145,7 @@ public sealed partial class BrowserPage : Page
         return descending ? "\uE70D" : "\uE70E";
     }
 
-    private static string GetColumnHeaderName(
+    private string GetColumnHeaderName(
         string labelKey,
         BrowserSortColumn column,
         BrowserSortColumn sortColumn,
