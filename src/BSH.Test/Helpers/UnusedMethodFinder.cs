@@ -47,16 +47,17 @@ internal sealed class UnusedMethodFinder
             foreach (var methodHandle in type.GetMethods())
             {
                 var method = metadata.GetMethodDefinition(methodHandle);
-                var name = GetName(metadata, methodHandle);
                 if (!isIgnored && !IsCalledByTheRuntime(metadata, method))
                 {
-                    declared.Add(name);
+                    declared.Add(GetName(metadata, methodHandle));
                 }
 
                 if (method.RelativeVirtualAddress != 0)
                 {
                     // A method that only calls itself is still unused.
-                    called.UnionWith(ReadCalls(metadata, executable.GetMethodBody(method.RelativeVirtualAddress)).Where(call => call != name));
+                    called.UnionWith(ReadCalls(metadata, executable.GetMethodBody(method.RelativeVirtualAddress))
+                        .Where(call => call != methodHandle)
+                        .Select(call => GetName(metadata, call)));
                 }
             }
         }
@@ -94,9 +95,9 @@ internal sealed class UnusedMethodFinder
             .Any(name => name is "System.Runtime.CompilerServices.CompilerGeneratedAttribute"
                 or "System.CodeDom.Compiler.GeneratedCodeAttribute");
 
-    private static IEnumerable<string> ReadCalls(MetadataReader metadata, MethodBodyBlock body)
+    private static IEnumerable<EntityHandle> ReadCalls(MetadataReader metadata, MethodBodyBlock body)
     {
-        var calls = new List<string>();
+        var calls = new List<EntityHandle>();
         var code = body.GetILReader();
         while (code.RemainingBytes > 0)
         {
@@ -110,7 +111,7 @@ internal sealed class UnusedMethodFinder
             {
                 case OperandType.InlineMethod:
                 case OperandType.InlineTok:
-                    calls.Add(GetName(metadata, MetadataTokens.EntityHandle(code.ReadInt32())));
+                    calls.Add(MetadataTokens.EntityHandle(code.ReadInt32()));
                     break;
 
                 case OperandType.InlineSwitch:

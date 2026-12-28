@@ -11,20 +11,24 @@ namespace BSH.Test;
 
 public class UnusedCodeTests
 {
-    // Tests call these methods, because the product offers no other way to reach the state.
-    private static readonly string[] UsedByTests =
+    private static readonly string[] UsedElsewhere =
     [
+        // Tests need a clean cache. The product offers no other way to get one.
         "BSH.Main.Utils.BrowserFileIcons.ResetCache",
+
+        // SmartPreview is a program of its own and not part of the test output.
+        "Manoli.Utils.CSharpFormat.SourceFormat.FormatCode",
+        "SimplePsd.CPSD.GetHBitmap",
+        "SimplePsd.CPSD.Load",
     ];
 
     [Test]
     public void EveryMethodIsCalled()
     {
-        // SmartPreview and the preview handlers are programs of their own and not part of the test output.
         string[] assemblies = ["BSH.Engine", "BSH.Controls", "BSH.Main", "BSH.MainApp", "BSH.Service", "BSH.Service.Shared"];
         var files = assemblies.Select(name => Path.Combine(TestContext.CurrentContext.TestDirectory, name + ".dll"));
 
-        var unused = UnusedMethodFinder.Find(files).Except(UsedByTests);
+        var unused = UnusedMethodFinder.Find(files).Except(UsedElsewhere);
 
         Assert.That(string.Join(Environment.NewLine, unused), Is.Empty, "Remove these methods, or call them.");
     }

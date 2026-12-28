@@ -882,7 +882,7 @@ public class JobSessionRunnerTests
 
         await runner.RunSingleBackupAsync("title", "description", presenter ?? new JobReportStub(), statusDialog: false);
 
-        return recorder.Load();
+        return LastBackupResult.FromJson(configuration.LastBackupResult);
     }
 
     private static FileExceptionEntry CreateFileError(string fileName, string message)

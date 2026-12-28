@@ -185,23 +185,6 @@ public class BackupController : IDisposable
     }
 
     /// <summary>
-    /// Runs a modify backup task to edit the backup.
-    /// </summary>
-    /// <param name="statusDialog">Specifies if the user should be shown a status user interface.</param>
-    public async Task ModifyBackupAsync(bool statusDialog = true)
-    {
-        _logger.Debug("Modify task started.");
-
-        var result = await jobSessionRunner.RunSingleModifyAsync(presenter, statusDialog);
-        if (!await HandleSessionStartAsync(result, "modify", statusDialog))
-        {
-            return;
-        }
-
-        await presenter.CompleteAsync();
-    }
-
-    /// <summary>
     /// Requests the password from the user by either showing a corresponding password window
     /// or returning the last used password if stored temporarily.
     /// </summary>
