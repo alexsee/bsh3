@@ -36,39 +36,7 @@ public class SetupService : ISetupService
 
     public bool TryAddSourceFolder(IList<string> sources, string folderPath, out string? error)
     {
-        error = null;
-
-        if (!PathRules.TryNormalizeFolderPath(folderPath, out var fullPath))
-        {
-            error = "Settings_Sources_InvalidPath".GetLocalizedOrKey();
-            return false;
-        }
-
-        if (PathRules.IsDriveRoot(fullPath))
-        {
-            error = "Settings_Sources_DriveRootRisky".GetLocalizedOrKey();
-            return false;
-        }
-
-        var folderName = Path.GetFileName(fullPath);
-        if (sources.Any(source =>
-            string.Equals(
-                Path.GetFileName(source.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)),
-                folderName,
-                StringComparison.OrdinalIgnoreCase)))
-        {
-            error = "Settings_Sources_SameName".GetLocalizedOrKey();
-            return false;
-        }
-
-        error = SourceFolderRules.GetStoredNameConflictMessage(sources, fullPath, configurationManager);
-        if (error != null)
-        {
-            return false;
-        }
-
-        sources.Add(fullPath);
-        return true;
+        return SourceFolderRules.TryAddSourceFolder(sources, folderPath, configurationManager, out error);
     }
 
     public string BuildLocalBackupFolder(string driveRoot)

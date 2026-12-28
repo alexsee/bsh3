@@ -471,14 +471,9 @@ public partial class SetupViewModel : ObservableObject
     private void RefreshDrives()
     {
         AvailableDrives.Clear();
-        foreach (var drive in DriveInfo.GetDrives().Where(drive => drive.IsReady))
+        foreach (var drive in SetupDriveItem.GetReadyDrives())
         {
-            AvailableDrives.Add(new SetupDriveItem
-            {
-                DisplayName = $"{drive.Name} ({SafeVolumeLabel(drive)})",
-                RootPath = drive.RootDirectory.FullName,
-                DriveType = drive.DriveType
-            });
+            AvailableDrives.Add(drive);
         }
     }
 
@@ -879,7 +874,7 @@ public partial class SetupViewModel : ObservableObject
                 LocalBackupFolder = string.IsNullOrWhiteSpace(SelectedDriveRoot)
                     ? null
                     : setupService.BuildLocalBackupFolder(SelectedDriveRoot),
-                MediaVolumeSerial = ResolveVolumeSerial(SelectedDriveRoot),
+                MediaVolumeSerial = MediaTargetApplier.ResolveVolumeSerial(SelectedDriveRoot),
                 TaskType = SelectedTaskType
             },
             MediaTargetKind.Unc => new NewSetupConfiguration
@@ -907,11 +902,6 @@ public partial class SetupViewModel : ObservableObject
             },
             _ => null
         };
-    }
-
-    private static string ResolveVolumeSerial(string? driveRoot)
-    {
-        return MediaTargetApplier.ResolveVolumeSerial(driveRoot);
     }
 
     private async Task<string?> PickFolderAsync()
@@ -988,18 +978,6 @@ public partial class SetupViewModel : ObservableObject
         FtpImportVisibility = SelectedImportSourceKind == SetupImportSourceKind.Ftp ? Visibility.Visible : Visibility.Collapsed;
         ExplicitImportVisibility = SelectedImportSourceKind == SetupImportSourceKind.ExplicitPath ? Visibility.Visible : Visibility.Collapsed;
     }
-
-    private static string SafeVolumeLabel(DriveInfo drive)
-    {
-        try
-        {
-            return drive.VolumeLabel;
-        }
-        catch
-        {
-            return drive.DriveType.ToString();
-        }
-    }
 }
 
 public sealed class SetupDriveItem
@@ -1017,5 +995,30 @@ public sealed class SetupDriveItem
     public required DriveType DriveType
     {
         get; init;
+    }
+
+    /// <summary>
+    /// Returns the drives that can be selected now. Drives that are not ready are left out.
+    /// </summary>
+    public static IEnumerable<SetupDriveItem> GetReadyDrives()
+    {
+        return DriveInfo.GetDrives().Where(drive => drive.IsReady).Select(drive => new SetupDriveItem
+        {
+            DisplayName = $"{drive.Name} ({SafeVolumeLabel(drive)})",
+            RootPath = drive.RootDirectory.FullName,
+            DriveType = drive.DriveType
+        });
+    }
+
+    private static string SafeVolumeLabel(DriveInfo drive)
+    {
+        try
+        {
+            return drive.VolumeLabel;
+        }
+        catch
+        {
+            return drive.DriveType.ToString();
+        }
     }
 }
