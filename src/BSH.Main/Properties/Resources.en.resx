@@ -372,6 +372,21 @@ The necessary rights to change this setting are missing.</value>
   <data name="DLG_MAIN_MSG_RESET_TITLE" xml:space="preserve">
     <value>Reset Backup Service Home</value>
   </data>
+  <data name="DLG_NEW_PASSWORD_MISMATCH_TEXT" xml:space="preserve">
+    <value>The passwords do not match. Please check both.</value>
+  </data>
+  <data name="DLG_NEW_PASSWORD_OK" xml:space="preserve">
+    <value>Set password</value>
+  </data>
+  <data name="DLG_NEW_PASSWORD_REPEAT" xml:space="preserve">
+    <value>Confirm password:</value>
+  </data>
+  <data name="DLG_NEW_PASSWORD_TEXT" xml:space="preserve">
+    <value>Your backups will be encrypted with this password. Keep it safe, because you cannot restore your files without it.</value>
+  </data>
+  <data name="DLG_NEW_PASSWORD_TITLE" xml:space="preserve">
+    <value>Choose a password</value>
+  </data>
   <data name="DLG_SHORT_STATUS_DEFAULT_STATUS_TEXT" xml:space="preserve">
     <value>Maintainance work is progressing...</value>
   </data>

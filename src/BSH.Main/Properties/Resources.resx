@@ -406,6 +406,21 @@ Die nötigen Rechte zum Verändern dieser Einstellung fehlen.</value>
   <data name="DLG_MAIN_MSG_RESET_TITLE" xml:space="preserve">
     <value>Zurücksetzen</value>
   </data>
+  <data name="DLG_NEW_PASSWORD_MISMATCH_TEXT" xml:space="preserve">
+    <value>Die Kennwörter stimmen nicht überein. Bitte prüfen Sie beide.</value>
+  </data>
+  <data name="DLG_NEW_PASSWORD_OK" xml:space="preserve">
+    <value>Festlegen</value>
+  </data>
+  <data name="DLG_NEW_PASSWORD_REPEAT" xml:space="preserve">
+    <value>Kennwort bestätigen:</value>
+  </data>
+  <data name="DLG_NEW_PASSWORD_TEXT" xml:space="preserve">
+    <value>Mit diesem Kennwort werden Ihre Sicherungen verschlüsselt. Bewahren Sie es gut auf, denn ohne das Kennwort können Sie Ihre Dateien nicht wiederherstellen.</value>
+  </data>
+  <data name="DLG_NEW_PASSWORD_TITLE" xml:space="preserve">
+    <value>Kennwort festlegen</value>
+  </data>
   <data name="DLG_SHORT_STATUS_DEFAULT_STATUS_TEXT" xml:space="preserve">
     <value>Wartungsaufgabe wird durchgeführt...</value>
   </data>
