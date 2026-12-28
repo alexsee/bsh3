@@ -950,7 +950,7 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
 
     partial void OnEnableNotificationWhenBackupOutdatedChanged(bool oldValue, bool newValue)
     {
-        if (oldValue == newValue) return;
+        if (suppressEnhancedSettingsPersistence || oldValue == newValue) return;
         if (newValue)
         {
             this.configurationManager.RemindAfterDays = this.NotificationWhenBackupOutdated.ToString();
@@ -963,7 +963,7 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
 
     partial void OnNotificationWhenBackupOutdatedChanged(int oldValue, int newValue)
     {
-        if (oldValue == newValue) return;
+        if (suppressEnhancedSettingsPersistence || oldValue == newValue) return;
         if (newValue == 0) return;
         this.configurationManager.RemindAfterDays = newValue.ToString();
     }
