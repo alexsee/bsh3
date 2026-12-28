@@ -1,15 +1,10 @@
 // Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
-using System;
-using System.Collections.Immutable;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Brightbits.BSH.Analyzers;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.Diagnostics;
+using BSH.Test.Helpers;
 using NUnit.Framework;
 
 namespace BSH.Test;
@@ -33,20 +28,7 @@ public class EmptyDocumentationAnalyzerTests
             }
             """;
 
-        var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES"))
-            .Split(Path.PathSeparator).Select(path => MetadataReference.CreateFromFile(path));
-        var compilation = CSharpCompilation.Create(
-            "BSH.Engine",
-            new[] { CSharpSyntaxTree.ParseText(source) },
-            references,
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-
-        Assert.That(compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error), Is.Empty,
-            "Each fixture must compile, so a compiler error cannot masquerade as enforcement.");
-
-        var diagnostics = await compilation
-            .WithAnalyzers(ImmutableArray.Create<DiagnosticAnalyzer>(new EmptyDocumentationAnalyzer()))
-            .GetAnalyzerDiagnosticsAsync();
+        var diagnostics = await AnalyzerRunner.RunAsync(new EmptyDocumentationAnalyzer(), "BSH.Engine", source);
 
         Assert.That(diagnostics.Select(d => d.Id), Is.EqualTo(Enumerable.Repeat(EmptyDocumentationAnalyzer.DiagnosticId, expectedCount)));
     }

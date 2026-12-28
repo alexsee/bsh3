@@ -31,7 +31,7 @@ public class SetupImportRemapTests
         await using var server = new VersionMarkerFtpServer("7");
         var configuration = new FakeConfigurationManager();
         var setupService = new SetupService(configuration, new FakeQueryManager(), null!);
-        var viewModel = new SetupViewModel(configuration, setupService, new StubOrchestrationService(),
+        var viewModel = new SetupViewModel(configuration, setupService, new FakeOrchestrationService(),
             new FakeJobService(), new StubNavigationService(), new FakePresentationService());
         viewModel.BeginNewSetup();
         viewModel.Sources.Clear();
@@ -63,7 +63,7 @@ public class SetupImportRemapTests
         using var server = new TcpListener(IPAddress.Loopback, 0);
         server.Start();
         var port = ((IPEndPoint)server.LocalEndpoint).Port.ToString();
-        var viewModel = new SetupViewModel(new FakeConfigurationManager(), null!, new StubOrchestrationService(),
+        var viewModel = new SetupViewModel(new FakeConfigurationManager(), null!, new FakeOrchestrationService(),
             new FakeJobService(), new StubNavigationService(), new FakePresentationService())
         {
             CurrentStep = step,
@@ -114,7 +114,7 @@ public class SetupImportRemapTests
             await destinationFactory.InitializeAsync(Path.Combine(directory, "destination.bshdb"));
             var configuration = new FakeConfigurationManager { SourceFolder = OriginalPath, DBVersion = "10" };
             var setupService = new SetupService(configuration, new FakeQueryManager(), destinationFactory);
-            var viewModel = new SetupViewModel(configuration, setupService, new StubOrchestrationService(),
+            var viewModel = new SetupViewModel(configuration, setupService, new FakeOrchestrationService(),
                 new FakeJobService(), new StubNavigationService(), new ConfirmImportPresentationService(),
                 dbClientFactory: destinationFactory);
             viewModel.BeginImport();
@@ -195,7 +195,7 @@ public class SetupImportRemapTests
         return new SetupViewModel(
             new FakeConfigurationManager(),
             setupService ?? new RecordingSetupService(),
-            new StubOrchestrationService(),
+            new FakeOrchestrationService(),
             new FakeJobService(),
             new StubNavigationService(),
             new FakePresentationService());
@@ -234,14 +234,6 @@ public class SetupImportRemapTests
         public void PrepareDatabaseReplacement(string destinationDatabasePath) => throw new NotSupportedException();
         public Task ConvertFileTypesForLocalImportAsync() => throw new NotSupportedException();
         public Task ConvertFileTypesForFtpImportAsync() => throw new NotSupportedException();
-    }
-
-    private sealed class StubOrchestrationService : IOrchestrationService
-    {
-        public Task InitializeAsync() => Task.CompletedTask;
-        public Task StartAsync(bool turnOn = false) => Task.CompletedTask;
-        public Task StopAsync(bool turnOff = false) => Task.CompletedTask;
-        public Task RefreshAutomationAsync() => Task.CompletedTask;
     }
 
     private sealed class StubNavigationService : INavigationService

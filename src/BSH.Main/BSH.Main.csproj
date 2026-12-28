@@ -47,8 +47,6 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="AppIco.ico" />
-    <Content Include="status_red.ico" />
-    <Content Include="status_refresh.ico" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\BSH.Controls\BSH.Controls.csproj" />

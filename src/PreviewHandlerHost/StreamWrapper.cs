@@ -6,48 +6,26 @@ using System.Runtime.InteropServices.ComTypes;
 namespace C4F.DevKit.PreviewHandler.PreviewHandlerHost
 {
     /// <summary>
-    /// Very simple wrapper class implementation for the IStream interface.
+    /// Exposes the read-only preview stream as a COM IStream.
     /// <remarks>Does not support advanced operations like the Revert() operation, options specified in Commit(), basic stat values, etc.</remarks>
     /// </summary>
     internal sealed class StreamWrapper : IStream
     {
-        #region Constants
-
-        private const long POSITION_NOT_SET = -1;
         private const int STG_E_INVALIDFUNCTION = 32774;
         private const int CHUNK = 4096;
 
         private const string METHOD_NOT_SUPPORTED = "Method not supported.";
         private const string UNKNOWN_ERROR = "Unknown error.";
 
-        #endregion
+        private readonly Stream _stream;
 
-        #region Private Data
-
-        private long _indexPosition = POSITION_NOT_SET;
-        private readonly Stream _stream = null;
-
-        #endregion
-
-        #region Constructor
-
-        /// <summary>
-        /// Initializes a new instance of the StreamWrapper with the specified input stream.
-        /// </summary>
-        /// <param name="stream">The stream being wrapped.</param>
         internal StreamWrapper(Stream stream)
         {
-            _indexPosition = POSITION_NOT_SET;
             _stream = stream;
         }
 
-        #endregion
-
-        #region IStream Members
-
         public void Clone(out IStream ppstm)
         {
-            // Operation not supported
             ppstm = null;
             throw new ExternalException(METHOD_NOT_SUPPORTED, STG_E_INVALIDFUNCTION);
         }
@@ -65,7 +43,6 @@ namespace C4F.DevKit.PreviewHandler.PreviewHandlerHost
 
             if (cb != 0)
             {
-                SetSizeToPosition();
                 do
                 {
                     int count = CHUNK;
@@ -98,7 +75,6 @@ namespace C4F.DevKit.PreviewHandler.PreviewHandlerHost
 
         public void LockRegion(long libOffset, long cb, int dwLockType)
         {
-            // Operation not supported
             throw new ExternalException(METHOD_NOT_SUPPORTED, STG_E_INVALIDFUNCTION);
         }
 
@@ -107,7 +83,6 @@ namespace C4F.DevKit.PreviewHandler.PreviewHandlerHost
             int read = 0;
             if (cb != 0)
             {
-                SetSizeToPosition();
                 read = _stream.Read(pv, 0, cb);
             }
 
@@ -124,68 +99,15 @@ namespace C4F.DevKit.PreviewHandler.PreviewHandlerHost
 
         public void Seek(long dlibMove, int dwOrigin, IntPtr plibNewPosition)
         {
-            long newPosition = 0;
-            SeekOrigin seekOrigin;
+            long newPosition;
 
             try
             {
-                // attempt to cast parameter
-                seekOrigin = (SeekOrigin)dwOrigin;
+                newPosition = _stream.Seek(dlibMove, (SeekOrigin)dwOrigin);
             }
-            catch
+            catch (ArgumentException)
             {
                 throw new ExternalException(UNKNOWN_ERROR, STG_E_INVALIDFUNCTION);
-            }
-
-            if (_stream.CanWrite)
-            {
-                switch (seekOrigin)
-                {
-                    case SeekOrigin.Begin:
-                        newPosition = dlibMove;
-                        break;
-
-                    case SeekOrigin.Current:
-                        newPosition = _indexPosition;
-                        if (newPosition == POSITION_NOT_SET)
-                        {
-                            newPosition = _stream.Position;
-                        }
-
-                        newPosition += dlibMove;
-                        break;
-
-                    case SeekOrigin.End:
-                        newPosition = _stream.Length + dlibMove;
-                        break;
-
-                    default:
-                        // should never happen
-                        throw new ExternalException(UNKNOWN_ERROR, STG_E_INVALIDFUNCTION);
-                }
-
-                if (newPosition > _stream.Length)
-                {
-                    _indexPosition = newPosition;
-                }
-                else
-                {
-                    _stream.Position = newPosition;
-                    _indexPosition = POSITION_NOT_SET;
-                }
-            }
-            else
-            {
-                try
-                {
-                    newPosition = _stream.Seek(dlibMove, seekOrigin);
-                }
-                catch (ArgumentException)
-                {
-                    throw new ExternalException(UNKNOWN_ERROR, STG_E_INVALIDFUNCTION);
-                }
-
-                _indexPosition = POSITION_NOT_SET;
             }
 
             if (plibNewPosition != IntPtr.Zero)
@@ -207,7 +129,6 @@ namespace C4F.DevKit.PreviewHandler.PreviewHandlerHost
 
         public void UnlockRegion(long libOffset, long cb, int dwLockType)
         {
-            // Operation not supported
             throw new ExternalException(METHOD_NOT_SUPPORTED, STG_E_INVALIDFUNCTION);
         }
 
@@ -215,7 +136,6 @@ namespace C4F.DevKit.PreviewHandler.PreviewHandlerHost
         {
             if (cb != 0)
             {
-                SetSizeToPosition();
                 _stream.Write(pv, 0, cb);
             }
 
@@ -224,28 +144,5 @@ namespace C4F.DevKit.PreviewHandler.PreviewHandlerHost
                 Marshal.WriteInt32(pcbWritten, cb);
             }
         }
-
-        #endregion
-
-        #region Private Methods
-
-        private void SetSizeToPosition()
-        {
-            if (_indexPosition != POSITION_NOT_SET)
-            {
-                // position requested greater than current length?
-                if (_indexPosition > _stream.Length)
-                {
-                    // expand stream
-                    _stream.SetLength(_indexPosition);
-                }
-
-                // set new position
-                _stream.Position = _indexPosition;
-                _indexPosition = POSITION_NOT_SET;
-            }
-        }
-
-        #endregion
     }
 }

@@ -19,9 +19,6 @@ public enum DeleteSingleScopeMode
     SelectedVersions
 }
 
-/// <summary>
-/// Result of resolving a delete-single scope.
-/// </summary>
 public sealed class DeleteSingleScopeResult
 {
     public static DeleteSingleScopeResult AllVersions { get; } = new() { DeleteFromAllVersions = true };

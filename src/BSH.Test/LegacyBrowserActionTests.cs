@@ -1,6 +1,8 @@
 // Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
+using System.ComponentModel;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -35,6 +37,25 @@ public class LegacyBrowserActionTests
 
         Assert.That(restored, Is.EqualTo(("42", @"\Documents\report.txt", @"C:\Restore")));
     }
+
+    [TestCase(true, true, true)]
+    [TestCase(true, false, false, Description = "Without a selection, Restore would use the folder that was open before the search.")]
+    [TestCase(false, false, true)]
+    public void RestoreInTheContextMenuWorksDuringAndAfterASearch(bool isSearchOpen, bool isFileSelected, bool expected)
+    {
+        using var browser = new frmBrowser();
+        _ = browser.lvFiles.Handle;
+
+        Invoke(browser, "UpdateSearchNavigation", "report", "42");
+        typeof(frmBrowser).GetField("bSearch", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(browser, isSearchOpen);
+        browser.lvFiles.Items.Add(new ListViewItem("report.txt") { Tag = @"\Documents\" }).Selected = isFileSelected;
+        Invoke(browser, "cmnuListRight_Opening", null, new CancelEventArgs());
+
+        Assert.That(browser.WiederherstellenToolStripMenuItem1.Enabled, Is.EqualTo(expected));
+    }
+
+    private static void Invoke(frmBrowser browser, string method, params object[] arguments) =>
+        typeof(frmBrowser).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(browser, arguments);
 
     [Test]
     public async Task DecliningBulkDeleteLeavesTheBrowserEnabled()

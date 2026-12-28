@@ -25,9 +25,6 @@ public class NotificationController : IStatusReport
 
     private ContextMenuStrip systemTrayIconContextMenu;
 
-    /// <summary>
-    /// Returns the current instance of the NotificationController for the application.
-    /// </summary>
     public static NotificationController Current
     {
         get
@@ -49,13 +46,8 @@ public class NotificationController : IStatusReport
         StatusController.Current.AddObserver(this);
     }
 
-    /// <summary>
-    /// Initializes the NotificationController and shows the taskbar tray icon with
-    /// the current internal status of the application.
-    /// </summary>
     public void InitializeSystemTrayIcon()
     {
-        // create taskbar tray icon
         systemTrayIcon = new NotifyIcon
         {
             Text = Program.APP_TITLE,
@@ -64,7 +56,6 @@ public class NotificationController : IStatusReport
         };
         systemTrayIcon.DoubleClick += eventMainContextClick;
 
-        // create context menu
         InitializeSystemTrayIconMenu();
         systemTrayIcon.ContextMenuStrip = systemTrayIconContextMenu;
 
@@ -72,67 +63,46 @@ public class NotificationController : IStatusReport
         _ = systemTrayIconContextMenu.Handle;
     }
 
-    /// <summary>
-    /// Initializes the context menu of the taskbar tray icon with the current status
-    /// of the application.
-    /// </summary>
     private void InitializeSystemTrayIconMenu()
     {
-        // create context menu strip
         systemTrayIconContextMenu = new ContextMenuStrip
         {
             RenderMode = ToolStripRenderMode.System
         };
 
-        // "Konfigurieren"
         ToolStripItem newEntry;
         newEntry = systemTrayIconContextMenu.Items.Add(Resources.CONTEXT_MENU_STATUS_WINDOW);
         newEntry.Name = "mnuConfigure";
         newEntry.Font = new Font(newEntry.Font, FontStyle.Bold);
         newEntry.Click += eventMainContextConfiguration;
 
-        // "Backupbrowser"
         newEntry = systemTrayIconContextMenu.Items.Add(Resources.CONTEXT_MENU_BACKUP_BROWSER_WINDOW);
         newEntry.Name = "mnuBrowser";
         newEntry.Click += eventMainContextBrowser;
 
-        // Seperator
         systemTrayIconContextMenu.Items.Add("-");
 
-        // "Manuelle Sicherung starten"
         newEntry = systemTrayIconContextMenu.Items.Add(Resources.CONTEXT_MENU_BACKUP_START);
         newEntry.Name = "mnuStartBackup";
         newEntry.Click += eventMainContextStartBackup;
 
-        // "Manuelle Sicherung starten"
         newEntry = systemTrayIconContextMenu.Items.Add(Resources.CONTEXT_MENU_BACKUP_START_OPTIONS);
         newEntry.Name = "mnuStartBackupOptions";
         newEntry.Click += eventMainContextStartBackupOptions;
 
-        // Seperator
         systemTrayIconContextMenu.Items.Add("-");
 
-        // "Beenden"
         newEntry = systemTrayIconContextMenu.Items.Add(Resources.CONTEXT_MENU_CLOSE_APP);
         newEntry.Name = "mnuExit";
         newEntry.Click += eventMainContextExit;
     }
 
-    /// <summary>
-    /// Stops the NotificationController and hides the taskbar tray icon.
-    /// </summary>
     public void Shutdown()
     {
         systemTrayIcon.Visible = false;
     }
 
-    /// <summary>
-    /// Shows a taskbar tray icon balloon with the given title, text, and icon.
-    /// </summary>
     /// <param name="timeout">Specifies the timeout for the tray icon balloon in milliseconds.</param>
-    /// <param name="title">Specifies the title of the balloon.</param>
-    /// <param name="text">Specifies the text of the balloon.</param>
-    /// <param name="icon">Specifies the icon of the balloon.</param>
     public void ShowIconBalloon(int timeout, string title, string text, ToolTipIcon icon)
     {
         systemTrayIcon.ShowBalloonTip(timeout, title, text, icon);
@@ -162,7 +132,6 @@ public class NotificationController : IStatusReport
     {
         try
         {
-            // is there an active job running or exception being thrown?
             if (StatusController.Current.SystemStatus == SystemStatus.ACTIVATED && StatusController.Current.JobState != JobState.RUNNING && StatusController.Current.JobState != JobState.ERROR)
             {
                 PresentationController.Current.ShowBackupBrowserWindow();
@@ -202,7 +171,6 @@ public class NotificationController : IStatusReport
 
     private void ReportState_Safe(JobState jobState)
     {
-        // refresh status
         switch (jobState)
         {
             case JobState.RUNNING:
@@ -277,7 +245,6 @@ public class NotificationController : IStatusReport
 
     public void ReportSystemStatus_Safe(SystemStatus systemStatus)
     {
-        // refresh status
         switch (systemStatus)
         {
             case SystemStatus.ACTIVATED:
@@ -291,7 +258,6 @@ public class NotificationController : IStatusReport
                 break;
 
             case SystemStatus.NOT_CONFIGURED:
-                // show tray icon baloon
                 ShowIconBalloon(5000, Resources.INFO_BSH_NOT_CONFIGURED_TITLE, Resources.INFO_BSH_NOT_CONFIGURED_TEXT, ToolTipIcon.Info);
 
                 systemTrayIcon.Icon = Resources.status_red;
@@ -305,7 +271,6 @@ public class NotificationController : IStatusReport
                 break;
 
             case SystemStatus.DEACTIVATED:
-                // system deactivated
                 systemTrayIcon.Icon = Resources.status_red;
 
                 SetDefault(systemTrayIconContextMenu.Items["mnuBrowser"], false);

@@ -31,9 +31,6 @@ public static class StoragePath
         return folder + filePath + fileName;
     }
 
-    /// <summary>
-    /// Builds the remote path of a backed-up file version from a database reader.
-    /// </summary>
     public static string BuildRemoteFilePath(IDataReader reader)
     {
         ArgumentNullException.ThrowIfNull(reader);

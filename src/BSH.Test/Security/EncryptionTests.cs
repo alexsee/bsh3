@@ -37,26 +37,21 @@ public class EncryptionTests
         File.WriteAllText(tempFile, secureContent);
         mTempFile = tempFile;
 
-        // Arrange
         var sourceFile = Path.GetTempFileName();
         var targetFile = Path.GetTempFileName();
         var password = "password";
 
-        // Act
         var encryption = new Encryption();
 
         var result = encryption.Encode(tempFile, targetFile, password);
         Assert.That(result, Is.True);
 
-        // Act
         result = encryption.Decode(targetFile, sourceFile, password);
         Assert.That(result, Is.True);
 
-        // Assert
         var sourceContent = File.ReadAllText(sourceFile);
         Assert.That(sourceContent, Is.EqualTo(secureContent));
 
-        // Clean up
         File.Delete(sourceFile);
         File.Delete(targetFile);
     }

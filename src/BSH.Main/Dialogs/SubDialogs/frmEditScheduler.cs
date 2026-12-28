@@ -70,7 +70,6 @@ public partial class frmEditScheduler
             }
         }
 
-        // Löschintervalle festlegen
         switch (settings.RetentionMode)
         {
             case ScheduleRetentionMode.None:
@@ -104,7 +103,6 @@ public partial class frmEditScheduler
 
         nudIntervallHourBackups.Value = settings.AutomaticHourlyBackupThreshold;
 
-        // Vollsicherung
         if (settings.EnableScheduledFullBackups)
         {
             chkFullBackup.Checked = true;
@@ -118,7 +116,6 @@ public partial class frmEditScheduler
 
     private void lwTimeSchedule_SelectedIndexChanged(object sender, EventArgs e)
     {
-        // Löschen aktivieren, wenn Eintrag markiert
         if (lwTimeSchedule.SelectedItems.Count > 0)
         {
             cmdDeleteTime.Enabled = true;
@@ -131,7 +128,6 @@ public partial class frmEditScheduler
 
     private void cmdAddTime_Click(object sender, EventArgs e)
     {
-        // Termin hinzufügen
         using (var dlgAddSchedule = new frmAddSchedule())
         {
             if (dlgAddSchedule.ShowDialog() != DialogResult.OK)
@@ -177,7 +173,6 @@ public partial class frmEditScheduler
         var settings = await BackupLogic.ScheduleSettingsService.LoadAsync();
         settings.Entries.Clear();
 
-        // Automatische Backups
         foreach (ListViewItem entry in lwTimeSchedule.Items)
         {
             var parsedDate = Convert.ToDateTime(entry.Tag);
@@ -205,7 +200,6 @@ public partial class frmEditScheduler
             }
         }
 
-        // Löschintervalle speichern
         if (rdDontDelete.Checked)
         {
             settings.RetentionMode = ScheduleRetentionMode.None;
@@ -228,7 +222,6 @@ public partial class frmEditScheduler
 
         settings.AutomaticHourlyBackupThreshold = decimal.ToInt32(nudIntervallHourBackups.Value);
 
-        // Vollsicherung nach Sicherung oder Tag anlegen
         settings.EnableScheduledFullBackups = chkFullBackup.Checked;
         settings.ScheduledFullBackupDays = decimal.ToInt32(nudFullBackup.Value);
 

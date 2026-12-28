@@ -256,7 +256,7 @@ public class ScheduledBackupServiceTests
             MediumType = MediaType.LocalDevice,
             BackupFolder = @"E:\Backups"
         };
-        var repository = new EmptyScheduleRepository();
+        var repository = new FakeScheduleRepository([]);
         var service = new ScheduledBackupService(
             configuration, jobs, new StubQueryManager(), repository, scheduler,
             new ScheduleSettingsService(configuration, repository), mediaFactory);
@@ -450,7 +450,7 @@ public class ScheduledBackupServiceTests
         FakeConfigurationManager configurationManager,
         RecordingSchedulerAdapterFactory factory)
     {
-        var scheduleRepository = new EmptyScheduleRepository();
+        var scheduleRepository = new FakeScheduleRepository([]);
         return new ScheduledBackupService(
             configurationManager,
             new FakeJobService(),
@@ -487,19 +487,6 @@ public class ScheduledBackupServiceTests
             CreateCount++;
             return Watcher;
         }
-    }
-
-    private sealed class FakeMediaWatcher : IMediaWatcher
-    {
-        public event EventHandler<string> DeviceAdded;
-        public int StartWatchingCount { get; private set; }
-        public int StopWatchingCount { get; private set; }
-
-        public void StartWatching() => StartWatchingCount++;
-
-        public void StopWatching() => StopWatchingCount++;
-
-        public void Arrive(string driveLetter) => DeviceAdded?.Invoke(this, driveLetter);
     }
 
     private sealed class FakeSchedulerAdapterFactory : ISchedulerAdapterFactory
@@ -576,13 +563,6 @@ public class ScheduledBackupServiceTests
         public Task ReplaceSchedulesAsync(IEnumerable<ScheduleEntry> _) => Task.CompletedTask;
     }
 
-    private sealed class EmptyScheduleRepository : IScheduleRepository
-    {
-        public Task<bool> HasScheduleEntriesAsync() => Task.FromResult(false);
-        public Task<IReadOnlyList<ScheduleEntry>> GetSchedulesAsync() => Task.FromResult<IReadOnlyList<ScheduleEntry>>([]);
-        public Task ReplaceSchedulesAsync(IEnumerable<ScheduleEntry> schedules) => Task.CompletedTask;
-    }
-
     private sealed class RecordingJobService : FakeJobService
     {
         public bool MediaAvailable { get; set; } = true;
@@ -619,14 +599,6 @@ public class ScheduledBackupServiceTests
     {
         public List<VersionDetails> Versions { get; init; } = [];
 
-        public override Task<string> GetBackVersionWhereFileAsync(string startVersion, string searchString) => Task.FromResult("");
-        public override Task<string> GetBackVersionWhereFilesInFolderAsync(string startVersion, string path) => Task.FromResult("");
-        public override string GetFileNameFromDrive(FileTableRow file) => "";
-        public override Task<(string, bool)> GetFileNameFromDriveAsync(int versionId, string fileName, string filePath, string password) => Task.FromResult(("", false));
-        public override Task<FileDetails> GetFileDetailsAsync(string version, string fileName, string filePath) => Task.FromResult(new FileDetails());
-        public override Task<string> GetFullRestoreFolderAsync(string folder, string version) => Task.FromResult("");
-        public override Task<string> GetNextVersionWhereFileAsync(string startVersion, string searchString) => Task.FromResult("");
-        public override Task<string> GetNextVersionWhereFilesInFolderAsync(string startVersion, string path) => Task.FromResult("");
         public override List<VersionDetails> GetVersions(bool desc = true) => Versions;
     }
 

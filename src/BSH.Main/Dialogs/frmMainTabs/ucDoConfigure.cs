@@ -8,6 +8,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Brightbits.BSH.Engine;
+using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Security;
 using Brightbits.BSH.Engine.Services;
@@ -35,14 +36,12 @@ public partial class ucDoConfigure : IMainTabs
     public void CloseTab()
     {
 
-        // Tab verstecken
         Visible = false;
     }
 
     public void OpenTab()
     {
 
-        // Tab anzeigen
         Visible = true;
     }
 
@@ -67,14 +66,12 @@ public partial class ucDoConfigure : IMainTabs
 
     private async void cmdNext_Click(object sender, EventArgs e)
     {
-        // wizard: next step
         iWizardStep += 1;
         await ShowWizardStepAsync(iWizardStep);
     }
 
     private async void cmdBack_Click(object sender, EventArgs e)
     {
-        // wizard: previous step
         iWizardStep -= 1;
         await ShowWizardStepAsync(iWizardStep);
     }
@@ -83,14 +80,12 @@ public partial class ucDoConfigure : IMainTabs
     {
         iWizardStep = iStep;
 
-        // show wizard step
         switch (iStep)
         {
             case 1:
 
                 if (Convert.ToInt32(tbStep1.Tag) == Convert.ToInt32(false))
                 {
-                    // add home directory of current user
                     if (Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments).Length > 2)
                     {
                         lvSourceFolders.Items.Add(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), 0);
@@ -99,7 +94,6 @@ public partial class ucDoConfigure : IMainTabs
                     tbStep1.Tag = Convert.ToInt32(true);
                 }
 
-                // show controls
                 tbControl.SelectedTab = tbStep1;
                 lblTitle.Text = Resources.WELCOMETITLE_STEP_1;
                 lblDescription.Text = Resources.WELCOME_STEP_1;
@@ -109,7 +103,6 @@ public partial class ucDoConfigure : IMainTabs
 
             case 2:
 
-                // at least one source folder added
                 if (lvSourceFolders.Items.Count <= 0)
                 {
                     MessageBox.Show(Resources.DLG_UC_DO_CONFIGURE_MSG_NO_SOURCE_SELECTED_TEXT, Resources.DLG_UC_DO_CONFIGURE_MSG_NO_SOURCE_SELECTED_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -120,12 +113,10 @@ public partial class ucDoConfigure : IMainTabs
 
                 if (Convert.ToInt32(tbStep2.Tag) == Convert.ToInt32(false))
                 {
-                    // add drives
                     PopulateDrives(lvBackupDrive);
                     tbStep2.Tag = Convert.ToInt32(true);
                 }
 
-                // show controls
                 tbControl.SelectedTab = tbStep2;
                 lblTitle.Text = Resources.WELCOMETITLE_STEP_2;
                 lblDescription.Text = Resources.WELCOME_STEP_2;
@@ -135,7 +126,6 @@ public partial class ucDoConfigure : IMainTabs
 
             case 3:
 
-                // at least one option selected
                 if (tcSource.SelectedIndex == 0)
                 {
                     if (lvBackupDrive.SelectedItems.Count <= 0)
@@ -146,7 +136,6 @@ public partial class ucDoConfigure : IMainTabs
                         return;
                     }
 
-                    // directory is not empty?
                     var BackupFolder = new DirectoryInfo(
                         MediaTargetApplier.BuildLocalBackupFolder(
                             Convert.ToString(lvBackupDrive.SelectedItems[0].Tag) ?? ""));
@@ -163,14 +152,12 @@ public partial class ucDoConfigure : IMainTabs
                 }
                 else if (tcSource.SelectedIndex == 1)
                 {
-                    // check ftp credentials
                     try
                     {
                         txtFTPPath.Text = FtpStorage.GetFtpPath(txtFTPPath.Text);
 
                         if (!CheckNewFtpTarget())
                         {
-                            // directory not found
                             MessageBox.Show(Resources.DLG_UC_DO_CONFIGURE_MSG_ERROR_FTP_DIRECTORY_NOT_FOUND_TEXT, Resources.DLG_UC_DO_CONFIGURE_MSG_ERROR_FTP_DIRECTORY_NOT_FOUND_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Error);
                             iWizardStep -= 1;
                             await ShowWizardStepAsync(iWizardStep);
@@ -181,7 +168,6 @@ public partial class ucDoConfigure : IMainTabs
                     }
                     catch (Exception ex)
                     {
-                        // ftp credentials exception
                         MessageBox.Show(Resources.DLG_UC_DO_CONFIGURE_MSG_ERROR_FTP_UNSUCCESSFUL_TEXT + ex.Message.ToString(), Resources.DLG_UC_DO_CONFIGURE_MSG_ERROR_FTP_UNSUCCESSFUL_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Error);
                         iWizardStep -= 1;
                         await ShowWizardStepAsync(iWizardStep);
@@ -207,7 +193,6 @@ public partial class ucDoConfigure : IMainTabs
                     txtUNCPath.Text = uncProbe.NormalizedPath;
                 }
 
-                // show controls
                 tbControl.SelectedTab = tbStep3;
                 lblTitle.Text = Resources.WELCOMETITLE_STEP_3;
                 lblDescription.Text = Resources.WELCOME_STEP_3;
@@ -217,7 +202,6 @@ public partial class ucDoConfigure : IMainTabs
 
             case 4:
 
-                // automatic or manual mode
                 if (!rdFullAutomated.Checked && !rdManualMode.Checked)
                 {
                     MessageBox.Show(Resources.DLG_UC_DO_CONFIGURE_MSG_ERROR_NO_OPTION_SELECTED_TEXT, Resources.DLG_UC_DO_CONFIGURE_MSG_ERROR_NO_OPTION_SELECTED_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -226,7 +210,6 @@ public partial class ucDoConfigure : IMainTabs
                     return;
                 }
 
-                // show controls
                 tbControl.SelectedTab = tbProgress;
                 lblTitle.Text = Resources.WELCOMETITLE_STEP_4;
                 lblDescription.Text = Resources.WELCOME_STEP_4;
@@ -234,14 +217,12 @@ public partial class ucDoConfigure : IMainTabs
                 cmdNext.Enabled = false;
                 Application.DoEvents();
 
-                // set basic configuration
                 {
                     var configurationManager = BackupLogic.ConfigurationManager;
                     configurationManager.TaskType = rdFullAutomated.Checked ? TaskType.Auto : TaskType.Manual;
 
                     if (tcSource.SelectedIndex == 0)
                     {
-                        // directory
                         var localFolder = MediaTargetApplier.BuildLocalBackupFolder(
                             Convert.ToString(lvBackupDrive.SelectedItems[0].Tag) ?? "");
                         MediaTargetApplier.ApplyLocalTarget(
@@ -251,7 +232,6 @@ public partial class ucDoConfigure : IMainTabs
                     }
                     else if (tcSource.SelectedIndex == 1)
                     {
-                        // ftp server
                         MediaTargetApplier.ApplyFtpTarget(
                             configurationManager,
                             txtFTPServer.Text,
@@ -265,7 +245,6 @@ public partial class ucDoConfigure : IMainTabs
                     }
                     else
                     {
-                        // UNC directory
                         MediaTargetApplier.ApplyUncTarget(
                             configurationManager,
                             txtUNCPath.Text,
@@ -285,10 +264,8 @@ public partial class ucDoConfigure : IMainTabs
                 }
                 else
                 {
-                    // show main window
                     SuperBase.CurrentTab = frmMain.AvailableTabs.TabOverview;
 
-                    // start backup
                     await BackupLogic.StartSystemAsync(true);
 
                     // create first backup (fire-and-forget; balloon notifies the user)
@@ -300,7 +277,6 @@ public partial class ucDoConfigure : IMainTabs
 
             case 5:
 
-                // show import steps
                 tbControl.SelectedTab = tbStep5;
                 lblTitle.Text = Resources.WELCOMETITLE_STEP_5;
                 lblDescription.Text = Resources.WELCOME_STEP_5;
@@ -309,7 +285,6 @@ public partial class ucDoConfigure : IMainTabs
 
                 if (Convert.ToInt32(tbStep5.Tag) == Convert.ToInt32(false))
                 {
-                    // add drives
                     PopulateDrives(lvBackupMedia);
                     tbStep5.Tag = Convert.ToInt32(true);
                 }
@@ -320,7 +295,6 @@ public partial class ucDoConfigure : IMainTabs
 
                 lvBackups.Items.Clear();
 
-                // determine import
                 if (tcStep5.SelectedIndex == 0)
                 {
                     if (lvBackupMedia.SelectedItems.Count <= 0)
@@ -331,7 +305,6 @@ public partial class ucDoConfigure : IMainTabs
                         return;
                     }
 
-                    // local or network directory
                     if (Directory.Exists(lvBackupMedia.SelectedItems[0].Tag.ToString() + "Backups"))
                     {
                         // look for sub directories (computer)
@@ -340,13 +313,11 @@ public partial class ucDoConfigure : IMainTabs
                             // look for sub directories (user)
                             foreach (var userDirectory in Directory.GetDirectories(computerDirectory))
                             {
-                                // database file found?
                                 if (BackupDatabaseFile.FindInFolder(userDirectory) == null)
                                 {
                                     continue;
                                 }
 
-                                // add directory to list
                                 var computerName = computerDirectory.Substring(computerDirectory.LastIndexOf('\\') + 1);
                                 try
                                 {
@@ -357,7 +328,6 @@ public partial class ucDoConfigure : IMainTabs
                                     Log.Warning(ex, "ucDoConfigure.ShowWizardStepAsync ignored an exception.");
                                 }
 
-                                // add to list
                                 var newSicherung = lvBackups.Items.Add(userDirectory.Replace(computerDirectory + '\\', ""), 4);
                                 newSicherung.Tag = userDirectory;
                                 newSicherung.Group = lvBackups.Groups[computerName];
@@ -365,7 +335,6 @@ public partial class ucDoConfigure : IMainTabs
                         }
                     }
 
-                    // show controls
                     lblTitle.Text = Resources.WELCOMETITLE_STEP_6;
                     lblDescription.Text = Resources.WELCOME_STEP_6;
                     tbControl.SelectedTab = tbStep6;
@@ -378,14 +347,12 @@ public partial class ucDoConfigure : IMainTabs
                     cmdBack.Enabled = true;
                     cmdNext.Enabled = true;
 
-                    // local or network directory
                     if (BackupDatabaseFile.FindInFolder(txtPath.Text) != null)
                     {
                         await ShowWizardStepAsync(7);
                     }
                     else
                     {
-                        // show controls
                         MessageBox.Show(Resources.DLG_UC_DO_CONFIGURE_MSG_ERROR_NO_BACKUP_FOUND_TEXT, Resources.DLG_UC_DO_CONFIGURE_MSG_ERROR_NO_BACKUP_FOUND_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
                         iWizardStep -= 1;
                         await ShowWizardStepAsync(iWizardStep);
@@ -398,7 +365,6 @@ public partial class ucDoConfigure : IMainTabs
                     cmdBack.Enabled = true;
                     cmdNext.Enabled = true;
 
-                    // check ftp server credentials
                     try
                     {
                         txtFTPPath2.Text = FtpStorage.GetFtpPath(txtFTPPath2.Text);
@@ -428,14 +394,12 @@ public partial class ucDoConfigure : IMainTabs
                     }
                     catch (Exception ex)
                     {
-                        // ftp credentials wrong
                         MessageBox.Show(Resources.DLG_UC_DO_CONFIGURE_MSG_ERROR_FTP_UNSUCCESSFUL_TEXT + ex.Message.ToString(), Resources.DLG_UC_DO_CONFIGURE_MSG_ERROR_FTP_UNSUCCESSFUL_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Error);
                         iWizardStep -= 1;
                         await ShowWizardStepAsync(iWizardStep);
                         return;
                     }
 
-                    // goto next step
                     await ShowWizardStepAsync(7);
                 }
 
@@ -450,10 +414,8 @@ public partial class ucDoConfigure : IMainTabs
                 lblStatus.Text = Resources.DLG_UC_DO_CONFIGURE_STATUS_IMPORT_TEXT;
                 Application.DoEvents();
 
-                // local or network directory
                 if (tcStep5.SelectedIndex == 0)
                 {
-                    // no backup selected?
                     if (lvBackups.SelectedItems.Count <= 0)
                     {
                         MessageBox.Show(Resources.DLG_UC_DO_CONFIGURE_MSG_NO_BACKUP_SELECTED_TEXT, Resources.DLG_UC_DO_CONFIGURE_MSG_NO_BACKUP_SELECTED_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -465,23 +427,19 @@ public partial class ucDoConfigure : IMainTabs
                     var databaseFile = BackupDatabaseFile.FindInFolder(lvBackups.SelectedItems[0].Tag.ToString());
                     if (databaseFile == null)
                     {
-                        // database does not exist anymore
                         MessageBox.Show(Resources.DLG_UC_DO_CONFIGURE_MSG_ERROR_NO_BACKUP_FOUND_TEXT, Resources.DLG_UC_DO_CONFIGURE_MSG_ERROR_NO_BACKUP_FOUND_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
                         iWizardStep -= 1;
                         await ShowWizardStepAsync(iWizardStep);
                         return;
                     }
 
-                    // copy database from backup device
                     DeleteCurrentDatabaseFile();
                     File.Copy(databaseFile, BackupLogic.DatabaseFile, true);
                 }
                 else if (tcStep5.SelectedIndex == 1)
                 {
-                    // ftp server
                     try
                     {
-                        // download backup database
                         using IStorageProvider storage = new FtpStorage(
                             txtFTPServer2.Text,
                             int.Parse(txtFTPPort2.Text),
@@ -497,7 +455,6 @@ public partial class ucDoConfigure : IMainTabs
                     }
                     catch (Exception ex)
                     {
-                        // credentials wrong
                         MessageBox.Show(Resources.DLG_UC_DO_CONFIGURE_MSG_ERROR_FTP_UNSUCCESSFUL_TEXT + ex.Message.ToString(), Resources.DLG_UC_DO_CONFIGURE_MSG_ERROR_FTP_UNSUCCESSFUL_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Information);
                         iWizardStep -= 2;
                         await ShowWizardStepAsync(iWizardStep);
@@ -509,33 +466,26 @@ public partial class ucDoConfigure : IMainTabs
                     var databaseFile = BackupDatabaseFile.FindInFolder(txtPath.Text);
                     if (databaseFile == null)
                     {
-                        // database does not exist
                         MessageBox.Show(Resources.DLG_UC_DO_CONFIGURE_MSG_ERROR_NO_BACKUP_FOUND_TEXT, Resources.DLG_UC_DO_CONFIGURE_MSG_ERROR_NO_BACKUP_FOUND_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
                         iWizardStep -= 1;
                         await ShowWizardStepAsync(iWizardStep);
                         return;
                     }
 
-                    // copy database from backup device
                     DeleteCurrentDatabaseFile();
                     File.Copy(databaseFile, BackupLogic.DatabaseFile, true);
                 }
 
-                // start backup logic
                 await BackupLogic.StartupAsync();
 
-                // adjust configuration
                 if (tcStep5.SelectedIndex == 0)
                 {
-                    // refresh directory
-                    BackupLogic.ConfigurationManager.BackupFolder = lvBackups.SelectedItems[0].Tag.ToString();
-                    BackupLogic.ConfigurationManager.MediumType = MediaType.LocalDevice;
+                    ApplyImportedFolder(BackupLogic.ConfigurationManager, lvBackups.SelectedItems[0].Tag.ToString());
 
                     await BackupDatabaseImport.ConvertFileTypesForLocalImportAsync(BackupLogic.DbClientFactory);
                 }
                 else if (tcStep5.SelectedIndex == 1)
                 {
-                    // refresh ftp credentials
                     MediaTargetApplier.ApplyFtpTarget(
                         BackupLogic.ConfigurationManager, txtFTPServer2.Text, txtFTPPort2.Text, txtFTPUser2.Text,
                         txtFTPPass2.Text, txtFTPPath2.Text, Convert.ToString(cboFtpEncoding2.SelectedItem),
@@ -545,11 +495,9 @@ public partial class ucDoConfigure : IMainTabs
                 }
                 else
                 {
-                    // refresh directory
-                    BackupLogic.ConfigurationManager.BackupFolder = txtPath.Text;
+                    ApplyImportedFolder(BackupLogic.ConfigurationManager, txtPath.Text);
                 }
 
-                // show controls
                 tbControl.SelectedTab = tbStep7;
                 lblTitle.Text = Resources.WELCOMETITLE_STEP_7;
                 lblDescription.Text = Resources.WELCOME_STEP_7;
@@ -579,20 +527,23 @@ public partial class ucDoConfigure : IMainTabs
 
                 BackupLogic.ConfigurationManager.TaskType = TaskType.Manual;
 
-                // show overview window
                 SuperBase.CurrentTab = frmMain.AvailableTabs.TabOverview;
 
-                // start backup system
                 await BackupLogic.StartSystemAsync(true);
                 break;
         }
+    }
+
+    internal static void ApplyImportedFolder(IConfigurationManager configurationManager, string folder)
+    {
+        configurationManager.BackupFolder = folder;
+        configurationManager.MediumType = MediaType.LocalDevice;
     }
 
     private static void DeleteCurrentDatabaseFile()
     {
         DbClientFactory.ClosePool();
 
-        // delete old database file
         File.Delete(BackupLogic.DatabaseFile);
         try
         {
@@ -624,7 +575,6 @@ public partial class ucDoConfigure : IMainTabs
 
         tmpFolderStore = dlgFolderBrowser.SelectedPath;
 
-        // search for same directory name
         foreach (ListViewItem entry in lvSourceFolders.Items)
         {
             if (string.Compare(new DirectoryInfo(entry.Text).Name, new DirectoryInfo(dlgFolderBrowser.SelectedPath).Name, true) == 0)
@@ -668,7 +618,6 @@ public partial class ucDoConfigure : IMainTabs
 
     private void cmdFTPCheck_Click(object sender, EventArgs e)
     {
-        // check ftp credentials
         try
         {
             if (!CheckNewFtpTarget())
@@ -681,7 +630,6 @@ public partial class ucDoConfigure : IMainTabs
         }
         catch (Exception ex)
         {
-            // credentials wrong
             MessageBox.Show(Resources.DLG_UC_DO_CONFIGURE_MSG_ERROR_FTP_UNSUCCESSFUL_TEXT + ex.Message.ToString(), Resources.DLG_UC_DO_CONFIGURE_MSG_ERROR_FTP_UNSUCCESSFUL_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
@@ -716,7 +664,6 @@ public partial class ucDoConfigure : IMainTabs
 
     private static void PopulateDrives(ListView view)
     {
-        // retrieve drives
         var drives = DriveInfo.GetDrives();
         view.Items.Clear();
 
@@ -755,14 +702,12 @@ public partial class ucDoConfigure : IMainTabs
             return;
         }
 
-        // change source directory
         using var dlgFolderBrowser = new FolderBrowserDialog();
         if (dlgFolderBrowser.ShowDialog() != DialogResult.OK)
         {
             return;
         }
 
-        // check for same name
         if ((new DirectoryInfo(dlgFolderBrowser.SelectedPath).Name ?? "") == (new DirectoryInfo(lvSourceDirs.SelectedItems[0].SubItems[1].Text).Name ?? ""))
         {
             lvSourceDirs.SelectedItems[0].Text = dlgFolderBrowser.SelectedPath;

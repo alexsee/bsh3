@@ -63,8 +63,6 @@ public class EditJob : Job
     /// Cancellation keeps the files that are already decrypted and leaves the others encrypted.
     /// Both stay restorable, and running the job again continues with the remaining files.
     /// </summary>
-    /// <exception cref="DeviceNotReadyException"></exception>
-    /// <exception cref="DatabaseFileNotUpdatedException"></exception>
     public async Task EditAsync(CancellationToken cancellationToken = default)
     {
         ApplyJobCulture();
