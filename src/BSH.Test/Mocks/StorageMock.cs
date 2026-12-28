@@ -87,6 +87,7 @@ namespace BSH.Test.Mocks
         public bool HasBackups { get; set; }
         public List<bool> CheckMediumWriteAccess { get; } = [];
         public Func<Task<bool>> CheckMediumAsync { get; set; }
+        public Action OnPlainDelete { get; set; }
         public Action<string> OnDeleteEncrypted { get; set; }
         public Action OnUploadDatabaseFile { get; set; }
         public Exception CopyToStorageFailure { get; set; }
@@ -230,6 +231,8 @@ namespace BSH.Test.Mocks
 
         public void DeleteFileFromStorage(string remoteFile)
         {
+            OnPlainDelete?.Invoke();
+
             if (throwOnDelete)
             {
                 throw new IOException("Delete failed.");

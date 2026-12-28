@@ -80,10 +80,10 @@ public class RestoreTests
     public async Task TestRestoreRoutesByFileType()
     {
         const string versionDate = "01-01-2021 00-00-00";
-        await SeedVersionAsync(1, versionDate);
-        await SeedFileForVersionAsync(1, 1, 1, "plain.txt", @"\docs\", 1, "");
-        await SeedFileForVersionAsync(2, 2, 1, "compressed.txt", @"\docs\", 2, "");
-        await SeedFileForVersionAsync(3, 3, 1, "encrypted-long.txt", @"\docs\", 6, "very-long-file-name");
+        await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "compressed.txt", @"\docs\", 2, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 3, 3, 1, "encrypted-long.txt", @"\docs\", 6, "very-long-file-name");
 
         var storage = new StorageMock();
         using var restoreJob = CreateRestoreJob(storage, file: @"\");
@@ -106,9 +106,9 @@ public class RestoreTests
     public async Task TestRestoreSingleFileFilter()
     {
         const string versionDate = "01-01-2021 00-00-00";
-        await SeedVersionAsync(1, versionDate);
-        await SeedFileForVersionAsync(1, 1, 1, "plain.txt", @"\docs\", 1, "");
-        await SeedFileForVersionAsync(2, 2, 1, "other.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "other.txt", @"\docs\", 1, "");
 
         var storage = new StorageMock();
         using var restoreJob = CreateRestoreJob(storage, file: @"\docs\plain.txt");
@@ -124,8 +124,8 @@ public class RestoreTests
     public async Task TestRestoreWithNullSourceRestoresEverythingBelowRoot()
     {
         const string versionDate = "01-01-2021 00-00-00";
-        await SeedVersionAsync(1, versionDate);
-        await SeedFileForVersionAsync(1, 1, 1, "plain.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 1, "");
 
         var storage = new StorageMock();
         using var restoreJob = CreateRestoreJob(storage, file: null!);
@@ -138,8 +138,8 @@ public class RestoreTests
     public async Task TestOverwriteDontCopySkipsExistingFile()
     {
         const string versionDate = "01-01-2021 00-00-00";
-        await SeedVersionAsync(1, versionDate);
-        await SeedFileForVersionAsync(1, 1, 1, "plain.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 1, "");
 
         // RestoreJob gates overwrite on File.Exists — only local touch needed for this path.
         var destination = CreateExistingDestinationFile("plain.txt");
@@ -156,8 +156,8 @@ public class RestoreTests
     public async Task TestOverwritePolicyCopiesWhenExistingFilePresent()
     {
         const string versionDate = "01-01-2021 00-00-00";
-        await SeedVersionAsync(1, versionDate);
-        await SeedFileForVersionAsync(1, 1, 1, "plain.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 1, "");
 
         var destination = CreateExistingDestinationFile("plain.txt");
 
@@ -173,8 +173,8 @@ public class RestoreTests
     public async Task TestOverwriteAskRespectsNoOverwriteDecision()
     {
         const string versionDate = "01-01-2021 00-00-00";
-        await SeedVersionAsync(1, versionDate);
-        await SeedFileForVersionAsync(1, 1, 1, "plain.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 1, "");
 
         var destination = CreateExistingDestinationFile("plain.txt");
 
@@ -195,8 +195,8 @@ public class RestoreTests
     public async Task TestOverwriteAskCancelDoesNotOverwriteExistingFile()
     {
         const string versionDate = "01-01-2021 00-00-00";
-        await SeedVersionAsync(1, versionDate);
-        await SeedFileForVersionAsync(1, 1, 1, "plain.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 1, "");
 
         var destination = CreateExistingDestinationFile("plain.txt");
 
@@ -218,9 +218,9 @@ public class RestoreTests
     public async Task TestOverwriteAskCancelStopsRestoreRatherThanContinuing()
     {
         const string versionDate = "01-01-2021 00-00-00";
-        await SeedVersionAsync(1, versionDate);
-        await SeedFileForVersionAsync(1, 1, 1, "a.txt", @"\docs\", 1, "");
-        await SeedFileForVersionAsync(2, 2, 1, "b.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "a.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "b.txt", @"\docs\", 1, "");
 
         var destination = Path.Combine(Path.GetTempPath(), "BSH.Test", "restore-cancel-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(destination);
@@ -251,8 +251,8 @@ public class RestoreTests
     public async Task TestCancellationReportsCanceledState()
     {
         const string versionDate = "01-01-2021 00-00-00";
-        await SeedVersionAsync(1, versionDate);
-        await SeedFileForVersionAsync(1, 1, 1, "plain.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 1, "");
 
         using var cts = new CancellationTokenSource();
         var storage = new StorageMock(cancelOnCopy: cts);
@@ -271,9 +271,9 @@ public class RestoreTests
     public async Task TestRestoreCollectsFileErrorsAndContinues()
     {
         const string versionDate = "01-01-2021 00-00-00";
-        await SeedVersionAsync(1, versionDate);
-        await SeedFileForVersionAsync(1, 1, 1, "fails.txt", @"\docs\", 1, "");
-        await SeedFileForVersionAsync(2, 2, 1, "ok.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "fails.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "ok.txt", @"\docs\", 1, "");
 
         var storage = new StorageMock(throwOnRemoteContaining: "fails.txt");
         using var restoreJob = CreateRestoreJob(storage, file: @"\");
@@ -294,11 +294,11 @@ public class RestoreTests
         const string versionDate1 = "01-01-2021 00-00-00";
         const string versionDate2 = "02-01-2021 00-00-00";
 
-        await SeedVersionAsync(1, versionDate1);
-        await SeedVersionAsync(2, versionDate2);
+        await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate1);
+        await JobSeedHelper.SeedVersionAsync(dbClientFactory, 2, versionDate2);
 
         // Same logical file; version 2 links a newer fileversion package written in version 2.
-        await SeedFileForVersionAsync(1, 1, 1, "doc.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "doc.txt", @"\docs\", 1, "");
         await dbClientFactory.ExecuteNonQueryAsync(
             "INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, longfilename, fileFolder) VALUES " +
             "(2, 1, 1, '', '2021-01-02 00:00:00', '2021-01-01 00:00:00', 456, 2, 1, '', (SELECT versionDate FROM versiontable WHERE versionID = 2))");
@@ -492,8 +492,8 @@ public class RestoreTests
         var secondPhotos = Path.Combine(defaultDestination, "b", "Photos");
         var documents = Path.Combine(defaultDestination, "c", "Docs");
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate, $"{firstPhotos}|{secondPhotos}|{documents}");
-        await SeedFileForVersionAsync(1, 1, 1, "photo.jpg", @"\Photos\RAW\", 1, "");
-        await SeedFileForVersionAsync(2, 2, 1, "letter.txt", @"\Docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "photo.jpg", @"\Photos\RAW\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "letter.txt", @"\Docs\", 1, "");
         await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 1, @"\Photos\Empty\");
 
         var storage = new StorageMock();
@@ -533,30 +533,6 @@ public class RestoreTests
             Destination = destination ?? defaultDestination,
             FileOverwrite = overwrite,
         };
-    }
-
-    private async Task SeedVersionAsync(int versionId, string versionDate)
-    {
-        await dbClientFactory.ExecuteNonQueryAsync(
-            $"INSERT INTO versiontable (versionID, versionDate, versionTitle, versionDescription, versionType, versionStatus, versionStable, versionSources) VALUES ({versionId}, '{versionDate}', 'v{versionId}', '', 2, 0, 1, 'D:\\\\Source')");
-    }
-
-    private async Task SeedFileForVersionAsync(
-        int fileId,
-        int fileVersionId,
-        int versionId,
-        string fileName,
-        string filePath,
-        int fileType,
-        string longFileName)
-    {
-        await dbClientFactory.ExecuteNonQueryAsync(
-            $"INSERT INTO filetable (fileID, fileName, filePath) VALUES ({fileId}, '{fileName}', '{filePath}')");
-        await dbClientFactory.ExecuteNonQueryAsync(
-            "INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, longfilename, fileFolder) VALUES " +
-            $"({fileVersionId}, 1, {fileType}, '', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 123, {versionId}, {fileId}, '{longFileName}', (SELECT versionDate FROM versiontable WHERE versionID = {versionId}))");
-        await dbClientFactory.ExecuteNonQueryAsync(
-            $"INSERT INTO filelink (fileversionID, versionID) VALUES ({fileVersionId}, {versionId})");
     }
 
     /// <summary>
