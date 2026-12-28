@@ -12,7 +12,6 @@
     <!-- CS9057: the compiler skips an analyzer built against a newer Roslyn. Fail the build
          instead of silently dropping the BSH async completion rules. -->
     <WarningsAsErrors>$(WarningsAsErrors);CS9057</WarningsAsErrors>
-    <NoWarn>$(NoWarn);BSH0015;BSH0017</NoWarn>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
   <ItemGroup Condition="'$(DesignTimeBuild)' != 'true'">
