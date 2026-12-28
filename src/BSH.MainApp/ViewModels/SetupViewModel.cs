@@ -992,11 +992,6 @@ public sealed class SetupDriveItem
         get; init;
     }
 
-    public required DriveType DriveType
-    {
-        get; init;
-    }
-
     /// <summary>
     /// Returns the drives that can be selected now. Drives that are not ready are left out.
     /// </summary>
@@ -1005,8 +1000,7 @@ public sealed class SetupDriveItem
         return DriveInfo.GetDrives().Where(drive => drive.IsReady).Select(drive => new SetupDriveItem
         {
             DisplayName = $"{drive.Name} ({SafeVolumeLabel(drive)})",
-            RootPath = drive.RootDirectory.FullName,
-            DriveType = drive.DriveType
+            RootPath = drive.RootDirectory.FullName
         });
     }
 
