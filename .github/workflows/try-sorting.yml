@@ -1,0 +1,54 @@
+name: Try sorting (temporary)
+permissions:
+  contents: read
+on:
+  push:
+    branches: [ "claude/project-thread-utw7ta" ]
+jobs:
+  repro:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with: { path: driver, persist-credentials: false }
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with: { path: app, persist-credentials: false }
+    - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with: { dotnet-version: 10.0.400 }
+    - name: Build with the driver
+      shell: pwsh
+      working-directory: app/src
+      run: |
+        $ErrorActionPreference = "Stop"; $PSNativeCommandUseErrorActionPreference = $true
+        Copy-Item ../../driver/tools/repro/ReproDriver.cs BSH.MainApp/
+        $f = "BSH.MainApp/App.xaml.cs"; $t = Get-Content $f -Raw
+        $t = $t.Replace("await updateService.MaybeCheckOnStartupAsync();", "")
+        $n = $t -replace '(App\.GetService<IActivationService>\(\)\.ActivateForLaunch\([^;]*;)', '$1 ReproDriver.Start();'
+        if ($n -eq $t) { throw "hook not inserted" }
+        Set-Content $f $n
+        dotnet restore BSH.MainApp/BSH.MainApp.csproj --locked-mode -p:Platform=x64
+        ../../driver/tools/Install-WindowsAppRuntime.ps1
+        dotnet build BSH.MainApp/BSH.MainApp.csproj -c Release --no-restore -p:Platform=x64 -p:TreatWarningsAsErrors=false
+    - name: Run
+      shell: powershell
+      run: |
+        $exe = (Get-ChildItem app/src/BSH.MainApp/bin -Recurse -Filter BSH.MainApp.exe | Select-Object -First 1).FullName
+        ./driver/tools/repro/run.ps1 -Exe $exe -Out "$env:RUNNER_TEMP\repro"
+        Get-Content "$env:RUNNER_TEMP\repro\log.txt" -Encoding UTF8
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: always()
+      with: { name: "repro", path: "${{ runner.temp }}/repro" }
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with: { persist-credentials: false }
+    - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with: { dotnet-version: 10.0.400 }
+    - shell: pwsh
+      working-directory: src
+      run: |
+        dotnet restore BSH.Test/BSH.Test.csproj --locked-mode -p:Platform=x64
+        ../tools/Install-WindowsAppRuntime.ps1
+        dotnet test BSH.Test/BSH.Test.csproj -p:Platform=x64 --filter "FullyQualifiedName~Browser|FullyQualifiedName~Resource|FullyQualifiedName~Parity"
