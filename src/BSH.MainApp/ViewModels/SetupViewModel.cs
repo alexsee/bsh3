@@ -476,7 +476,8 @@ public partial class SetupViewModel : ObservableObject
             AvailableDrives.Add(new SetupDriveItem
             {
                 DisplayName = $"{drive.Name} ({SafeVolumeLabel(drive)})",
-                RootPath = drive.RootDirectory.FullName
+                RootPath = drive.RootDirectory.FullName,
+                DriveType = drive.DriveType
             });
         }
     }
@@ -1009,6 +1010,11 @@ public sealed class SetupDriveItem
     }
 
     public required string RootPath
+    {
+        get; init;
+    }
+
+    public required DriveType DriveType
     {
         get; init;
     }

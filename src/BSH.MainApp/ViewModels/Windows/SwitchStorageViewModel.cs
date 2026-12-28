@@ -162,7 +162,8 @@ public partial class SwitchStorageViewModel : ObservableObject
             AvailableDrives.Add(new SetupDriveItem
             {
                 DisplayName = $"{drive.Name} ({SafeVolumeLabel(drive)})",
-                RootPath = drive.RootDirectory.FullName
+                RootPath = drive.RootDirectory.FullName,
+                DriveType = drive.DriveType
             });
         }
     }

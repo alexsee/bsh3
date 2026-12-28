@@ -84,7 +84,7 @@ public class SetupViewModelTests
             return Task.FromResult(true);
         };
         viewModel.SelectedMedium = viewModel.MediumOptions[0];
-        viewModel.SelectedDrive = new SetupDriveItem { DisplayName = "Test", RootPath = Path.GetTempPath() };
+        viewModel.SelectedDrive = new SetupDriveItem { DisplayName = "Test", RootPath = Path.GetTempPath(), DriveType = DriveType.Fixed };
 
         await viewModel.ConfirmCommand.ExecuteAsync(null);
 
@@ -106,7 +106,7 @@ public class SetupViewModelTests
         var service = new FailingOnceSwitchStorageService(new IOException("Must not be reached")) { ContainsBackups = true };
         var viewModel = new SwitchStorageViewModel(service);
         viewModel.SelectedMedium = viewModel.MediumOptions[0];
-        viewModel.SelectedDrive = new SetupDriveItem { DisplayName = "Test", RootPath = Path.GetTempPath() };
+        viewModel.SelectedDrive = new SetupDriveItem { DisplayName = "Test", RootPath = Path.GetTempPath(), DriveType = DriveType.Fixed };
 
         await viewModel.ConfirmCommand.ExecuteAsync(null);
 
@@ -140,7 +140,7 @@ public class SetupViewModelTests
             jobRunning ? new TaskRunningException() : new IOException("Simulated upload failure"));
         var viewModel = new SwitchStorageViewModel(service);
         viewModel.SelectedMedium = viewModel.MediumOptions[0];
-        viewModel.SelectedDrive = new SetupDriveItem { DisplayName = "Test", RootPath = Path.GetTempPath() };
+        viewModel.SelectedDrive = new SetupDriveItem { DisplayName = "Test", RootPath = Path.GetTempPath(), DriveType = DriveType.Fixed };
 
         await viewModel.ConfirmCommand.ExecuteAsync(null);
 
@@ -167,7 +167,7 @@ public class SetupViewModelTests
             return Task.FromResult(confirmed);
         };
         viewModel.SelectedMedium = viewModel.MediumOptions[0];
-        viewModel.SelectedDrive = new SetupDriveItem { DisplayName = "Test", RootPath = Path.GetTempPath() };
+        viewModel.SelectedDrive = new SetupDriveItem { DisplayName = "Test", RootPath = Path.GetTempPath(), DriveType = DriveType.Fixed };
 
         await viewModel.ConfirmCommand.ExecuteAsync(null);
 
