@@ -8,7 +8,6 @@ using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Contracts.Repo;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Services;
-using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.ViewModels.Windows;
 using BSH.Test.Fakes;
 using NUnit.Framework;
@@ -27,7 +26,7 @@ public class ScheduleEditorViewModelTests
         var viewModel = new ScheduleEditorViewModel(
             new ScheduleSettingsService(configuration, repository),
             configuration,
-            new NoOpOrchestrationService(),
+            new FakeOrchestrationService(),
             () => Now);
         return (viewModel, configuration, repository);
     }
@@ -128,13 +127,5 @@ public class ScheduleEditorViewModelTests
             Entries = schedules.ToList();
             return Task.CompletedTask;
         }
-    }
-
-    private sealed class NoOpOrchestrationService : IOrchestrationService
-    {
-        public Task InitializeAsync() => Task.CompletedTask;
-        public Task StartAsync(bool turnOn = false) => Task.CompletedTask;
-        public Task StopAsync(bool turnOff = false) => Task.CompletedTask;
-        public Task RefreshAutomationAsync() => Task.CompletedTask;
     }
 }

@@ -2,7 +2,6 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -61,11 +60,11 @@ public class EditTests
         configurationManager.EncryptPassMD5 = "existing-hash";
 
         const string versionDate = "01-01-2021 00-00-00";
-        await SeedVersionAsync(1, versionDate);
-        await SeedEditableFileAsync(1, 1, 1, "plain-encrypted.txt", @"\docs\", 5, "");
-        await SeedEditableFileAsync(2, 2, 1, "compressed-encrypted.txt", @"\docs\", 6, "long-name.bin");
+        await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain-encrypted.txt", @"\docs\", 5, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "compressed-encrypted.txt", @"\docs\", 6, "long-name.bin");
 
-        var storage = new RecordingEditStorage();
+        var storage = new StorageMock();
         using var editJob = CreateEditJob(storage);
         editJob.Password = "test123";
         var observer = new JobReportStub();
@@ -91,12 +90,12 @@ public class EditTests
         configurationManager.EncryptPassMD5 = "existing-hash";
 
         const string versionDate = "01-01-2021 00-00-00";
-        await SeedVersionAsync(1, versionDate);
-        await SeedEditableFileAsync(1, 1, 1, "fails.txt", @"\docs\", 5, "");
-        await SeedEditableFileAsync(2, 2, 1, "succeeds.txt", @"\docs\", 6, "");
+        await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "fails.txt", @"\docs\", 5, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "succeeds.txt", @"\docs\", 6, "");
 
         var failingRemoteFile = versionDate + @"\docs\" + "fails.txt";
-        var storage = new RecordingEditStorage([failingRemoteFile]);
+        var storage = new StorageMock(decryptFailFiles: [failingRemoteFile]);
         using var editJob = CreateEditJob(storage);
         editJob.Password = "test123";
 
@@ -120,11 +119,10 @@ public class EditTests
         configurationManager.EncryptPassMD5 = "existing-hash";
 
         const string versionDate = "01-01-2021 00-00-00";
-        await SeedVersionAsync(1, versionDate);
-        await SeedEditableFileAsync(1, 1, 1, "fails.txt", @"\docs\", 5, "");
+        await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "fails.txt", @"\docs\", 5, "");
 
-        var remoteFile = versionDate + @"\docs\fails.txt";
-        var storage = new RecordingEditStorage(filesToReturnFalse: [remoteFile]);
+        var storage = new StorageMock(failAllCopies: true);
         using var editJob = CreateEditJob(storage);
         editJob.Password = "test123";
 
@@ -152,9 +150,9 @@ public class EditTests
     {
         configurationManager.Encrypt = 1;
         configurationManager.EncryptPassMD5 = "existing-hash";
-        await SeedVersionAsync(1, "01-01-2021 00-00-00");
-        await SeedEditableFileAsync(1, 1, 1, "first.txt", @"\docs\", 6, "");
-        await SeedEditableFileAsync(2, 2, 1, "second.txt", @"\docs\", 6, "");
+        await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "first.txt", @"\docs\", 6, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "second.txt", @"\docs\", 6, "");
 
         using var cancellation = new CancellationTokenSource();
         var storage = new StorageMock();
@@ -177,8 +175,8 @@ public class EditTests
     [Test]
     public async Task Edit_CommitsFileTypeBeforeDeletingEncryptedFile()
     {
-        await SeedVersionAsync(1, "01-01-2021 00-00-00");
-        await SeedEditableFileAsync(1, 1, 1, "secret.txt", @"\docs\", 6, "");
+        await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "secret.txt", @"\docs\", 6, "");
 
         // A separate connection only sees committed data.
         int? fileTypeDuringDelete = null;
@@ -197,8 +195,8 @@ public class EditTests
     public async Task Edit_WhenEncryptedCopyCannotBeDeleted_StillFinishes()
     {
         configurationManager.Encrypt = 1;
-        await SeedVersionAsync(1, "01-01-2021 00-00-00");
-        await SeedEditableFileAsync(1, 1, 1, "secret.txt", @"\docs\", 6, "");
+        await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "secret.txt", @"\docs\", 6, "");
 
         using var editJob = CreateEditJob(new StorageMock(throwOnDelete: true));
 
@@ -296,88 +294,5 @@ public class EditTests
             configurationManager,
             versionQueryRepository,
             backupMutationRepository);
-    }
-
-    private async Task SeedVersionAsync(int versionId, string versionDate)
-    {
-        await dbClientFactory.ExecuteNonQueryAsync(
-            $"INSERT INTO versiontable (versionID, versionDate, versionTitle, versionDescription, versionType, versionStatus, versionStable, versionSources) VALUES ({versionId}, '{versionDate}', 'v{versionId}', '', 2, 0, 1, 'D:\\\\Source')");
-    }
-
-    private async Task SeedEditableFileAsync(
-        int fileId,
-        int fileVersionId,
-        int versionId,
-        string fileName,
-        string filePath,
-        int fileType,
-        string longFileName)
-    {
-        await dbClientFactory.ExecuteNonQueryAsync(
-            $"INSERT INTO filetable (fileID, fileName, filePath) VALUES ({fileId}, '{fileName}', '{filePath}')");
-        await dbClientFactory.ExecuteNonQueryAsync(
-            "INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, longfilename, fileFolder) VALUES " +
-            $"({fileVersionId}, 1, {fileType}, '', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 123, {versionId}, {fileId}, '{longFileName}', (SELECT versionDate FROM versiontable WHERE versionID = {versionId}))");
-        await dbClientFactory.ExecuteNonQueryAsync(
-            $"INSERT INTO filelink (fileversionID, versionID) VALUES ({fileVersionId}, {versionId})");
-    }
-
-    private sealed class RecordingEditStorage : IStorageProvider
-    {
-        private readonly HashSet<string> filesToFail;
-        private readonly HashSet<string> filesToReturnFalse;
-
-        public RecordingEditStorage(
-            IEnumerable<string> filesToFail = null,
-            IEnumerable<string> filesToReturnFalse = null)
-        {
-            this.filesToFail = filesToFail == null ? [] : new HashSet<string>(filesToFail, StringComparer.OrdinalIgnoreCase);
-            this.filesToReturnFalse = filesToReturnFalse == null ? [] : new HashSet<string>(filesToReturnFalse, StringComparer.OrdinalIgnoreCase);
-        }
-
-        public StorageProviderKind Kind => StorageProviderKind.LocalFileSystem;
-        public List<string> DecryptedFiles { get; } = [];
-
-        public Task<bool> CheckMedium(bool quickCheck = false, bool requireWriteAccess = true) => Task.FromResult(true);
-        public void Open() { }
-        public bool CanWriteToStorage() => true;
-        public bool CopyFileToStorage(string localFile, string remoteFile) => true;
-        public bool CopyFileToStorageCompressed(string localFile, string remoteFile) => true;
-        public bool CopyFileToStorageEncrypted(string localFile, string remoteFile, string password) => true;
-        public bool CopyFileFromStorage(string localFile, string remoteFile) => true;
-        public bool CopyFileFromStorageCompressed(string localFile, string remoteFile) => true;
-        public bool CopyFileFromStorageEncrypted(string localFile, string remoteFile, string password) => true;
-
-        public bool DecryptOnStorage(string remoteFile, string password, Func<DecryptedFileSize, bool> verify)
-        {
-            if (filesToFail.Contains(remoteFile))
-            {
-                throw new IOException("Decrypt failed.");
-            }
-
-            if (filesToReturnFalse.Contains(remoteFile))
-            {
-                return false;
-            }
-
-            DecryptedFiles.Add(remoteFile);
-            return true;
-        }
-
-        public void DeleteFileFromStorage(string remoteFile) { }
-        public void DeleteFileFromStorageCompressed(string remoteFile) { }
-        public void DeleteFileFromStorageEncrypted(string remoteFile) { }
-        public bool FileExists(string remoteFile) => true;
-        public long? GetFileSize(string remoteFile) => null;
-        public void FlushToDisk(string remoteFile) { }
-        public bool DeleteDirectory(string remoteDirectory) => true;
-        public void UploadDatabaseFile(string databaseFile) { }
-        public void UpdateStorageVersion(int versionId) { }
-        public int? AcceptedVersion => null;
-        public string FindDatabaseFile() => "backup.bshdb";
-        public bool IsPathTooLong(string path, bool compression, bool encryption) => false;
-        public bool ContainsBackups() => false;
-        public long GetFreeSpace() => 42;
-        public void Dispose() { }
     }
 }

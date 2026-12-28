@@ -4,8 +4,8 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Services;
+using BSH.Test.Fakes;
 using NUnit.Framework;
 
 namespace BSH.Test;
@@ -62,53 +62,14 @@ public class BrowserViewPreferencesServiceTests
         Assert.That(settings.WriteValues, Is.EqualTo(new[] { true, false }));
     }
 
-    private sealed class MemoryLocalSettingsService : ILocalSettingsService
+    private sealed class DelayedLocalSettingsService(TimeSpan delay) : MemoryLocalSettingsService
     {
-        private readonly Dictionary<string, object?> settings = [];
-
-        public Task<T?> ReadSettingAsync<T>(string key)
-        {
-            if (!settings.TryGetValue(key, out var value))
-            {
-                return Task.FromResult(default(T));
-            }
-
-            return Task.FromResult((T?)value);
-        }
-
-        public Task SaveSettingAsync<T>(string key, T value)
-        {
-            settings[key] = value;
-            return Task.CompletedTask;
-        }
-    }
-
-    private sealed class DelayedLocalSettingsService : ILocalSettingsService
-    {
-        private readonly TimeSpan delay;
-        private readonly Dictionary<string, object?> settings = [];
-
-        public DelayedLocalSettingsService(TimeSpan delay)
-        {
-            this.delay = delay;
-        }
-
         public List<object?> WriteValues { get; } = [];
 
-        public Task<T?> ReadSettingAsync<T>(string key)
-        {
-            if (!settings.TryGetValue(key, out var value))
-            {
-                return Task.FromResult(default(T));
-            }
-
-            return Task.FromResult((T?)value);
-        }
-
-        public async Task SaveSettingAsync<T>(string key, T value)
+        public override async Task SaveSettingAsync<T>(string key, T value)
         {
             await Task.Delay(delay);
-            settings[key] = value;
+            await base.SaveSettingAsync(key, value);
             WriteValues.Add(value);
         }
     }

@@ -837,14 +837,6 @@ public class SettingsViewModelTests
     {
         public List<VersionDetails> Versions { get; set; } = [];
 
-        public override Task<string> GetBackVersionWhereFileAsync(string startVersion, string searchString) => Task.FromResult("");
-        public override Task<string> GetBackVersionWhereFilesInFolderAsync(string startVersion, string path) => Task.FromResult("");
-        public override string GetFileNameFromDrive(FileTableRow file) => "";
-        public override Task<(string, bool)> GetFileNameFromDriveAsync(int versionId, string fileName, string filePath, string password) => Task.FromResult(("", false));
-        public override Task<FileDetails> GetFileDetailsAsync(string version, string fileName, string filePath) => Task.FromResult(new FileDetails());
-        public override Task<string> GetFullRestoreFolderAsync(string folder, string version) => Task.FromResult("");
-        public override Task<string> GetNextVersionWhereFileAsync(string startVersion, string searchString) => Task.FromResult("");
-        public override Task<string> GetNextVersionWhereFilesInFolderAsync(string startVersion, string path) => Task.FromResult("");
         public override Task<int> GetNumberOfVersionsAsync() => Task.FromResult(Versions.Count);
         public override List<VersionDetails> GetVersions(bool desc = true) => Versions;
     }
@@ -895,15 +887,11 @@ public class SettingsViewModelTests
         }
     }
 
-    private sealed class SettingsOrchestrationService : IOrchestrationService
+    private sealed class SettingsOrchestrationService : FakeOrchestrationService
     {
         public int RefreshCalls { get; private set; }
 
-        public Task InitializeAsync() => Task.CompletedTask;
-        public Task StartAsync(bool turnOn = false) => Task.CompletedTask;
-        public Task StopAsync(bool turnOff = false) => Task.CompletedTask;
-
-        public Task RefreshAutomationAsync()
+        public override Task RefreshAutomationAsync()
         {
             RefreshCalls++;
             return Task.CompletedTask;
