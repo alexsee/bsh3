@@ -573,11 +573,15 @@ public partial class ucConfig : IMainTabs
 
             Enabled = false;
 
-            var task = BackupLogic.BackupService.StartEdit(statusWindowReport, new CancellationTokenSource().Token, true);
-            await task.ConfigureAwait(true);
-            statusWindow.Close();
-
-            Enabled = true;
+            try
+            {
+                await BackupLogic.BackupService.StartEdit(statusWindowReport, new CancellationTokenSource().Token, true).ConfigureAwait(true);
+            }
+            finally
+            {
+                statusWindow.Close();
+                Enabled = true;
+            }
         }
 
         OpenTab();
