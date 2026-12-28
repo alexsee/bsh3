@@ -9,6 +9,7 @@ using Brightbits.BSH.Engine.Contracts.Services;
 using Brightbits.BSH.Engine.Models;
 using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Contracts.ViewModels;
+using BSH.MainApp.Helpers;
 using BSH.MainApp.Models;
 using BSH.MainApp.ViewModels.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -103,6 +104,12 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
     [ObservableProperty]
     public partial bool HighlightChanges { get; set; }
 
+    [ObservableProperty]
+    public partial BrowserSortColumn SortColumn { get; private set; }
+
+    [ObservableProperty]
+    public partial bool SortDescending { get; private set; }
+
     public ObservableCollection<FileOrFolderItem> CurrentFolderPath { get; set; } = [];
 
     public ObservableCollection<BrowserFavoriteItem> Favorites { get; set; } = [];
@@ -114,6 +121,12 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
     /// so the page can keep its scroll position.
     /// </summary>
     public event EventHandler? ListingReloaded;
+
+    /// <summary>
+    /// Raised right after <see cref="Items"/> was refilled in another order. Carries the items that
+    /// were selected before, so the page can select them again.
+    /// </summary>
+    public event EventHandler<IReadOnlyList<FileOrFolderItem>>? ListingSorted;
 
     public ObservableCollection<FileOrFolderItem> SelectedItems { get; } = [];
 
@@ -466,6 +479,23 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
         {
             await LoadFolderAsync(versionId, currentFolder, requestId);
         }
+    }
+
+    /// <summary>
+    /// Sorts by a column. Choosing the current column again reverses the order.
+    /// </summary>
+    [RelayCommand]
+    private void SortBy(BrowserSortColumn column)
+    {
+        SortDescending = column == SortColumn && !SortDescending;
+        SortColumn = column;
+
+        var currentItem = CurrentItem;
+        var selectedItems = SelectedItems.ToList();
+        CurrentItem = null;
+        FillItems(Items.ToList());
+        CurrentItem = currentItem;
+        ListingSorted?.Invoke(this, selectedItems);
     }
 
     [RelayCommand]
@@ -1088,7 +1118,7 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
     }
 
     private void ReplaceItems(
-        IEnumerable<FileOrFolderItem> items,
+        IReadOnlyList<FileOrFolderItem> items,
         IReadOnlySet<FileOrFolderItem> dimmedItems,
         string version,
         string? folderPath,
@@ -1099,16 +1129,26 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
         itemsVersionId = version;
         itemsFolderPath = folderPath;
         SelectedItems.Clear();
-        Items.Clear();
         foreach (var item in items)
         {
             item.IsDimmed = dimmedItems.Contains(item);
-            Items.Add(item);
         }
+
+        FillItems(items);
 
         if (isReload)
         {
             ListingReloaded?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private void FillItems(IReadOnlyList<FileOrFolderItem> items)
+    {
+        var sortedItems = BrowserItemSorter.Sort(items, SortColumn, SortDescending);
+        Items.Clear();
+        foreach (var item in sortedItems)
+        {
+            Items.Add(item);
         }
     }
 

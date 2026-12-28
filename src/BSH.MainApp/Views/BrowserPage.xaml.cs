@@ -1,13 +1,16 @@
 ﻿// Copyright (c) Alexander Seeliger. All Rights Reserved.
 // Licensed under the Apache License, Version 2.0.
 
+using System.Globalization;
 using Brightbits.BSH.Engine.Models;
+using BSH.MainApp.Helpers;
 using BSH.MainApp.Models;
 using BSH.MainApp.Utils;
 using BSH.MainApp.ViewModels;
 using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 
 namespace BSH.MainApp.Views;
@@ -16,6 +19,7 @@ public sealed partial class BrowserPage : Page
 {
     private XamlRoot? iconXamlRoot;
     private uint iconDpi;
+    private bool suppressSelectionChanged;
 
     public BrowserViewModel ViewModel { get; } = App.GetService<BrowserViewModel>();
 
@@ -25,6 +29,7 @@ public sealed partial class BrowserPage : Page
         Loaded += BrowserPage_Loaded;
         Unloaded += BrowserPage_Unloaded;
         ViewModel.ListingReloaded += ViewModel_ListingReloaded;
+        ViewModel.ListingSorted += ViewModel_ListingSorted;
     }
 
     private async void BrowserPage_Loaded(object sender, RoutedEventArgs e)
@@ -85,6 +90,77 @@ public sealed partial class BrowserPage : Page
         scrollViewer.ChangeView(null, offset, null, disableAnimation: true);
     }
 
+    private void ViewModel_ListingSorted(object? sender, IReadOnlyList<FileOrFolderItem> selectedItems)
+    {
+        // The view model restores a single selected item itself.
+        if (selectedItems.Count > 1)
+        {
+            SelectItems(selectedItems.ToHashSet());
+        }
+
+        if (selectedItems.Count > 0)
+        {
+            FilesListView.ScrollIntoView(FilesListView.SelectedItem);
+        }
+    }
+
+    /// <summary>
+    /// Selects by index range, because adding thousands of items one by one is slow.
+    /// </summary>
+    private void SelectItems(HashSet<FileOrFolderItem> items)
+    {
+        suppressSelectionChanged = true;
+        try
+        {
+            var start = -1;
+            for (var i = 0; i <= ViewModel.Items.Count; i++)
+            {
+                var isSelected = i < ViewModel.Items.Count && items.Contains(ViewModel.Items[i]);
+                if (isSelected && start < 0)
+                {
+                    start = i;
+                }
+                else if (!isSelected && start >= 0)
+                {
+                    FilesListView.SelectRange(new ItemIndexRange(start, (uint)(i - start)));
+                    start = -1;
+                }
+            }
+        }
+        finally
+        {
+            suppressSelectionChanged = false;
+        }
+
+        UpdateSelectedItems();
+    }
+
+    private static string GetSortGlyph(BrowserSortColumn column, BrowserSortColumn sortColumn, bool descending)
+    {
+        if (column != sortColumn)
+        {
+            return string.Empty;
+        }
+
+        return descending ? "\uE70D" : "\uE70E";
+    }
+
+    private static string GetColumnHeaderName(
+        string labelKey,
+        BrowserSortColumn column,
+        BrowserSortColumn sortColumn,
+        bool descending)
+    {
+        var label = labelKey.GetLocalizedOrKey();
+        if (column != sortColumn)
+        {
+            return label;
+        }
+
+        var format = (descending ? "Browser_Column_SortedDescending" : "Browser_Column_SortedAscending").GetLocalizedOrKey();
+        return string.Format(CultureInfo.CurrentCulture, format, label);
+    }
+
     private ListViewSelectionMode GetFilesSelectionMode(bool isMultiSelectMode) =>
         isMultiSelectMode ? ListViewSelectionMode.Multiple : ListViewSelectionMode.Extended;
 
@@ -99,6 +175,14 @@ public sealed partial class BrowserPage : Page
     }
 
     private void FilesListView_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!suppressSelectionChanged)
+        {
+            UpdateSelectedItems();
+        }
+    }
+
+    private void UpdateSelectedItems()
     {
         ViewModel.SelectedItems.Clear();
         foreach (var item in FilesListView.SelectedItems.OfType<FileOrFolderItem>())

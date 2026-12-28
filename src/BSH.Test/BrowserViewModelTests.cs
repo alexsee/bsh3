@@ -13,6 +13,7 @@ using BSH.Test.Fakes;
 using NUnit.Framework;
 using System;
 using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -845,6 +846,107 @@ public class BrowserViewModelTests
         Assert.That(backupService.UpdateCalls, Is.EqualTo(new[] { ("2", "Edited title", $"Edited{Environment.NewLine}description") }));
         Assert.That(viewModel.CurrentVersion.Id, Is.EqualTo("1"), "Saving must keep the newly selected backup.");
     }
+
+    [Test]
+    public async Task ItemsAreSortedByNameWithFoldersFirstWhenTheFolderOpens()
+    {
+        var viewModel = await OpenSortFolderAsync();
+
+        Assert.That(ItemNames(viewModel), Is.EqualTo(new[] { "Archive", "docs", "Photo 2.jpg", "photo 10.jpg", "video.mp4" }));
+    }
+
+    [Test]
+    public async Task SortByReversesTheCurrentColumnAndStartsAnotherColumnAscending()
+    {
+        var viewModel = await OpenSortFolderAsync();
+
+        viewModel.SortByCommand.Execute(BrowserSortColumn.Name);
+        Assert.That(ItemNames(viewModel), Is.EqualTo(new[] { "docs", "Archive", "video.mp4", "photo 10.jpg", "Photo 2.jpg" }));
+
+        viewModel.SortByCommand.Execute(BrowserSortColumn.Size);
+        Assert.That(viewModel.SortDescending, Is.False);
+        Assert.That(ItemNames(viewModel), Is.EqualTo(new[] { "Archive", "docs", "photo 10.jpg", "video.mp4", "Photo 2.jpg" }));
+
+        viewModel.SortByCommand.Execute(BrowserSortColumn.LastModified);
+        viewModel.SortByCommand.Execute(BrowserSortColumn.LastModified);
+        Assert.That(viewModel.SortDescending, Is.True);
+        Assert.That(
+            ItemNames(viewModel),
+            Is.EqualTo(new[] { "Archive", "docs", "video.mp4", "Photo 2.jpg", "photo 10.jpg" }),
+            "Files with the same date stay in name order.");
+    }
+
+    [Test]
+    public async Task SortOrderIsKeptForOtherBackupsAndSearches()
+    {
+        var queryManager = SortQueryManager();
+        queryManager.SearchResults =
+        [
+            new FileTableRow { FileName = "small.txt", FilePath = @"\source\", FileSize = 1 },
+            new FileTableRow { FileName = "large.txt", FilePath = @"\source\", FileSize = 9 }
+        ];
+        var viewModel = await OpenSortFolderAsync(queryManager);
+        viewModel.SortByCommand.Execute(BrowserSortColumn.Size);
+        viewModel.SortByCommand.Execute(BrowserSortColumn.Size);
+        var expected = new[] { "Archive", "docs", "Photo 2.jpg", "photo 10.jpg", "video.mp4" };
+        Assert.That(ItemNames(viewModel), Is.EqualTo(expected));
+
+        viewModel.CurrentVersion = Version("1");
+        await viewModel.LoadVersionCommand.ExecuteAsync(null);
+        Assert.That(ItemNames(viewModel), Is.EqualTo(expected));
+
+        viewModel.SearchTerms = "txt";
+        await viewModel.CommitSearchCommand.ExecuteAsync(null);
+        Assert.That(ItemNames(viewModel), Is.EqualTo(new[] { "large.txt", "small.txt" }));
+    }
+
+    [Test]
+    public async Task SortByKeepsTheSelection()
+    {
+        var viewModel = await OpenSortFolderAsync();
+        var selected = viewModel.Items.Where(x => x.IsFile).Take(2).ToArray();
+        // The page empties the selection when the list is refilled.
+        viewModel.Items.CollectionChanged += (_, args) =>
+        {
+            if (args.Action == NotifyCollectionChangedAction.Reset)
+            {
+                viewModel.SelectedItems.Clear();
+            }
+        };
+        foreach (var item in selected)
+        {
+            viewModel.SelectedItems.Add(item);
+        }
+        viewModel.CurrentItem = selected[0];
+        IReadOnlyList<FileOrFolderItem>? selectionToRestore = null;
+        viewModel.ListingSorted += (_, items) => selectionToRestore = items;
+
+        viewModel.SortByCommand.Execute(BrowserSortColumn.Size);
+
+        Assert.That(viewModel.CurrentItem, Is.SameAs(selected[0]));
+        Assert.That(selectionToRestore, Is.EqualTo(selected));
+    }
+
+    private static async Task<BrowserViewModel> OpenSortFolderAsync(BrowserQueryManager? queryManager = null)
+    {
+        var viewModel = CreateViewModel(queryManager ?? SortQueryManager());
+        viewModel.CurrentVersion = Version("2");
+        await viewModel.LoadVersionCommand.ExecuteAsync(null);
+        return viewModel;
+    }
+
+    private static string[] ItemNames(BrowserViewModel viewModel) => viewModel.Items.Select(x => x.Name).ToArray();
+
+    private static BrowserQueryManager SortQueryManager() => new()
+    {
+        Folders = [@"source\docs", @"source\Archive"],
+        Files =
+        [
+            new FileTableRow { FileName = "video.mp4", FilePath = @"\source\", FileSize = 5, FileDateModified = new DateTime(2026, 3, 1) },
+            new FileTableRow { FileName = "photo 10.jpg", FilePath = @"\source\", FileSize = 5, FileDateModified = new DateTime(2026, 1, 1) },
+            new FileTableRow { FileName = "Photo 2.jpg", FilePath = @"\source\", FileSize = 20, FileDateModified = new DateTime(2026, 1, 1) }
+        ]
+    };
 
     private static string[] DimmedNames(BrowserViewModel viewModel) =>
         viewModel.Items.Where(x => x.IsDimmed).Select(x => x.Name).ToArray();
