@@ -49,5 +49,6 @@ jobs:
     - shell: pwsh
       working-directory: src
       run: |
+        dotnet restore BSH.Test/BSH.Test.csproj --locked-mode -p:Platform=x64
         ../tools/Install-WindowsAppRuntime.ps1
         dotnet test BSH.Test/BSH.Test.csproj -p:Platform=x64 --filter "FullyQualifiedName~Browser|FullyQualifiedName~Resource|FullyQualifiedName~Parity"
