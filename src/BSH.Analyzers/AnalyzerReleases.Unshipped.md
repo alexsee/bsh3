@@ -18,3 +18,6 @@ BSH0011 | Architecture | Error | Do not depend on a concrete storage adapter
 BSH0012 | Correctness | Error | Create a logger for the class that uses it
 BSH0013 | Performance | Error | Do not wait in real time in tests
 BSH0014 | Documentation | Error | Remove empty documentation tags
+BSH0015 | Correctness | Error | Change temporary UI state back in a finally block
+BSH0016 | Correctness | Error | Change the backup target through MediaTargetApplier
+BSH0017 | Correctness | Error | Use every setting that the user can change

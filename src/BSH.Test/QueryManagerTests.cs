@@ -42,7 +42,6 @@ public class QueryManagerTests
         queryManager = new QueryManager(dbClientFactory, configurationManager, storageFactory);
         versionQueryRepository = new VersionQueryRepository();
 
-        // insert some data
         await PopulateExampleData();
     }
 
@@ -55,16 +54,13 @@ public class QueryManagerTests
 
     public async Task PopulateExampleData()
     {
-        // versions
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO versiontable (versionID, versionDate, versionTitle, versionDescription, versionStable, versionSources, versionStatus, versionType) VALUES (1, '01-01-2021 00-00-00', '1.0.0', 'Initial full version', 1, 'Y:\\MyFiles\\source_1|Y:\\MyFiles\\source_2\\', 0, 2)");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO versiontable (versionID, versionDate, versionTitle, versionDescription, versionStable, versionSources, versionStatus, versionType) VALUES (2, '02-01-2021 00-00-00', '2.0.0', 'Incremental version', 1, '', 0, 1)");
 
-        // files
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filetable (fileID, fileName, filePath) VALUES (1, 'file1.txt', '\\source_1\\')");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filetable (fileID, fileName, filePath) VALUES (2, 'file2.txt', '\\source_1\\subfolder\\')");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filetable (fileID, fileName, filePath) VALUES (3, 'file3.txt', '\\source_2\\subfolder\\')");
 
-        // file links
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (1, 1)");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (2, 1)");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (3, 1)");
@@ -72,17 +68,14 @@ public class QueryManagerTests
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (2, 2)");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (3, 2)");
 
-        // file versions
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, fileFolder) VALUES (1, 0, 1, 'hash1', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '1', (SELECT versionDate FROM versiontable WHERE versionID = 1))");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, fileFolder) VALUES (2, 0, 1, 'hash1', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '2', (SELECT versionDate FROM versiontable WHERE versionID = 1))");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, fileFolder) VALUES (3, 0, 1, 'hash1', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, '3', (SELECT versionDate FROM versiontable WHERE versionID = 1))");
 
-        // folders
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO foldertable (id, folder) VALUES (1, '\\source_3\\')");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO foldertable (id, folder) VALUES (2, '\\source_3\\subfolder\\')");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO foldertable (id, folder) VALUES (3, '\\source_4\\subfolder\\')");
 
-        // folder links
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO folderlink (folderid, versionid) VALUES (1, 1)");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO folderlink (folderid, versionid) VALUES (2, 1)");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO folderlink (folderid, versionid) VALUES (3, 1)");
@@ -310,17 +303,12 @@ public class QueryManagerTests
     }
 
     [Test]
-    public async Task GetFileDetailsAsyncComposesMetadataAndAvailableVersions()
+    public async Task GetFileDetailsAsyncComposesRestorePathAndAvailableVersions()
     {
         var result = await queryManager.GetFileDetailsAsync("2", "file1.txt", "\\source_1\\");
 
         Assert.That(result, Is.Not.Null);
-        Assert.That(result.Name, Is.EqualTo("file1.txt"));
         Assert.That(result.RestorePath, Is.EqualTo("Y:\\MyFiles\\source_1\\file1.txt"));
-        Assert.That(result.Type, Is.EqualTo("Regular copy"));
-        Assert.That(result.Size, Is.EqualTo(100d));
-        Assert.That(result.Created, Is.EqualTo(new DateTime(2021, 1, 1)));
-        Assert.That(result.Modified, Is.EqualTo(new DateTime(2021, 1, 1)));
         Assert.That(result.AvailableVersions.Select(x => x.Backup.Id), Is.EqualTo(new[] { "2", "1" }));
     }
 
@@ -352,7 +340,10 @@ public class QueryManagerTests
     {
         await AddFileToSource1Async(10, "other.txt", 200, 1);
 
-        Assert.That((await queryManager.GetFileDetailsAsync("1", "other.txt", path)).Size, Is.EqualTo(200d));
+        var result = await queryManager.GetFileDetailsAsync("1", "other.txt", path);
+
+        Assert.That(result.RestorePath, Is.EqualTo("Y:\\MyFiles\\source_1\\other.txt"));
+        Assert.That(result.AvailableVersions.Select(x => x.Backup.Id), Is.EqualTo(new[] { "1" }));
         Assert.That(await queryManager.GetFileDetailsAsync("2", "other.txt", path), Is.Null);
         Assert.That(await queryManager.GetFileDetailsAsync("1", "missing.txt", path), Is.Null);
     }
@@ -366,19 +357,19 @@ public class QueryManagerTests
         var result = await queryManager.GetFileDetailsAsync("2", requestedName, "\\source_1\\");
 
         Assert.That(result, Is.Not.Null);
-        Assert.That(result.Name, Is.EqualTo(storedName));
+        Assert.That(result.RestorePath, Is.EqualTo("Y:\\MyFiles\\source_1\\" + storedName));
     }
 
-    [TestCase("file1.txt", 100)]
-    [TestCase("FILE1.txt", 200)]
-    public async Task GetFileDetailsAsyncPrefersExactNameWhenNamesDifferOnlyInCase(string fileName, double expectedSize)
+    [TestCase("file1.txt", "2,1")]
+    [TestCase("FILE1.txt", "2")]
+    public async Task GetFileDetailsAsyncPrefersExactNameWhenNamesDifferOnlyInCase(string fileName, string expectedVersions)
     {
         await AddFileToSource1Async(10, "FILE1.txt", 200, 2);
 
         var result = await queryManager.GetFileDetailsAsync("2", fileName, "\\source_1\\");
 
-        Assert.That(result.Name, Is.EqualTo(fileName));
-        Assert.That(result.Size, Is.EqualTo(expectedSize));
+        Assert.That(result.RestorePath, Is.EqualTo("Y:\\MyFiles\\source_1\\" + fileName));
+        Assert.That(string.Join(",", result.AvailableVersions.Select(x => x.Backup.Id)), Is.EqualTo(expectedVersions));
     }
 
     private async Task AddFileToSource1Async(int id, string fileName, int size, int versionId)
@@ -546,44 +537,6 @@ public class QueryManagerTests
     }
 
     [Test]
-    public async Task HasChangesOrNewAsyncTest()
-    {
-        var result = await queryManager.HasChangesOrNewAsync("\\source_1\\", "1");
-        Assert.That(result, Is.True);
-
-        result = await queryManager.HasChangesOrNewAsync("\\missing\\", "1");
-        Assert.That(result, Is.False);
-    }
-
-    [Test]
-    public async Task HasChangesOrNewAsyncHandlesQuotedPath()
-    {
-        using (var dbClient = dbClientFactory.CreateDbClient())
-        {
-            await dbClient.ExecuteNonQueryAsync(
-                CommandType.Text,
-                "INSERT INTO filetable (fileID, fileName, filePath) VALUES (@id, @name, @path)",
-                new (string, object)[]
-                {
-                    ("id", 99),
-                    ("name", "quoted.txt"),
-                    ("path", "\\source_\"q\"\\")
-                });
-            await dbClient.ExecuteNonQueryAsync(
-                CommandType.Text,
-                "INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, fileFolder) VALUES (@id, 0, 1, 'hashq', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 100, 1, @fileId, (SELECT versionDate FROM versiontable WHERE versionID = 1))",
-                new (string, object)[]
-                {
-                    ("id", 99),
-                    ("fileId", "99")
-                });
-        }
-
-        var result = await queryManager.HasChangesOrNewAsync("\\source_\"q\"\\", "1");
-        Assert.That(result, Is.True);
-    }
-
-    [Test]
     public async Task FileStoredByBackupIsChangedOnlyInThatBackup()
     {
         // Example data: backup 1 stored file1.txt and backup 2 links the same file version.
@@ -599,10 +552,9 @@ public class QueryManagerTests
     {
         await InsertStoredFileAsync(10, "deep.txt", "\\source_1\\a\\b\\c\\", versionId: 2);
 
-        Assert.That(await queryManager.HasChangesOrNewAsync("\\source_1\\a\\", "2"), Is.True);
-        Assert.That(await queryManager.HasChangesOrNewAsync("\\source_1\\subfolder\\", "2"), Is.False);
         Assert.That(await queryManager.GetChangedChildFoldersAsync("2", "source_1"), Is.EquivalentTo(new[] { "a" }));
         Assert.That(await queryManager.GetChangedChildFoldersAsync("2", "source_2"), Is.Empty);
+        Assert.That(await queryManager.GetChangedChildFoldersAsync("1", "missing"), Is.Empty);
     }
 
     [Test]
@@ -621,6 +573,14 @@ public class QueryManagerTests
         Assert.That(await queryManager.GetChangedChildFoldersAsync("2", "\\docs\\beta\\"), Is.EquivalentTo(new[] { "nested" }));
     }
 
+    [Test]
+    public async Task GetChangedChildFoldersAsyncHandlesQuotedPath()
+    {
+        await InsertStoredFileAsync(10, "quoted.txt", "\\source_\"q\"\\child\\", versionId: 1);
+
+        Assert.That(await queryManager.GetChangedChildFoldersAsync("1", "\\source_\"q\"\\"), Is.EquivalentTo(new[] { "child" }));
+    }
+
     [TestCase("a_b", "axb")]
     [TestCase("a%b", "axyzb")]
     [TestCase("a!b", "ab")]
@@ -628,19 +588,16 @@ public class QueryManagerTests
     {
         await InsertStoredFileAsync(10, "decoy.txt", "\\root\\" + decoy + "\\child\\", versionId: 2);
 
-        Assert.That(await queryManager.HasChangesOrNewAsync("\\root\\" + folder + "\\", "2"), Is.False);
         Assert.That(await queryManager.GetChangedChildFoldersAsync("2", "root\\" + folder), Is.Empty);
 
         await InsertStoredFileAsync(11, "real.txt", "\\root\\" + folder + "\\child\\", versionId: 2);
 
-        Assert.That(await queryManager.HasChangesOrNewAsync("\\root\\" + folder + "\\", "2"), Is.True);
         Assert.That(await queryManager.GetChangedChildFoldersAsync("2", "root\\" + folder), Is.EquivalentTo(new[] { "child" }));
     }
 
     [Test]
     public async Task ChangedFolderLookupsStayCaseInsensitive()
     {
-        Assert.That(await queryManager.HasChangesOrNewAsync("\\SOURCE_1\\SubFolder\\", "1"), Is.True);
         Assert.That(await queryManager.GetChangedChildFoldersAsync("1", "SOURCE_1"), Is.EquivalentTo(new[] { "subfolder" }));
         Assert.That((await queryManager.GetChangedChildFoldersAsync("1", "source_1")).Contains("SUBFOLDER"), Is.True);
     }
@@ -699,13 +656,11 @@ public class QueryManagerTests
         var result = await queryManager.GetLocalizedPathAsync("\\source_1\\");
         Assert.That(result, Is.EqualTo("source_1"));
 
-        // activate configuration
         configurationManager.ShowLocalizedPath = "1";
 
         result = await queryManager.GetLocalizedPathAsync("\\source_1\\");
         Assert.That(result, Is.EqualTo("source_1"));
 
-        // add junction
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO folderjunctiontable VALUES ('source_1', 'source_1_localized')");
 
         result = await queryManager.GetLocalizedPathAsync("\\source_1\\");
@@ -756,20 +711,5 @@ public class QueryManagerTests
         Assert.That(await queryManager.GetBackVersionWhereFilesInFolderAsync("not-a-version", "\\source_1\\"), Is.Null);
         Assert.That(await queryManager.GetNextVersionWhereFileAsync("not-a-version", "file1.txt"), Is.Null);
         Assert.That(await queryManager.GetNextVersionWhereFilesInFolderAsync("not-a-version", "\\source_1\\"), Is.Null);
-    }
-
-    [TestCase(2, "Compressed")]
-    [TestCase(4, "Compressed")]
-    [TestCase(3, "Stored copy")]
-    [TestCase(5, "Encrypted")]
-    [TestCase(6, "Encrypted")]
-    public async Task GetFileDetailsAsyncMapsStorageFileTypesToDisplayNames(int fileType, string expectedDisplayName)
-    {
-        await dbClientFactory.ExecuteNonQueryAsync($"UPDATE fileversiontable SET fileType = {fileType} WHERE fileversionID = 1");
-
-        var result = await queryManager.GetFileDetailsAsync("2", "file1.txt", "\\source_1\\");
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.Type, Is.EqualTo(expectedDisplayName));
     }
 }

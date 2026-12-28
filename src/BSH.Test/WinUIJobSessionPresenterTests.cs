@@ -3,13 +3,10 @@
 
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine;
 using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
-using BSH.MainApp.Contracts;
-using BSH.MainApp.Contracts.Services;
 using BSH.MainApp.Models;
 using BSH.MainApp.Services;
 using BSH.Test.Fakes;
@@ -146,40 +143,13 @@ public class WinUIJobSessionPresenterTests
         }
     }
 
-    private sealed class StubStatusService : IStatusService
+    private sealed class StubStatusService : FakeStatusService
     {
         public RequestOverwriteResult OverwriteResult { get; set; } = RequestOverwriteResult.None;
-
-        public JobState JobState { get; set; }
-        public RequestOverwriteResult LastFileOverwriteChoice => RequestOverwriteResult.None;
-        public string LastFileProgress { get; set; } = "";
-        public Collection<FileExceptionEntry> LastFilesException { get; set; } = [];
-        public int LastProgressCurrent { get; set; }
-        public int LastProgressTotal { get; set; }
-        public string LastStatusText { get; set; } = "";
-        public string LastStatusTitle { get; set; } = "";
-        public SystemStatus SystemStatus { get; set; }
-
-        public void AddObserver(IStatusReport jobReport, bool triggerLastState = false) { }
-        public bool IsCanceling { get; set; }
-        public void ReportCanceling() => IsCanceling = true;
-        public bool IsTaskRunning() => false;
-        public void RemoveObserver(IStatusReport jobReport) { }
-        public void ReportAction(ActionType action, bool silent) { }
-        public void ReportExceptions(Collection<FileExceptionEntry> files, bool silent) { }
-        public void ReportFileProgress(string file) { }
-        public void ReportProgress(int total, int current) { }
-        public void ReportState(JobState jobState) => JobState = jobState;
-        public void ReportStatus(string title, string text) { }
-        public Task<RequestOverwriteResult> RequestOverwrite(FileTableRow localFile, FileTableRow remoteFile) => Task.FromResult(OverwriteResult);
         public long RequiredDiskSpaceBytes { get; private set; }
-        public void ReportInsufficientDiskSpace(long requiredBytes) => RequiredDiskSpaceBytes = requiredBytes;
-        public Task RequestShowErrorInsufficientDiskSpaceAsync() => Task.CompletedTask;
-        public void SetSystemStatus(SystemStatus status) => SystemStatus = status;
-        public bool HasUnseenErrors => false;
-        public event EventHandler? UnseenErrorsChanged { add { } remove { } }
-        public Task ShowErrorsAsync() => Task.CompletedTask;
-        public void MarkErrorsAsSeen() { }
-        public void Initialize() { }
+
+        public override Task<RequestOverwriteResult> RequestOverwrite(FileTableRow localFile, FileTableRow remoteFile) => Task.FromResult(OverwriteResult);
+
+        public override void ReportInsufficientDiskSpace(long requiredBytes) => RequiredDiskSpaceBytes = requiredBytes;
     }
 }

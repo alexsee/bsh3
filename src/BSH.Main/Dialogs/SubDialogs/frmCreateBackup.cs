@@ -14,10 +14,8 @@ public partial class frmCreateBackup
 
     private void frmCreateBackup_Load(object sender, EventArgs e)
     {
-        // Quellordner auflisten
         foreach (var Folder in BackupLogic.ConfigurationManager.SourceFolder.Split('|'))
         {
-            // Ordner hinzufügen
             clstSources.Items.Add(Folder, true);
         }
     }

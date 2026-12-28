@@ -27,37 +27,30 @@ public partial class frmFilter
     {
         try
         {
-            // Verzeichnisse ausschließen
             foreach (var entry in BackupLogic.ConfigurationManager.ExcludeFolder.Split('|'))
             {
-                // Verzeichnis gefunden
                 if (!string.IsNullOrEmpty(entry))
                 {
                     lstExcludeFolders.Items.Add(entry);
                 }
             }
 
-            // Dateien ausschließen
             foreach (var entry in BackupLogic.ConfigurationManager.ExcludeFileTypes.Split('|'))
             {
-                // Datei gefunden
                 if (!string.IsNullOrEmpty(entry))
                 {
                     lstExcludeFiles.Items.Add(entry);
                 }
             }
 
-            // Dateigröße einschränken
-            chkFilesBigger.Checked = !string.IsNullOrEmpty(BackupLogic.ConfigurationManager.ExcludeFileBigger);
+            chkFilesBigger.Checked = MaxFileSize.TryGetMegabytes(BackupLogic.ConfigurationManager.ExcludeFileBigger, out var maxFileSize);
             if (chkFilesBigger.Checked)
             {
-                txtFilesBigger.Value = decimal.Parse(BackupLogic.ConfigurationManager.ExcludeFileBigger);
+                txtFilesBigger.Value = maxFileSize;
             }
 
-            // Dateien ausschließen
             foreach (var entry in BackupLogic.ConfigurationManager.ExcludeFile.Split('|'))
             {
-                // Datei gefunden
                 if (!string.IsNullOrEmpty(entry))
                 {
                     lstExcludeSingleFile.Items.Add(entry);
@@ -103,17 +96,15 @@ public partial class frmFilter
             BackupLogic.ConfigurationManager.ExcludeFileTypes = "";
         }
 
-        // Dateigröße einschränken
         if (chkFilesBigger.Checked)
         {
-            BackupLogic.ConfigurationManager.ExcludeFileBigger = txtFilesBigger.Value.ToString();
+            BackupLogic.ConfigurationManager.ExcludeFileBigger = MaxFileSize.FromMegabytes(txtFilesBigger.Value);
         }
         else
         {
             BackupLogic.ConfigurationManager.ExcludeFileBigger = "";
         }
 
-        // check if regex is parsable
         try
         {
             var regularExpression = txtRegEx.Text.Trim().Replace("\r\n", "|").Trim().Replace("||", "|");
@@ -143,7 +134,6 @@ public partial class frmFilter
 
         BackupLogic.ConfigurationManager.IncludeSystemFolders = chkIncludeSystemFolders.Checked ? "1" : "0";
 
-        // Fenster schließen
         Close();
     }
 
@@ -162,7 +152,6 @@ public partial class frmFilter
         var rule = ExclusionPath.CreateRule(folder, sources);
         if (rule == null)
         {
-            // Verzeichnis nicht in Quellverzeichnis
             MessageBox.Show(Resources.DLG_FILTER_MSG_ERROR_DIRECTORY_INVALID_TEXT, Resources.DLG_FILTER_MSG_ERROR_DIRECTORY_INVALID_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
@@ -220,12 +209,10 @@ public partial class frmFilter
                 sInput = sInput[1..];
             }
 
-            // Nachschauen, ob schon drin
             foreach (var entry2 in lstExcludeFiles.Items)
             {
                 if (lstExcludeFiles.GetItemText(entry2) == sInput)
                 {
-                    // Eintrag gibts schon
                     return;
                 }
             }
@@ -255,7 +242,6 @@ public partial class frmFilter
 
     private void chkFilesBigger_CheckedChanged(object sender, EventArgs e)
     {
-        // "Dateien größer als"-aktivieren
         if (chkFilesBigger.Checked)
         {
             txtFilesBigger.Enabled = true;
@@ -307,13 +293,11 @@ public partial class frmFilter
                 return;
             }
 
-            // Dateien soll gefiltert werden
             var sources = GetSourceFolders();
             foreach (var file in dlgOpenFile.FileNames)
             {
                 if (!ExclusionPath.IsInSources(file, sources))
                 {
-                    // Datei nicht in Quellverzeichnis
                     MessageBox.Show(string.Format(Resources.DLG_FILTER_MSG_ERROR_FILE_INVALID_TEXT, file), Resources.DLG_FILTER_MSG_ERROR_FILE_INVALID_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }

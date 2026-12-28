@@ -294,8 +294,7 @@ namespace Brightbits.BSH.Main
             // txtFilesBigger
             // 
             resources.ApplyResources(txtFilesBigger, "txtFilesBigger");
-            txtFilesBigger.Maximum = new decimal(new int[] { 10000, 0, 0, 0 });
-            txtFilesBigger.Minimum = new decimal(new int[] { 10, 0, 0, 0 });
+            txtFilesBigger.Maximum = new decimal(new int[] { 1410065407, 2, 0, 0 });
             txtFilesBigger.Name = "txtFilesBigger";
             txtFilesBigger.Value = new decimal(new int[] { 10, 0, 0, 0 });
             // 

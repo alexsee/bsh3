@@ -191,16 +191,13 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         suppressTargetSettingsPersistence = true;
         try
         {
-            // selected media type
             this.SelectedMediaType = this.configurationManager.MediumType;
             UpdateTargetVisibility();
 
-            // local device
             this.LocalDevicePath = this.configurationManager.BackupFolder;
             this.LocalUNCUser = this.configurationManager.UNCUsername;
             this.LocalUNCPassword = DecryptConfigurationPassword(this.configurationManager.UNCPassword);
 
-            // ftp remote
             this.FtpRemoteHost = this.configurationManager.FtpHost;
             this.FtpRemotePort = string.IsNullOrEmpty(this.configurationManager.FtpPort) ? 21 : int.Parse(this.configurationManager.FtpPort);
             this.FtpRemoteUser = this.configurationManager.FtpUser;
@@ -705,7 +702,6 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         }
         else if (newValue == ModeType.Encryption)
         {
-            // setup encryption
             var password = await presentationController.RequestNewPasswordAsync();
             if (password == null)
             {

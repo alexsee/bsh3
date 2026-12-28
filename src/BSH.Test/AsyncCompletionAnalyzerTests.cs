@@ -2,14 +2,11 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
-using System.Collections.Immutable;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Brightbits.BSH.Analyzers;
+using BSH.Test.Helpers;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.Diagnostics;
 using NUnit.Framework;
 
 namespace BSH.Test;
@@ -73,17 +70,7 @@ public class AsyncCompletionAnalyzerTests
                 }
             }
             """;
-        var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES"))
-            .Split(Path.PathSeparator).Select(path => MetadataReference.CreateFromFile(path));
-        var compilation = CSharpCompilation.Create("Example",
-            new[] { CSharpSyntaxTree.ParseText(source) }, references,
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-
-        Assert.That(compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error), Is.Empty,
-            "Each fixture must compile, so a compiler error cannot masquerade as enforcement.");
-
-        var diagnostics = await compilation.WithAnalyzers(
-            ImmutableArray.Create<DiagnosticAnalyzer>(new AsyncCompletionAnalyzer())).GetAnalyzerDiagnosticsAsync();
+        var diagnostics = await AnalyzerRunner.RunAsync(new AsyncCompletionAnalyzer(), "Example", source);
 
         Assert.That(diagnostics.Select(d => d.Id).OrderBy(id => id),
             Is.EqualTo(expectedIds.Split(',', StringSplitOptions.RemoveEmptyEntries).OrderBy(id => id)));

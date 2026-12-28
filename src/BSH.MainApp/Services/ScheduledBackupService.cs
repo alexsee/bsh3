@@ -89,9 +89,6 @@ public class ScheduledBackupService : IScheduledBackupService
         return await scheduleRepository.HasScheduleEntriesAsync();
     }
 
-
-    #region  Full Automated System 
-
     private void StartFullAutomatedSystem()
     {
         Log.Information("Service for \"Full automatic backup\" is started.");
@@ -109,7 +106,6 @@ public class ScheduledBackupService : IScheduledBackupService
 
         mediaArrivalWatch.Stop();
 
-        // lower process priority
         Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.BelowNormal;
 
         try
@@ -127,10 +123,6 @@ public class ScheduledBackupService : IScheduledBackupService
             Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.Normal;
         }
     }
-
-    #endregion
-
-    #region  Schedule System 
 
     private async Task StartScheduleSystem()
     {
@@ -154,7 +146,6 @@ public class ScheduledBackupService : IScheduledBackupService
 
         mediaArrivalWatch.Stop();
 
-        // Priorität heruntersetzen
         Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.BelowNormal;
 
         try
@@ -193,6 +184,4 @@ public class ScheduledBackupService : IScheduledBackupService
     {
         return jobService.CheckMediaAsync(ActionType.Backup, true);
     }
-
-    #endregion
 }

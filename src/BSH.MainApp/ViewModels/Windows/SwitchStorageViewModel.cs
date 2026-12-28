@@ -290,7 +290,17 @@ public partial class SwitchStorageViewModel : ObservableObject
         IsTesting = true;
         ProgressText = "ConnectionTest_Running".GetLocalizedOrKey();
 
-        var problem = await Task.Run(findProblem);
+        string? problem;
+        try
+        {
+            problem = await Task.Run(findProblem);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "The connection test failed.");
+            problem = ex.Message;
+        }
+
         if (TaskCompletionSource.Task.IsCompleted)
         {
             // The window was closed during the test.

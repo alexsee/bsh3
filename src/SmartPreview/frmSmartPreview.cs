@@ -153,8 +153,6 @@ public partial class frmSmartPreview
             {
                 lblClose_Click(sender, null);
             }
-
-            e.SuppressKeyPress = false;
         }
     }
 
@@ -197,7 +195,7 @@ public partial class frmSmartPreview
         previewItem.WebBrowserShortcutsEnabled = false;
     }
 
-    public bool ShowPreview(string fileName)
+    public void ShowPreview(string fileName)
     {
         try
         {
@@ -353,7 +351,6 @@ public partial class frmSmartPreview
                                 }
 
                                 Height = 480;
-                                return default;
                             }
                         }
                         catch
@@ -369,7 +366,5 @@ public partial class frmSmartPreview
         {
             ClearPreviewImage();
         }
-
-        return default;
     }
 }

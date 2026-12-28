@@ -63,13 +63,6 @@ public class RestoreJob : Job
     {
     }
 
-    /// <summary>
-    /// Starts the restore task to copy files from the backup device to
-    /// the local file system. The method takes care to gather all information
-    /// from the database to correctly restore the corresponding file
-    /// versions.
-    /// </summary>
-    /// <exception cref="DeviceNotReadyException"></exception>
     public async Task RestoreAsync(CancellationToken token)
     {
         ApplyJobCulture();
@@ -285,11 +278,6 @@ public class RestoreJob : Job
         }
     }
 
-    /// <summary>
-    /// Copies a single file from the backup device to the local file system
-    /// using the StorageManager.
-    /// </summary>
-    /// <exception cref="FileNotProcessedException"></exception>
     public async Task CopyFileFromDevice(IDataReader reader, string destination)
     {
         var localFilePath = Path.Combine(destination, reader.GetString("fileName"));

@@ -22,9 +22,6 @@ using NUnit.Framework;
 
 namespace BSH.Test;
 
-/// <summary>
-/// Black-box tests for <see cref="BackupService"/> orchestration (password gate, job dispatch).
-/// </summary>
 public class BackupServiceTests
 {
     private string dbPath;

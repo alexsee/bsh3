@@ -25,29 +25,14 @@ public enum JobSessionStartFailure
     PasswordRequired = 3
 }
 
-/// <summary>
-/// Represents the outcome of running a job session.
-/// </summary>
 public readonly struct JobSessionResult
 {
-    /// <summary>
-    /// Gets a value indicating whether the job session was prepared and started.
-    /// </summary>
     public bool Started { get; init; }
 
-    /// <summary>
-    /// Gets a value indicating whether cancellation was requested for the running session.
-    /// </summary>
     public bool Canceled { get; init; }
 
-    /// <summary>
-    /// Gets a value indicating whether the session completed with one or more reported errors.
-    /// </summary>
     public bool HasErrors { get; init; }
 
-    /// <summary>
-    /// Gets a value indicating whether the session started and completed without cancellation or errors.
-    /// </summary>
     public bool Succeeded => Started && !Canceled && !HasErrors;
 
     /// <summary>
@@ -67,9 +52,6 @@ public readonly struct JobSessionResult
     /// </summary>
     public bool SavedWithFileErrors { get; init; }
 
-    /// <summary>
-    /// Gets the startup failure reason when the session could not be started.
-    /// </summary>
     public JobSessionStartFailure Failure { get; init; }
 }
 
@@ -86,12 +68,6 @@ public sealed class JobSessionRunner
     private readonly IStoredPasswordAdapter storedPasswordAdapter;
     private readonly BackupResultRecorder backupResultRecorder;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="JobSessionRunner"/> class.
-    /// </summary>
-    /// <param name="backupService">Backup engine service used to execute backup operations.</param>
-    /// <param name="jobRuntime">Shared runtime responsible for session preparation and cancellation lifecycle.</param>
-    /// <param name="backupResultRecorder">Optional recorder that persists the outcome of each backup run.</param>
     public JobSessionRunner(IBackupService backupService, JobRuntime jobRuntime, Func<bool> shouldResolvePassword = null, Func<string> expectedPasswordHashProvider = null, IStoredPasswordAdapter storedPasswordAdapter = null, BackupResultRecorder backupResultRecorder = null)
     {
         ArgumentNullException.ThrowIfNull(backupService);
@@ -105,9 +81,6 @@ public sealed class JobSessionRunner
         this.backupResultRecorder = backupResultRecorder;
     }
 
-    /// <summary>
-    /// Runs a single-backup session with full error handling and user dialogs.
-    /// </summary>
     /// <param name="deferDiskSpaceError">
     /// Holds back the error for a full backup medium because the caller may retry. The caller then shows it
     /// with <see cref="ReportInsufficientDiskSpaceAsync"/>.
@@ -179,9 +152,6 @@ public sealed class JobSessionRunner
         await presenter.RequestShowErrorInsufficientDiskSpaceAsync();
     }
 
-    /// <summary>
-    /// Runs a single restore session with shared session preparation and error handling.
-    /// </summary>
     public async Task<JobSessionResult> RunSingleRestoreAsync(
         string version,
         string file,
@@ -230,9 +200,6 @@ public sealed class JobSessionRunner
             });
     }
 
-    /// <summary>
-    /// Runs a single delete session with shared session preparation and error handling.
-    /// </summary>
     public async Task<JobSessionResult> RunSingleDeleteAsync(
         string version,
         IJobSessionPresenter presenter,
@@ -279,7 +246,6 @@ public sealed class JobSessionRunner
     }
 
     /// <summary>
-    /// Runs a single delete-single-file session with shared session preparation and error handling.
     /// When <paramref name="versionIds"/> is provided, only those backup versions are targeted.
     /// </summary>
     public async Task<JobSessionResult> RunSingleDeleteSingleAsync(
@@ -320,9 +286,6 @@ public sealed class JobSessionRunner
             });
     }
 
-    /// <summary>
-    /// Runs a single modify session with shared session preparation and error handling.
-    /// </summary>
     public async Task<JobSessionResult> RunSingleModifyAsync(
         IJobSessionPresenter presenter,
         bool statusDialog = true)

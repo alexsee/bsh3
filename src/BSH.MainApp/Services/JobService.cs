@@ -16,8 +16,6 @@ public class JobService : IJobService, IDisposable
 {
     private readonly ILogger _logger = Log.ForContext<JobService>();
 
-    private readonly IBackupService backupService;
-
     private readonly IConfigurationManager configurationManager;
     private readonly IStatusService statusService;
     private readonly IPresentationService presentationService;
@@ -27,10 +25,6 @@ public class JobService : IJobService, IDisposable
     private readonly JobSessionRunner jobSessionRunner;
     private readonly WinUIJobSessionPresenter presenter;
 
-    /// <summary>
-    /// Initializes a new instance of the JobService given the BackupService and
-    /// ConfigurationManager instance.
-    /// </summary>
     public JobService(
         IBackupService backupService,
         IConfigurationManager configurationManager,
@@ -43,7 +37,6 @@ public class JobService : IJobService, IDisposable
         ArgumentNullException.ThrowIfNull(waitForMediaServiceFactory);
         ArgumentNullException.ThrowIfNull(storedPasswordAdapter);
 
-        this.backupService = backupService;
         this.configurationManager = configurationManager;
         this.statusService = statusService;
         this.presentationService = presentationService;
@@ -75,9 +68,6 @@ public class JobService : IJobService, IDisposable
             && (!silent || configurationManager.ShowWaitOnMediaAutoBackups == "1");
     }
 
-    /// <summary>
-    /// Cancels the current executed task.
-    /// </summary>
     public void Cancel()
     {
         _logger.Debug("Cancellation of current task requested by user.");
@@ -94,26 +84,11 @@ public class JobService : IJobService, IDisposable
         jobRuntime.Interrupt();
     }
 
-    /// <summary>
-    /// Checks if the currently selected backup media is available.
-    /// </summary>
-    /// <param name="action">Specifies the action that should be checked.</param>
-    /// <param name="silent">Specifies if no user visualization should be shown.</param>
-    /// <returns>Returns true, if the backup media is available, otherwise false.</returns>
     public async Task<bool> CheckMediaAsync(ActionType action, bool silent = false)
     {
         return await jobRuntime.CheckMediaAsync(action, silent);
     }
 
-    /// <summary>
-    /// Runs a new backup task given the corresponding options.
-    /// </summary>
-    /// <param name="title">Specifies the title of the backup.</param>
-    /// <param name="description">Specifies the description of the backup.</param>
-    /// <param name="statusDialog">Specifies if the user should be shown a status user interface.</param>
-    /// <param name="fullBackup">Specifies if the backup should be a full backup.</param>
-    /// <param name="shutdownPC">Specifies if the computer should be shut down after completion.</param>
-    /// <param name="sourceFolders">Specifies the source folders to consider for the backup.</param>
     /// <param name="deferDiskSpaceError">Holds back the error for a full backup medium because the caller may retry.</param>
     public async Task<JobSessionResult> CreateBackupAsync(string title, string description, bool statusDialog = true, bool fullBackup = false, bool shutdownPC = false, string sourceFolders = "", bool deferDiskSpaceError = false)
     {
@@ -141,13 +116,6 @@ public class JobService : IJobService, IDisposable
         return JobSessionRunner.ReportInsufficientDiskSpaceAsync(result, presenter, silent: true);
     }
 
-    /// <summary>
-    /// Runs a restore backup task to restore an entire backup.
-    /// </summary>
-    /// <param name="version">Specifies the version to restore.</param>
-    /// <param name="file">Specifies the file to restore.</param>
-    /// <param name="destination">Specifies the destination to restore the files to.</param>
-    /// <param name="statusDialog">Specifies if the user should be shown a status user interface.</param>
     public async Task RestoreBackupAsync(string version, string file, string destination, bool statusDialog = true)
     {
         _logger.Debug("Restore task for version {Version} and file \"{File}\" to \"{Destination}\" started.",
@@ -162,13 +130,6 @@ public class JobService : IJobService, IDisposable
         await presenter.CompleteAsync(honorCompletionActions: !result.Canceled);
     }
 
-    /// <summary>
-    /// Runs a restore backup task with the specifies files and destination.
-    /// </summary>
-    /// <param name="version">Specifies the version to restore.</param>
-    /// <param name="files">Specifies the files to restore.</param>
-    /// <param name="destination">Specifies the destination to restore the files to.</param>
-    /// <param name="statusDialog">Specifies if the user should be shown a status user interface.</param>
     public async Task RestoreBackupAsync(string version, List<string> files, string destination, bool statusDialog = true)
     {
         _logger.Debug("Restore task for version {Version} and {Files} files to \"{Destination}\" started.",
@@ -182,12 +143,6 @@ public class JobService : IJobService, IDisposable
         await presenter.CompleteAsync(honorCompletionActions: !result.Canceled);
     }
 
-    /// <summary>
-    /// Runs a delete backup task to delete a single version from the backup.
-    /// </summary>
-    /// <param name="version">Specifies the version to delete.</param>
-    /// <param name="statusDialog">Specifies if the user should be shown a status user interface.</param>
-    /// <returns>The completion outcome of the delete session.</returns>
     public async Task<JobSessionResult> DeleteBackupAsync(string version, bool statusDialog = true)
     {
         _logger.Debug("Delete task started for version {Version}.", version);
@@ -202,12 +157,6 @@ public class JobService : IJobService, IDisposable
         return result;
     }
 
-    /// <summary>
-    /// Runs a delete backup task to delete multiple version from the backup.
-    /// </summary>
-    /// <param name="versions">Specifies the versions to delete.</param>
-    /// <param name="statusDialog">Specifies if the user should be shown a status user interface.</param>
-    /// <returns>The completion outcome of the delete session.</returns>
     public async Task<JobSessionResult> DeleteBackupsAsync(List<string> versions, bool statusDialog = true)
     {
         _logger.Debug("Delete task started for {Versions} versions.", versions.Count);
@@ -222,14 +171,9 @@ public class JobService : IJobService, IDisposable
     }
 
     /// <summary>
-    /// Runs a new delete single file task which deletes files in backups given the 
-    /// corresponding filters. When <paramref name="versionIds"/> is provided, only those
-    /// backup versions are targeted; otherwise the file is removed from all backups.
+    /// When <paramref name="versionIds"/> is provided, only those backup versions are targeted;
+    /// otherwise the file is removed from all backups.
     /// </summary>
-    /// <param name="fileFilter">Specifies the files to delete.</param>
-    /// <param name="folderFilter">Specifies the folders to delete.</param>
-    /// <param name="statusDialog">Specifies if the user should be shown a status user interface.</param>
-    /// <param name="versionIds">Optional version IDs to scope the delete.</param>
     public async Task DeleteSingleFileAsync(string fileFilter, string folderFilter, bool statusDialog = true, IReadOnlyList<int>? versionIds = null)
     {
         _logger.Debug("Delete task started for file and folder filter.");
@@ -252,10 +196,6 @@ public class JobService : IJobService, IDisposable
         }
     }
 
-    /// <summary>
-    /// Runs a modify backup task to edit the backup.
-    /// </summary>
-    /// <param name="statusDialog">Specifies if the user should be shown a status user interface.</param>
     public async Task ModifyBackupAsync(bool statusDialog = true)
     {
         _logger.Debug("Modify task started.");

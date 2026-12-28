@@ -20,10 +20,6 @@ using Serilog.Events;
 
 namespace BSH.Test.Services;
 
-/// <summary>
-/// Covers the hardened synchronous <see cref="SchedulerService"/> lifecycle,
-/// next-run queries, and awaited scheduled actions.
-/// </summary>
 public class SchedulerServiceTests
 {
     [Test]

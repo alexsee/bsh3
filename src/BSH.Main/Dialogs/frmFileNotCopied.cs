@@ -43,7 +43,7 @@ public partial class frmFileNotCopied
 
         var t = new System.Threading.Thread((s) => Clipboard.SetText((string)s));
 
-        t.SetApartmentState(System.Threading.ApartmentState.STA); // Wichtig!!
+        t.SetApartmentState(System.Threading.ApartmentState.STA); // required by the clipboard
         t.Start(sb.ToString());
     }
 }
