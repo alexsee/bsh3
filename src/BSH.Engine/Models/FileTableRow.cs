@@ -5,6 +5,7 @@ using System;
 using System.Data;
 using System.IO;
 using Brightbits.BSH.Engine.Database;
+using Brightbits.BSH.Engine.Utils;
 
 namespace Brightbits.BSH.Engine.Models;
 
@@ -87,7 +88,7 @@ public class FileTableRow
         }
         else
         {
-            if (string.IsNullOrEmpty(FilePath) || FilePath == "\\")
+            if (string.IsNullOrEmpty(FilePath) || FilePath == PlatformPath.Root)
             {
                 return Path.Combine(FileRoot, FileName);
             }

@@ -63,6 +63,7 @@ public class SystemFolderExclusionTests
     }
 
     [Test]
+    [Platform("Win")]
     public async Task SystemFolderExclusion_ExcludesSystemFoldersByDefault()
     {
         var configurationManager = await CreateConfigurationAsync();

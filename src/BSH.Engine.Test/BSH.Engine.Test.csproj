@@ -1,0 +1,103 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs the engine tests of BSH.Test on Linux and macOS. BSH.Test itself needs Windows, because it also tests the apps. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>BSH.Test</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsPublishable>False</IsPublishable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>$(NoWarn);CS8632;CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NUnit" Version="4.6.1" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="6.2.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BSH.Cli\BSH.Cli.csproj" />
+    <ProjectReference Include="..\BSH.Engine\BSH.Engine.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="CommandsTests.cs" />
+    <Compile Include="..\BSH.Test\BackupDatabaseImportTests.cs" />
+    <Compile Include="..\BSH.Test\BackupLocalizedFolderTests.cs" />
+    <Compile Include="..\BSH.Test\BackupMutationRepositoryTests.cs" />
+    <Compile Include="..\BSH.Test\BackupServiceTests.cs" />
+    <Compile Include="..\BSH.Test\BackupTests.cs" />
+    <Compile Include="..\BSH.Test\ConfigurationManagerTests.cs" />
+    <Compile Include="..\BSH.Test\DatabaseDateKindTests.cs" />
+    <Compile Include="..\BSH.Test\DatabaseSchemaUpgradeTests.cs" />
+    <Compile Include="..\BSH.Test\DateUtilsTests.cs" />
+    <Compile Include="..\BSH.Test\DbClientTests.cs" />
+    <Compile Include="..\BSH.Test\DeleteSelectedVersionsQueryTests.cs" />
+    <Compile Include="..\BSH.Test\DeleteTests.cs" />
+    <Compile Include="..\BSH.Test\DeleteVersionLookupTests.cs" />
+    <Compile Include="..\BSH.Test\DiskSpacePreflightTests.cs" />
+    <Compile Include="..\BSH.Test\EditTests.cs" />
+    <Compile Include="..\BSH.Test\EngineExceptionMessageTests.cs" />
+    <Compile Include="..\BSH.Test\EngineResourceTests.cs" />
+    <Compile Include="..\BSH.Test\Fakes\FakeBackupService.cs" LinkBase="Fakes" />
+    <Compile Include="..\BSH.Test\Fakes\FakeConfigurationManager.cs" LinkBase="Fakes" />
+    <Compile Include="..\BSH.Test\Fakes\FakeMediaWatcher.cs" LinkBase="Fakes" />
+    <Compile Include="..\BSH.Test\Fakes\FakeQueryManager.cs" LinkBase="Fakes" />
+    <Compile Include="..\BSH.Test\Fakes\FakeStoredPasswordAdapter.cs" LinkBase="Fakes" />
+    <Compile Include="..\BSH.Test\FileErrorClassifierTests.cs" />
+    <Compile Include="..\BSH.Test\FileTypeKindTests.cs" />
+    <Compile Include="..\BSH.Test\FindFinishedFilesTests.cs" />
+    <Compile Include="..\BSH.Test\FinishVersionTests.cs" />
+    <Compile Include="..\BSH.Test\Helpers\EngineJobTestContext.cs" LinkBase="Helpers" />
+    <Compile Include="..\BSH.Test\Helpers\ExistingSettings.cs" LinkBase="Helpers" />
+    <Compile Include="..\BSH.Test\Helpers\JobReportStub.cs" LinkBase="Helpers" />
+    <Compile Include="..\BSH.Test\Helpers\JobSeedHelper.cs" LinkBase="Helpers" />
+    <Compile Include="..\BSH.Test\Helpers\LegacyBackupDatabaseBuilder.cs" LinkBase="Helpers" />
+    <Compile Include="..\BSH.Test\Helpers\PlatformErrors.cs" LinkBase="Helpers" />
+    <Compile Include="..\BSH.Test\Helpers\TempDirectory.cs" LinkBase="Helpers" />
+    <Compile Include="..\BSH.Test\Helpers\TestClock.cs" LinkBase="Helpers" />
+    <Compile Include="..\BSH.Test\Helpers\TestPath.cs" LinkBase="Helpers" />
+    <Compile Include="..\BSH.Test\Helpers\TestDatabase.cs" LinkBase="Helpers" />
+    <Compile Include="..\BSH.Test\Helpers\VersionMarkerFtpServer.cs" LinkBase="Helpers" />
+    <Compile Include="..\BSH.Test\ImportVersionSourcesTests.cs" />
+    <Compile Include="..\BSH.Test\Integration\EditJobStorageTests.cs" LinkBase="Integration" />
+    <Compile Include="..\BSH.Test\Integration\FileSystemEngineLifecycleTests.cs" LinkBase="Integration" />
+    <Compile Include="..\BSH.Test\Integration\FileSystemRestoreIntegrationTests.cs" LinkBase="Integration" />
+    <Compile Include="..\BSH.Test\Integration\RandomOperationsTests.cs" LinkBase="Integration" />
+    <Compile Include="..\BSH.Test\Integration\ResumableBackupTests.cs" LinkBase="Integration" />
+    <Compile Include="..\BSH.Test\Integration\UnfinishedBackupSafetyTests.cs" LinkBase="Integration" />
+    <Compile Include="..\BSH.Test\IOUtilsTests.cs" />
+    <Compile Include="..\BSH.Test\JobTests.cs" />
+    <Compile Include="..\BSH.Test\MediaArrivalBackupWatchTests.cs" />
+    <Compile Include="..\BSH.Test\MediaCheckTests.cs" />
+    <Compile Include="..\BSH.Test\MediaTargetApplierTests.cs" />
+    <Compile Include="..\BSH.Test\MediumSwitchTests.cs" />
+    <Compile Include="..\BSH.Test\Mocks\FileCollectorServiceFactoryMock.cs" LinkBase="Mocks" />
+    <Compile Include="..\BSH.Test\Mocks\FileCollectorServiceMock.cs" LinkBase="Mocks" />
+    <Compile Include="..\BSH.Test\Mocks\StorageFactoryMock.cs" LinkBase="Mocks" />
+    <Compile Include="..\BSH.Test\Mocks\StorageMock.cs" LinkBase="Mocks" />
+    <Compile Include="..\BSH.Test\Mocks\VssClientMock.cs" LinkBase="Mocks" />
+    <Compile Include="..\BSH.Test\QueryManagerTests.cs" />
+    <Compile Include="..\BSH.Test\QueryManagerVersionStatisticsTests.cs" />
+    <Compile Include="..\BSH.Test\RestoreFileSafetyTests.cs" />
+    <Compile Include="..\BSH.Test\RestoreJobDestinationTests.cs" />
+    <Compile Include="..\BSH.Test\RestoreTests.cs" />
+    <Compile Include="..\BSH.Test\Runtime\JobSessionRunnerTests.cs" LinkBase="Runtime" />
+    <Compile Include="..\BSH.Test\ScheduleOccurrenceTests.cs" />
+    <Compile Include="..\BSH.Test\SchedulePolicyTests.cs" />
+    <Compile Include="..\BSH.Test\ScheduleSettingsServiceTests.cs" />
+    <Compile Include="..\BSH.Test\Security\EncryptionTests.cs" LinkBase="Security" />
+    <Compile Include="..\BSH.Test\Security\HashTests.cs" LinkBase="Security" />
+    <Compile Include="..\BSH.Test\Security\LegacyPasswordsTests.cs" LinkBase="Security" />
+    <Compile Include="..\BSH.Test\Services\FileCollector\ExclusionPathTests.cs" LinkBase="Services\FileCollector" />
+    <Compile Include="..\BSH.Test\Services\FileCollector\FileCollectorServiceTest.cs" LinkBase="Services\FileCollector" />
+    <Compile Include="..\BSH.Test\Services\FileCollector\SystemFolderExclusionTests.cs" LinkBase="Services\FileCollector" />
+    <Compile Include="..\BSH.Test\Services\ScheduledBackupRunnerTests.cs" LinkBase="Services" />
+    <Compile Include="..\BSH.Test\Services\SchedulerServiceTests.cs" LinkBase="Services" />
+    <Compile Include="..\BSH.Test\SingleFileLookupTests.cs" />
+    <Compile Include="..\BSH.Test\SourceFoldersTests.cs" />
+    <Compile Include="..\BSH.Test\SourceRootTests.cs" />
+    <Compile Include="..\BSH.Test\Storage\FileSystemStorageTests.cs" LinkBase="Storage" />
+    <Compile Include="..\BSH.Test\Storage\FtpStorageDirectoryTests.cs" LinkBase="Storage" />
+    <Compile Include="..\BSH.Test\Storage\FtpStorageTests.cs" LinkBase="Storage" />
+    <Compile Include="..\BSH.Test\Storage\StorageFactoryTests.cs" LinkBase="Storage" />
+    <Compile Include="..\BSH.Test\UncTargetProbeTests.cs" />
+  </ItemGroup>
+</Project>

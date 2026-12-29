@@ -37,11 +37,11 @@ public class DeleteVersionLookupTests
                 factory, versionId, $"0{versionId}-01-2021 00-00-00", versionStatus: versionId <= 2 ? 0 : 1);
         }
 
-        await factory.ExecuteNonQueryAsync("""
+        await factory.ExecuteNonQueryAsync(TestPath.Native("""
             INSERT INTO filetable (fileID, fileName, filePath) VALUES
                 (1, 'a.txt', '\docs\'), (2, 'b.txt', '\docs\'), (3, 'c.txt', '\docs\sub\'), (4, 'd.txt', '\other\');
             INSERT INTO fileversiontable (fileversionID, fileID) VALUES (1, 1), (2, 2), (3, 3), (4, 4);
-            """);
+            """));
     }
 
     [TearDown]
@@ -59,19 +59,19 @@ public class DeleteVersionLookupTests
     {
         await LinkFilesAsync($"{linksOfFirstFile}, (2, 1), (3, 2)");
 
-        Assert.That(await GetVersionsAsync(new DeleteContentTarget(null, @"\docs\")), Is.EqualTo(new[] { "2,1" }));
+        Assert.That(await GetVersionsAsync(new DeleteContentTarget(null, TestPath.Native(@"\docs\"))), Is.EqualTo(new[] { "2,1" }));
     }
 
     [Test]
     public async Task EachTargetFindsItsOwnBackups()
     {
         await LinkFilesAsync("(1, 1), (1, 1), (1, 2), (1, 3), (1, 9), (2, 1), (2, 4), (3, 2), (3, 8), (4, 1), (4, 2), (4, 3)");
-        await JobSeedHelper.SeedEmptyFolderAsync(factory, 1, 1, @"\docs\sub\empty");
-        await JobSeedHelper.SeedEmptyFolderAsync(factory, 1, 3, @"\docs\sub\empty");
+        await JobSeedHelper.SeedEmptyFolderAsync(factory, 1, 1, TestPath.Native(@"\docs\sub\empty"));
+        await JobSeedHelper.SeedEmptyFolderAsync(factory, 1, 3, TestPath.Native(@"\docs\sub\empty"));
 
         var versions = await GetVersionsAsync(
-            new(null, @"\docs\"), new("b.txt", @"\docs\"), new("missing.txt", @"\docs\"),
-            new(null, @"\docs\sub\"), new("c.txt", @"\docs\sub\"), new("d.txt", @"\other\"));
+            new(null, TestPath.Native(@"\docs\")), new("b.txt", TestPath.Native(@"\docs\")), new("missing.txt", TestPath.Native(@"\docs\")),
+            new(null, TestPath.Native(@"\docs\sub\")), new("c.txt", TestPath.Native(@"\docs\sub\")), new("d.txt", TestPath.Native(@"\other\")));
 
         Assert.That(versions, Is.EqualTo(new[] { "2,1", "1", "", "2,1", "2", "2,1" }));
     }
@@ -82,7 +82,7 @@ public class DeleteVersionLookupTests
         await LinkFilesAsync("(1, 1), (1, 3)");
         await factory.ExecuteNonQueryAsync("UPDATE versiontable SET versionStatus = 1");
 
-        Assert.That(await GetVersionsAsync(new DeleteContentTarget(null, @"\docs\")), Is.EqualTo(new[] { "" }));
+        Assert.That(await GetVersionsAsync(new DeleteContentTarget(null, TestPath.Native(@"\docs\"))), Is.EqualTo(new[] { "" }));
     }
 
     private Task LinkFilesAsync(string links) =>

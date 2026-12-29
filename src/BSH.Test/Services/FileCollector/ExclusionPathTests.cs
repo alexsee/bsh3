@@ -6,6 +6,7 @@ using System.Linq;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Services.FileCollector;
 using BSH.Test.Fakes;
+using BSH.Test.Helpers;
 using NUnit.Framework;
 
 namespace BSH.Test.Services.FileCollector;
@@ -38,6 +39,10 @@ public class ExclusionPathTests
     [TestCase(@"D:\Data", @"C:\Data|D:\Data", null)]
     public void CreateRuleUsesTheSourceRelativeFormatWhenItIsUnambiguous(string path, string sources, string expected)
     {
+        path = TestPath.Native(path);
+        sources = TestPath.Native(sources);
+        expected = TestPath.Native(expected);
+
         Assert.That(ExclusionPath.CreateRule(path, sources.Split('|')), Is.EqualTo(expected));
     }
 
@@ -55,6 +60,10 @@ public class ExclusionPathTests
     [TestCase("", @"C:\Data>E:\Data", "")]
     public void RemapRulesMovesAbsoluteRulesWithTheirSource(string rules, string remaps, string expected)
     {
+        rules = TestPath.Native(rules);
+        remaps = TestPath.Native(remaps);
+        expected = TestPath.Native(expected);
+
         var mappings = remaps.Split('|').Select(remap => remap.Split('>')).Select(parts => (parts[0], parts[1])).ToArray();
 
         Assert.That(ExclusionPath.RemapRules(rules, mappings), Is.EqualTo(expected));
@@ -85,11 +94,15 @@ public class ExclusionPathTests
     [TestCase(@"C:\Data\Sub", @"C:\Data\Sub", @"C:\Data\Sub\Inner", false)]
     public void PathExclusionsMatchFoldersAndTheirFiles(string rules, string root, string folder, bool expected)
     {
+        rules = TestPath.Native(rules);
+        root = TestPath.Native(root);
+        folder = TestPath.Native(folder);
+
         var configuration = new FakeConfigurationManager { ExcludeFolder = rules };
         var file = new FileTableRow
         {
             FileRoot = root,
-            FilePath = folder[root.Length..].TrimStart('\\'),
+            FilePath = folder[root.Length..].TrimStart(Path.DirectorySeparatorChar),
             FileName = "file.txt",
         };
 
@@ -104,8 +117,10 @@ public class ExclusionPathTests
     [TestCase(@"C:\Data\big.iso2", false)]
     public void NameFileExclusionAcceptsBothFormats(string rule, bool expected)
     {
+        rule = TestPath.Native(rule);
+
         var configuration = new FakeConfigurationManager { ExcludeFile = rule };
-        var file = new FileTableRow { FileRoot = @"C:\Data", FilePath = "", FileName = "big.iso" };
+        var file = new FileTableRow { FileRoot = TestPath.Native(@"C:\Data"), FilePath = "", FileName = "big.iso" };
 
         Assert.That(new NameFileExclusion(configuration).IsFileExcluded(file), Is.EqualTo(expected));
     }
