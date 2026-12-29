@@ -1464,13 +1464,20 @@ public partial class frmBrowser : IStatusReport
 
     private async void btnBack_Click(object sender, EventArgs e)
     {
-        var separator = selectedFolder.LastIndexOf('\\');
-        if (separator < 0)
+        var splitF = selectedFolder.Split('\\');
+        var temp = "";
+        if (splitF.Length - 1 <= 0)
         {
             return;
         }
 
-        await OpenFolderAsync(selectedFolder[..separator]);
+        for (int i = 0, loopTo = splitF.Length - 2; i <= loopTo; i++)
+        {
+            temp += splitF[i] + '\\';
+        }
+
+        temp = temp[..^1];
+        await OpenFolderAsync(temp);
     }
 
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]

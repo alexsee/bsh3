@@ -21,14 +21,7 @@ namespace BSH.Service.VSS
 
         public void Dispose()
         {
-            try
-            {
-                _backup.BackupComplete();
-            }
-            catch
-            {
-                // The backup may not have started. Release the snapshot in any case.
-            }
+            try { _backup.BackupComplete(); } catch { }
 
             if (_snap != null)
             {
