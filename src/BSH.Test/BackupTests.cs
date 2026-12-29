@@ -64,8 +64,8 @@ public class BackupTests
                 new Brightbits.BSH.Engine.Models.FileTableRow()
                 {
                     FileName = "test.txt",
-                    FilePath = "D:\\Meine Dokumente\\test.txt",
-                    FileRoot = "D:\\Meine Dokumente",
+                    FilePath = TestPath.Native("D:\\Meine Dokumente\\test.txt"),
+                    FileRoot = TestPath.Native("D:\\Meine Dokumente"),
                     FileSize = 1024,
                     FileDateCreated = DateTime.Now,
                     FileDateModified = DateTime.Now,
@@ -99,7 +99,7 @@ public class BackupTests
     {
         var fs = new StorageMock(failCheckMedium: true);
         using var backupJob = new BackupJob(fs, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository);
-        backupJob.SourceFolder = "D:\\Meine Dokumente";
+        backupJob.SourceFolder = TestPath.Native("D:\\Meine Dokumente");
         backupJob.Title = "Blub";
         backupJob.Description = "";
 
@@ -113,7 +113,7 @@ public class BackupTests
         // #787: both sources would be stored below \Eigene Bilder\ and overwrite each other.
         var fs = new StorageMock();
         using var backupJob = new BackupJob(fs, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository);
-        backupJob.SourceFolder = "B:\\Eigene Bilder|D:\\Meine Dokumente|E:\\Eigene Bilder";
+        backupJob.SourceFolder = TestPath.Native("B:\\Eigene Bilder|D:\\Meine Dokumente|E:\\Eigene Bilder");
         backupJob.Title = "Blub";
         backupJob.Description = "";
         var observer = new JobReportStub();
@@ -125,7 +125,7 @@ public class BackupTests
         Assert.That(await queryManager.GetLastBackupAsync(), Is.Null);
         Assert.That(configurationManager.LastVersionDate, Is.Null.Or.Empty);
         Assert.That(backupJob.FileErrorList.Select(entry => entry.File.FileRoot),
-            Is.EqualTo(new[] { "B:\\Eigene Bilder", "E:\\Eigene Bilder" }));
+            Is.EqualTo(new[] { TestPath.Native("B:\\Eigene Bilder"), TestPath.Native("E:\\Eigene Bilder") }));
         Assert.That(backupJob.FileErrorList.Select(entry => entry.Exception), Is.All.TypeOf<SourceRootCollisionException>());
         Assert.That(observer.ReportedStates, Does.Contain(JobState.ERROR));
         Assert.That(observer.ReportedStates, Does.Not.Contain(JobState.FINISHED));
@@ -138,7 +138,7 @@ public class BackupTests
         {
             FileName = "test.txt",
             FilePath = "",
-            FileRoot = @"D:\Meine Dokumente",
+            FileRoot = TestPath.Native(@"D:\Meine Dokumente"),
             FileSize = 1024,
             FileDateCreated = DateTime.Now,
             FileDateModified = DateTime.Now,
@@ -146,7 +146,7 @@ public class BackupTests
         fileCollectorServiceFactory = new FileCollectorServiceFactoryMock([], [file]);
         var fs = new StorageMock();
         using var backupJob = new BackupJob(fs, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository);
-        backupJob.SourceFolder = "D:\\Meine Dokumente";
+        backupJob.SourceFolder = TestPath.Native("D:\\Meine Dokumente");
         backupJob.Title = "Blub";
         backupJob.Description = "";
 
@@ -181,7 +181,7 @@ public class BackupTests
                     {
                         FileName = "test.txt",
                         FilePath = "",
-                        FileRoot = "D:\\Meine Dokumente",
+                        FileRoot = TestPath.Native("D:\\Meine Dokumente"),
                         FileSize = 1024,
                         FileDateCreated = created,
                         FileDateModified = lastWriteTime,
@@ -190,7 +190,7 @@ public class BackupTests
 
             using var backupJob = new BackupJob(storage, dbClientFactory, queryManager, configurationManager, collectorFactory, vssClient, versionQueryRepository, backupMutationRepository)
             {
-                SourceFolder = "D:\\Meine Dokumente",
+                SourceFolder = TestPath.Native("D:\\Meine Dokumente"),
                 Title = "Blub",
                 Description = "",
             };
@@ -224,7 +224,7 @@ public class BackupTests
 
         var fs = new StorageMock();
         using var backupJob = new BackupJob(fs, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository);
-        backupJob.SourceFolder = "D:\\Meine Dokumente";
+        backupJob.SourceFolder = TestPath.Native("D:\\Meine Dokumente");
         backupJob.Title = "Blub";
         backupJob.Description = "";
 
@@ -491,7 +491,7 @@ public class BackupTests
 
         var fs = new StorageMock();
         using var backupJob = new BackupJob(fs, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository);
-        backupJob.SourceFolder = "D:\\Meine Dokumente";
+        backupJob.SourceFolder = TestPath.Native("D:\\Meine Dokumente");
         backupJob.Title = "Blub";
         backupJob.Description = "";
         backupJob.Password = "test123";
@@ -509,7 +509,7 @@ public class BackupTests
         var fs = new StorageMock(false, true);
 
         using var backupJob = new BackupJob(fs, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository);
-        backupJob.SourceFolder = "D:\\Meine Dokumente";
+        backupJob.SourceFolder = TestPath.Native("D:\\Meine Dokumente");
         backupJob.Title = "Blub";
         backupJob.Description = "";
 
@@ -528,7 +528,7 @@ public class BackupTests
         var fs = new StorageMock();
 
         using var backupJob = new BackupJob(fs, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository);
-        backupJob.SourceFolder = "D:\\";
+        backupJob.SourceFolder = TestPath.Native("D:\\");
         backupJob.Title = "Blub";
         backupJob.Description = "";
 
@@ -544,7 +544,7 @@ public class BackupTests
     {
         var fs = new StorageMock();
         using var backupJob = new BackupJob(fs, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository);
-        backupJob.SourceFolder = "D:\\Meine Dokumente";
+        backupJob.SourceFolder = TestPath.Native("D:\\Meine Dokumente");
         backupJob.Title = "Blub";
         backupJob.Description = "";
 
@@ -571,7 +571,7 @@ public class BackupTests
                 {
                     FileName = "stable.txt",
                     FilePath = "",
-                    FileRoot = @"D:\Meine Dokumente",
+                    FileRoot = TestPath.Native(@"D:\Meine Dokumente"),
                     FileSize = 2048,
                     FileDateCreated = created,
                     FileDateModified = modified,
@@ -581,7 +581,7 @@ public class BackupTests
         var storage = new StorageMock();
         using var first = new BackupJob(storage, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository)
         {
-            SourceFolder = @"D:\Meine Dokumente",
+            SourceFolder = TestPath.Native(@"D:\Meine Dokumente"),
             Title = "first",
             Description = "",
         };
@@ -589,7 +589,7 @@ public class BackupTests
 
         using var second = new BackupJob(storage, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository)
         {
-            SourceFolder = @"D:\Meine Dokumente",
+            SourceFolder = TestPath.Native(@"D:\Meine Dokumente"),
             Title = "full",
             Description = "",
             FullBackup = true,
@@ -607,13 +607,13 @@ public class BackupTests
     public async Task Backup_PersistsEmptyFolders()
     {
         fileCollectorServiceFactory = new FileCollectorServiceFactoryMock(
-            [new FolderTableRow(@"D:\Meine Dokumente\empty", @"D:\Meine Dokumente")],
+            [new FolderTableRow(TestPath.Native(@"D:\Meine Dokumente\empty"), TestPath.Native(@"D:\Meine Dokumente"))],
             [
                 new FileTableRow
                 {
                     FileName = "keep.txt",
                     FilePath = "",
-                    FileRoot = @"D:\Meine Dokumente",
+                    FileRoot = TestPath.Native(@"D:\Meine Dokumente"),
                     FileSize = 10,
                     FileDateCreated = DateTime.Now,
                     FileDateModified = DateTime.Now,
@@ -623,7 +623,7 @@ public class BackupTests
         var storage = new StorageMock();
         using var backupJob = new BackupJob(storage, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository)
         {
-            SourceFolder = @"D:\Meine Dokumente",
+            SourceFolder = TestPath.Native(@"D:\Meine Dokumente"),
             Title = "folders",
             Description = "",
         };
@@ -642,7 +642,7 @@ public class BackupTests
         {
             FileName = "same.txt",
             FilePath = "",
-            FileRoot = @"D:\Meine Dokumente",
+            FileRoot = TestPath.Native(@"D:\Meine Dokumente"),
             FileSize = 100,
             FileDateCreated = modified,
             FileDateModified = modified,
@@ -653,7 +653,7 @@ public class BackupTests
         var storage = new StorageMock();
         using var first = new BackupJob(storage, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository)
         {
-            SourceFolder = @"D:\Meine Dokumente",
+            SourceFolder = TestPath.Native(@"D:\Meine Dokumente"),
             Title = "first",
             Description = "",
             Clock = clock.Now,
@@ -666,7 +666,7 @@ public class BackupTests
         fileCollectorServiceFactory = new FileCollectorServiceFactoryMock([], [UnchangedFile()]);
         using var second = new BackupJob(storage, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository)
         {
-            SourceFolder = @"D:\Meine Dokumente",
+            SourceFolder = TestPath.Native(@"D:\Meine Dokumente"),
             Title = "refresh",
             Description = "",
             Clock = clock.Now,
@@ -692,7 +692,7 @@ public class BackupTests
                 {
                     FileName = "big.bin",
                     FilePath = "",
-                    FileRoot = @"D:\Meine Dokumente",
+                    FileRoot = TestPath.Native(@"D:\Meine Dokumente"),
                     FileSize = 5_000_000,
                     FileDateCreated = DateTime.Now,
                     FileDateModified = DateTime.Now,
@@ -703,7 +703,7 @@ public class BackupTests
         var observer = new Helpers.JobReportStub();
         using var backupJob = new BackupJob(storage, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository)
         {
-            SourceFolder = @"D:\Meine Dokumente",
+            SourceFolder = TestPath.Native(@"D:\Meine Dokumente"),
             Title = "disk",
             Description = "",
         };
@@ -729,7 +729,7 @@ public class BackupTests
         {
             FileName = name,
             FilePath = "",
-            FileRoot = @"D:\Meine Dokumente",
+            FileRoot = TestPath.Native(@"D:\Meine Dokumente"),
             FileSize = size,
             FileDateCreated = modified,
             FileDateModified = modified,
@@ -740,7 +740,7 @@ public class BackupTests
             var observer = new JobReportStub();
             using var job = new BackupJob(new StorageMock(freeSpaceBytes: freeSpaceBytes), dbClientFactory, queryManager, configurationManager, new FileCollectorServiceFactoryMock([], [.. files]), vssClient, versionQueryRepository, backupMutationRepository)
             {
-                SourceFolder = @"D:\Meine Dokumente",
+                SourceFolder = TestPath.Native(@"D:\Meine Dokumente"),
                 Title = "disk",
                 Description = "",
                 FullBackup = full,
@@ -767,7 +767,7 @@ public class BackupTests
     [TestCase(StorageProviderKind.Ftp, false)]
     public async Task Backup_DiskFullWhileCopying_ReportsFullMediumOnlyForLocalStorage(StorageProviderKind kind, bool expectMediumFull)
     {
-        var storage = new StorageMock { Kind = kind, CopyToStorageFailure = new IOException("Disk full", unchecked((int)0x80070070)) };
+        var storage = new StorageMock { Kind = kind, CopyToStorageFailure = new IOException("Disk full", PlatformErrors.DiskFull) };
 
         var observer = await RunObservedBackupAsync(storage, new TwoFilesCollectorFactory(sourceUnreadable: false));
 
@@ -807,7 +807,7 @@ public class BackupTests
         observer ??= new JobReportStub();
         using var job = new BackupJob(storage, dbClientFactory, queryManager, configurationManager, collectorFactory, vssClient, versionQueryRepository, backupMutationRepository)
         {
-            SourceFolder = @"D:\Meine Dokumente",
+            SourceFolder = TestPath.Native(@"D:\Meine Dokumente"),
             Title = "observed",
             Description = "",
         };
@@ -825,7 +825,7 @@ public class BackupTests
             {
                 collector.UnreadableFolders.Add(new FileExceptionEntry
                 {
-                    File = new FileTableRow { FileRoot = @"E:\Other", FilePath = "", FileName = "" },
+                    File = new FileTableRow { FileRoot = TestPath.Native(@"E:\Other"), FilePath = "", FileName = "" },
                     Exception = new UnauthorizedAccessException()
                 });
             }
@@ -837,7 +837,7 @@ public class BackupTests
         {
             FileName = name,
             FilePath = "",
-            FileRoot = @"D:\Meine Dokumente",
+            FileRoot = TestPath.Native(@"D:\Meine Dokumente"),
             FileSize = 512,
             FileDateCreated = DateTime.Now,
             FileDateModified = DateTime.Now,
@@ -855,7 +855,7 @@ public class BackupTests
                 {
                     FileName = "link.txt",
                     FilePath = "",
-                    FileRoot = @"D:\Meine Dokumente",
+                    FileRoot = TestPath.Native(@"D:\Meine Dokumente"),
                     FileSize = 512,
                     FileDateCreated = modified,
                     FileDateModified = modified,
@@ -865,7 +865,7 @@ public class BackupTests
         var storage = new StorageMock();
         using var first = new BackupJob(storage, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository)
         {
-            SourceFolder = @"D:\Meine Dokumente",
+            SourceFolder = TestPath.Native(@"D:\Meine Dokumente"),
             Title = "v1",
             Description = "",
             Clock = clock.Now,
@@ -880,7 +880,7 @@ public class BackupTests
                 {
                     FileName = "link.txt",
                     FilePath = "",
-                    FileRoot = @"D:\Meine Dokumente",
+                    FileRoot = TestPath.Native(@"D:\Meine Dokumente"),
                     FileSize = 512,
                     FileDateCreated = modified,
                     FileDateModified = modified,
@@ -889,7 +889,7 @@ public class BackupTests
                 {
                     FileName = "new.txt",
                     FilePath = "",
-                    FileRoot = @"D:\Meine Dokumente",
+                    FileRoot = TestPath.Native(@"D:\Meine Dokumente"),
                     FileSize = 64,
                     FileDateCreated = DateTime.Now,
                     FileDateModified = DateTime.Now,
@@ -898,7 +898,7 @@ public class BackupTests
 
         using var second = new BackupJob(storage, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository)
         {
-            SourceFolder = @"D:\Meine Dokumente",
+            SourceFolder = TestPath.Native(@"D:\Meine Dokumente"),
             Title = "v2",
             Description = "",
             Clock = clock.Now,

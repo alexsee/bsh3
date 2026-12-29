@@ -357,7 +357,7 @@ public class FileSystemEngineLifecycleTests
             configurationManager,
             versionQueryRepository,
             backupMutationRepository);
-        await deleteJob.DeleteSingleAsync("drop.txt", $@"\{sourceLeaf}\");
+        await deleteJob.DeleteSingleAsync("drop.txt", TestPath.Native($@"\{sourceLeaf}\"));
 
         Assert.That(deleteJob.FileErrorList, Is.Empty);
 
@@ -744,7 +744,7 @@ public class FileSystemEngineLifecycleTests
     private async Task<int> CountPhotosAsync(string versionId)
     {
         using var dbClient = dbClientFactory.CreateDbClient();
-        return await versionQueryRepository.CountRestoreFilesByPathAsync(dbClient, int.Parse(versionId), @"\data\");
+        return await versionQueryRepository.CountRestoreFilesByPathAsync(dbClient, int.Parse(versionId), TestPath.Native(@"\data\"));
     }
 
     private async Task RunBackupOfAsync(params string[] sources)
@@ -820,7 +820,7 @@ public class FileSystemEngineLifecycleTests
             versionQueryRepository)
         {
             Version = version,
-            File = @"\",
+            File = TestPath.Native(@"\"),
             Destination = destination,
             FileOverwrite = FileOverwrite.Overwrite,
             Password = password,

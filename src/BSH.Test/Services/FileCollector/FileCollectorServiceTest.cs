@@ -9,6 +9,7 @@ using System.Security.Principal;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Services.FileCollector;
 using BSH.Test.Fakes;
+using BSH.Test.Helpers;
 using NUnit.Framework;
 
 namespace BSH.Test.Services.FileCollector;
@@ -25,7 +26,7 @@ public class FileExclusionTests
     [Test]
     public void PathFileExclusionMatchesConfiguredFolder()
     {
-        configurationManager.ExcludeFolder = @"\Meine Dokumente\Sub directory";
+        configurationManager.ExcludeFolder = TestPath.Native(@"\Meine Dokumente\Sub directory");
         var file = CreateWindowsFile("test.docx", @"Sub directory");
         var otherFile = CreateWindowsFile("test.docx", @"Other directory");
 
@@ -67,7 +68,7 @@ public class FileExclusionTests
     [Test]
     public void NameFileExclusionMatchesConfiguredPath()
     {
-        configurationManager.ExcludeFile = @"\Meine Dokumente\Sub directory\test.docx";
+        configurationManager.ExcludeFile = TestPath.Native(@"\Meine Dokumente\Sub directory\test.docx");
         var file = CreateWindowsFile("test.docx", @"Sub directory");
         var otherFile = CreateWindowsFile("other.docx", @"Sub directory");
 
@@ -92,7 +93,7 @@ public class FileExclusionTests
         {
             FileName = fileName,
             FilePath = filePath,
-            FileRoot = @"D:\Meine Dokumente",
+            FileRoot = TestPath.Native(@"D:\Meine Dokumente"),
             FileSize = fileSize,
         };
     }
@@ -154,7 +155,7 @@ public class FileCollectorServiceTraversalTests
         File.WriteAllText(Path.Combine(root, "keep.txt"), "keep");
         var skipped = Directory.CreateDirectory(Path.Combine(root, "skipped"));
         File.WriteAllText(Path.Combine(skipped.FullName, "skip.txt"), "skip");
-        configurationManager.ExcludeFolder = @"\skipped";
+        configurationManager.ExcludeFolder = TestPath.Native(@"\skipped");
         fileCollectorService.FolderExclusionHandlers.Add(new PathFolderExclusion(configurationManager));
 
         var result = fileCollectorService.GetLocalFileList(root);

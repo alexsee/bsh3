@@ -16,7 +16,7 @@ namespace Brightbits.BSH.Engine.Services.FileCollector;
 /// </summary>
 public static class ExclusionPath
 {
-    private const char Separator = '\\';
+    private static readonly char Separator = PlatformPath.Separator;
 
     /// <summary>
     /// Returns true when the path is one of the sources or lies below one of them.
@@ -40,7 +40,7 @@ public static class ExclusionPath
         path = path.TrimEnd(Separator);
         var allSources = sources
             .Where(source => !string.IsNullOrWhiteSpace(source))
-            .DistinctBy(source => source.TrimEnd(Separator), StringComparer.OrdinalIgnoreCase)
+            .DistinctBy(source => source.TrimEnd(Separator), PlatformPath.Comparer)
             .ToList();
         var containing = allSources.Where(source => IsSameOrBelow(path, source)).ToList();
 
@@ -68,7 +68,7 @@ public static class ExclusionPath
         var isAmbiguous = segments.Length == 1
             || allSources.Any(source => source != owner
                 && !SourceRoot.IsDriveRoot(source)
-                && string.Equals(SourceRoot.GetFolderName(source), segments[0], StringComparison.OrdinalIgnoreCase));
+                && string.Equals(SourceRoot.GetFolderName(source), segments[0], PlatformPath.Comparison));
         if (!isAmbiguous)
         {
             return rule;
@@ -85,8 +85,8 @@ public static class ExclusionPath
     {
         var rule = CreateRule(path, sources);
         return rules.Any(existing =>
-            string.Equals(existing, path, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(existing, rule, StringComparison.OrdinalIgnoreCase));
+            string.Equals(existing, path, PlatformPath.Comparison)
+            || string.Equals(existing, rule, PlatformPath.Comparison));
     }
 
     /// <summary>
@@ -101,7 +101,7 @@ public static class ExclusionPath
 
         return string.Join('|', (rules ?? "").Split('|')
             .SelectMany(rule => RemapRule(rule, remaps))
-            .Distinct(StringComparer.OrdinalIgnoreCase));
+            .Distinct(PlatformPath.Comparer));
     }
 
     private static List<string> RemapRule(string rule, IEnumerable<(string OriginalPath, string NewPath)> remaps)
@@ -131,6 +131,12 @@ public static class ExclusionPath
 
     private static bool IsAbsolute(string rule)
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            // Both formats begin with the separator here. The caller also checks that the rule is below a source.
+            return rule.StartsWith(Separator);
+        }
+
         return rule.StartsWith(@"\\", StringComparison.Ordinal)
             || (rule.Length > 2 && rule[1] == ':' && rule[2] == Separator);
     }
@@ -138,6 +144,6 @@ public static class ExclusionPath
     private static bool IsSameOrBelow(string path, string parent)
     {
         return (path.TrimEnd(Separator) + Separator)
-            .StartsWith(parent.TrimEnd(Separator) + Separator, StringComparison.OrdinalIgnoreCase);
+            .StartsWith(parent.TrimEnd(Separator) + Separator, PlatformPath.Comparison);
     }
 }

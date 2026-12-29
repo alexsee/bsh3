@@ -63,7 +63,7 @@ public class DbClientFactory : IDbClientFactory
         await dbClient.ExecuteNonQueryAsync("CREATE INDEX filelinkVersionIndex ON filelink (versionID)");
         await dbClient.ExecuteNonQueryAsync("CREATE INDEX filelinkFileVersionIndex ON filelink (fileversionID)");
 
-        await dbClient.ExecuteNonQueryAsync("INSERT INTO configuration VALUES (\"dbversion\", \"12\")");
+        await dbClient.ExecuteNonQueryAsync("INSERT INTO configuration VALUES ('dbversion', '12')");
     }
 
     public async Task ExecuteNonQueryAsync(string query)

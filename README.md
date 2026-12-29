@@ -52,6 +52,31 @@ dotnet test BSH.Test/BSH.Test.csproj -p:Platform=x64 --filter "TestCategory=Smok
 
 After a current Debug x64 build, add `--no-build --no-restore` for a quick rerun. The smoke tests cover local backup and restore, restore failure safety, legacy incremental backups, delete cancellation, backup size, and backup location status. They use temporary files and simulated storage or media where needed.
 
+### Try the engine on Linux and macOS (experimental)
+
+The apps need Windows. The engine also runs on Linux and macOS, with a small command line program. Run from `src`:
+
+```sh
+dotnet test BSH.Engine.Test
+dotnet build BSH.Cli
+alias bsh="$PWD/BSH.Cli/bin/Debug/net10.0/bsh"
+
+bsh init --source ~/Documents ~/Pictures --target /Volumes/Backup/bsh
+bsh backup
+bsh list
+bsh files 1 /Documents
+bsh restore 1 /Documents/Letters --to ~/Restored
+```
+
+`--compress` or `--encrypt` belong to `init`. The password comes from the environment variable `BSH_PASSWORD`. Use `--data` to keep the settings and the database of a test in a separate folder.
+
+* A backup can only be used on the kind of system that made it. Windows stores paths with `\`, the others with `/`.
+* Only folders are possible as target, for example a mounted drive. FTP is missing.
+* Symbolic links are skipped. Owners, access control lists, and extended attributes are not stored. Encrypted files also lose their permissions.
+* Files that change during the backup are not protected by a snapshot.
+
+`BSH.Engine.Test` compiles the engine tests of `BSH.Test`. Add new engine tests to its project file, and wrap Windows paths in `TestPath.Native`.
+
 ## Support and Help
 
 * **Questions and Improvements**: Please use the community [support forum](https://forum.brightbits.de/) (in german) or the disucssion tab for reaching out.

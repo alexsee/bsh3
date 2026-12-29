@@ -115,7 +115,7 @@ public class DbMigrationService : IDbMigrationService
         if (configurationManager.DBVersion == "7")
         {
             // set timezone
-            await dbClient.ExecuteNonQueryAsync("UPDATE fileversiontable SET fileDateModified = fileDateModified || \"Z\", fileDateCreated = fileDateCreated || \"Z\" WHERE fileDateModified NOT LIKE \"%Z\"");
+            await dbClient.ExecuteNonQueryAsync("UPDATE fileversiontable SET fileDateModified = fileDateModified || 'Z', fileDateCreated = fileDateCreated || 'Z' WHERE fileDateModified NOT LIKE '%Z'");
             configurationManager.DBVersion = "8";
         }
 

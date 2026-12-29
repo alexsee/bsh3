@@ -519,6 +519,14 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
 
     public bool IsPathTooLong(string path, bool compression, bool encryption)
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            // Both limits count bytes. macOS allows the shortest paths (1024 with the final zero).
+            var extension = compression || encryption ? 4 : 0;
+            return Encoding.UTF8.GetByteCount(Path.Combine(backupFolder, path)) + extension > 1023
+                || Encoding.UTF8.GetByteCount(Path.GetFileName(path)) + extension > 255;
+        }
+
         if (compression || encryption)
         {
             return Path.Combine(backupFolder, path).Length + 4 > 255;
@@ -531,7 +539,8 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
     {
         try
         {
-            var driveInfo = new DriveInfo(Path.GetPathRoot(backupFolder));
+            // Other volumes are mounted in folders, so only the folder itself tells its volume.
+            var driveInfo = new DriveInfo(OperatingSystem.IsWindows() ? Path.GetPathRoot(backupFolder) : backupFolder);
             return driveInfo.AvailableFreeSpace;
         }
         catch (Exception)

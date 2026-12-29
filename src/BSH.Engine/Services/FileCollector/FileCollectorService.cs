@@ -33,13 +33,21 @@ public class FileCollectorService : IFileCollectorService
 
     public List<FileExceptionEntry> UnreadableFolders { get; } = [];
 
+    private int skippedEntries;
+
     public List<FileTableRow> GetLocalFileList(string root)
     {
         var result = new List<FileTableRow>();
         EmptyFolders = new List<FolderTableRow>();
         UnreadableFolders.Clear();
+        skippedEntries = 0;
 
         SeekFiles(new DirectoryInfo(root), result, root);
+
+        if (skippedEntries > 0)
+        {
+            Log.Warning("{Count} symbolic links or special files in {Root} are not backed up.", skippedEntries, root);
+        }
 
         return result;
     }
@@ -73,6 +81,11 @@ public class FileCollectorService : IFileCollectorService
         var files = directory.GetFiles();
         foreach (var fileEntry in files)
         {
+            if (!OperatingSystem.IsWindows() && !IsRegularFile(fileEntry))
+            {
+                continue;
+            }
+
             var file = new FileTableRow
             {
                 FileName = fileEntry.Name,
@@ -96,6 +109,12 @@ public class FileCollectorService : IFileCollectorService
 
     private void SeekSubFolder(DirectoryInfo folder, List<FileTableRow> fileArray, string baseRoot)
     {
+        if (!OperatingSystem.IsWindows() && folder.Attributes.HasFlag(FileAttributes.ReparsePoint))
+        {
+            Skip(folder);
+            return;
+        }
+
         try
         {
             if (FolderExclusionHandlers.Any(handler => handler.IsFolderFiltered(baseRoot, folder)))
@@ -109,6 +128,32 @@ public class FileCollectorService : IFileCollectorService
         {
             AddUnreadableFolder(folder, baseRoot, ex);
         }
+    }
+
+    private bool IsRegularFile(FileInfo file)
+    {
+        try
+        {
+            if (UnixFile.IsRegularFile(file.FullName))
+            {
+                return true;
+            }
+
+            Skip(file);
+        }
+        catch (FileNotFoundException ex)
+        {
+            // Without this, one deleted temporary file would mark the whole folder as unreadable.
+            Log.Debug(ex, "{File} was deleted while the folder was read.", file.FullName);
+        }
+
+        return false;
+    }
+
+    private void Skip(FileSystemInfo entry)
+    {
+        skippedEntries++;
+        Log.Debug("{Entry} is a symbolic link or special file and is not backed up.", entry.FullName);
     }
 
     private void AddUnreadableFolder(DirectoryInfo folder, string baseRoot, Exception ex)
