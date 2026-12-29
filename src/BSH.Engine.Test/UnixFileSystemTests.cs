@@ -86,7 +86,7 @@ public class UnixFileSystemTests
         await BackupAsync();
 
         Assert.That(Snapshot(await RestoreAsync(1)), Is.EqualTo(Snapshot(docs)));
-        Assert.That(Snapshot(await RestoreAsync(1, "/docs/sub/")), Is.EqualTo(new[] { "a: lower folder" }));
+        Assert.That(Snapshot(await RestoreAsync(1, "/docs/sub/")), Is.EqualTo(new[] { "sub/a: lower folder" }));
     }
 
     [Test]
