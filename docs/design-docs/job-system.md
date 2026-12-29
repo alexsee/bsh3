@@ -86,9 +86,15 @@ Deleting single files follows the same rules, except where noted.
 The file type names the format, and reading never tries the other one. Otherwise a changed file could bypass the tamper protection.
 
 - Types 5 (FTP) and 6 (local) are the old format of releases before schema 13: AES-CBC with a fast key derivation and the same key and IV for every file. `LegacyEncryption` only reads it. Existing files keep it until the user removes the encryption, because encrypting them again would need every file of the medium and could lose data.
-- Types 7 (FTP) and 8 (local) are the current format of `FileEncryption`: AES-256-GCM in chunks of 64 KiB. A changed, moved, missing, or added chunk is rejected. One backup can hold both formats.
+- Types 7 (FTP) and 8 (local) are the current format of `FileEncryption`: AES-256-GCM in chunks of 64 KiB. A changed, moved, missing, or added chunk is rejected. One backup can hold both formats. Files that are empty when they are listed are encrypted too, because they can have content when they are copied.
 - The password key comes from PBKDF2 with HMAC-SHA-256 and 600,000 rounds, the value that OWASP recommends. A job derives it once. HKDF then derives a key for each file from it and a random salt, which costs almost nothing. Every file names its salts and rounds, so it can be decrypted without the database.
 - Decrypted data goes to a temporary file first. It reaches the destination only after the last chunk was checked.
+
+### What the protection does not cover
+- Someone who can write to the medium can replace a file by another complete file with the same password, for example an older version. The path is not part of the protection, because a path that changes for any reason would make a good file unreadable.
+- The database on the medium is not protected. After an import, a changed one could name other files, name the old format, or turn the encryption off.
+- Files of older releases, including plain copies of empty files, stay as they are. Files that were stored before the encryption was turned on also stay readable, and later backups reuse them.
+- Whoever finds the password through a file in the old format can also read the new files. Only a new password prevents this.
 
 ### Password check
 - `EncryptPassVerifier` replaces the MD5 value `EncryptPassMD5`. It is made from the same slow key as the files, so guessing with it costs as much as guessing with a file. A verifier with fewer rounds is rejected, because the configuration can come from a medium.
@@ -98,10 +104,10 @@ The file type names the format, and reading never tries the other one. Otherwise
 ### Leftovers of the MD5 value
 SQLite keeps deleted values in free space, and the database is copied to several places. `PasswordHashCleanup` therefore runs once per process before the first job that needs the password:
 
-- It rewrites the database if the value is still in the file. The upload of the job then replaces the copy on the medium, and on FTP also deletes `backup.bshdb.old`.
-- It puts the verifier into the `.bak` copies of earlier migrations. A copy made with another password keeps its value, because only that value can check the password.
+- It rewrites the database if the value is still in the file. The next upload then replaces the copy on the medium, and on FTP also deletes `backup.bshdb.old`. A restore uploads nothing, so the value stays there until the next backup, deletion, or decryption.
+- It puts the verifier into the `.bak` copies of earlier migrations. A copy made with another password keeps its value, because only that value can check the password. An older release cannot open a cleaned copy with any password.
 - It deletes snapshots older than a day that a crash left in the temporary folder.
-- It cannot reach copies that someone made earlier, or old data in unused sectors of a disk. Old files also stay as easy to attack as before. Users who worry about this need a new password, best with an empty medium.
+- It cannot reach copies that someone made earlier, or old data in unused sectors of a disk. Users who worry about this need a new password, best with an empty medium.
 
 ### Older releases
 Schema 13 stops them: they refuse a newer database, also when it is imported from a medium. A computer with an old local database is stopped by the marker after the next backup. A backup with schema 13 cannot go back to an older release.
@@ -109,7 +115,7 @@ Schema 13 stops them: they refuse a newer database, also when it is imported fro
 ## Decrypt
 
 - For each file the job commits the plain `fileType` first and deletes the encrypted file afterwards, so the metadata always points to a complete file.
-  - A file in the current format is decrypted only if it is complete and the password is correct. For a file in the old format, the job checks the size before the commit. The recorded size can be wrong, because a source file can change between the listing and the copy. The job therefore also accepts a file whose padding proves the password (at least 4 bytes), or if another file of the same backup proved it. Without any proof it uses the decrypted file and keeps the encrypted one. If another file of that backup could not be decrypted, the file stays encrypted and is reported.
+  - An encrypted file in the current format is decrypted only if it is complete and the password is correct. If only the decrypted file is left, for example after an interruption and an import, the job accepts it if it is not too small. Otherwise the user could never remove the encryption. For a file in the old format, the job checks the size before the commit. The recorded size can be wrong, because a source file can change between the listing and the copy. The job therefore also accepts a file whose padding proves the password (at least 4 bytes), or if another file of the same backup proved it. Without any proof it uses the decrypted file and keeps the encrypted one. If another file of that backup could not be decrypted, the file stays encrypted and is reported.
   - A file that is marked as not usable is skipped with a warning if neither the encrypted nor the decrypted file exists on a reachable medium. An interrupted deletion can leave such entries. Every other missing file is an error.
   - `x` is stored as `x.enc`, which is also the target of the decrypted `x.enc`. The job decrypts `x` first and never overwrites a stored file that another file version still needs.
 - If every file succeeded, it disables the configuration encryption flags. After cancellation or file errors the flags stay set, and the backup holds plain and encrypted files that both restore. Running the job again continues with the remaining files.

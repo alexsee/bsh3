@@ -26,19 +26,21 @@ internal static class PasswordHashCleanup
     // An unfinished backup used a password that nobody can name. Its files are copied again.
     private const string UnknownPassword = "unknown";
 
+    private const string PreviousExtension = ".old";
+
     private static readonly ILogger Logger = Log.ForContext(typeof(PasswordHashCleanup));
 
     /// <summary>
     /// Removes password hashes from the files. Unfinished files keep the information whether they belong to the
-    /// current password, so an interrupted backup can still be continued.
+    /// current password, so an interrupted backup can still be continued. Returns whether there were any.
     /// </summary>
-    public static async Task ReplaceFileHashesAsync(DbClient dbClient, string currentHash)
+    public static async Task<bool> ReplaceFileHashesAsync(DbClient dbClient, string currentHash)
     {
-        await dbClient.ExecuteNonQueryAsync(
+        return await dbClient.ExecuteNonQueryAsync(
             CommandType.Text,
             "UPDATE fileversiontable SET fileHash = CASE WHEN fileStatus <> 2 THEN '' WHEN fileHash = @hash THEN @current ELSE @unknown END " +
             "WHERE fileHash NOT IN ('', @current, @unknown)",
-            [("hash", currentHash ?? ""), ("current", CurrentPassword), ("unknown", UnknownPassword)]);
+            [("hash", currentHash ?? ""), ("current", CurrentPassword), ("unknown", UnknownPassword)]) > 0;
     }
 
     /// <summary>
@@ -138,6 +140,7 @@ internal static class PasswordHashCleanup
         var temporaryFile = copy + ".tmp";
         try
         {
+            FinishInterruptedReplacement(copy, temporaryFile, wal);
             if (!Contains(copy, hash) && !Contains(wal, hash))
             {
                 return;
@@ -180,12 +183,35 @@ internal static class PasswordHashCleanup
     }
 
     /// <summary>
+    /// Continues after the application stopped in <see cref="ReplaceCopy"/>. The temporary file only still exists
+    /// if it did not replace the copy yet. The old content then needs its WAL file again.
+    /// </summary>
+    private static void FinishInterruptedReplacement(string copy, string temporaryFile, string wal)
+    {
+        var previousWal = wal + PreviousExtension;
+        if (File.Exists(previousWal))
+        {
+            if (File.Exists(temporaryFile) && !File.Exists(wal))
+            {
+                File.Move(previousWal, wal);
+            }
+            else
+            {
+                Logger.Information("The replacement of {File} was already complete.", copy);
+                File.Delete(previousWal);
+            }
+        }
+
+        DatabaseSnapshot.TryDelete(temporaryFile);
+    }
+
+    /// <summary>
     /// Replaces the copy. The WAL file only belongs to the old content and would damage the new one, so the two
     /// must never exist together.
     /// </summary>
     private static void ReplaceCopy(string newFile, string copy, string wal)
     {
-        var previousWal = wal + ".old";
+        var previousWal = wal + PreviousExtension;
         var hasWal = File.Exists(wal);
         if (hasWal)
         {

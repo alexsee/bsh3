@@ -85,7 +85,7 @@ public static class BackupPassword
         if (parts.Length != 4
             || parts[0] != VerifierVersion
             || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var iterations)
-            || iterations is < EncryptionKey.DefaultIterations or > EncryptionKey.MaximumIterations)
+            || iterations is < EncryptionKey.MinimumVerifierIterations or > EncryptionKey.MaximumIterations)
         {
             return null;
         }

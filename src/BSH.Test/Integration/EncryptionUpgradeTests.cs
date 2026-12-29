@@ -70,7 +70,7 @@ public class EncryptionUpgradeTests
         Write("b.txt", "content of b");
         await StartBackup(service);
 
-        Assert.That(await FileTypesAsync(), Is.EqualTo(new[] { 1, 6, 8 }), "Existing files keep their format, and empty files are never encrypted.");
+        Assert.That(await FileTypesAsync(), Is.EqualTo(new[] { 6, 6, 8 }), "Existing files keep their format.");
         AssertHashIsGone();
         Assert.That(Directory.GetFiles(context.RootDir, "*.bak"), Is.Not.Empty);
         await AssertRestoreAsync(Password, "a.txt", "b.txt", "empty.txt");
@@ -257,6 +257,94 @@ public class EncryptionUpgradeTests
 
         Assert.That(errors, Has.Count.EqualTo(1));
         Assert.That(files, Is.Empty);
+    }
+
+    /// <summary>
+    /// A file can be empty when it is listed and have content when it is copied.
+    /// </summary>
+    [Test]
+    public async Task EmptyFile_IsEncryptedToo()
+    {
+        Write("empty.txt", "");
+
+        await BackupAsync();
+
+        Assert.That(await FileTypesAsync(), Is.EqualTo(new[] { 8 }));
+        Assert.That(Directory.GetFiles(backupDir, "empty.txt*", SearchOption.AllDirectories).Select(Path.GetFileName), Is.EqualTo(new[] { "empty.txt.enc" }));
+        await AssertRestoreAsync(Password, "empty.txt");
+    }
+
+    [Test]
+    public async Task HashInFreeSpace_IsNotUploaded()
+    {
+        BackupPassword.EnableEncryption(context.ConfigurationManager, Password);
+        using (var dbClient = context.DbFactory.CreateDbClient())
+        {
+            dbClient.KeepConnectionOpen();
+            await dbClient.ExecuteNonQueryAsync("PRAGMA secure_delete = OFF");
+            await dbClient.ExecuteNonQueryAsync($"CREATE TABLE temporary (value TEXT); INSERT INTO temporary VALUES ('{PasswordHash}')");
+            await dbClient.ExecuteNonQueryAsync("DROP TABLE temporary");
+            await dbClient.ExecuteNonQueryAsync("PRAGMA wal_checkpoint(TRUNCATE)");
+        }
+
+        Assert.That(ReadShared(context.DbPath).AsSpan().IndexOf(Encoding.ASCII.GetBytes(PasswordHash)), Is.Positive, "The test needs a hash in free space.");
+        Write("a.txt", "content of a");
+        var service = CreateService();
+        service.SetPassword(Password);
+
+        await StartBackup(service);
+
+        AssertHashIsGone();
+    }
+
+    /// <summary>
+    /// A safety copy can have changes in a WAL file. They must survive, also if an earlier cleanup stopped
+    /// after it moved the WAL file aside.
+    /// </summary>
+    [Test]
+    public async Task SafetyCopyWithWal_KeepsItsChanges([Values] bool cleanupWasInterrupted)
+    {
+        var copy = context.DbPath + ".20240101-000000.bak";
+        var original = Path.Combine(context.RootDir, "original.bshdb");
+        var factory = await TestDatabase.CreateAsync(original);
+        using (var dbClient = factory.CreateDbClient())
+        {
+            dbClient.KeepConnectionOpen();
+            await dbClient.ExecuteNonQueryAsync("PRAGMA journal_mode = WAL");
+            await dbClient.ExecuteNonQueryAsync("PRAGMA wal_autocheckpoint = 0");
+            await dbClient.ExecuteNonQueryAsync(
+                $"INSERT OR REPLACE INTO configuration VALUES ('encryptpassmd5', '{PasswordHash}'), ('encrypt', '1'), ('marker', 'kept')");
+            await File.WriteAllBytesAsync(copy, ReadShared(original));
+            await File.WriteAllBytesAsync(copy + (cleanupWasInterrupted ? ".wal.old" : ".wal"), ReadShared(original + "-wal"));
+        }
+
+        DbClientFactory.ClosePool();
+        foreach (var file in Directory.GetFiles(context.RootDir, "original.bshdb*"))
+        {
+            File.Delete(file);
+        }
+
+        if (cleanupWasInterrupted)
+        {
+            await File.WriteAllTextAsync(copy + ".tmp", "not used yet");
+        }
+
+        BackupPassword.EnableEncryption(context.ConfigurationManager, Password);
+        Write("a.txt", "content of a");
+        var service = CreateService();
+        service.SetPassword(Password);
+
+        await StartBackup(service);
+
+        AssertHashIsGone();
+        Assert.That(Directory.GetFiles(context.RootDir, Path.GetFileName(copy) + "*"), Is.EqualTo(new[] { copy }));
+        var copyFactory = new DbClientFactory();
+        await copyFactory.InitializeAsync(copy);
+        using var copyClient = copyFactory.CreateDbClient();
+        Assert.That(copyClient.ExecuteScalar("SELECT confValue FROM configuration WHERE confProperty = 'marker'"), Is.EqualTo("kept"));
+        var configuration = new ConfigurationManager(copyFactory);
+        await configuration.InitializeAsync();
+        Assert.That(BackupPassword.IsCorrect(configuration, Password), Is.True);
     }
 
     private void Write(string name, string content)

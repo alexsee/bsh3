@@ -340,8 +340,9 @@ public class EditJob : Job
     /// <summary>
     /// Checks whether a decrypted file is complete. The recorded size alone is not enough, because a source
     /// file can change its size between the file listing and the copy. The encrypted file tells the size of
-    /// its content up to the padding, and longer padding also proves the password. The current format needs none
-    /// of this, because a file is only decrypted if it is complete and the password is correct.
+    /// its content up to the padding, and longer padding also proves the password. An encrypted file in
+    /// the current format needs none of this, because it is only decrypted if it is complete and the password
+    /// is correct.
     /// </summary>
     private SizeCheck CheckSize(EditableFile file, EncryptionFormat format, DecryptedFileSize size)
     {

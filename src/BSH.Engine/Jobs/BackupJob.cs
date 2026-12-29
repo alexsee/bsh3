@@ -628,7 +628,7 @@ public class BackupJob : Job
         }
 
         var candidates = await backupMutationRepository.GetMatchingUnfinishedFilesAsync(
-            dbClient, fileId.Value, file.FileSize, file.FileDateModified, GetKeyId(file));
+            dbClient, fileId.Value, file.FileSize, file.FileDateModified, GetKeyId());
         foreach (var candidate in candidates)
         {
             if (!checkMedium || IsCompleteOnMedium(candidate, file))
@@ -666,19 +666,24 @@ public class BackupJob : Job
     /// </summary>
     private EncryptionKey CreateEncryptionKey()
     {
+        if (string.IsNullOrEmpty(Password))
+        {
+            throw new PasswordRequiredException();
+        }
+
         if (string.IsNullOrEmpty(passwordVerifier))
         {
             // The password was checked, but the verifier could not be saved yet. Every file names its own salt.
-            return EncryptionKey.Create(Password ?? "");
+            return EncryptionKey.Create(Password);
         }
 
-        return BackupPassword.FindKey(passwordVerifier, Password ?? "") ?? throw new PasswordRequiredException();
+        return BackupPassword.FindKey(passwordVerifier, Password) ?? throw new PasswordRequiredException();
     }
 
     /// <summary>
-    /// Returns the ID of the key that the file is encrypted with in this backup, or an empty string.
+    /// Returns the ID of the key that encrypts the files of this backup, or an empty string.
     /// </summary>
-    private string GetKeyId(FileTableRow file) => ShouldEncrypt(file) ? encryptionKey.Id : "";
+    private string GetKeyId() => encryptFiles ? encryptionKey.Id : "";
 
     /// <summary>
     /// Returns the current time as version date. The date names the folder on the medium, so it is
@@ -759,7 +764,7 @@ public class BackupJob : Job
 
         // Protection follows configuration on every attempt, including the shadow-copy retry.
         var compress = ShouldCompress(file);
-        var encrypt = ShouldEncrypt(file);
+        var encrypt = encryptFiles;
         remoteFileName = EnsureSupportedRemotePath(remoteFileName, localFileName, file, newVersionDate, compress, encrypt, out var longFileName);
 
         bool result;
@@ -891,11 +896,6 @@ public class BackupJob : Job
         return !uncompressedExtensions.Contains(fileExt);
     }
 
-    private bool ShouldEncrypt(FileTableRow file)
-    {
-        return encryptFiles && file.FileSize > 0;
-    }
-
     private string EnsureSupportedRemotePath(
         string remoteFileName,
         string localFileName,
@@ -976,6 +976,6 @@ public class BackupJob : Job
             file.FileDateModified,
             (int)fileType,
             longFileName,
-            GetKeyId(file));
+            GetKeyId());
     }
 }

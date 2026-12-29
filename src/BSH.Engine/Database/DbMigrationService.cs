@@ -173,13 +173,18 @@ public class DbMigrationService : IDbMigrationService
         {
             // Releases that only know schema 12 cannot read the new file types and would write a fast password
             // hash again. Every step can run again if the application stopped before it saved the new version.
+            var hasOldHash = configurationManager.Encrypt == 1 || !string.IsNullOrEmpty(configurationManager.EncryptPassMD5);
             if (configurationManager.Encrypt != 1)
             {
                 configurationManager.EncryptPassMD5 = "";
             }
 
-            await PasswordHashCleanup.ReplaceFileHashesAsync(dbClient, configurationManager.EncryptPassMD5);
-            await PasswordHashCleanup.TryVacuumAsync(dbClient);
+            hasOldHash |= await PasswordHashCleanup.ReplaceFileHashesAsync(dbClient, configurationManager.EncryptPassMD5);
+            if (hasOldHash)
+            {
+                await PasswordHashCleanup.TryVacuumAsync(dbClient);
+            }
+
             configurationManager.DBVersion = "13";
         }
     }

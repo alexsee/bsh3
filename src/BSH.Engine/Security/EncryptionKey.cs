@@ -20,6 +20,12 @@ public sealed class EncryptionKey
     /// </summary>
     internal const int DefaultIterations = 600_000;
 
+    /// <summary>
+    /// The lowest work factor that a password verifier may have. Do not raise it together with the default,
+    /// because the saved verifiers of existing users would no longer accept their password.
+    /// </summary>
+    internal const int MinimumVerifierIterations = 600_000;
+
     // A manipulated file must not block the application for minutes.
     internal const int MaximumIterations = 10_000_000;
 
