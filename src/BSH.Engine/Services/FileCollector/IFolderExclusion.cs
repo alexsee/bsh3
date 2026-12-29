@@ -28,13 +28,13 @@ public class PathFolderExclusion(IConfigurationManager configurationManager) : I
         foreach (var entry in excludeFolders)
         {
             // check if source folder (for drive backup)
-            if (("\\" + Path.GetFileName(directory.FullName) + "\\").StartsWith(entry + "\\", StringComparison.OrdinalIgnoreCase))
+            if ((PlatformPath.Root + Path.GetFileName(directory.FullName) + PlatformPath.Root).StartsWith(entry + PlatformPath.Root, PlatformPath.Comparison))
             {
                 _logger.Debug("{FolderName} was ignored due to root folder path filter.", directory.FullName);
                 return true;
             }
 
-            if (("\\" + Path.Combine(Path.GetFileName(root), IOUtils.GetRelativeFolder(directory.FullName, root)) + "\\").StartsWith(entry + "\\", StringComparison.OrdinalIgnoreCase))
+            if ((PlatformPath.Root + Path.Combine(Path.GetFileName(root), IOUtils.GetRelativeFolder(directory.FullName, root)) + PlatformPath.Root).StartsWith(entry + PlatformPath.Root, PlatformPath.Comparison))
             {
                 _logger.Debug("{FolderName} was ignored due to folder path filter.", directory.FullName);
                 return true;

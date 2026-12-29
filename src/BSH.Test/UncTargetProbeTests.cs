@@ -35,6 +35,7 @@ public class UncTargetProbeTests
     }
 
     [Test]
+    [Platform("Win")]
     public void NetworkConnection_PlaintextPassword_IsUsedWhenPasswordIsEncryptedFalse()
     {
         // Regression: UI UNC probes pass plaintext, but NetworkConnection historically always
