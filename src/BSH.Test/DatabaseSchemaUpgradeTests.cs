@@ -22,6 +22,7 @@ namespace BSH.Test;
 public class DatabaseSchemaUpgradeTests
 {
     [TestCase("1")]
+    [TestCase("7")]
     [TestCase("8")]
     [TestCase("9")]
     [TestCase("10")]
@@ -54,6 +55,50 @@ public class DatabaseSchemaUpgradeTests
         var file = (await queryManager.GetFilesByVersionAsync("1", @"\Documents\")).Single();
         Assert.That(queryManager.GetFileNameFromDrive(file), Does.Contain(LegacyBackupDatabaseBuilder.VersionDate));
         await AssertLookupIndexesExistAsync(fixture.DbFactory);
+    }
+
+    [Test]
+    public async Task DbClientFactory_CreatesNewDatabaseWithCurrentSchemaVersion()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "BSH.Test", "new-database-" + Guid.NewGuid().ToString("N"));
+
+        try
+        {
+            var dbFactory = new DbClientFactory();
+            await dbFactory.InitializeAsync(Path.Combine(directory, "backupservicehome.bshdb"));
+
+            using var dbClient = dbFactory.CreateDbClient();
+            Assert.That(
+                await dbClient.ExecuteScalarAsync("SELECT GROUP_CONCAT(confProperty || '=' || confValue) FROM configuration"),
+                Is.EqualTo("dbversion=" + LegacyBackupDatabaseBuilder.CurrentSchemaVersion));
+        }
+        finally
+        {
+            DbClientFactory.ClosePool();
+            TempDirectory.DeleteBestEffort(directory);
+        }
+    }
+
+    [Test]
+    public async Task InitializeAsync_MarksFileDatesAsUtcOnceWhenUpgradingFromSchema7()
+    {
+        await using var fixture = await SchemaUpgradeFixture.CreateAsync("7");
+        await fixture.DbFactory.ExecuteNonQueryAsync(
+            "INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileDateModified, fileDateCreated, fileSize, filePackage, fileID) VALUES " +
+            "(2, 1, 1, '2021-02-02 10:00:00Z', '2021-02-01 09:00:00Z', 1, 1, 1)");
+
+        // The second run repeats the step, as if the application stopped before it saved the new schema version.
+        for (var run = 1; run <= 2; run++)
+        {
+            fixture.ConfigurationManager.DBVersion = "7";
+            await new DbMigrationService(fixture.DbFactory, fixture.ConfigurationManager).InitializeAsync();
+
+            using var dbClient = fixture.DbFactory.CreateDbClient();
+            Assert.That(
+                await dbClient.ExecuteScalarAsync("SELECT GROUP_CONCAT(fileversionID || ':' || fileDateModified || '|' || fileDateCreated) FROM fileversiontable"),
+                Is.EqualTo("1:2021-01-01 00:00:00Z|2021-01-01 00:00:00Z,2:2021-02-02 10:00:00Z|2021-02-01 09:00:00Z"),
+                $"run {run}");
+        }
     }
 
     [TestCase(false)]
