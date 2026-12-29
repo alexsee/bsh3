@@ -36,7 +36,9 @@ public sealed class ApplicationUpdateService : IUpdateService
     {
         this.localSettingsService = localSettingsService;
         this.presentationServiceFactory = presentationServiceFactory ?? (() => App.GetService<IPresentationService>());
-        this.startUpdateCheck = startUpdateCheck ?? StartUpdateCheck;
+        // The updater passes the result or the failure of the check to OnCheckForUpdate. The task also
+        // waits for the update dialog, so awaiting it at startup would keep the main window closed.
+        this.startUpdateCheck = startUpdateCheck ?? (feedUrl => _ = CreateUpdater(feedUrl).StartAsync());
         this.showUpdateForm = showUpdateForm ?? (args => CreateUpdater(PreviewUpdateFeedUrl).ShowUpdateDialog(args));
     }
 
@@ -108,13 +110,6 @@ public sealed class ApplicationUpdateService : IUpdateService
         return onApplicationExitRequested is null
             ? updater
             : updater.OnApplicationExit(onApplicationExitRequested.Invoke);
-    }
-
-    private void StartUpdateCheck(string feedUrl)
-    {
-        // The updater passes the result or the failure of the check to OnCheckForUpdate. The task also
-        // waits for the update dialog, so awaiting it at startup would keep the main window closed.
-        _ = CreateUpdater(feedUrl).StartAsync();
     }
 
     internal void OnCheckForUpdate(UpdateInfoEventArgs args)
