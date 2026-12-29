@@ -177,6 +177,10 @@ dotnet_style_qualification_for_event = false:suggestion
 [*.{Designer.cs,designer.cs}]
 dotnet_diagnostic.CS0649.severity = none
 
+# Synchronous file and database calls are fine in test setup and assertions.
+[BSH.Test/**.cs]
+dotnet_diagnostic.CA1849.severity = none
+
 # Win32 / COM interop names intentionally match native APIs (RECT, LOGFONT, MSG, etc.).
 [**/COMInterop/**.cs]
 dotnet_diagnostic.S101.severity = none

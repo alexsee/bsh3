@@ -181,6 +181,7 @@ public sealed class WindowsPreviewInstanceSync : IPreviewInstanceSync
             }
             catch (ApplicationException)
             {
+                // This thread does not own the mutex.
             }
 
             mutex.Dispose();
@@ -215,6 +216,7 @@ public sealed class WindowsPreviewInstanceSync : IPreviewInstanceSync
             }
             catch (ObjectDisposedException)
             {
+                // The listener already stopped.
             }
 
             if (thread.IsAlive && Thread.CurrentThread != thread)

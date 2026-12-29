@@ -1197,6 +1197,7 @@ public partial class frmBrowser : IStatusReport
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
+            // A newer search or navigation replaced this one.
         }
         catch (Exception ex)
         {
@@ -1463,20 +1464,13 @@ public partial class frmBrowser : IStatusReport
 
     private async void btnBack_Click(object sender, EventArgs e)
     {
-        var splitF = selectedFolder.Split('\\');
-        var temp = "";
-        if (splitF.Length - 1 <= 0)
+        var separator = selectedFolder.LastIndexOf('\\');
+        if (separator < 0)
         {
             return;
         }
 
-        for (int i = 0, loopTo = splitF.Length - 2; i <= loopTo; i++)
-        {
-            temp += splitF[i] + '\\';
-        }
-
-        temp = temp[..^1];
-        await OpenFolderAsync(temp);
+        await OpenFolderAsync(selectedFolder[..separator]);
     }
 
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]

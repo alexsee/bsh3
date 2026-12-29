@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace SmartPreview
@@ -18,15 +19,9 @@ namespace SmartPreview
 
                 string fileName = "";
 
-                string[] arguments;
-
-                arguments = Environment.GetCommandLineArgs();
-                foreach (string entry in arguments)
+                foreach (var entry in Environment.GetCommandLineArgs().Where(argument => argument.StartsWith("-file:")))
                 {
-                    if (entry.StartsWith("-file:"))
-                    {
-                        fileName = entry.Replace("-file:", "");
-                    }
+                    fileName = entry.Replace("-file:", "");
                 }
 
                 if (System.IO.File.Exists(fileName))

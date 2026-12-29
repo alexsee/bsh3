@@ -27,20 +27,14 @@ public partial class frmFilter
     {
         try
         {
-            foreach (var entry in BackupLogic.ConfigurationManager.ExcludeFolder.Split('|'))
+            foreach (var entry in BackupLogic.ConfigurationManager.ExcludeFolder.Split('|', StringSplitOptions.RemoveEmptyEntries))
             {
-                if (!string.IsNullOrEmpty(entry))
-                {
-                    lstExcludeFolders.Items.Add(entry);
-                }
+                lstExcludeFolders.Items.Add(entry);
             }
 
-            foreach (var entry in BackupLogic.ConfigurationManager.ExcludeFileTypes.Split('|'))
+            foreach (var entry in BackupLogic.ConfigurationManager.ExcludeFileTypes.Split('|', StringSplitOptions.RemoveEmptyEntries))
             {
-                if (!string.IsNullOrEmpty(entry))
-                {
-                    lstExcludeFiles.Items.Add(entry);
-                }
+                lstExcludeFiles.Items.Add(entry);
             }
 
             chkFilesBigger.Checked = MaxFileSize.TryGetMegabytes(BackupLogic.ConfigurationManager.ExcludeFileBigger, out var maxFileSize);
@@ -49,12 +43,9 @@ public partial class frmFilter
                 txtFilesBigger.Value = maxFileSize;
             }
 
-            foreach (var entry in BackupLogic.ConfigurationManager.ExcludeFile.Split('|'))
+            foreach (var entry in BackupLogic.ConfigurationManager.ExcludeFile.Split('|', StringSplitOptions.RemoveEmptyEntries))
             {
-                if (!string.IsNullOrEmpty(entry))
-                {
-                    lstExcludeSingleFile.Items.Add(entry);
-                }
+                lstExcludeSingleFile.Items.Add(entry);
             }
 
             chkIncludeSystemFolders.Checked = BackupLogic.ConfigurationManager.IncludeSystemFolders == "1";

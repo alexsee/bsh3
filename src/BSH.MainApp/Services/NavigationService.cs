@@ -74,7 +74,7 @@ public class NavigationService : INavigationService
         return false;
     }
 
-    private void OnNavigated(object sender, NavigationEventArgs e)
+    private static void OnNavigated(object sender, NavigationEventArgs e)
     {
         if (sender is Frame frame)
         {

@@ -3,6 +3,7 @@
 
 using System;
 using System.IO;
+using System.Linq;
 
 namespace BSH.Service.Shared;
 
@@ -25,15 +26,7 @@ public static class VssPipeNames
             return Stable;
         }
 
-        foreach (var character in trimmed)
-        {
-            if (!char.IsAsciiLetterOrDigit(character) && character != '-')
-            {
-                return Stable;
-            }
-        }
-
-        return trimmed;
+        return trimmed.All(character => char.IsAsciiLetterOrDigit(character) || character == '-') ? trimmed : Stable;
     }
 
     public static string ReadInstalledPipeName(string directory)

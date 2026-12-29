@@ -122,25 +122,26 @@ public sealed class ScheduledBackupRunner
             var policy = loadPolicy();
             var stopWhenBackupFits = policy.RetentionMode == ScheduleRetentionMode.Interval;
             var expiredVersions = GetVersionsToDelete(policy)
-                .OrderBy(version => version.CreationDate);
+                .OrderBy(version => version.CreationDate)
+                .Select(version => version.Id);
 
-            foreach (var version in expiredVersions)
+            foreach (var versionId in expiredVersions)
             {
                 if (deletedAny && stopWhenBackupFits && HasEnoughSpace(requiredBytes))
                 {
                     break;
                 }
 
-                var deletion = await deleteBackupAsync(version.Id);
+                var deletion = await deleteBackupAsync(versionId);
                 if (!deletion.Started || deletion.Canceled)
                 {
-                    _logger.Warning("The deletion of backup {Version} did not run to the end. The backup is not retried.", version.Id);
+                    _logger.Warning("The deletion of backup {Version} did not run to the end. The backup is not retried.", versionId);
                     return false;
                 }
 
                 if (deletion.HasErrors)
                 {
-                    _logger.Warning("Backup {Version} could not be deleted completely to free space.", version.Id);
+                    _logger.Warning("Backup {Version} could not be deleted completely to free space.", versionId);
                     continue;
                 }
 

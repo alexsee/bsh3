@@ -18,8 +18,6 @@ public class JobService : IJobService, IDisposable
 
     private readonly IConfigurationManager configurationManager;
     private readonly IStatusService statusService;
-    private readonly IPresentationService presentationService;
-    private readonly ICompletionActionService completionActionService;
     private readonly Func<IWaitForMediaService> waitForMediaServiceFactory;
     private readonly JobRuntime jobRuntime;
     private readonly JobSessionRunner jobSessionRunner;
@@ -39,8 +37,6 @@ public class JobService : IJobService, IDisposable
 
         this.configurationManager = configurationManager;
         this.statusService = statusService;
-        this.presentationService = presentationService;
-        this.completionActionService = completionActionService;
         this.waitForMediaServiceFactory = waitForMediaServiceFactory;
 
         this.jobRuntime = new JobRuntime(
@@ -52,7 +48,7 @@ public class JobService : IJobService, IDisposable
                 var waitForMediaService = this.waitForMediaServiceFactory();
                 return await waitForMediaService.ExecuteAsync(cancellationTokenSource, action.RequiresWriteAccess());
             });
-        this.presenter = new WinUIJobSessionPresenter(this.presentationService, this.statusService, this.Cancel, this.completionActionService);
+        this.presenter = new WinUIJobSessionPresenter(presentationService, this.statusService, this.Cancel, completionActionService);
         this.jobSessionRunner = new JobSessionRunner(
             backupService,
             this.jobRuntime,

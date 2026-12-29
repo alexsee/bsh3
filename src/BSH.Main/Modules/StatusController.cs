@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Drawing;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Brightbits.BSH.Engine;
@@ -36,7 +37,7 @@ public class StatusController
     }
 
     private readonly List<IStatusReport> observers = new();
-    private readonly object observersLock = new();
+    private readonly Lock observersLock = new();
 
     private RequestOverwriteResult lastFileOverwriteChoice = RequestOverwriteResult.None;
 

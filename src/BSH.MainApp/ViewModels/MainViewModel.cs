@@ -750,15 +750,6 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
         EnqueueUi(() => ApplySystemStatus(systemStatus));
     }
 
-    private void EnqueueUi(Action action)
-    {
-        EnqueueUi(() =>
-        {
-            action();
-            return Task.CompletedTask;
-        });
-    }
-
     private bool TryEnqueueProgress(Action action)
     {
         return EnqueueUi(
@@ -768,6 +759,15 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
                 return Task.CompletedTask;
             },
             DispatcherQueuePriority.Low);
+    }
+
+    private void EnqueueUi(Action action)
+    {
+        EnqueueUi(() =>
+        {
+            action();
+            return Task.CompletedTask;
+        });
     }
 
     private bool EnqueueUi(Func<Task> action, DispatcherQueuePriority priority = DispatcherQueuePriority.Normal)

@@ -31,7 +31,7 @@ namespace C4F.DevKit.PreviewHandler.PreviewHandlerHost
 
             foreach (string extension in Registry.ClassesRoot.GetSubKeyNames())
             {
-                if (!extension.StartsWith(".") || !filePath.ToUpper().EndsWith(extension.ToUpper()))
+                if (!extension.StartsWith('.') || !filePath.ToUpper().EndsWith(extension.ToUpper()))
                 {
                     continue;
                 }

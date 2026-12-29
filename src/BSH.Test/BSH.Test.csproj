@@ -9,7 +9,9 @@
     <IsPublishable>False</IsPublishable>
     <WindowsAppSdkBootstrapInitialize>true</WindowsAppSdkBootstrapInitialize>
     <Version>3.9.0.3</Version>
-    <NoWarn>$(NoWarn);CS8632</NoWarn>
+    <!-- CS0436: the Windows App SDK initializer sources are compiled into this project and also visible
+         in BSH.MainApp through InternalsVisibleTo. -->
+    <NoWarn>$(NoWarn);CS8632;CS0436</NoWarn>
   </PropertyGroup>
   <PropertyGroup>
     <SonarQubeExclude>true</SonarQubeExclude>

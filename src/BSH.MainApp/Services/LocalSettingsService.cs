@@ -17,7 +17,6 @@ public class LocalSettingsService : ILocalSettingsService
     private const string _defaultLocalSettingsFile = "LocalSettings.json";
 
     private readonly FileService _fileService;
-    private readonly LocalSettingsOptions _options;
 
     private readonly string _localApplicationData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
     private readonly string _applicationDataFolder;
@@ -30,10 +29,10 @@ public class LocalSettingsService : ILocalSettingsService
     public LocalSettingsService(FileService fileService, IOptions<LocalSettingsOptions> options)
     {
         _fileService = fileService;
-        _options = options.Value;
 
-        _applicationDataFolder = Path.Combine(_localApplicationData, _options.ApplicationDataFolder ?? _defaultApplicationDataFolder);
-        _localsettingsFile = _options.LocalSettingsFile ?? _defaultLocalSettingsFile;
+        var localSettings = options.Value;
+        _applicationDataFolder = Path.Combine(_localApplicationData, localSettings.ApplicationDataFolder ?? _defaultApplicationDataFolder);
+        _localsettingsFile = localSettings.LocalSettingsFile ?? _defaultLocalSettingsFile;
 
         _settings = new Dictionary<string, string>();
     }

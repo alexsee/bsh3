@@ -17,7 +17,14 @@ namespace BSH.Service.VSS
 
         public void Dispose()
         {
-            try { Delete(); } catch { }
+            try
+            {
+                Delete();
+            }
+            catch
+            {
+                // Windows may have removed the snapshot already.
+            }
         }
 
         public void AddVolume(string volumeName)

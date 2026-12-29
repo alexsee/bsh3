@@ -105,10 +105,8 @@ public partial class ucOverview : IMainTabs, IStatusReport
                     try
                     {
                         var oldestBackup = (await BackupLogic.QueryManager.GetOldestBackupAsync()).CreationDate;
-                        double tmp;
-                        tmp = Convert.ToDouble(BackupLogic.ConfigurationManager.FreeSpace) / (Convert.ToDouble(BackupLogic.ConfigurationManager.BackupSize) / countBackup);
-                        double getDaysToOldestBackup;
-                        getDaysToOldestBackup = (DateTime.Now.Subtract(oldestBackup).Days + 1) * tmp;
+                        var tmp = Convert.ToDouble(BackupLogic.ConfigurationManager.FreeSpace) / (Convert.ToDouble(BackupLogic.ConfigurationManager.BackupSize) / countBackup);
+                        var getDaysToOldestBackup = (DateTime.Now.Subtract(oldestBackup).Days + 1) * tmp;
                         lblBdOldestBackup.Text = DateTime.Now.Add(new TimeSpan((int)Math.Round(getDaysToOldestBackup), 0, 0, 0)).ToLongDateString();
                     }
                     catch (Exception ex)
@@ -496,7 +494,7 @@ public partial class ucOverview : IMainTabs, IStatusReport
     {
         try
         {
-            await (Task)Invoke(new Func<Task>(RefreshInfo));
+            await Invoke(new Func<Task>(RefreshInfo));
         }
         catch (Exception ex)
         {

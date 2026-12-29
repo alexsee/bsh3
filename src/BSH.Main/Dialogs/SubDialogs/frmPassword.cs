@@ -56,7 +56,7 @@ public partial class frmPassword
             Text = Resources.DLG_NEW_PASSWORD_MISMATCH_TEXT,
             Visible = false
         };
-        Controls.AddRange([txtRepeat, lblRepeat, lblMismatch]);
+        Controls.AddRange(txtRepeat, lblRepeat, lblMismatch);
         lblRepeat.Location = new Point(Label4.Right - lblRepeat.PreferredWidth, txtRepeat.Top + labelOffset);
         lblMismatch.Location = new Point(txtRepeat.Right - lblMismatch.PreferredWidth, txtRepeat.Bottom + gap);
 

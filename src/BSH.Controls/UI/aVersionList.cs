@@ -40,13 +40,10 @@ namespace Brightbits.BSH.Main
 
         public void DrawItems()
         {
-            foreach (var entry in flpMain.Controls.OfType<aVersionListItem>().ToArray())
+            foreach (var entry in flpMain.Controls.OfType<aVersionListItem>().Where(item => !Items.Contains(item)).ToArray())
             {
-                if (!Items.Contains(entry))
-                {
-                    flpMain.Controls.Remove(entry);
-                    entry.Dispose();
-                }
+                flpMain.Controls.Remove(entry);
+                entry.Dispose();
             }
 
             var flpMainHeight = 0;
@@ -133,7 +130,7 @@ namespace Brightbits.BSH.Main
             var handlers = ItemClick;
             if (handlers != null)
             {
-                foreach (ItemClickEventHandler handler in handlers.GetInvocationList())
+                foreach (var handler in handlers.GetInvocationList().Cast<ItemClickEventHandler>())
                 {
                     await handler(sender);
                 }

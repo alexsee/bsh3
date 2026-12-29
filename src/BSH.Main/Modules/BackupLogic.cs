@@ -62,7 +62,7 @@ static class BackupLogic
         get; private set;
     }
 
-    public static string DatabaseFile = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) + @"\Alexosoft\Backup Service Home 3\backupservicehome.bshdb";
+    public static string DatabaseFile { get; set; } = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) + @"\Alexosoft\Backup Service Home 3\backupservicehome.bshdb";
 
     private static MediaArrivalBackupWatch mediaArrivalWatch;
 
