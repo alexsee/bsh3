@@ -62,7 +62,7 @@ dotnet test BSH.Engine.Test
 
 This gives quick feedback on engine changes, but it does not replace the tests on Windows. The apps need Windows, and the engine uses another SQLite version there.
 
-`BSH.Engine.Test` compiles the engine tests of `BSH.Test`, including new ones. Wrap Windows paths in `TestPath.Native`, and mark a test that needs Windows with `[Platform("Win")]`.
+`BSH.Engine.Test` compiles the engine tests of `BSH.Test`, including new ones. It leaves out every file that imports a namespace of the apps, so keep engine tests in files of their own. Wrap Windows paths in `TestPath.Native`, and mark a test that needs Windows with `[Platform("Win")]`.
 
 ## Support and Help
 
