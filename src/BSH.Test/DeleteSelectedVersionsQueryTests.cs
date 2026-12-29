@@ -69,7 +69,7 @@ public class DeleteSelectedVersionsQueryTests
     private Task SeedFileAsync(int fileVersionId, int versionId, int filePackage = -1)
     {
         return JobSeedHelper.SeedFileForVersionAsync(
-            context.DbFactory, 1, fileVersionId, versionId, "report.txt", @"\docs\", 1, "", filePackage);
+            context.DbFactory, 1, fileVersionId, versionId, "report.txt", TestPath.Native(@"\docs\"), 1, "", filePackage);
     }
 
     private async Task<List<long>> GetFilesToDeleteAsync(int[] versionIds)

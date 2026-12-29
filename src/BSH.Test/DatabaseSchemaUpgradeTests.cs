@@ -52,7 +52,7 @@ public class DatabaseSchemaUpgradeTests
         Assert.That(versions[0].Description, Is.EqualTo(LegacyBackupDatabaseBuilder.VersionDescription));
         Assert.That(versions[0].CreationDate, Is.EqualTo(new DateTime(2021, 1, 1)));
         Assert.That(versions[0].ValidSince, Is.Null, "The start of an existing backup is unknown.");
-        var file = (await queryManager.GetFilesByVersionAsync("1", @"\Documents\")).Single();
+        var file = (await queryManager.GetFilesByVersionAsync("1", TestPath.Native(@"\Documents\"))).Single();
         Assert.That(queryManager.GetFileNameFromDrive(file), Does.Contain(LegacyBackupDatabaseBuilder.VersionDate));
         await AssertLookupIndexesExistAsync(fixture.DbFactory);
     }
@@ -181,7 +181,7 @@ public class DatabaseSchemaUpgradeTests
             await dbClient.ExecuteNonQueryAsync(
                 CommandType.Text,
                 "INSERT INTO filetable (fileID, fileName, filePath) VALUES (@fileID, @fileName, @filePath)",
-                [("fileID", fileId), ("fileName", $"file{fileId}.txt"), ("filePath", "\\Documents\\")]);
+                [("fileID", fileId), ("fileName", $"file{fileId}.txt"), ("filePath", TestPath.Native("\\Documents\\"))]);
             await dbClient.ExecuteNonQueryAsync(
                 CommandType.Text,
                 "INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, longfilename) VALUES (@fileversionID, 1, 1, '', '2021-01-01 00:00:00', '2021-01-01 00:00:00', @fileSize, 1, @fileID, NULL)",

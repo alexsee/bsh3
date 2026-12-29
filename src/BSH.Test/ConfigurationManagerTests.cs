@@ -86,6 +86,7 @@ public class ConfigurationManagerTests
     }
 
     [Test]
+    [Platform("Win")]
     public async Task FtpPasswordIsProtectedAtRestAndReloadedAsPlaintext()
     {
         var configurationManager = new ConfigurationManager(dbClientFactory);
@@ -106,6 +107,7 @@ public class ConfigurationManagerTests
     }
 
     [Test]
+    [Platform("Win")]
     public async Task LegacyPlaintextFtpPasswordIsMigratedAndRemainsUsable()
     {
         await dbClientFactory.ExecuteNonQueryAsync(
@@ -221,7 +223,7 @@ public class ConfigurationManagerTests
         var configurationManager = new ConfigurationManager(dbClientFactory);
         await configurationManager.InitializeAsync();
         configurationManager.IsConfigured = "1";
-        configurationManager.SourceFolder = @"C:\Users\alex\Documents";
+        configurationManager.SourceFolder = TestPath.Native(@"C:\Users\alex\Documents");
 
         var databaseFile = dbClientFactory.DatabaseFile;
         DbClientFactory.ClosePool();

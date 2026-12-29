@@ -6,6 +6,7 @@ using System.Linq;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Services.FileCollector;
 using BSH.Test.Fakes;
+using BSH.Test.Helpers;
 using NUnit.Framework;
 
 namespace BSH.Test.Services.FileCollector;
@@ -14,7 +15,7 @@ public class ExclusionPathTests
 {
     // One source
     [TestCase(@"C:\Data\Cache", @"C:\Data", @"\Data\Cache")]
-    [TestCase(@"c:\data\Cache\", @"C:\Data", @"\data\Cache")]
+    [TestCase(@"c:\data\Cache\", @"C:\Data", @"\data\Cache", ExcludePlatform = "Linux")]
     [TestCase(@"C:\Data", @"C:\Data", null)]
     [TestCase(@"C:\Users\Me\Data\Cache", @"C:\Users\Me\Data", @"\Data\Cache")]
     [TestCase(@"\\server\share\Data\Cache", @"\\server\share\Data", @"\Data\Cache")]
@@ -38,12 +39,16 @@ public class ExclusionPathTests
     [TestCase(@"D:\Data", @"C:\Data|D:\Data", null)]
     public void CreateRuleUsesTheSourceRelativeFormatWhenItIsUnambiguous(string path, string sources, string expected)
     {
+        path = TestPath.Native(path);
+        sources = TestPath.Native(sources);
+        expected = TestPath.Native(expected);
+
         Assert.That(ExclusionPath.CreateRule(path, sources.Split('|')), Is.EqualTo(expected));
     }
 
     // Remaps are written as "original>new"
     [TestCase(@"C:\Data\Cache", @"C:\Data>E:\Data", @"E:\Data\Cache")]
-    [TestCase(@"c:\data\big.iso", @"C:\Data>E:\Data", @"E:\Data\big.iso")]
+    [TestCase(@"c:\data\big.iso", @"C:\Data>E:\Data", @"E:\Data\big.iso", ExcludePlatform = "Linux")]
     [TestCase(@"D:\Cache|\Data\Temp", @"D:\>E:\|C:\Data>C:\New\Data", @"E:\Cache|\Data\Temp")]
     [TestCase(@"C:\Data2\Cache", @"C:\Data>E:\Data", @"C:\Data2\Cache")]
     [TestCase(@"\\old\share\Data\Cache", @"\\old\share\Data>C:\Data", @"C:\Data\Cache")]
@@ -55,6 +60,10 @@ public class ExclusionPathTests
     [TestCase("", @"C:\Data>E:\Data", "")]
     public void RemapRulesMovesAbsoluteRulesWithTheirSource(string rules, string remaps, string expected)
     {
+        rules = TestPath.Native(rules);
+        remaps = TestPath.Native(remaps);
+        expected = TestPath.Native(expected);
+
         var mappings = remaps.Split('|').Select(remap => remap.Split('>')).Select(parts => (parts[0], parts[1])).ToArray();
 
         Assert.That(ExclusionPath.RemapRules(rules, mappings), Is.EqualTo(expected));
@@ -62,12 +71,12 @@ public class ExclusionPathTests
 
     // Source-relative rules apply to every source with that folder name
     [TestCase(@"\Data\Cache", @"C:\Data", @"C:\Data\Cache", true)]
-    [TestCase(@"\data\cache", @"C:\Data", @"C:\Data\Cache\Sub", true)]
+    [TestCase(@"\data\cache", @"C:\Data", @"C:\Data\Cache\Sub", true, ExcludePlatform = "Linux")]
     [TestCase(@"\Data\Cache", @"D:\Data", @"D:\Data\Cache", true)]
     [TestCase(@"\Data\Cache", @"C:\Data", @"C:\Data\Cache2", false)]
     // Absolute rules apply to their own source
     [TestCase(@"C:\Data\Cache", @"C:\Data", @"C:\Data\Cache", true)]
-    [TestCase(@"c:\data\CACHE\", @"C:\Data", @"C:\Data\Cache\Sub", true)]
+    [TestCase(@"c:\data\CACHE\", @"C:\Data", @"C:\Data\Cache\Sub", true, ExcludePlatform = "Linux")]
     [TestCase(@"C:\Data\Cache", @"C:\Data\", @"C:\Data\Cache", true)]
     [TestCase(@"C:\Data\Cache", @"C:\Data", @"C:\Data\Cache2", false)]
     [TestCase(@"C:\Data\Cache", @"C:\Data", @"C:\Data\Sub\Cache", false)]
@@ -85,11 +94,15 @@ public class ExclusionPathTests
     [TestCase(@"C:\Data\Sub", @"C:\Data\Sub", @"C:\Data\Sub\Inner", false)]
     public void PathExclusionsMatchFoldersAndTheirFiles(string rules, string root, string folder, bool expected)
     {
+        rules = TestPath.Native(rules);
+        root = TestPath.Native(root);
+        folder = TestPath.Native(folder);
+
         var configuration = new FakeConfigurationManager { ExcludeFolder = rules };
         var file = new FileTableRow
         {
             FileRoot = root,
-            FilePath = folder[root.Length..].TrimStart('\\'),
+            FilePath = folder[root.Length..].TrimStart(Path.DirectorySeparatorChar),
             FileName = "file.txt",
         };
 
@@ -99,13 +112,15 @@ public class ExclusionPathTests
 
     [TestCase(@"\Data\big.iso", true)]
     [TestCase(@"C:\Data\big.iso", true)]
-    [TestCase(@"c:\data\BIG.iso", true)]
+    [TestCase(@"c:\data\BIG.iso", true, ExcludePlatform = "Linux")]
     [TestCase(@"D:\Data\big.iso", false)]
     [TestCase(@"C:\Data\big.iso2", false)]
     public void NameFileExclusionAcceptsBothFormats(string rule, bool expected)
     {
+        rule = TestPath.Native(rule);
+
         var configuration = new FakeConfigurationManager { ExcludeFile = rule };
-        var file = new FileTableRow { FileRoot = @"C:\Data", FilePath = "", FileName = "big.iso" };
+        var file = new FileTableRow { FileRoot = TestPath.Native(@"C:\Data"), FilePath = "", FileName = "big.iso" };
 
         Assert.That(new NameFileExclusion(configuration).IsFileExcluded(file), Is.EqualTo(expected));
     }

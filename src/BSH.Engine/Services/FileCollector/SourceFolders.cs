@@ -89,7 +89,7 @@ public static class SourceFolders
             }
 
             // entire drive; "B:" alone would mean the current directory on B:
-            var folder = source.TrimEnd('\\') + "\\";
+            var folder = source.TrimEnd(PlatformPath.Separator) + PlatformPath.Root;
             foreach (var subFolder in Directory.GetDirectories(folder))
             {
                 try
