@@ -7,6 +7,7 @@ using System.Globalization;
 using System.IO;
 using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Providers.Ports;
+using Brightbits.BSH.Engine.Security;
 
 namespace Brightbits.BSH.Engine.Storage;
 
@@ -55,8 +56,8 @@ public static class StoragePath
                 storage.CopyFileFromStorage(localFilePath, remoteFilePath),
             FileTypeKind.Compressed or FileTypeKind.StoredCompressed =>
                 storage.CopyFileFromStorageCompressed(localFilePath, remoteFilePath),
-            FileTypeKind.StoredEncrypted or FileTypeKind.Encrypted =>
-                storage.CopyFileFromStorageEncrypted(localFilePath, remoteFilePath, password),
+            _ when kind.GetEncryptionFormat() is { } format =>
+                storage.CopyFileFromStorageEncrypted(localFilePath, remoteFilePath, password, format),
             _ => true,
         };
 
@@ -79,6 +80,8 @@ public static class StoragePath
                 storage.GetFileSize(remoteFile + ".zip") > 0,
             FileTypeKind.StoredEncrypted or FileTypeKind.Encrypted =>
                 storage.GetFileSize(remoteFile + ".enc") == ((fileSize / encryptionBlockSize) + 1) * encryptionBlockSize,
+            FileTypeKind.StoredAuthenticated or FileTypeKind.Authenticated =>
+                storage.GetFileSize(remoteFile + ".enc") == FileEncryption.GetEncryptedSize(fileSize),
             _ => false,
         };
     }
@@ -99,6 +102,8 @@ public static class StoragePath
                 break;
             case FileTypeKind.StoredEncrypted:
             case FileTypeKind.Encrypted:
+            case FileTypeKind.StoredAuthenticated:
+            case FileTypeKind.Authenticated:
                 storage.DeleteFileFromStorageEncrypted(remoteFile);
                 break;
         }

@@ -174,6 +174,16 @@ public class ConfigurationManager : IConfigurationManager
         }
     }
 
+    public string EncryptPassVerifier
+    {
+        get => settings.EncryptPassVerifier;
+        set
+        {
+            settings.EncryptPassVerifier = value;
+            SaveProperty(nameof(EncryptPassVerifier), value);
+        }
+    }
+
     public string ExcludeFolder
     {
         get => settings.ExcludeFolder;
@@ -641,6 +651,7 @@ public class ConfigurationManager : IConfigurationManager
         public string ExcludeCompression = ".zip|.rar|.7zip";
         public int Encrypt;
         public string EncryptPassMD5 = "";
+        public string EncryptPassVerifier = "";
         public string ExcludeFolder = "";
         public string ExcludeFileTypes = "";
         public string ExcludeFileBigger = "";

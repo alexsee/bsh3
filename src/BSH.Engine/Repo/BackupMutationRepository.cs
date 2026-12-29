@@ -129,14 +129,14 @@ public class BackupMutationRepository : IBackupMutationRepository
         return result;
     }
 
-    public async Task<IReadOnlyList<UnfinishedFile>> GetMatchingUnfinishedFilesAsync(DbClient dbClient, long fileId, double fileSize, DateTime fileDateModified, string passwordHash)
+    public async Task<IReadOnlyList<UnfinishedFile>> GetMatchingUnfinishedFilesAsync(DbClient dbClient, long fileId, double fileSize, DateTime fileDateModified, string keyId)
     {
         var parameters = new (string, object)[]
         {
             ("fileID", fileId),
             ("fileSize", fileSize),
             ("fileDateModified", fileDateModified),
-            ("passwordHash", passwordHash)
+            ("keyId", keyId)
         };
 
         var result = new List<UnfinishedFile>();
@@ -144,7 +144,7 @@ public class BackupMutationRepository : IBackupMutationRepository
             CommandType.Text,
             "SELECT f.fileversionID, f.fileType, f.longfilename, f.fileFolder FROM fileversiontable f " +
             "WHERE f.fileID = @fileID AND f.fileStatus = 2 AND f.fileSize = @fileSize " +
-            "AND datetime(f.fileDateModified) = datetime(@fileDateModified) AND f.fileHash = @passwordHash " +
+            "AND datetime(f.fileDateModified) = datetime(@fileDateModified) AND f.fileHash = @keyId " +
             "ORDER BY f.fileversionID DESC",
             parameters);
         while (await reader.ReadAsync())
@@ -214,7 +214,7 @@ public class BackupMutationRepository : IBackupMutationRepository
             parameters);
     }
 
-    public async Task AddFileVersionWithLinkAsync(DbClient dbClient, long fileId, long newVersionId, double fileSize, DateTime fileDateCreated, DateTime fileDateModified, int fileType, string longFileName, string passwordHash)
+    public async Task AddFileVersionWithLinkAsync(DbClient dbClient, long fileId, long newVersionId, double fileSize, DateTime fileDateCreated, DateTime fileDateModified, int fileType, string longFileName, string keyId)
     {
         var fileVersionParameters = new (string, object)[]
         {
@@ -223,7 +223,7 @@ public class BackupMutationRepository : IBackupMutationRepository
             ("fileSize", fileSize),
             ("fileDateCreated", fileDateCreated),
             ("fileDateModified", fileDateModified),
-            ("fileHash", passwordHash),
+            ("fileHash", keyId),
             ("fileType", fileType),
             // Older releases only reuse files with status 1, so they ignore files of an unfinished backup.
             ("fileStatus", 2),

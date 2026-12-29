@@ -692,9 +692,7 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
             }
 
             ModeType = newValue;
-            this.configurationManager.EncryptPassMD5 = Hash.GetMD5Hash(password);
-            this.configurationManager.Compression = 0;
-            this.configurationManager.Encrypt = 1;
+            BackupPassword.EnableEncryption(this.configurationManager, password);
         }
         else
         {

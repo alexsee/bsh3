@@ -3,6 +3,7 @@
 
 using System;
 using System.IO;
+using Brightbits.BSH.Engine.Security;
 using Serilog;
 
 namespace Brightbits.BSH.Engine.Storage;
@@ -28,6 +29,16 @@ public abstract class Storage
         }
 
         return "\\\\?\\" + localFile;
+    }
+
+    protected static bool Decrypt(string sourceFile, string targetFile, string password, EncryptionFormat format)
+    {
+        return format switch
+        {
+            EncryptionFormat.Legacy => LegacyEncryption.Decode(sourceFile, targetFile, password),
+            EncryptionFormat.Authenticated => FileEncryption.Decode(sourceFile, targetFile, password),
+            _ => throw new ArgumentOutOfRangeException(nameof(format), format, null)
+        };
     }
 
     protected static void TryDeleteTempFile(string path)

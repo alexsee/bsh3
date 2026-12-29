@@ -7,6 +7,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Providers.Ports;
+using Brightbits.BSH.Engine.Security;
 
 namespace BSH.Test.Mocks
 {
@@ -68,7 +69,7 @@ namespace BSH.Test.Mocks
         public int CopyFileToStorageEncryptedCalls { get; private set; }
         public List<string> CompressedSourceFiles { get; } = [];
         public List<string> EncryptedSourceFiles { get; } = [];
-        public List<string> EncryptedPasswords { get; } = [];
+        public List<EncryptionKey> EncryptionKeys { get; } = [];
         public int CopyFileFromStorageCalls { get; private set; }
         public int CopyFileFromStorageCompressedCalls { get; private set; }
         public int CopyFileFromStorageEncryptedCalls { get; private set; }
@@ -126,7 +127,7 @@ namespace BSH.Test.Mocks
                 remoteFile, localFile);
         }
 
-        public bool CopyFileFromStorageEncrypted(string localFile, string remoteFile, string password)
+        public bool CopyFileFromStorageEncrypted(string localFile, string remoteFile, string password, EncryptionFormat format)
         {
             return RecordCopyFromStorage(
                 CopiedFromStorageEncryptedRemoteFiles,
@@ -160,12 +161,12 @@ namespace BSH.Test.Mocks
             return !failAllCopies;
         }
 
-        public bool CopyFileToStorageEncrypted(string localFile, string remoteFile, string password)
+        public bool CopyFileToStorageEncrypted(string localFile, string remoteFile, EncryptionKey key)
         {
             CopyFileToStorageEncryptedCalls++;
             LastRemoteFile = remoteFile;
             EncryptedSourceFiles.Add(localFile);
-            EncryptedPasswords.Add(password);
+            EncryptionKeys.Add(key);
             EnsureSourceExists(localFile);
             FailScheduledCopy();
             return !failAllCopies;
@@ -198,7 +199,7 @@ namespace BSH.Test.Mocks
             }
         }
 
-        public bool DecryptOnStorage(string remoteFile, string password, Func<DecryptedFileSize, bool> verify)
+        public bool DecryptOnStorage(string remoteFile, string password, EncryptionFormat format, Func<DecryptedFileSize, bool> verify)
         {
             if (decryptFailFiles.Contains(remoteFile))
             {

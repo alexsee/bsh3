@@ -298,7 +298,8 @@ public class SettingsViewModelTests
         {
             Assert.That(configuration.Encrypt, Is.EqualTo(1));
             Assert.That(configuration.Compression, Is.EqualTo(0));
-            Assert.That(configuration.EncryptPassMD5, Is.EqualTo(Hash.GetMD5Hash("secret")));
+            Assert.That(BackupPassword.IsCorrect(configuration, "secret"), Is.True);
+            Assert.That(configuration.EncryptPassMD5, Is.Empty);
             Assert.That(harness.ViewModel.ModeType, Is.EqualTo(ModeType.Encryption));
         });
     }

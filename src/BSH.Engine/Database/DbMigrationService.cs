@@ -165,6 +165,12 @@ public class DbMigrationService : IDbMigrationService
             await dbClient.ExecuteNonQueryAsync("UPDATE versiontable SET versionStatus = 1 WHERE versionStatus < 0");
             configurationManager.DBVersion = "12";
         }
+
+        if (configurationManager.DBVersion == "12")
+        {
+            // Nothing changes in the tables. The new version stops builds that do not know the new file types.
+            configurationManager.DBVersion = "13";
+        }
     }
 
     private async Task CheckpointAsync()

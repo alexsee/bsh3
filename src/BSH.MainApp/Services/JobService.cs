@@ -57,7 +57,6 @@ public class JobService : IJobService, IDisposable
             backupService,
             this.jobRuntime,
             () => this.configurationManager.Encrypt == 1,
-            () => this.configurationManager.EncryptPassMD5,
             storedPasswordAdapter,
             new BackupResultRecorder(this.configurationManager));
     }

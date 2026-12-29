@@ -18,6 +18,7 @@ public sealed class FakeConfigurationManager : IConfigurationManager
     public string DoPastBackups { get; set; } = "";
     public int Encrypt { get; set; }
     public string EncryptPassMD5 { get; set; } = "";
+    public string EncryptPassVerifier { get; set; } = "";
     public string ExcludeCompression { get; set; } = "";
     public string ExcludeFile { get; set; } = "";
     public string ExcludeFileBigger { get; set; } = "";

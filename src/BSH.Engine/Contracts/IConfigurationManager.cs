@@ -47,7 +47,19 @@ public interface IConfigurationManager
         get;
         set;
     }
+    /// <summary>
+    /// The password hash of releases before schema 13. The first correct password replaces it with
+    /// <see cref="EncryptPassVerifier"/>.
+    /// </summary>
     string EncryptPassMD5
+    {
+        get;
+        set;
+    }
+    /// <summary>
+    /// Checks the password, see <see cref="Security.BackupPassword"/>.
+    /// </summary>
+    string EncryptPassVerifier
     {
         get;
         set;

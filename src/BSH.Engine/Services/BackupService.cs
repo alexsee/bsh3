@@ -45,6 +45,9 @@ public class BackupService : IBackupService
 
     private string password;
 
+    // The verifier for which this process already removed old password hashes from copies of the database.
+    private string cleanedVerifier;
+
     private DateTime lastMediaCheckDate;
 
     private bool lastMediaCheckResult;
@@ -108,9 +111,17 @@ public class BackupService : IBackupService
         }
     }
 
-    public void SetPassword(string password)
+    /// <inheritdoc />
+    public bool SetPassword(string password)
     {
+        if (!BackupPassword.IsCorrect(configurationManager, password))
+        {
+            return false;
+        }
+
         this.password = password;
+        PasswordHashCleanup.TryReplacePasswordHash(dbClientFactory, configurationManager, password);
+        return true;
     }
 
     public string GetPassword()
@@ -126,8 +137,7 @@ public class BackupService : IBackupService
 
     private void DiscardStalePassword()
     {
-        if (password != null
-            && !string.Equals(Hash.GetMD5Hash(password), configurationManager.EncryptPassMD5, StringComparison.Ordinal))
+        if (password != null && !BackupPassword.IsCorrect(configurationManager, password))
         {
             password = null;
         }
@@ -439,12 +449,22 @@ public class BackupService : IBackupService
                 throw new TaskRunningException();
             }
 
+            // The password can be known without a new check, for example after importing the configuration
+            // of an older release. The job must already see the new verifier.
+            if (requirePassword && configurationManager.Encrypt == 1 && HasPassword())
+            {
+                PasswordHashCleanup.TryReplacePasswordHash(dbClientFactory, configurationManager, password);
+            }
+
             var job = createJob();
-            if (requirePassword && configurationManager.Encrypt == 1 && !HasPassword())
+            var needsPassword = requirePassword && configurationManager.Encrypt == 1;
+            if (needsPassword && !HasPassword())
             {
                 job.Dispose();
                 throw new PasswordRequiredException();
             }
+
+            var checkedPassword = needsPassword ? password : null;
 
             jobActive = true;
 
@@ -462,6 +482,7 @@ public class BackupService : IBackupService
                         cancellationToken.ThrowIfCancellationRequested();
                         await mediumAccess.WaitAsync(cancellationToken);
                         hasMediumAccess = true;
+                        await RemoveOldPasswordHashesAsync(checkedPassword);
                         await runAsync(job);
                     }
                     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -504,6 +525,22 @@ public class BackupService : IBackupService
                 throw;
             }
         }
+    }
+
+    /// <summary>
+    /// Removes the password hash of older releases from places that <see cref="SetPassword"/> does not clean,
+    /// because reading them can take a while. Runs once, before the job uploads the database.
+    /// </summary>
+    private async Task RemoveOldPasswordHashesAsync(string checkedPassword)
+    {
+        var verifier = configurationManager.EncryptPassVerifier;
+        if (checkedPassword == null || string.IsNullOrEmpty(verifier) || verifier == cleanedVerifier)
+        {
+            return;
+        }
+
+        await PasswordHashCleanup.CleanLeftoversAsync(dbClientFactory, checkedPassword, verifier);
+        cleanedVerifier = verifier;
     }
 
     public async Task SetStableAsync(string version, bool stable)

@@ -13,7 +13,6 @@ using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Runtime;
 using Brightbits.BSH.Engine.Runtime.Ports;
-using Brightbits.BSH.Engine.Security;
 using BSH.Test.Fakes;
 using NUnit.Framework;
 
@@ -55,14 +54,14 @@ public class JobSessionRunnerTests
     [Test]
     public async Task RunSingleBackupAsync_DoesNotResolvePassword_WhenAnotherTaskIsRunning()
     {
-        var backupService = new BackupServiceStub { HasPasswordResult = false };
+        var backupService = new BackupServiceStub { HasPasswordResult = false, ExpectedPassword = "secret" };
         using var jobRuntime = new JobRuntime(backupService, () => true, _ => false, (_, _) => Task.FromResult(false));
         var presenter = new JobReportStub
         {
             NextPasswordRequest = new JobSessionPasswordRequest("secret", true)
         };
         var storedPasswordAdapter = new FakeStoredPasswordAdapter { StoredPassword = "secret" };
-        var runner = new JobSessionRunner(backupService, jobRuntime, () => true, () => Hash.GetMD5Hash("secret"), storedPasswordAdapter);
+        var runner = new JobSessionRunner(backupService, jobRuntime, () => true, storedPasswordAdapter);
 
         var result = await runner.RunSingleBackupAsync("title", "description", presenter, statusDialog: true);
 
@@ -109,14 +108,14 @@ public class JobSessionRunnerTests
     [Test]
     public async Task RunSingleBackupAsync_DoesNotResolvePassword_WhenMediaIsMissing()
     {
-        var backupService = new BackupServiceStub { CheckMediaResult = false, HasPasswordResult = false };
+        var backupService = new BackupServiceStub { CheckMediaResult = false, HasPasswordResult = false, ExpectedPassword = "secret" };
         using var jobRuntime = new JobRuntime(backupService, () => false, _ => false, (_, _) => Task.FromResult(false));
         var presenter = new JobReportStub
         {
             NextPasswordRequest = new JobSessionPasswordRequest("secret", true)
         };
         var storedPasswordAdapter = new FakeStoredPasswordAdapter { StoredPassword = "secret" };
-        var runner = new JobSessionRunner(backupService, jobRuntime, () => true, () => Hash.GetMD5Hash("secret"), storedPasswordAdapter);
+        var runner = new JobSessionRunner(backupService, jobRuntime, () => true, storedPasswordAdapter);
 
         var result = await runner.RunSingleBackupAsync("title", "description", presenter, statusDialog: true);
 
@@ -130,10 +129,10 @@ public class JobSessionRunnerTests
     [Test]
     public async Task RunSingleBackupAsync_ReturnsPasswordRequired_WhenPasswordRequestFails()
     {
-        var backupService = new BackupServiceStub { CheckMediaResult = true, HasPasswordResult = false };
+        var backupService = new BackupServiceStub { CheckMediaResult = true, HasPasswordResult = false, ExpectedPassword = "secret" };
         using var jobRuntime = new JobRuntime(backupService, () => false, _ => false, (_, _) => Task.FromResult(false));
         var presenter = new JobReportStub();
-        var runner = new JobSessionRunner(backupService, jobRuntime, () => true, () => Hash.GetMD5Hash("secret"), new FakeStoredPasswordAdapter());
+        var runner = new JobSessionRunner(backupService, jobRuntime, () => true, new FakeStoredPasswordAdapter());
 
         var result = await runner.RunSingleBackupAsync("title", "description", presenter, statusDialog: true);
 
@@ -166,11 +165,11 @@ public class JobSessionRunnerTests
     [Test]
     public async Task RunSingleBackupAsync_UsesStoredPasswordBeforePrompting()
     {
-        var backupService = new BackupServiceStub { CheckMediaResult = true, HasPasswordResult = false };
+        var backupService = new BackupServiceStub { CheckMediaResult = true, HasPasswordResult = false, ExpectedPassword = "secret" };
         using var jobRuntime = new JobRuntime(backupService, () => false, _ => false, (_, _) => Task.FromResult(false));
         var presenter = new JobReportStub();
         var storedPasswordAdapter = new FakeStoredPasswordAdapter { StoredPassword = "secret" };
-        var runner = new JobSessionRunner(backupService, jobRuntime, () => true, () => Hash.GetMD5Hash("secret"), storedPasswordAdapter);
+        var runner = new JobSessionRunner(backupService, jobRuntime, () => true, storedPasswordAdapter);
 
         var result = await runner.RunSingleBackupAsync("title", "description", presenter, statusDialog: true);
 
@@ -182,11 +181,11 @@ public class JobSessionRunnerTests
     [Test]
     public async Task RunSingleBackupAsync_PromptsForThePassword_WhenStoredPasswordIsStale()
     {
-        var backupService = new BackupServiceStub { CheckMediaResult = true, HasPasswordResult = false };
+        var backupService = new BackupServiceStub { CheckMediaResult = true, HasPasswordResult = false, ExpectedPassword = "new" };
         using var jobRuntime = new JobRuntime(backupService, () => false, _ => false, (_, _) => Task.FromResult(false));
         var presenter = new JobReportStub { NextPasswordRequest = new JobSessionPasswordRequest("new", false) };
         var storedPasswordAdapter = new FakeStoredPasswordAdapter { StoredPassword = "old" };
-        var runner = new JobSessionRunner(backupService, jobRuntime, () => true, () => Hash.GetMD5Hash("new"), storedPasswordAdapter);
+        var runner = new JobSessionRunner(backupService, jobRuntime, () => true, storedPasswordAdapter);
 
         var result = await runner.RunSingleBackupAsync("title", "description", presenter, statusDialog: true);
 
@@ -198,14 +197,14 @@ public class JobSessionRunnerTests
     [Test]
     public async Task RunSingleBackupAsync_PromptsAndPersistsPassword_WhenStoredPasswordIsUnavailable()
     {
-        var backupService = new BackupServiceStub { CheckMediaResult = true, HasPasswordResult = false };
+        var backupService = new BackupServiceStub { CheckMediaResult = true, HasPasswordResult = false, ExpectedPassword = "secret" };
         using var jobRuntime = new JobRuntime(backupService, () => false, _ => false, (_, _) => Task.FromResult(false));
         var presenter = new JobReportStub
         {
             NextPasswordRequest = new JobSessionPasswordRequest("secret", true)
         };
         var storedPasswordAdapter = new FakeStoredPasswordAdapter();
-        var runner = new JobSessionRunner(backupService, jobRuntime, () => true, () => Hash.GetMD5Hash("secret"), storedPasswordAdapter);
+        var runner = new JobSessionRunner(backupService, jobRuntime, () => true, storedPasswordAdapter);
 
         var result = await runner.RunSingleBackupAsync("title", "description", presenter, statusDialog: true);
 
@@ -219,12 +218,12 @@ public class JobSessionRunnerTests
     [TestCase("cdab", TestName = "RunSingleRestoreAsync_AcceptsPasswordTypedIntoOlderRelease")]
     public async Task RunSingleRestoreAsync_UsesThePasswordTheBackupWasEncryptedWith(string backupPassword)
     {
-        var backupService = new BackupServiceStub { CheckMediaResult = true, HasPasswordResult = false };
+        var backupService = new BackupServiceStub { CheckMediaResult = true, HasPasswordResult = false, ExpectedPassword = backupPassword };
         using var jobRuntime = new JobRuntime(backupService, () => false, _ => false, (_, _) => Task.FromResult(false));
         var presenter = new JobReportStub();
         presenter.PasswordRequests.Enqueue(new JobSessionPasswordRequest("ab\"cd", true));
         var storedPasswordAdapter = new FakeStoredPasswordAdapter();
-        var runner = new JobSessionRunner(backupService, jobRuntime, () => true, () => Hash.GetMD5Hash(backupPassword), storedPasswordAdapter);
+        var runner = new JobSessionRunner(backupService, jobRuntime, () => true, storedPasswordAdapter);
 
         var result = await runner.RunSingleRestoreAsync("1", "file", "destination", presenter);
 
@@ -237,12 +236,12 @@ public class JobSessionRunnerTests
     [Test]
     public async Task RunSingleBackupAsync_RetriesPrompt_WhenPasswordIsWrong()
     {
-        var backupService = new BackupServiceStub { CheckMediaResult = true, HasPasswordResult = false };
+        var backupService = new BackupServiceStub { CheckMediaResult = true, HasPasswordResult = false, ExpectedPassword = "secret" };
         using var jobRuntime = new JobRuntime(backupService, () => false, _ => false, (_, _) => Task.FromResult(false));
         var presenter = new JobReportStub();
         presenter.PasswordRequests.Enqueue(new JobSessionPasswordRequest("wrong", false));
         presenter.PasswordRequests.Enqueue(new JobSessionPasswordRequest("secret", false));
-        var runner = new JobSessionRunner(backupService, jobRuntime, () => true, () => Hash.GetMD5Hash("secret"), new FakeStoredPasswordAdapter());
+        var runner = new JobSessionRunner(backupService, jobRuntime, () => true, new FakeStoredPasswordAdapter());
 
         var result = await runner.RunSingleBackupAsync("title", "description", presenter, statusDialog: true);
 
@@ -253,7 +252,7 @@ public class JobSessionRunnerTests
     }
 
     [Test]
-    public async Task RunSingleBackupAsync_UsesLatestPasswordHash_WhenConfigurationChangesAfterConstruction()
+    public async Task RunSingleBackupAsync_AcceptsLatestPassword_WhenConfigurationChangesAfterConstruction()
     {
         var backupService = new BackupServiceStub { CheckMediaResult = true, HasPasswordResult = false };
         using var jobRuntime = new JobRuntime(backupService, () => false, _ => false, (_, _) => Task.FromResult(false));
@@ -261,10 +260,9 @@ public class JobSessionRunnerTests
         {
             NextPasswordRequest = new JobSessionPasswordRequest("new-secret", false)
         };
-        var currentHash = Hash.GetMD5Hash("old-secret");
-        var runner = new JobSessionRunner(backupService, jobRuntime, () => true, () => currentHash, new FakeStoredPasswordAdapter());
+        var runner = new JobSessionRunner(backupService, jobRuntime, () => true, new FakeStoredPasswordAdapter());
 
-        currentHash = Hash.GetMD5Hash("new-secret");
+        backupService.ExpectedPassword = "new-secret";
 
         var result = await runner.RunSingleBackupAsync("title", "description", presenter, statusDialog: true);
 
@@ -914,6 +912,7 @@ public class JobSessionRunnerTests
         public bool LastFullBackup { get; private set; }
         public string LastSources { get; private set; }
         public bool LastSilent { get; private set; }
+        public string ExpectedPassword { get; set; } = "old-secret";
         public string LastPasswordSet { get; private set; }
         public bool? LastCheckMediaRequiredWriteAccess { get; private set; }
         public FileOverwrite LastOverwrite { get; private set; }
@@ -930,7 +929,16 @@ public class JobSessionRunnerTests
         }
 
         public override bool HasPassword() => HasPasswordResult;
-        public override void SetPassword(string password) => LastPasswordSet = password;
+        public override bool SetPassword(string password)
+        {
+            if (password != ExpectedPassword)
+            {
+                return false;
+            }
+
+            LastPasswordSet = password;
+            return true;
+        }
 
         public override Task StartBackup(string title, string description, IJobReport jobReport, CancellationToken cancellationToken, bool fullBackup = false, string sources = "", bool silent = false, CancellationToken interruptToken = default)
         {

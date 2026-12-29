@@ -192,7 +192,7 @@ public class FtpStorageTests
             await File.WriteAllTextAsync(destination, "original contents");
         }
 
-        var restored = storage.CopyFileFromStorageEncrypted(destination, "file", "password");
+        var restored = storage.CopyFileFromStorageEncrypted(destination, "file", "password", EncryptionFormat.Legacy);
 
         Assert.That(server.MarkerDownloaded, Is.True, "The encrypted payload must reach the decryption step.");
         Assert.That(restored, Is.False);
@@ -246,7 +246,7 @@ public class FtpStorageTests
         Assert.That(server.UploadReceived, Is.True, "The database must reach the FTP server.");
         Assert.That(server.FileChanges, Is.EqualTo(rejectUpload
             ? new[] { "STOR /backups/backup.bshdb.tmp" }
-            : ["STOR /backups/backup.bshdb.tmp", "RNTO /backups/backup.bshdb"]));
+            : ["STOR /backups/backup.bshdb.tmp", "RNTO /backups/backup.bshdb", "DELE /backups/backup.bshdb.old"]));
     }
 
     [Test]
@@ -406,12 +406,12 @@ public class FtpStorageTests
         var destination = Path.Combine(temporaryDirectory, "restored.txt");
         await File.WriteAllTextAsync(source, "restored contents");
         await File.WriteAllTextAsync(destination, "original contents");
-        Assert.That(new Encryption().Encode(source, encrypted, "password"), Is.True);
+        LegacyFormat.Encode(source, encrypted, "password");
         await using var server = new VersionMarkerFtpServer(await File.ReadAllBytesAsync(encrypted));
         using var storage = new FtpStorage("127.0.0.1", server.Port, "user", "pass", "/backups", "UTF-8", false, 7);
         storage.Open();
 
-        Assert.That(storage.CopyFileFromStorageEncrypted(destination, "file", "password"), Is.True);
+        Assert.That(storage.CopyFileFromStorageEncrypted(destination, "file", "password", EncryptionFormat.Legacy), Is.True);
         Assert.That(await File.ReadAllTextAsync(destination), Is.EqualTo("restored contents"));
     }
 
@@ -499,9 +499,9 @@ public class FtpStorageTests
         using var storage = CreateUnopenedStorage();
 
         Assert.Throws<NullReferenceException>(() => storage.CopyFileToStorageCompressed(source, "remote"));
-        Assert.Throws<NullReferenceException>(() => storage.CopyFileToStorageEncrypted(source, "remote", "password"));
+        Assert.Throws<NullReferenceException>(() => storage.CopyFileToStorageEncrypted(source, "remote", EncryptionKey.Create("password")));
         Assert.Throws<NullReferenceException>(() => storage.CopyFileFromStorageCompressed(localTarget, "remote"));
-        Assert.Throws<NullReferenceException>(() => storage.CopyFileFromStorageEncrypted(localTarget, "remote", "password"));
+        Assert.Throws<NullReferenceException>(() => storage.CopyFileFromStorageEncrypted(localTarget, "remote", "password", EncryptionFormat.Legacy));
     }
 
     private static FtpStorage CreateUnopenedStorage()

@@ -27,6 +27,7 @@ public class DatabaseSchemaUpgradeTests
     [TestCase("9")]
     [TestCase("10")]
     [TestCase("11")]
+    [TestCase("12")]
     public async Task InitializeAsync_UpgradesPriorSchemaAndKeepsEngineReadable(string schemaVersion)
     {
         await using var fixture = await SchemaUpgradeFixture.CreateAsync(schemaVersion);

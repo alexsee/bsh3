@@ -135,8 +135,7 @@ public class FileSystemRestoreIntegrationTests
     {
         if (encrypt)
         {
-            configurationManager.Encrypt = 1;
-            configurationManager.EncryptPassMD5 = Hash.GetMD5Hash(Password);
+            BackupPassword.EnableEncryption(configurationManager, Password);
         }
         else
         {
@@ -161,8 +160,7 @@ public class FileSystemRestoreIntegrationTests
     [Category("Smoke")]
     public async Task BackupAndRestore_EncryptedContentMatches()
     {
-        configurationManager.Encrypt = 1;
-        configurationManager.EncryptPassMD5 = Hash.GetMD5Hash(Password);
+        BackupPassword.EnableEncryption(configurationManager, Password);
         WriteSourceFile("secret.txt", SampleContent + "-encrypted");
 
         await RunBackupAsync(password: Password);

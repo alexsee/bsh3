@@ -219,8 +219,7 @@ public class FileSystemEngineLifecycleTests
     [Test]
     public async Task EditDecrypt_ThenRestoreWithoutPassword()
     {
-        configurationManager.Encrypt = 1;
-        configurationManager.EncryptPassMD5 = Hash.GetMD5Hash(Password);
+        BackupPassword.EnableEncryption(configurationManager, Password);
         WriteSourceFile("secret.txt", "encrypted-payload");
 
         await RunBackupAsync(password: Password);
@@ -251,8 +250,7 @@ public class FileSystemEngineLifecycleTests
     [Test]
     public async Task EditDecrypt_WhenCanceled_AllFilesRestoreAndNextRunFinishes()
     {
-        configurationManager.Encrypt = 1;
-        configurationManager.EncryptPassMD5 = Hash.GetMD5Hash(Password);
+        BackupPassword.EnableEncryption(configurationManager, Password);
         WriteSourceFile("first.txt", "first content");
         WriteSourceFile("second.txt", "second content");
         await RunBackupAsync(password: Password);

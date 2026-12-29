@@ -49,11 +49,10 @@ public sealed class JobSessionRunner
     private readonly IBackupService backupService;
     private readonly JobRuntime jobRuntime;
     private readonly Func<bool> shouldResolvePassword;
-    private readonly Func<string> expectedPasswordHashProvider;
     private readonly IStoredPasswordAdapter storedPasswordAdapter;
     private readonly BackupResultRecorder backupResultRecorder;
 
-    public JobSessionRunner(IBackupService backupService, JobRuntime jobRuntime, Func<bool> shouldResolvePassword = null, Func<string> expectedPasswordHashProvider = null, IStoredPasswordAdapter storedPasswordAdapter = null, BackupResultRecorder backupResultRecorder = null)
+    public JobSessionRunner(IBackupService backupService, JobRuntime jobRuntime, Func<bool> shouldResolvePassword = null, IStoredPasswordAdapter storedPasswordAdapter = null, BackupResultRecorder backupResultRecorder = null)
     {
         ArgumentNullException.ThrowIfNull(backupService);
         ArgumentNullException.ThrowIfNull(jobRuntime);
@@ -61,7 +60,6 @@ public sealed class JobSessionRunner
         this.backupService = backupService;
         this.jobRuntime = jobRuntime;
         this.shouldResolvePassword = shouldResolvePassword ?? (() => false);
-        this.expectedPasswordHashProvider = expectedPasswordHashProvider ?? (() => string.Empty);
         this.storedPasswordAdapter = storedPasswordAdapter;
         this.backupResultRecorder = backupResultRecorder;
     }
@@ -506,20 +504,17 @@ public sealed class JobSessionRunner
         var storedPassword = storedPasswordAdapter == null
             ? string.Empty
             : await storedPasswordAdapter.GetPasswordAsync();
-        if (IsValidPassword(storedPassword))
+        if (backupService.SetPassword(storedPassword))
         {
-            backupService.SetPassword(storedPassword);
             return;
         }
 
         var request = await presenter.RequestPasswordAsync(action);
         while (!string.IsNullOrEmpty(request.Password))
         {
-            var password = LegacyPasswords.GetCandidates(request.Password).FirstOrDefault(IsValidPassword);
+            var password = LegacyPasswords.GetCandidates(request.Password).FirstOrDefault(backupService.SetPassword);
             if (password != null)
             {
-                backupService.SetPassword(password);
-
                 if (request.Persist)
                 {
                     if (storedPasswordAdapter != null)
@@ -536,13 +531,6 @@ public sealed class JobSessionRunner
         }
 
         throw new PasswordRequiredException();
-    }
-
-    private bool IsValidPassword(string password)
-    {
-        var expectedPasswordHash = expectedPasswordHashProvider() ?? string.Empty;
-        return !string.IsNullOrEmpty(password) &&
-            string.Equals(Hash.GetMD5Hash(password) ?? string.Empty, expectedPasswordHash, StringComparison.Ordinal);
     }
 
     private sealed class TrackingJobReport : IJobReport

@@ -18,6 +18,7 @@ using Brightbits.BSH.Engine.Jobs;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Providers.Ports;
 using Brightbits.BSH.Engine.Repo;
+using Brightbits.BSH.Engine.Security;
 using Brightbits.BSH.Engine.Storage;
 using Brightbits.BSH.Engine.Utils;
 using BSH.Test.Helpers;
@@ -250,8 +251,7 @@ public class BackupTests
     [Test]
     public async Task TestUsesEncryptedCopyWhenEncryptionIsEnabled()
     {
-        configurationManager.Encrypt = 1;
-        configurationManager.EncryptPassMD5 = "cc03e747a6afbbcbf8be7668acfebee5";
+        BackupPassword.EnableEncryption(configurationManager, "test123");
 
         var fs = new StorageMock();
         using var backupJob = CreateBackupJobForSingleTempFile(fs, new VssClientMock(), ".txt");
@@ -293,8 +293,7 @@ public class BackupTests
     [Test]
     public async Task TestFtpStorageUsesStoredEncryptedFileType()
     {
-        configurationManager.Encrypt = 1;
-        configurationManager.EncryptPassMD5 = "cc03e747a6afbbcbf8be7668acfebee5";
+        BackupPassword.EnableEncryption(configurationManager, "test123");
 
         var fs = new StorageMock { Kind = StorageProviderKind.Ftp };
         using var backupJob = CreateBackupJobForSingleTempFile(fs, new VssClientMock(), ".txt");
@@ -303,7 +302,7 @@ public class BackupTests
         var token = new CancellationTokenSource().Token;
         await backupJob.BackupAsync(token);
 
-        Assert.That(await GetSingleFileTypeAsync(), Is.EqualTo(5));
+        Assert.That(await GetSingleFileTypeAsync(), Is.EqualTo(7));
     }
 
     private async Task<int> GetSingleFileTypeAsync()
@@ -410,15 +409,14 @@ public class BackupTests
 
     [TestCase(StorageProviderKind.LocalFileSystem, false, true, FileTypeKind.Compressed, false)]
     [TestCase(StorageProviderKind.Ftp, false, true, FileTypeKind.StoredCompressed, false)]
-    [TestCase(StorageProviderKind.LocalFileSystem, true, false, FileTypeKind.Encrypted, false)]
-    [TestCase(StorageProviderKind.Ftp, true, false, FileTypeKind.StoredEncrypted, false)]
-    [TestCase(StorageProviderKind.LocalFileSystem, true, false, FileTypeKind.Encrypted, true)]
+    [TestCase(StorageProviderKind.LocalFileSystem, true, false, FileTypeKind.Authenticated, false)]
+    [TestCase(StorageProviderKind.Ftp, true, false, FileTypeKind.StoredAuthenticated, false)]
+    [TestCase(StorageProviderKind.LocalFileSystem, true, false, FileTypeKind.Authenticated, true)]
     public async Task VssRetry_KeepsConfiguredProtection(StorageProviderKind kind, bool encrypt, bool compress, FileTypeKind expectedFileType, bool nonIoFailure)
     {
         if (encrypt)
         {
-            configurationManager.Encrypt = 1;
-            configurationManager.EncryptPassMD5 = "cc03e747a6afbbcbf8be7668acfebee5";
+            BackupPassword.EnableEncryption(configurationManager, "test123");
         }
 
         if (compress)
@@ -445,7 +443,7 @@ public class BackupTests
         {
             Assert.That(fs.CopyFileToStorageEncryptedCalls, Is.EqualTo(2));
             Assert.That(fs.CopyFileToStorageCompressedCalls, Is.EqualTo(0));
-            Assert.That(fs.EncryptedPasswords, Is.EqualTo(new[] { "test123", "test123" }));
+            Assert.That(fs.EncryptionKeys, Is.EqualTo(new[] { FindKey(), FindKey() }), "Every attempt must use the key of the password.");
             AssertShadowCopySource(fs.EncryptedSourceFiles);
             return;
         }
@@ -455,11 +453,12 @@ public class BackupTests
         AssertShadowCopySource(fs.CompressedSourceFiles);
     }
 
+    private EncryptionKey FindKey() => BackupPassword.FindKey(configurationManager.EncryptPassVerifier, "test123");
+
     [Test]
     public async Task VssRetry_EncryptedBackup_SecondFailure_DoesNotStorePlainCopy()
     {
-        configurationManager.Encrypt = 1;
-        configurationManager.EncryptPassMD5 = "cc03e747a6afbbcbf8be7668acfebee5";
+        BackupPassword.EnableEncryption(configurationManager, "test123");
 
         var vss = new VssClientMock(shouldCopy: true);
         var fs = new StorageMock(ioFailuresBeforeSuccess: 5, requireSourceExists: true);
@@ -483,8 +482,7 @@ public class BackupTests
     [Test]
     public async Task TestEncryptedFull()
     {
-        this.configurationManager.Encrypt = 1;
-        this.configurationManager.EncryptPassMD5 = "cc03e747a6afbbcbf8be7668acfebee5";
+        BackupPassword.EnableEncryption(configurationManager, "test123");
 
         var fs = new StorageMock();
         using var backupJob = new BackupJob(fs, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository);

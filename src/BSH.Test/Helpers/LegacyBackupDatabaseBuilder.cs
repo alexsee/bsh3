@@ -20,7 +20,7 @@ public static class LegacyBackupDatabaseBuilder
 
     public const string VersionDescription = "Schema upgrade fixture";
 
-    public const string CurrentSchemaVersion = "12";
+    public const string CurrentSchemaVersion = "13";
 
     public static async Task CreateAsync(string databaseFile, string schemaVersion)
     {
@@ -84,26 +84,26 @@ public static class LegacyBackupDatabaseBuilder
         await dbClientFactory.ExecuteNonQueryAsync("CREATE UNIQUE INDEX folderTableIndex ON foldertable (folder ASC)");
         await dbClientFactory.ExecuteNonQueryAsync("CREATE INDEX filePackageIndex ON fileversiontable (filePackage)");
 
-        if (schemaVersion is "10" or "11" or CurrentSchemaVersion)
+        if (schemaVersion is "10" or "11" or "12" or CurrentSchemaVersion)
         {
             await dbClientFactory.ExecuteNonQueryAsync("CREATE INDEX fileIdIndex ON fileversiontable (fileID)");
             await dbClientFactory.ExecuteNonQueryAsync("CREATE INDEX filelinkVersionIndex ON filelink (versionID)");
             await dbClientFactory.ExecuteNonQueryAsync("CREATE INDEX filelinkFileVersionIndex ON filelink (fileversionID)");
         }
 
-        if (schemaVersion is "11" or CurrentSchemaVersion)
+        if (schemaVersion is "11" or "12" or CurrentSchemaVersion)
         {
             await dbClientFactory.ExecuteNonQueryAsync("ALTER TABLE versiontable ADD versionValidSince VARCHAR(255)");
         }
 
-        if (schemaVersion == CurrentSchemaVersion)
+        if (schemaVersion is "12" or CurrentSchemaVersion)
         {
             await dbClientFactory.ExecuteNonQueryAsync("ALTER TABLE fileversiontable ADD fileFolder TEXT");
         }
 
         await SeedConfigurationAsync(dbClientFactory, schemaVersion);
         await SeedVersion8ContentsAsync(dbClientFactory);
-        if (schemaVersion == CurrentSchemaVersion)
+        if (schemaVersion is "12" or CurrentSchemaVersion)
         {
             await dbClientFactory.ExecuteNonQueryAsync($"UPDATE fileversiontable SET fileFolder = '{VersionDate}'");
         }

@@ -534,7 +534,7 @@ public class MainViewModelSystemToggleTests
         public override Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true, bool useRecentResult = true) => throw new DeviceContainsWrongStateException();
         public override string GetPassword() => throw new NotSupportedException();
         public override bool HasPassword() => throw new NotSupportedException();
-        public override void SetPassword(string password) => throw new NotSupportedException();
+        public override bool SetPassword(string password) => throw new NotSupportedException();
         public override Task SetStableAsync(string version, bool stable) => throw new NotSupportedException();
         public override Task UpdateVersionAsync(string version, VersionDetails details) => throw new NotSupportedException();
         public override Task StartBackup(string title, string description, IJobReport report, CancellationToken token, bool fullBackup = false, string sources = "", bool silent = false, CancellationToken interruptToken = default) => throw new NotSupportedException();
