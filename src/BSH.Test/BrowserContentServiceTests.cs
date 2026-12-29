@@ -193,10 +193,6 @@ public class BrowserContentServiceTests
         }
     }
 
-    /// <summary>
-    /// Stores folder paths as SQLite does (<c>\A\B\</c>) and answers folder lookups like
-    /// the engine: the path is a literal, case-insensitive prefix.
-    /// </summary>
     private sealed class BrowseQueryManager(params string[] storedFolders) : FakeQueryManager
     {
         public List<FileTableRow> Files { get; } = [];

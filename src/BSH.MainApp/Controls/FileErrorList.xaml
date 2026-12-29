@@ -30,7 +30,6 @@
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                 BorderThickness="1"
                 CornerRadius="{ThemeResource ControlCornerRadius}">
-            <!-- The ListView scrolls itself, so a job with thousands of errors stays virtualized. -->
             <ListView x:Name="ErrorList"
                       MaxHeight="340"
                       Padding="0,0,0,8"
@@ -94,7 +93,6 @@
                     <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
                         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                         <Setter Property="MinHeight" Value="0" />
-                        <!-- Lines up with the text of the group header. -->
                         <Setter Property="Padding" Value="60,4,16,4" />
                     </Style>
                 </ListView.ItemContainerStyle>

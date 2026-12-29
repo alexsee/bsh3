@@ -20,16 +20,12 @@
  */
 #endregion
 
+// Altered for Backup Service Home: removed comments.
+
 namespace Manoli.Utils.CSharpFormat
 {
-    /// <summary>
-    /// Generates color-coded HTML 4.01 from C# source code.
-    /// </summary>
     public class CSharpFormat : CLikeFormat
     {
-        /// <summary>
-        /// The list of C# keywords.
-        /// </summary>
         protected override string Keywords
         {
             get
@@ -45,9 +41,6 @@ namespace Manoli.Utils.CSharpFormat
             }
         }
 
-        /// <summary>
-        /// The list of C# preprocessors.
-        /// </summary>
         protected override string Preprocessors
         {
             get

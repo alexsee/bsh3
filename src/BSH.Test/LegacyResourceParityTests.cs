@@ -19,7 +19,6 @@ public class LegacyResourceParityTests
             Is.EquivalentTo(GetTextKeys(Path.Combine(folder, "Resources.resx"))));
     }
 
-    // Entries with a type are images and icons, which both languages share.
     private static string[] GetTextKeys(string path) =>
         XDocument.Load(path).Root!.Elements("data")
             .Where(data => data.Attribute("type") == null)

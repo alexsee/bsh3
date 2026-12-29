@@ -30,13 +30,8 @@ public sealed class SchedulePolicy
             && now.Subtract(lastFullBackup.Value) >= TimeSpan.FromDays(intervalDays);
     }
 
-    /// <summary>
-    /// Returns whether old backups may be removed after a backup with the given result.
-    /// </summary>
     public bool AllowsCleanupAfter(JobSessionResult result)
     {
-        // Automatic retention keeps the newest backup of each period, so a file that can never be
-        // read must not stop the cleanup. Interval retention removes by age and stays strict.
         return result.Succeeded
             || (RetentionMode == ScheduleRetentionMode.Automatic && result.SavedWithFileErrors);
     }
@@ -74,10 +69,6 @@ public sealed class SchedulePolicy
             .ToList();
     }
 
-    /// <summary>
-    /// Returns whether a refreshed backup was the newest one at the end of a day or week since it was
-    /// created. Its own date only tells the last of these periods.
-    /// </summary>
     private static bool WasNewestAtEndOfAnyPeriod(VersionDetails version, List<VersionDetails> allVersions, DateTime now)
     {
         if (version.ValidSince is not { } validSince)
@@ -137,7 +128,6 @@ public sealed class SchedulePolicy
             _ => TimeSpan.FromDays(retentionInterval),
         };
 
-        // Backups can fail for longer than the retention age, so the newest one always stays.
         var versionList = versions.ToList();
         var newestVersion = versionList.MaxBy(version => version.CreationDate);
 

@@ -50,7 +50,6 @@
                     <TextBlock Style="{StaticResource FilterHintStyle}" Text="{helpers:ResourceString Name=Filter_Description}" />
                 </StackPanel>
 
-                <!-- Everything that is skipped, in one list -->
                 <Border Style="{StaticResource FilterCardStyle}">
                     <StackPanel Spacing="12">
                         <Grid>
@@ -91,7 +90,6 @@
                             </DropDownButton>
                         </Grid>
 
-                        <!-- Inline editor for a file type -->
                         <Border Padding="16"
                                 CornerRadius="6"
                                 Background="{ThemeResource SubtleFillColorSecondaryBrush}"
@@ -115,7 +113,6 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Inline editor for a name pattern -->
                         <Border Padding="16"
                                 CornerRadius="6"
                                 Background="{ThemeResource SubtleFillColorSecondaryBrush}"
@@ -203,7 +200,6 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Large files -->
                 <Border Style="{StaticResource FilterCardStyle}">
                     <StackPanel Spacing="8">
                         <ToggleSwitch Header="{helpers:ResourceString Name=Filter_SkipLargerThan}"
@@ -224,7 +220,6 @@
                     </StackPanel>
                 </Border>
 
-                <!-- System folders -->
                 <Border Style="{StaticResource FilterCardStyle}">
                     <StackPanel Spacing="4">
                         <ToggleSwitch Header="{helpers:ResourceString Name=Filter_SystemFolders_Header}"

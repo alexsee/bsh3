@@ -27,7 +27,6 @@ public class UncTargetProbeTests
     [Test]
     public void Probe_NormalizesForwardSlashesBeforeValidation()
     {
-        // Unreachable UNC still normalizes; status is Unreachable (or Ok on some CI if share exists).
         var result = UncTargetProbe.Probe("//server/share", null, null, requireEmptyTarget: false);
 
         Assert.That(result.NormalizedPath, Is.EqualTo(@"\\server\share"));
@@ -37,8 +36,6 @@ public class UncTargetProbeTests
     [Test]
     public void NetworkConnection_PlaintextPassword_IsUsedWhenPasswordIsEncryptedFalse()
     {
-        // Regression: UI UNC probes pass plaintext, but NetworkConnection historically always
-        // DPAPI-decrypted. Decrypting plaintext yields "" and silently skips authentication.
         const string plaintext = "ShareSecret!42";
         Assert.That(
             Crypto.DecryptString(plaintext, DataProtectionScope.LocalMachine),
@@ -50,7 +47,6 @@ public class UncTargetProbeTests
             Crypto.DecryptString(encrypted, DataProtectionScope.LocalMachine),
             Is.EqualTo(plaintext));
 
-        // passwordIsEncrypted: false proceeds past decrypt and attempts WNetAddConnection2.
         Assert.Throws<Win32Exception>(() =>
         {
             using var _ = new NetworkConnection(
@@ -60,7 +56,6 @@ public class UncTargetProbeTests
                 passwordIsEncrypted: false);
         });
 
-        // Default (encrypted) path with plaintext must refuse to connect (pre-fix bug).
         using var mistypedConnection = new NetworkConnection(
             @"\\invalid-host-that-does-not-exist-bsh3\share",
             "user",
@@ -71,7 +66,6 @@ public class UncTargetProbeTests
     [Test]
     public void NetworkConnectionSkipsHostWithoutShare()
     {
-        // A UNC path without a share (e.g. "\\host") has nothing to connect to.
         using var connection = new NetworkConnection(@"\\host", "user", "password", passwordIsEncrypted: false);
 
         Assert.That(connection.RemoteShare, Is.Null);

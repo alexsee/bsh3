@@ -19,10 +19,8 @@ namespace BSH.Test.Helpers;
 
 internal sealed class VersionMarkerFtpServer : IAsyncDisposable
 {
-    /// <summary>Returned by <see cref="Intercept"/> to end the connection without a reply.</summary>
     public const string Disconnect = "";
 
-    /// <summary>Like <see cref="Disconnect"/>, but the client can connect again while sessions are left.</summary>
     public const string DropConnection = "drop";
 
     private readonly TcpListener listener = new(IPAddress.Loopback, 0);
@@ -42,7 +40,6 @@ internal sealed class VersionMarkerFtpServer : IAsyncDisposable
     public List<string> FileChanges { get; } = [];
     public Func<int, bool> RejectRename { get; init; } = _ => false;
     public bool RejectDelete { get; init; }
-    /// <summary>Set to serve and store these files by their full path instead of the marker.</summary>
     public ConcurrentDictionary<string, byte[]> Files { get; init; }
     public Func<string, bool> TruncateUpload { get; init; } = _ => false;
     public bool ReportsSizes { get; init; }
@@ -111,7 +108,7 @@ internal sealed class VersionMarkerFtpServer : IAsyncDisposable
             }
             catch (Exception ex) when (ex is AuthenticationException or IOException)
             {
-                return; // The client can reject the fixture certificate.
+                return;
             }
         }
 
@@ -225,7 +222,6 @@ internal sealed class VersionMarkerFtpServer : IAsyncDisposable
         }
     }
 
-    /// <summary>Set to answer a command with another reply. Return null to handle it normally.</summary>
     public Func<string, string> Intercept { get; init; } = _ => null;
 
     private async Task<string> ReadCommandAsync(StreamReader reader, StreamWriter writer)
@@ -240,7 +236,6 @@ internal sealed class VersionMarkerFtpServer : IAsyncDisposable
 
             if (reply == Disconnect)
             {
-                // The client must not be able to connect again.
                 listener.Stop();
                 return null;
             }
@@ -263,7 +258,6 @@ internal sealed class VersionMarkerFtpServer : IAsyncDisposable
         catch (OperationCanceledException) { }
         finally
         {
-            // Stopping earlier could close the socket while the session starts to wait for the next client.
             listener.Stop();
             cancellation.Dispose();
         }

@@ -9,14 +9,8 @@ using Brightbits.BSH.Engine.Models;
 
 namespace Brightbits.BSH.Engine;
 
-/// <summary>
-/// Resolves candidate backup versions for a single-file/folder delete prompt.
-/// </summary>
 public static class DeleteSingleCandidateVersions
 {
-    /// <summary>
-    /// For files, prefers versions that contain the file; otherwise returns <paramref name="allVersions"/>.
-    /// </summary>
     public static async Task<IReadOnlyList<VersionDetails>> ResolveAsync(
         IQueryManager queryManager,
         IReadOnlyList<VersionDetails> allVersions,

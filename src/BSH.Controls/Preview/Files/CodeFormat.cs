@@ -20,6 +20,8 @@
  */
 #endregion
 
+// Altered for Backup Service Home: removed comments.
+
 using System;
 using System.IO;
 using System.Text;
@@ -27,30 +29,13 @@ using System.Text.RegularExpressions;
 
 namespace Manoli.Utils.CSharpFormat
 {
-    /// <summary>
-    /// Provides a base class for formatting most programming languages.
-    /// </summary>
     public abstract class CodeFormat : SourceFormat
     {
-        /// <summary>
-        /// Must be overridden to provide a list of keywords defined in 
-        /// each language.
-        /// </summary>
-        /// <remarks>
-        /// Keywords must be separated with spaces.
-        /// </remarks>
         protected abstract string Keywords
         {
             get;
         }
 
-        /// <summary>
-        /// Can be overridden to provide a list of preprocessors defined in 
-        /// each language.
-        /// </summary>
-        /// <remarks>
-        /// Preprocessors must be separated with spaces.
-        /// </remarks>
         protected virtual string Preprocessors
         {
             get
@@ -59,33 +44,16 @@ namespace Manoli.Utils.CSharpFormat
             }
         }
 
-        /// <summary>
-        /// Must be overridden to provide a regular expression string
-        /// to match strings literals. 
-        /// </summary>
         protected abstract string StringRegEx
         {
             get;
         }
 
-        /// <summary>
-        /// Must be overridden to provide a regular expression string
-        /// to match comments. 
-        /// </summary>
         protected abstract string CommentRegEx
         {
             get;
         }
 
-        /// <summary>
-        /// Determines if the language is case sensitive.
-        /// </summary>
-        /// <value><b>true</b> if the language is case sensitive, <b>false</b> 
-        /// otherwise. The default is true.</value>
-        /// <remarks>
-        /// A case-insensitive language formatter must override this 
-        /// property to return false.
-        /// </remarks>
         public virtual bool CaseSensitive
         {
             get
@@ -96,7 +64,6 @@ namespace Manoli.Utils.CSharpFormat
 
         protected CodeFormat()
         {
-            //generate the keyword and preprocessor regexes from the keyword lists
             Regex r;
             r = new Regex(@"\w+|-\w+|#\w+|@@\w+|#(?:\\(?:s|w)(?:\*|\+)?\w+)+|@\\w\*+", RegexOptions.None, TimeSpan.FromSeconds(10));
             string regKeyword = r.Replace(Keywords, @"(?<=^|\W)$0(?=\W)");
@@ -107,10 +74,9 @@ namespace Manoli.Utils.CSharpFormat
 
             if (regPreproc.Length == 0)
             {
-                regPreproc = "(?!.*)_{37}(?<!.*)"; //use something quite impossible...
+                regPreproc = "(?!.*)_{37}(?<!.*)";
             }
 
-            //build a master regex with capturing groups
             StringBuilder regAll = new();
             regAll.Append('(');
             regAll.Append(CommentRegEx);
@@ -129,16 +95,9 @@ namespace Manoli.Utils.CSharpFormat
             CodeRegex = new Regex(regAll.ToString(), RegexOptions.Singleline | caseInsensitive, TimeSpan.FromSeconds(10));
         }
 
-        /// <summary>
-        /// Called to evaluate the HTML fragment corresponding to each 
-        /// matching token in the code.
-        /// </summary>
-        /// <param name="match">The <see cref="Match"/> resulting from a 
-        /// single regular expression match.</param>
-        /// <returns>A string containing the HTML code fragment.</returns>
         protected override string MatchEval(Match match)
         {
-            if (match.Groups[1].Success) //comment
+            if (match.Groups[1].Success)
             {
                 StringReader reader = new(match.ToString());
                 string line;
@@ -155,20 +114,20 @@ namespace Manoli.Utils.CSharpFormat
                 }
                 return sb.ToString();
             }
-            if (match.Groups[2].Success) //string literal
+            if (match.Groups[2].Success)
             {
                 return "<span class=\"str\">" + match.ToString() + "</span>";
             }
-            if (match.Groups[3].Success) //preprocessor keyword
+            if (match.Groups[3].Success)
             {
                 return "<span class=\"preproc\">" + match.ToString() + "</span>";
             }
-            if (match.Groups[4].Success) //keyword
+            if (match.Groups[4].Success)
             {
                 return "<span class=\"kwrd\">" + match.ToString() + "</span>";
             }
             System.Diagnostics.Debug.Assert(false, "None of the above!");
-            return ""; //none of the above
+            return "";
         }
     }
 }

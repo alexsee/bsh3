@@ -6,9 +6,6 @@ using BSH.MainApp.Converters;
 
 namespace BSH.MainApp.Models;
 
-/// <summary>
-/// A backup in the list of the Delete backups window.
-/// </summary>
 public class DeletableBackup(VersionDetails version)
 {
     public string Id { get; } = version.Id;
@@ -21,9 +18,6 @@ public class DeletableBackup(VersionDetails version)
 
     public bool IsLocked { get; } = version.Stable;
 
-    /// <summary>
-    /// The full title and the description, or null if the backup has neither.
-    /// </summary>
     public string? Details { get; } = string.Join(
         Environment.NewLine,
         new[] { version.Title, version.Description }.Where(text => !string.IsNullOrWhiteSpace(text))) is { Length: > 0 } details

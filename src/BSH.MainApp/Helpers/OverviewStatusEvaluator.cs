@@ -7,10 +7,6 @@ using BSH.MainApp.Models;
 
 namespace BSH.MainApp.Helpers;
 
-/// <summary>
-/// Decides what the overview tells the user about the safety of their data. Issues are returned
-/// most urgent first; the first one drives the status headline.
-/// </summary>
 public static class OverviewStatusEvaluator
 {
     public static IReadOnlyList<OverviewIssue> Evaluate(OverviewInputs inputs)
@@ -22,7 +18,6 @@ public static class OverviewStatusEvaluator
             return [new OverviewIssue(OverviewIssueKind.NotConfigured, OverviewSeverity.NotConfigured, OverviewAction.None)];
         }
 
-        // Without the history, neither "no backup yet" nor "protected" can be claimed.
         if (inputs.HistoryState == OverviewHistoryState.Loading)
         {
             return [new OverviewIssue(OverviewIssueKind.HistoryLoading, OverviewSeverity.Paused, OverviewAction.None)];
@@ -82,7 +77,6 @@ public static class OverviewStatusEvaluator
             issues.Add(new OverviewIssue(OverviewIssueKind.PausedOnBattery, OverviewSeverity.Paused, OverviewAction.None));
         }
 
-        // Stable sort: severity first, then the order above.
         return issues
             .OrderByDescending(issue => issue.Severity)
             .ToList();
@@ -93,9 +87,6 @@ public static class OverviewStatusEvaluator
         return issues.Count == 0 ? OverviewSeverity.Protected : issues[0].Severity;
     }
 
-    /// <summary>
-    /// Days since the newest backup, using the same whole-day rule as the outdated-backup reminder.
-    /// </summary>
     public static int GetDaysSinceLastBackup(OverviewInputs inputs)
     {
         return inputs.LastBackupDate is { } lastBackup ? inputs.Now.Subtract(lastBackup).Days : 0;

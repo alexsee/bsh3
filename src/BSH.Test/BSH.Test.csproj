@@ -9,16 +9,12 @@
     <IsPublishable>False</IsPublishable>
     <WindowsAppSdkBootstrapInitialize>true</WindowsAppSdkBootstrapInitialize>
     <Version>3.9.0.3</Version>
-    <!-- Tests use ? annotations when calling nullable-enabled app code, but the project itself is not nullable-enabled. -->
     <NoWarn>$(NoWarn);CS8632</NoWarn>
   </PropertyGroup>
-  <!-- in .csproj -->
   <PropertyGroup>
-    <!-- Exclude the project from analysis -->
     <SonarQubeExclude>true</SonarQubeExclude>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Match MainApp's exclusions in the test project's restore graph. -->
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.6.5" ExcludeAssets="all" />
     <PackageReference Include="Microsoft.WindowsAppSDK.AI" Version="2.6.5" ExcludeAssets="all" />
     <PackageReference Include="Microsoft.WindowsAppSDK.ML" Version="2.6.5" ExcludeAssets="all" />
@@ -35,7 +31,6 @@
     <PackageReference Include="NUnit3TestAdapter" Version="6.2.0" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Also reference the analyzer as a library for its compiler-boundary tests. -->
     <ProjectReference Update="..\BSH.Analyzers\BSH.Analyzers.csproj" ReferenceOutputAssembly="true" />
     <ProjectReference Include="..\BSH.Engine\BSH.Engine.csproj" />
     <ProjectReference Include="..\BSH.Service\BSH.Service.csproj" />

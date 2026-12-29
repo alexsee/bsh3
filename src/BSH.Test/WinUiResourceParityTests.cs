@@ -14,9 +14,6 @@ using NUnit.Framework;
 
 namespace BSH.Test;
 
-/// <summary>
-/// Verifies WinUI de/en resource catalogs stay complete and in sync without loading WinRT ResourceLoader.
-/// </summary>
 public class WinUiResourceParityTests
 {
     internal static readonly string MainAppRoot = LocateMainAppRoot();
@@ -27,9 +24,6 @@ public class WinUiResourceParityTests
     private static readonly string GermanResourcesPath =
         Path.Combine(MainAppRoot, "Strings", "de-de", "Resources.resw");
 
-    /// <summary>
-    /// Keys that must exist for backup / restore / settings / browser spot-checks.
-    /// </summary>
     private static readonly string[] RequiredKeys =
     [
         "AppDisplayName",
@@ -296,7 +290,6 @@ public class WinUiResourceParityTests
 
     private static List<string> DiscoverResourceStringKeys(string mainAppRoot)
     {
-        // Matches: helpers:ResourceString Name=KeyName  or Name="KeyName"
         var pattern = new Regex(
             @"ResourceString\s+Name\s*=\s*(?:""([^""]+)""|([A-Za-z0-9_\.]+))",
             RegexOptions.Compiled);
@@ -349,7 +342,6 @@ public class WinUiResourceParityTests
             dir = dir.Parent;
         }
 
-        // Fallback for source-tree relative layout used by IDE runners.
         var fromCwd = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "..", "BSH.MainApp"));
         if (Directory.Exists(fromCwd))
         {

@@ -98,7 +98,6 @@ public class BrowserPreviewService : IBrowserPreviewService
             }
             catch (Exception ex)
             {
-                // Preview process may still be releasing the file; retry.
                 Log.Warning(ex, "BrowserPreviewService.TryDeleteTemporaryFile ignored an exception.");
             }
         }

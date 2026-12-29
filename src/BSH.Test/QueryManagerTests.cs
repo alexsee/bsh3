@@ -225,7 +225,6 @@ public class QueryManagerTests
     [Test]
     public async Task VersionNavigationFindsClosestActiveVersionAcrossGaps()
     {
-        // 3 has no files and 4 is not active; both must be skipped.
         foreach (var (id, status) in new[] { (3, 0), (4, 1), (5, 0), (6, 0) })
         {
             await dbClientFactory.ExecuteNonQueryAsync($"INSERT INTO versiontable (versionID, versionDate, versionTitle, versionDescription, versionStable, versionSources, versionStatus, versionType) VALUES ({id}, '0{id}-01-2021 00-00-00', '{id}.0.0', '', 1, '', {status}, 1)");
@@ -248,7 +247,6 @@ public class QueryManagerTests
         Assert.That(await queryManager.GetBackVersionWhereFileAsync("2", "missing.txt"), Is.Null);
         Assert.That(await queryManager.GetNextVersionWhereFileAsync("0", "missing.txt"), Is.Null);
 
-        // "parent" only contains a subfolder, no file of its own.
         foreach (var path in new[] { "missing", "parent" })
         {
             Assert.That(await queryManager.GetBackVersionWhereFilesInFolderAsync("2", path), Is.Null);
@@ -315,14 +313,12 @@ public class QueryManagerTests
     [Test]
     public async Task GetFileDetailsAsyncListsTheModifiedDateOfTheFileInEachVersion()
     {
-        // Backup 3 stored a changed copy, backup 4 links it again, and backup 5 is not active.
         foreach (var (id, status) in new[] { (3, 0), (4, 0), (5, 1) })
         {
             await JobSeedHelper.SeedVersionAsync(dbClientFactory, id, $"0{id}-01-2021 00-00-00", versionStatus: status);
         }
 
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, fileFolder) VALUES (10, 1, 1, '', '2021-01-03 08:30:00', '2021-01-01 00:00:00', 120, 3, 1, '03-01-2021 00-00-00')");
-        // A damaged backup can link a file twice. Preview reads the first link, so the list has to show its date.
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (10, 3), (10, 4), (1, 4), (10, 5)");
 
         var result = await queryManager.GetFileDetailsAsync("2", "file1.txt", "\\source_1\\");
@@ -539,7 +535,6 @@ public class QueryManagerTests
     [Test]
     public async Task FileStoredByBackupIsChangedOnlyInThatBackup()
     {
-        // Example data: backup 1 stored file1.txt and backup 2 links the same file version.
         var storedBy1 = await queryManager.GetFilesByVersionAsync("1", "\\source_1\\");
         var reusedBy2 = await queryManager.GetFilesByVersionAsync("2", "\\source_1\\");
 
@@ -642,7 +637,6 @@ public class QueryManagerTests
     [Test]
     public async Task GetFullRestoreFolderAsyncKeepsTopLevelFolderOfWholeDriveSource()
     {
-        // #787: each top-level folder of a whole-drive source is its own stored root.
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO versiontable (versionID, versionDate, versionTitle, versionDescription, versionStable, versionSources, versionStatus, versionType) VALUES (9, '09-01-2021 00-00-00', '9.0.0', 'Whole drive', 1, 'B:\\', 0, 2)");
 
         var result = await queryManager.GetFullRestoreFolderAsync("\\Eigene Bilder\\RAW\\", "9");
@@ -693,7 +687,6 @@ public class QueryManagerTests
 
         Assert.That(await queryWithoutStorage.GetTotalFileSizeAsync(), Is.EqualTo(300d));
 
-        // Removing a reference from the newer backup leaves the older copy available.
         await mutations.DeleteSingleFileMetadataAsync(dbClient, "file1.txt", @"\source_1\", [2]);
         Assert.That(await queryWithoutStorage.GetTotalFileSizeAsync(), Is.EqualTo(300d));
 

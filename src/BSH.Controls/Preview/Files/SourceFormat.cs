@@ -28,20 +28,12 @@ using System.Text.RegularExpressions;
 
 namespace Manoli.Utils.CSharpFormat
 {
-    /// <summary>
-    ///	Provides a base implementation for all code formatters.
-    /// </summary>
     public abstract class SourceFormat
     {
         private const int TabSpaces = 4;
 
-        /// <summary>
-        /// Transforms a source code string to HTML 4.01.
-        /// </summary>
-        /// <returns>A string containing the HTML formatted code.</returns>
         public string FormatCode(string source)
         {
-            //replace special characters
             StringBuilder sb = new(source);
 
             sb.Replace("&", "&amp;");
@@ -49,29 +41,16 @@ namespace Manoli.Utils.CSharpFormat
             sb.Replace(">", "&gt;");
             sb.Replace("\t", new string(' ', TabSpaces));
 
-            //color the code
             source = CodeRegex.Replace(sb.ToString(), new MatchEvaluator(this.MatchEval));
 
-            //have to use a <pre> because IE below ver 6 does not understand
-            //the "white-space: pre" CSS value
             return "<pre class=\"csharpcode\">\n" + source + "</pre>";
         }
 
-        /// <summary>
-        /// The regular expression used to capture language tokens.
-        /// </summary>
         protected Regex CodeRegex
         {
             get; set;
         }
 
-        /// <summary>
-        /// Called to evaluate the HTML fragment corresponding to each 
-        /// matching token in the code.
-        /// </summary>
-        /// <param name="match">The <see cref="Match"/> resulting from a 
-        /// single regular expression match.</param>
-        /// <returns>A string containing the HTML code fragment.</returns>
         protected abstract string MatchEval(Match match);
     }
 }

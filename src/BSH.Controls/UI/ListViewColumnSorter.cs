@@ -47,7 +47,6 @@ namespace Brightbits.BSH.Controls.UI
                 var valueX = SortColumn == 0 ? listviewX.Text : listviewX.SubItems[SortColumn].Tag;
                 var valueY = SortColumn == 0 ? listviewY.Text : listviewY.SubItems[SortColumn].Tag;
 
-                // Folders and files have different value types in the same column.
                 compareResult = valueX != null && valueX.GetType() == valueY?.GetType()
                     ? comparer.Compare(valueX, valueY)
                     : 0;

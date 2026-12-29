@@ -3,9 +3,6 @@
 
 namespace BSH.MainApp.Models;
 
-/// <summary>
-/// What happens to the existing backups when the user selects a new backup folder.
-/// </summary>
 public enum BackupFolderChange
 {
     None,

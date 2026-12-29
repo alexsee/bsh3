@@ -6,9 +6,6 @@ using BSH.MainApp.Models;
 
 namespace BSH.MainApp.Helpers;
 
-/// <summary>
-/// Describes the sort state of a column header in the backup browser.
-/// </summary>
 public static class BrowserColumnHeader
 {
     public const string AscendingGlyph = "\uE70E";
@@ -24,9 +21,6 @@ public static class BrowserColumnHeader
         return descending ? DescendingGlyph : AscendingGlyph;
     }
 
-    /// <summary>
-    /// The name for screen readers, which cannot see the arrow.
-    /// </summary>
     public static string GetAccessibleName(
         string labelKey,
         BrowserSortColumn column,

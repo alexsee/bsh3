@@ -10,9 +10,6 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace Brightbits.BSH.Analyzers;
 
-/// <summary>
-/// Reports an application setting that the user can switch on and off, although no code acts on it.
-/// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnusedSettingAnalyzer : DiagnosticAnalyzer
 {

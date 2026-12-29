@@ -34,7 +34,6 @@ namespace MRG.Controls.UI
 {
     public partial class LoadingCircle : Control
     {
-        // Constants =========================================================
         private const double NumberOfDegreesInCircle = 360;
         private const double NumberOfDegreesInHalfCircle = NumberOfDegreesInCircle / 2;
         private const int DefaultInnerCircleRadius = 8;
@@ -67,10 +66,6 @@ namespace MRG.Controls.UI
         private double[] m_Angles;
         private StylePresets m_StylePreset;
 
-        /// <summary>
-        /// Gets or sets the lightest color of the circle.
-        /// </summary>
-        /// <value>The lightest color of the circle.</value>
         [TypeConverter("System.Drawing.ColorConverter"),
          Category("LoadingCircle"),
          Description("Sets the color of spoke."),
@@ -90,10 +85,6 @@ namespace MRG.Controls.UI
             }
         }
 
-        /// <summary>
-        /// Gets or sets the outer circle radius.
-        /// </summary>
-        /// <value>The outer circle radius.</value>
         [System.ComponentModel.Description("Gets or sets the radius of outer circle."),
          System.ComponentModel.Category("LoadingCircle"),
         DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
@@ -115,10 +106,6 @@ namespace MRG.Controls.UI
             }
         }
 
-        /// <summary>
-        /// Gets or sets the inner circle radius.
-        /// </summary>
-        /// <value>The inner circle radius.</value>
         [System.ComponentModel.Description("Gets or sets the radius of inner circle."),
          System.ComponentModel.Category("LoadingCircle"),
         DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
@@ -140,10 +127,6 @@ namespace MRG.Controls.UI
             }
         }
 
-        /// <summary>
-        /// Gets or sets the number of spoke.
-        /// </summary>
-        /// <value>The number of spoke.</value>
         [System.ComponentModel.Description("Gets or sets the number of spoke."),
         System.ComponentModel.Category("LoadingCircle"),
         DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
@@ -171,10 +154,6 @@ namespace MRG.Controls.UI
             }
         }
 
-        /// <summary>
-        /// Gets or sets a value indicating whether this <see cref="T:LoadingCircle"/> is active.
-        /// </summary>
-        /// <value><c>true</c> if active; otherwise, <c>false</c>.</value>
         [System.ComponentModel.Description("Gets or sets the number of spoke."),
         System.ComponentModel.Category("LoadingCircle"),
         DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
@@ -191,10 +170,6 @@ namespace MRG.Controls.UI
             }
         }
 
-        /// <summary>
-        /// Gets or sets the spoke thickness.
-        /// </summary>
-        /// <value>The spoke thickness.</value>
         [System.ComponentModel.Description("Gets or sets the thickness of a spoke."),
         System.ComponentModel.Category("LoadingCircle"),
         DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
@@ -216,10 +191,6 @@ namespace MRG.Controls.UI
             }
         }
 
-        /// <summary>
-        /// Gets or sets the rotation speed.
-        /// </summary>
-        /// <value>The rotation speed.</value>
         [System.ComponentModel.Description("Gets or sets the rotation speed. Higher the slower."),
         System.ComponentModel.Category("LoadingCircle"),
         DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
@@ -238,10 +209,6 @@ namespace MRG.Controls.UI
             }
         }
 
-        /// <summary>
-        /// Quickly sets the style to one of these presets, or a custom style if desired
-        /// </summary>
-        /// <value>The style preset.</value>
         [Category("LoadingCircle"),
          Description("Quickly sets the style to one of these presets, or a custom style if desired"),
          DefaultValue(typeof(StylePresets), "Custom")]
@@ -272,9 +239,6 @@ namespace MRG.Controls.UI
             }
         }
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="T:LoadingCircle"/> class.
-        /// </summary>
         public LoadingCircle()
         {
             SetStyle(ControlStyles.UserPaint, true);
@@ -295,32 +259,17 @@ namespace MRG.Controls.UI
             this.Resize += new EventHandler(LoadingCircle_Resize);
         }
 
-        // Events ============================================================
-        /// <summary>
-        /// Handles the Resize event of the LoadingCircle control.
-        /// </summary>
-        /// <param name="sender">The source of the event.</param>
-        /// <param name="e">The <see cref="T:System.EventArgs"/> instance containing the event data.</param>
         void LoadingCircle_Resize(object sender, EventArgs e)
         {
             GetControlCenterPoint();
         }
 
-        /// <summary>
-        /// Handles the Tick event of the aTimer control.
-        /// </summary>
-        /// <param name="sender">The source of the event.</param>
-        /// <param name="e">The <see cref="T:System.EventArgs"/> instance containing the event data.</param>
         void aTimer_Tick(object sender, EventArgs e)
         {
             m_ProgressValue = ++m_ProgressValue % m_NumberOfSpoke;
             Invalidate();
         }
 
-        /// <summary>
-        /// Raises the <see cref="E:System.Windows.Forms.Control.Paint"></see> event.
-        /// </summary>
-        /// <param name="e">A <see cref="T:System.Windows.Forms.PaintEventArgs"></see> that contains the event data.</param>
         protected override void OnPaint(PaintEventArgs e)
         {
             if (m_NumberOfSpoke > 0)
@@ -342,13 +291,6 @@ namespace MRG.Controls.UI
             base.OnPaint(e);
         }
 
-        /// <summary>
-        /// Retrieves the size of a rectangular area into which a control can be fitted.
-        /// </summary>
-        /// <param name="proposedSize">The custom-sized area for a control.</param>
-        /// <returns>
-        /// An ordered pair of type <see cref="T:System.Drawing.Size"></see> representing the width and height of a rectangle.
-        /// </returns>
         public override Size GetPreferredSize(Size proposedSize)
         {
             proposedSize.Width =
@@ -357,13 +299,6 @@ namespace MRG.Controls.UI
             return proposedSize;
         }
 
-        // Methods ===========================================================
-        /// <summary>
-        /// Darkens a specified color.
-        /// </summary>
-        /// <param name="_objColor">Color to darken.</param>
-        /// <param name="_intPercent">The percent of darken.</param>
-        /// <returns>The new color generated.</returns>
         private static Color Darken(Color _objColor, int _intPercent)
         {
             int intRed = _objColor.R;
@@ -372,29 +307,17 @@ namespace MRG.Controls.UI
             return Color.FromArgb(_intPercent, Math.Min(intRed, byte.MaxValue), Math.Min(intGreen, byte.MaxValue), Math.Min(intBlue, byte.MaxValue));
         }
 
-        /// <summary>
-        /// Generates the colors pallet.
-        /// </summary>
         private void GenerateColorsPallet()
         {
             m_Colors = GenerateColorsPallet(m_Color, Active, m_NumberOfSpoke);
         }
 
-        /// <summary>
-        /// Generates the colors pallet.
-        /// </summary>
-        /// <param name="_objColor">Color of the lightest spoke.</param>
-        /// <param name="_blnShadeColor">if set to <c>true</c> the color will be shaded on X spoke.</param>
-        /// <returns>An array of color used to draw the circle.</returns>
         private Color[] GenerateColorsPallet(Color _objColor, bool _blnShadeColor, int _intNbSpoke)
         {
             Color[] objColors = new Color[NumberSpoke];
 
-            // Value is used to simulate a gradient feel... For each spoke, the 
-            // color will be darken by value in intIncrement.
             byte bytIncrement = (byte)(byte.MaxValue / NumberSpoke);
 
-            //Reset variable in case of multiple passes
             byte PERCENTAGE_OF_DARKEN = 0;
 
             for (int intCursor = 0; intCursor < NumberSpoke; intCursor++)
@@ -407,17 +330,13 @@ namespace MRG.Controls.UI
                     }
                     else
                     {
-                        // Increment alpha channel color
                         PERCENTAGE_OF_DARKEN += bytIncrement;
 
-                        // Ensure that we don't exceed the maximum alpha
-                        // channel value (255)
                         if (PERCENTAGE_OF_DARKEN > byte.MaxValue)
                         {
                             PERCENTAGE_OF_DARKEN = byte.MaxValue;
                         }
 
-                        // Determine the spoke forecolor
                         objColors[intCursor] = Darken(_objColor, PERCENTAGE_OF_DARKEN);
                     }
                 }
@@ -430,31 +349,16 @@ namespace MRG.Controls.UI
             return objColors;
         }
 
-        /// <summary>
-        /// Gets the control center point.
-        /// </summary>
         private void GetControlCenterPoint()
         {
             m_CenterPoint = GetControlCenterPoint(this);
         }
 
-        /// <summary>
-        /// Gets the control center point.
-        /// </summary>
-        /// <returns>PointF object</returns>
         private PointF GetControlCenterPoint(Control _objControl)
         {
             return new PointF(_objControl.Width / 2, _objControl.Height / 2 - 1);
         }
 
-        /// <summary>
-        /// Draws the line with GDI+.
-        /// </summary>
-        /// <param name="_objGraphics">The Graphics object.</param>
-        /// <param name="_objPointOne">The point one.</param>
-        /// <param name="_objPointTwo">The point two.</param>
-        /// <param name="_objColor">Color of the spoke.</param>
-        /// <param name="_intLineThickness">The thickness of spoke.</param>
         private static void DrawLine(Graphics _objGraphics, PointF _objPointOne, PointF _objPointTwo,
                               Color _objColor, int _intLineThickness)
         {
@@ -466,12 +370,6 @@ namespace MRG.Controls.UI
             }
         }
 
-        /// <summary>
-        /// Gets the coordinate.
-        /// </summary>
-        /// <param name="_objCircleCenter">The Circle center.</param>
-        /// <param name="_intRadius">The radius.</param>
-        /// <param name="_dblAngle">The angle.</param>
         private static PointF GetCoordinate(PointF _objCircleCenter, int _intRadius, double _dblAngle)
         {
             double dblAngle = Math.PI * _dblAngle / NumberOfDegreesInHalfCircle;
@@ -480,19 +378,11 @@ namespace MRG.Controls.UI
                               _objCircleCenter.Y + _intRadius * (float)Math.Sin(dblAngle));
         }
 
-        /// <summary>
-        /// Gets the spokes angles.
-        /// </summary>
         private void GetSpokesAngles()
         {
             m_Angles = GetSpokesAngles(NumberSpoke);
         }
 
-        /// <summary>
-        /// Gets the spoke angles.
-        /// </summary>
-        /// <param name="_shtNumberSpoke">The number spoke.</param>
-        /// <returns>An array of angle.</returns>
         private static double[] GetSpokesAngles(int _intNumberSpoke)
         {
             double[] Angles = new double[_intNumberSpoke];
@@ -506,9 +396,6 @@ namespace MRG.Controls.UI
             return Angles;
         }
 
-        /// <summary>
-        /// Actives the timer.
-        /// </summary>
         private void ActiveTimer()
         {
             if (m_IsTimerActive)
@@ -525,13 +412,6 @@ namespace MRG.Controls.UI
             Invalidate();
         }
 
-        /// <summary>
-        /// Sets the circle appearance.
-        /// </summary>
-        /// <param name="numberSpoke">The number spoke.</param>
-        /// <param name="spokeThickness">The spoke thickness.</param>
-        /// <param name="innerCircleRadius">The inner circle radius.</param>
-        /// <param name="outerCircleRadius">The outer circle radius.</param>
         public void SetCircleAppearance(int numberSpoke, int spokeThickness,
             int innerCircleRadius, int outerCircleRadius)
         {

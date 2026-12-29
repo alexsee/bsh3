@@ -8,9 +8,6 @@ using Brightbits.BSH.Engine.Models;
 
 namespace Brightbits.BSH.Engine;
 
-/// <summary>
-/// Resolves which backup versions a single-file delete should target.
-/// </summary>
 public enum DeleteSingleScopeMode
 {
     AllVersions,
@@ -38,9 +35,6 @@ public sealed class DeleteSingleScopeResult
     public bool HasTargetVersions => DeleteFromAllVersions || VersionIds.Count > 0;
 }
 
-/// <summary>
-/// Shared scope resolution for WinUI and WinForms single-file delete dialogs.
-/// </summary>
 public static class DeleteSingleScope
 {
     public static IReadOnlyList<DeleteContentTarget> ResolveSelection(

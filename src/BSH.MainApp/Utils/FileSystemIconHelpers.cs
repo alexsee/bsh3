@@ -11,11 +11,6 @@ using Serilog;
 
 namespace BSH.MainApp.Utils;
 
-/// <summary>
-/// Shell file icons for the backup browser.
-/// Lookup uses file attributes only, so it never creates or deletes a file.
-/// Call <see cref="GetFileIconAsync"/> on the UI thread; the shell calls run there.
-/// </summary>
 public static class FileSystemIconHelpers
 {
     private const int ShilExtraLarge = 2;
@@ -28,18 +23,11 @@ public static class FileSystemIconHelpers
     private static readonly Guid ImageListId = new("46EB5926-582E-4017-9FDF-E8998DAA0950");
     private static readonly ConcurrentDictionary<string, BitmapSource> cachedIcons = new();
 
-    /// <summary>
-    /// Icon for the extension of <paramref name="fileName"/> at <paramref name="requestedSize"/>.
-    /// Files without an extension return null. The shell calls run synchronously on the caller.
-    /// </summary>
     public static Task<BitmapSource?> GetFileIconAsync(string fileName, uint requestedSize = 16)
     {
         return GetFileIconAsync(fileName, requestedSize, CurrentDisplayDpi());
     }
 
-    /// <summary>
-    /// Icon at the specified display DPI, which can differ from the system shell lists' DPI.
-    /// </summary>
     public static Task<BitmapSource?> GetFileIconAsync(string fileName, uint requestedSize, uint displayDpi)
     {
         try
@@ -48,7 +36,6 @@ public static class FileSystemIconHelpers
         }
         catch (Exception ex)
         {
-            // Icon lookup is best-effort. A failure must not stop the browser listing.
             Log.Debug(ex, "Could not load a file icon for {FileName}", fileName);
             return Task.FromResult<BitmapSource?>(null);
         }
@@ -59,10 +46,6 @@ public static class FileSystemIconHelpers
         cachedIcons.Clear();
     }
 
-    /// <summary>
-    /// Cache key for an extension and size. The extension is lower-cased so ".TXT" and ".txt" match.
-    /// Returns null when <paramref name="fileName"/> has no extension.
-    /// </summary>
     internal static string? GetIconCacheKey(string? fileName, uint size)
     {
         var extension = ExtensionOf(fileName);
@@ -71,9 +54,6 @@ public static class FileSystemIconHelpers
             : string.Concat(extension.ToLowerInvariant(), "_", size.ToString(CultureInfo.InvariantCulture));
     }
 
-    /// <summary>
-    /// Length of a 32-bit BGRA buffer, or null when the bitmap size is not usable.
-    /// </summary>
     internal static int? BgraBufferLength(int width, int height)
     {
         if (width <= 0 || height <= 0 || width > MaxIconPixels || height > MaxIconPixels)
@@ -84,9 +64,6 @@ public static class FileSystemIconHelpers
         return (int)((long)width * height * 4);
     }
 
-    /// <summary>
-    /// Device pixels for a logical icon size. 96 DPI and unknown DPI leave the size unchanged.
-    /// </summary>
     internal static uint ToDevicePixels(uint requestedSize, uint dpi)
     {
         if (requestedSize == 0 || dpi <= 96)
@@ -127,9 +104,6 @@ public static class FileSystemIconHelpers
         return ShellIconTier.Jumbo;
     }
 
-    /// <summary>
-    /// Straight BGRA pixels become premultiplied. A fully transparent color bitmap uses the mask.
-    /// </summary>
     internal static void ApplyStraightAlpha(byte[] pixels, byte[]? maskPixels)
     {
         var hasAlpha = false;
@@ -181,7 +155,6 @@ public static class FileSystemIconHelpers
         }
 
         var systemDpi = GetDpiForSystem();
-        // The current window's scale determines the required pixels; shell lists use system DPI.
         var devicePixels = ToDevicePixels(requestedSize, displayDpi == 0 ? systemDpi : displayDpi);
         var key = GetIconCacheKey(fileName, devicePixels)!;
         if (cachedIcons.TryGetValue(key, out var cached))

@@ -31,9 +31,6 @@ public sealed class LastBackupFailedFile
     public FileErrorReason Reason { get; set; }
 }
 
-/// <summary>
-/// The outcome of the most recent backup run, persisted so it survives an application restart.
-/// </summary>
 public sealed class LastBackupResult
 {
     public const int MaxStoredFiles = 200;
@@ -46,10 +43,6 @@ public sealed class LastBackupResult
 
     public string FailureMessage { get; set; } = "";
 
-    /// <summary>
-    /// Total number of files that could not be backed up; <see cref="FailedFiles"/> holds at most
-    /// <see cref="MaxStoredFiles"/> of them.
-    /// </summary>
     public int FailedFileCount { get; set; }
 
     public List<LastBackupFailedFile> FailedFiles { get; set; } = [];

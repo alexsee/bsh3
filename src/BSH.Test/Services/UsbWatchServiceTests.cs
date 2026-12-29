@@ -6,10 +6,6 @@ using NUnit.Framework;
 
 namespace BSH.Test.Services;
 
-/// <summary>
-/// Covers the hardened <see cref="UsbWatchService"/> start/stop lifecycle.
-/// Start failures (e.g. no WMI on this machine) are swallowed by design.
-/// </summary>
 public class UsbWatchServiceTests
 {
     [Test]

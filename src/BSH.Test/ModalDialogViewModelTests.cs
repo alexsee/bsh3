@@ -330,7 +330,6 @@ public class ModalDialogViewModelTests
 
         viewModel.SetSelection(selected.Select(index => viewModel.Backups[index]));
 
-        // Without the app's resources, the texts are the resource keys.
         var lines = viewModel.ConfirmationText.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
         Assert.That(lines, Is.EqualTo(expectedKeys));
     }

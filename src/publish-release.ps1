@@ -27,13 +27,10 @@ try {
         throw "Publish directory must be a direct child of $outputRoot."
     }
 
-    # A previous build must never contribute files to a new installer.
     if (Test-Path -LiteralPath $publishDir) {
         Remove-Item -LiteralPath $publishDir -Recurse -Force
     }
 
-    # Both shells launch these helpers out of process, so project references
-    # alone do not include them. Publish the shell last to keep its config.
     foreach ($project in @("BSH.Service", "SmartPreview", $shell.Project)) {
         $publishArgs = @(
             "publish", "$project\$project.csproj",

@@ -7,9 +7,6 @@ using BSH.MainApp.Contracts.Services;
 
 namespace BSH.MainApp.Services;
 
-/// <summary>
-/// WinUI adapter for durable backup password storage.
-/// </summary>
 public sealed class WinUIStoredPasswordAdapter : IStoredPasswordAdapter
 {
     public const string SettingKey = "BackupPassword";

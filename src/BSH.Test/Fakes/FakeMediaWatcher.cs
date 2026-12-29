@@ -6,9 +6,6 @@ using Brightbits.BSH.Engine.Providers.Ports;
 
 namespace BSH.Test.Fakes;
 
-/// <summary>
-/// Counts start and stop calls and lets a test report the arrival of a drive.
-/// </summary>
 public sealed class FakeMediaWatcher : IMediaWatcher
 {
     public event EventHandler<string> DeviceAdded;

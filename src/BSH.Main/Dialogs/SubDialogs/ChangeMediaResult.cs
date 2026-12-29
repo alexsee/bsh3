@@ -3,9 +3,6 @@
 
 namespace Brightbits.BSH.Main;
 
-/// <summary>
-/// Typed selection from <see cref="frmChangeMedia"/> after a successful OK.
-/// </summary>
 public abstract record ChangeMediaSelection;
 
 public sealed record ChangeMediaLocalSelection(string BackupFolder) : ChangeMediaSelection;

@@ -13,9 +13,6 @@ using System.Reflection.PortableExecutable;
 
 namespace BSH.Test.Helpers;
 
-/// <summary>
-/// Finds methods that no code in the given assemblies calls. The compiler only reports unused private members.
-/// </summary>
 internal sealed class UnusedMethodFinder
 {
     private static readonly Dictionary<ushort, OpCode> OpCodesByValue = typeof(OpCodes).GetFields()
@@ -54,7 +51,6 @@ internal sealed class UnusedMethodFinder
 
                 if (method.RelativeVirtualAddress != 0)
                 {
-                    // A method that only calls itself is still unused.
                     called.UnionWith(ReadCalls(metadata, executable.GetMethodBody(method.RelativeVirtualAddress))
                         .Where(call => call != methodHandle)
                         .Select(call => GetName(metadata, call)));
@@ -67,7 +63,6 @@ internal sealed class UnusedMethodFinder
 
     private static bool IsCalledByTheRuntime(MetadataReader metadata, MethodDefinition method)
     {
-        // Properties can be used by a binding. Virtual methods are called through their base type or interface.
         const MethodAttributes external = MethodAttributes.Virtual | MethodAttributes.SpecialName | MethodAttributes.PinvokeImpl;
         return (method.Attributes & external) != 0
             || metadata.GetString(method.Name) is "Main"

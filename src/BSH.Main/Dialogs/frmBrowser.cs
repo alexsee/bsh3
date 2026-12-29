@@ -57,12 +57,8 @@ public partial class frmBrowser : IStatusReport
 
     private System.IO.DriveInfo drive;
 
-    // Stays null if the browser was opened while a job was already running.
     private ActionType? lastAction;
 
-    /// <summary>
-    /// Checks if the version is available on the medium and accessible directly. Then it jumps to the version.
-    /// </summary>
     public async Task ChangeVersionAsync(VersionDetails version)
     {
         CancelSearch();
@@ -91,9 +87,6 @@ public partial class frmBrowser : IStatusReport
         }
     }
 
-    /// <summary>
-    /// Checks if the file is directly readable from the storage device.
-    /// </summary>
     private bool IsFileAvailable(string fileName)
     {
         if (!isMedium || string.IsNullOrEmpty(fileName) || fileName.StartsWith('\\'))
@@ -140,7 +133,6 @@ public partial class frmBrowser : IStatusReport
             imgFileType.Image = ilBigFolder.Images[1];
         }
 
-        // loaded once for all sub folders, and only if there is one to check
         IReadOnlySet<string> changedFolders = null;
 
         foreach (var folder in folders)
@@ -175,7 +167,6 @@ public partial class frmBrowser : IStatusReport
                     {
                         changedFolders ??= await BackupLogic.QueryManager.GetChangedChildFoldersAsync(selectedVersion.Id, path);
 
-                        // compare the stored name, Text is localized
                         if (!changedFolders.Contains(newFolder.Name))
                         {
                             newFolder.ForeColor = Color.Gray;
@@ -322,8 +313,6 @@ public partial class frmBrowser : IStatusReport
         var extensionKey = System.IO.Path.GetExtension(file.FileName).ToUpper();
         var isExe = extensionKey.Equals(".EXE", StringComparison.OrdinalIgnoreCase);
 
-        // Ordinary files share one icon and type name per extension. Looking up the
-        // shell for every listed file dominates folder open time when the medium is online.
         if (!isExe && !string.IsNullOrEmpty(extensionKey) && ilBigIcons.Images.ContainsKey(extensionKey))
         {
             listViewItem.ImageKey = extensionKey;
@@ -878,7 +867,6 @@ public partial class frmBrowser : IStatusReport
 
     private async void cmdRestore_MouseClick(object sender, MouseEventArgs e)
     {
-        // without an open folder, the path below would select the whole backup
         if (lvFiles.SelectedItems.Count == 0 && string.IsNullOrEmpty(selectedFolder))
         {
             return;
@@ -1453,7 +1441,6 @@ public partial class frmBrowser : IStatusReport
             return false;
         }
 
-        // Disable automatic browser refresh during deletion.
         Enabled = false;
         StatusController.Current.RemoveObserver(this);
         try
@@ -1553,7 +1540,6 @@ public partial class frmBrowser : IStatusReport
 
     private void cmnuListRight_Opening(object sender, System.ComponentModel.CancelEventArgs e)
     {
-        // Without a selection, Restore uses the folder that was open before the search.
         WiederherstellenToolStripMenuItem1.Enabled = !bSearch || lvFiles.SelectedItems.Count > 0;
 
         DateiOrdnerAusSicherungenLöschenToolStripMenuItem.Enabled = lvFiles.SelectedItems.Count == 1;
@@ -1598,7 +1584,6 @@ public partial class frmBrowser : IStatusReport
         lastAction = action;
     }
 
-    // A restore changes no backup data, and a reload would switch from the selected backup to the newest one.
     internal static bool ShouldReloadAfterReport(JobState jobState, ActionType? lastAction) =>
         (jobState is JobState.FINISHED or JobState.CANCELED) && lastAction != ActionType.Restore;
 
@@ -1627,21 +1612,17 @@ public partial class frmBrowser : IStatusReport
 
     public void ReportStatus(string title, string text)
     {
-        // not used
     }
 
     public void ReportProgress(int total, int current)
     {
-        // not used
     }
 
     public void ReportFileProgress(string file)
     {
-        // not used
     }
 
     public void ReportSystemStatus(SystemStatus systemStatus)
     {
-        // not used
     }
 }

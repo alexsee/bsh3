@@ -47,7 +47,6 @@ public class VSSService : IVSSRemoteObject
         WindowsIdentity? caller = null;
         try
         {
-            // Capture the connection's token before VSS runs, then use it only for file access.
             connection.Pipe.RunAsClient(() => caller = WindowsIdentity.GetCurrent(ifImpersonating: true));
             if (caller?.ImpersonationLevel is not (TokenImpersonationLevel.Impersonation or TokenImpersonationLevel.Delegation))
             {

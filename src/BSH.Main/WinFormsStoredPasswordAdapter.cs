@@ -8,9 +8,6 @@ using System.Threading.Tasks;
 
 namespace Brightbits.BSH.Main;
 
-/// <summary>
-/// WinForms adapter for durable backup password storage.
-/// </summary>
 public sealed class WinFormsStoredPasswordAdapter : IStoredPasswordAdapter
 {
     public Task<string> GetPasswordAsync()

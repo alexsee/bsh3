@@ -20,7 +20,6 @@ public partial class InsufficientDiskSpaceViewModel
             ? "InsufficientSpace_BackupLocation_Advice".GetLocalizedOrKey()
             : "InsufficientSpace_Computer_Advice".GetLocalizedOrKey();
 
-        // Deleted backups can have freed enough space in the meantime. The numbers would then contradict the text.
         HasSizes = IsBackupLocationFull && shortage.FreeBytes > 0 && shortage.RequiredBytes > shortage.FreeBytes;
         if (HasSizes)
         {
@@ -32,14 +31,8 @@ public partial class InsufficientDiskSpaceViewModel
         }
     }
 
-    /// <summary>
-    /// Gets the user's answer: true to manage the backups, false to only close the window.
-    /// </summary>
     public TaskCompletionSource<bool> TaskCompletionSource { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    /// <summary>
-    /// Gets a value indicating whether deleting backups helps.
-    /// </summary>
     public bool IsBackupLocationFull { get; }
 
     public string Reason { get; }

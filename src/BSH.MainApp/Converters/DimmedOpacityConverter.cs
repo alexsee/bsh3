@@ -5,9 +5,6 @@ using Microsoft.UI.Xaml.Data;
 
 namespace BSH.MainApp.Converters;
 
-/// <summary>
-/// Converts an item's dimmed state to the opacity of its content.
-/// </summary>
 public sealed class DimmedOpacityConverter : IValueConverter
 {
     private const double DimmedOpacity = 0.45;

@@ -136,8 +136,6 @@ public class DatabaseSchemaUpgradeTests
     {
         await using var fixture = await SchemaUpgradeFixture.CreateAsync("11");
 
-        // Backup 2 got a new date, so row 3 holds the name of its folder. Backup 5 has an own file and one from
-        // the folder of an unfinished backup in row 6. Backup 7 is unfinished.
         await fixture.DbFactory.ExecuteNonQueryAsync(
             "INSERT INTO versiontable (versionID, versionDate, versionTitle, versionDescription, versionType, versionStatus, versionStable, versionSources, versionValidSince) VALUES " +
             "(2, '09-01-2021 00-00-00', '', '', 1, 0, 0, '', '02-01-2021 00-00-00'), (3, '02-01-2021 00-00-00', '', '', 1, -2, 0, '', NULL), " +

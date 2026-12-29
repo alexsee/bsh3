@@ -40,10 +40,6 @@ public static class BackupDatabaseImport
         }
     }
 
-    /// <summary>
-    /// Moves the sources of an imported backup to their folders on this computer. This updates the
-    /// saved versions, the configured sources and the exclusions that contain a full path.
-    /// </summary>
     public static async Task RemapSourcesAsync(
         IDbClientFactory dbClientFactory,
         IConfigurationManager configurationManager,
@@ -125,9 +121,6 @@ public static class BackupDatabaseImport
         dbClient.CommitTransaction();
     }
 
-    /// <summary>
-    /// Clears the history inside the caller's transaction.
-    /// </summary>
     internal static async Task ClearBackupHistoryAsync(DbClient dbClient)
     {
         await dbClient.ExecuteNonQueryAsync("DELETE FROM versiontable");

@@ -14,10 +14,6 @@ using Windows.UI.Popups;
 
 namespace BSH.Test.Fakes;
 
-/// <summary>
-/// Virtual default for <see cref="IPresentationService"/>. Subclasses override members a test observes
-/// or that returned a different value.
-/// </summary>
 public class FakePresentationService : IPresentationService
 {
     public virtual Task<TaskCompleteAction> CloseStatusWindowAsync() => Task.FromResult(TaskCompleteAction.NoAction);

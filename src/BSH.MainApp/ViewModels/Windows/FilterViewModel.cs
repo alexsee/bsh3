@@ -248,7 +248,6 @@ public partial class FilterViewModel : ObservableObject
         }
 
         RegexPatterns.Clear();
-        // Entries can be parts of one pattern, such as "(a|b)|(c|b)", so duplicates must stay.
         foreach (var entry in SplitExclusions(configurationManager.ExcludeMask))
         {
             RegexPatterns.Add(entry);
@@ -273,7 +272,6 @@ public partial class FilterViewModel : ObservableObject
         configurationManager.ExcludeFolder = string.Join("|", ExcludeFolders.Select(x => x.Trim()).Where(x => !string.IsNullOrEmpty(x)));
         configurationManager.ExcludeFile = string.Join("|", ExcludeFiles.Select(x => x.Trim()).Where(x => !string.IsNullOrEmpty(x)));
         configurationManager.ExcludeFileTypes = string.Join("|", ExcludeFileTypes.Select(x => x.Trim().TrimStart('*').TrimStart('.')).Where(x => !string.IsNullOrEmpty(x)));
-        // Splitting drops empty alternatives and outer spaces, so keep an unchanged mask as it is.
         if (!SplitExclusions(configurationManager.ExcludeMask).SequenceEqual(RegexPatterns))
         {
             configurationManager.ExcludeMask = string.Join("|", RegexPatterns.Select(x => x.Trim()).Where(x => !string.IsNullOrEmpty(x)));
@@ -327,10 +325,6 @@ public partial class FilterViewModel : ObservableObject
         ExcludeFolders.Add(rule);
     }
 
-    /// <summary>
-    /// Stores the absolute path. File rules match the end of the full path, so it excludes
-    /// exactly this file, while the source-relative format can match files in other folders.
-    /// </summary>
     internal void AddFile(string? file)
     {
         var trimmed = file?.Trim();

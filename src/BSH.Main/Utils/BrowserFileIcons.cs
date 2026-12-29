@@ -9,10 +9,6 @@ using static Brightbits.BSH.Engine.Win32Stuff;
 
 namespace BSH.Main.Utils;
 
-/// <summary>
-/// Shell type names for the WinForms backup browser.
-/// Lookup uses file attributes only, so ordinary files share one query per extension.
-/// </summary>
 internal static class BrowserFileIcons
 {
     private static readonly Dictionary<string, string> TypeNames = new(StringComparer.OrdinalIgnoreCase);
@@ -28,10 +24,6 @@ internal static class BrowserFileIcons
         TypeNameLookupCount = 0;
     }
 
-    /// <summary>
-    /// Returns the shell type name for <paramref name="fileName"/>, caching by extension.
-    /// Files without an extension share the shell's generic file type name.
-    /// </summary>
     public static string GetTypeName(string fileName)
     {
         var extension = Path.GetExtension(fileName) ?? string.Empty;

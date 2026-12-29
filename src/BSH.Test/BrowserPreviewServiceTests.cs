@@ -88,7 +88,6 @@ public class BrowserPreviewServiceTests
         await service.PreviewFileAsync("2", "report.txt", @"\source\docs\");
 
         Assert.That(presentation.MessageBoxes, Has.Count.EqualTo(1));
-        // Without packaged PRI resources the lookup fails, so the dialog shows the resource keys.
         Assert.That(presentation.MessageBoxes[0].Title, Is.Not.Null.And.Not.Empty);
         Assert.That(presentation.MessageBoxes[0].Content, Is.Not.Null.And.Not.Empty);
     }

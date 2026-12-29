@@ -133,7 +133,6 @@ public class SystemFolderExclusionTests
         }
         catch
         {
-            // best-effort cleanup
         }
     }
 }

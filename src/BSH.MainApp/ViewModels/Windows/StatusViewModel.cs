@@ -67,7 +67,6 @@ public partial class StatusViewModel : ObservableObject, IStatusReport
     {
         this.dispatcherQueue = dispatcherQueue;
         this.cancelJob = cancelJob ?? (() => App.GetService<IJobService>().Cancel());
-        // Drawing, input, and closing the window go before progress.
         progressUpdater = new(
             action => UpdateOnUiThread(action, DispatcherQueuePriority.Low),
             progress => ShowProgress(progress.Total, progress.Current));
@@ -125,9 +124,6 @@ public partial class StatusViewModel : ObservableObject, IStatusReport
         });
     }
 
-    /// <summary>
-    /// The job may still finish a file or undo its changes, so the window stays open until it ends.
-    /// </summary>
     [RelayCommand(CanExecute = nameof(CanCancel))]
     private void Cancel()
     {

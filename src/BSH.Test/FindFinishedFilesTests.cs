@@ -13,9 +13,6 @@ using NUnit.Framework;
 
 namespace BSH.Test;
 
-/// <summary>
-/// Covers the lookup of all files before a backup copies them.
-/// </summary>
 public class FindFinishedFilesTests
 {
     private const string FolderPath = @"\docs\";
@@ -68,7 +65,6 @@ public class FindFinishedFilesTests
 
         if (inTransaction)
         {
-            // Only this transaction can see the file.
             dbClient.BeginTransaction();
             await AddFileAsync("new.txt", Modified);
             files.Add(("new.txt", FolderPath, 5, Modified));
@@ -105,7 +101,6 @@ public class FindFinishedFilesTests
             await AddFileAsync(name, Modified);
         }
 
-        // The view fails only for the second file, after the commands already ran for the first one.
         await dbClient.ExecuteNonQueryAsync("ALTER TABLE fileversiontable RENAME TO storedversions");
         await dbClient.ExecuteNonQueryAsync(
             "CREATE VIEW fileversiontable AS SELECT fileversionID, fileID, fileStatus, fileFolder, fileDateModified, " +

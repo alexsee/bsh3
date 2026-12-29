@@ -279,7 +279,6 @@ public class PresentationService : IPresentationService
 
     internal static string GetExceptionMessage(FileExceptionEntry entry)
     {
-        // Engine texts always use the German culture set in App, so take this one from the app's resources.
         if (entry.Exception is DatabaseFileNotUpdatedException)
         {
             return "Status_DatabaseNotUpdated_Text".GetLocalizedOrKey();
@@ -301,7 +300,6 @@ public class PresentationService : IPresentationService
         }
         catch (Exception ex)
         {
-            // Opening support/log targets is best-effort, matching legacy behavior.
             Log.Warning(ex, "PresentationService.OpenShellTarget ignored an exception.");
         }
     }

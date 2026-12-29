@@ -14,9 +14,6 @@ using Brightbits.BSH.Engine.Storage;
 
 namespace BSH.Test.Helpers;
 
-/// <summary>
-/// Owns a unique temporary SQLite database and wired engine collaborators for job tests.
-/// </summary>
 public sealed class EngineJobTestContext : IAsyncDisposable
 {
     public string RootDir { get; }

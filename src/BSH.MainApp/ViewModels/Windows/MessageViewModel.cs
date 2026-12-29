@@ -9,9 +9,6 @@ using Windows.UI.Popups;
 
 namespace BSH.MainApp.ViewModels.Windows;
 
-/// <summary>
-/// A message with up to three buttons. An unexpected error also has the error text and technical details.
-/// </summary>
 public partial class MessageViewModel : ObservableObject
 {
     private readonly IUICommand defaultChoice;
@@ -82,10 +79,6 @@ public partial class MessageViewModel : ObservableObject
     public string DetailsToggleText =>
         (AreDetailsVisible ? "Unhandled_HideDetails" : "Unhandled_ShowDetails").GetLocalizedOrKey();
 
-    /// <summary>
-    /// If the app can continue, only the exit button returns <see cref="ContentDialogResult.Secondary"/>, so closing
-    /// the window does not end the app.
-    /// </summary>
     public static MessageViewModel ForUnexpectedError(UnexpectedErrorReport report)
     {
         var exit = new UICommand("Unhandled_Exit".GetLocalizedOrKey());
@@ -101,9 +94,6 @@ public partial class MessageViewModel : ObservableObject
         };
     }
 
-    /// <summary>
-    /// Runs the handler of the chosen command. Closing the window counts as the cancel command.
-    /// </summary>
     public void InvokeCommand(ContentDialogResult result)
     {
         var command = result switch

@@ -10,11 +10,6 @@ using NUnit.Framework;
 
 namespace BSH.Test;
 
-/// <summary>
-/// Contract for release installers: the original WinForms setup stays as its
-/// own artifact, the WinUI beta setup launches BSH.MainApp, and both shells
-/// remain publishable with the VSS helper.
-/// </summary>
 public class InstallerEntryPointTests
 {
     private const string QuotedServiceBinPath = "binpath= \"\"\\\"\"{app}\\BSH.Service.exe\\\"\"\"\" start=auto";

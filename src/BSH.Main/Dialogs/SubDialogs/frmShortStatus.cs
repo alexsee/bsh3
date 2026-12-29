@@ -20,12 +20,10 @@ public partial class frmShortStatus : IJobReport
 
     public void ReportAction(ActionType action, bool silent)
     {
-        // not used
     }
 
     public void ReportState(JobState jobState)
     {
-        // not used
     }
 
     public void ReportStatus(string title, string text)
@@ -82,7 +80,6 @@ public partial class frmShortStatus : IJobReport
 
     public void ReportExceptions(Collection<FileExceptionEntry> files, bool silent)
     {
-        // not used
     }
 
     public async Task<RequestOverwriteResult> RequestOverwrite(FileTableRow localFile, FileTableRow remoteFile)
@@ -92,6 +89,5 @@ public partial class frmShortStatus : IJobReport
 
     public async Task RequestShowErrorInsufficientDiskSpaceAsync()
     {
-        // not used
     }
 }

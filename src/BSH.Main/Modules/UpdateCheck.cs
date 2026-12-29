@@ -9,15 +9,11 @@ using Serilog;
 
 namespace Brightbits.BSH.Main;
 
-/// <summary>
-/// Looks for updates, either because the user asked for it or once at start.
-/// </summary>
 internal sealed class UpdateCheck(Action<string> start, Action<UpdateInfoEventArgs> showUpdate, Action showNoUpdate)
 {
     private const string FeedUrl = "https://updates.brightbits.de/backup_service_home/v3/auto_updater.xml";
     private const string BetaFeedUrl = "https://updates.brightbits.de/backup_service_home/v3/auto_updater_beta.xml";
 
-    // The user can ask while the check at start still runs. That check then answers the user.
     private bool requestedByUser;
 
     public static UpdateCheck Current { get; } = new(

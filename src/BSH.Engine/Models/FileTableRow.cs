@@ -40,10 +40,6 @@ public class FileTableRow
         get; set;
     }
 
-    /// <summary>
-    /// True when the given backup stored this file version as new or modified, rather than
-    /// linking a copy stored by an earlier backup.
-    /// </summary>
     public bool IsStoredBy(string versionId) => FilePackage == versionId;
 
     public string FileType
@@ -61,9 +57,6 @@ public class FileTableRow
         get; set;
     }
 
-    /// <summary>
-    /// When the file was stored. This date names its folder on the medium. The backup can have a later date.
-    /// </summary>
     public DateTime FileVersionDate
     {
         get; set;

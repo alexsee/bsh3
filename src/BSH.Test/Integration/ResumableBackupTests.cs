@@ -19,9 +19,6 @@ using NUnit.Framework;
 
 namespace BSH.Test.Integration;
 
-/// <summary>
-/// Covers backups that stop before they finish, and the backup that follows.
-/// </summary>
 [Category("Integration")]
 [Category("Smoke")]
 public class ResumableBackupTests
@@ -59,7 +56,6 @@ public class ResumableBackupTests
         Assert.That(await context.QueryManager.GetLastBackupAsync(), Is.Null, "An unfinished backup must stay hidden.");
         var crashedDir = Directory.GetDirectories(backupDir).Single();
 
-        // One of the files copied before the crash is no longer needed.
         var copied = CopiedFiles();
         Assert.That(copied, Has.Length.EqualTo(2));
         File.Delete(Path.Combine(sourceDir, copied[0]));
@@ -255,9 +251,6 @@ public class ResumableBackupTests
         });
     }
 
-    /// <summary>
-    /// Puts back the database and backup folder as they were while the third file was copied.
-    /// </summary>
     private async Task CrashDuringThirdFileAsync()
     {
         var savedDatabase = Path.Combine(context.RootDir, "crash.db");
@@ -376,7 +369,6 @@ public class ResumableBackupTests
     {
         public bool IsFull { get; set; }
 
-        // 0 means that the free space is unknown.
         long IStorageProvider.GetFreeSpace() => IsFull ? 1 : 0;
 
         bool IStorageProvider.DeleteDirectory(string remoteDirectory)

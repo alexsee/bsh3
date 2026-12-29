@@ -37,9 +37,6 @@ using Serilog;
 
 namespace BSH.MainApp;
 
-/// <summary>
-/// Starts the app and shows unexpected errors. Unit tests cannot start a second WinUI application.
-/// </summary>
 [ExcludeFromCodeCoverage]
 public partial class App : Application
 {
@@ -74,8 +71,6 @@ public partial class App : Application
 
     public App()
     {
-        // Show dates and numbers in the language of the texts. The UI culture is not set, so texts from the
-        // engine are English on an English Windows. German is their default for all other languages.
         System.Globalization.CultureInfo.DefaultThreadCurrentCulture = DisplayCulture.Resolve(
             "AppLanguage".GetLocalizedOr("en-US"), System.Globalization.CultureInfo.CurrentCulture);
 
@@ -106,7 +101,6 @@ public partial class App : Application
 
     private void App_UnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)
     {
-        // Keep the process alive so we can log and surface the error instead of exiting silently.
         e.Handled = true;
         _ = unhandledExceptionHandler.HandleAsync(e.Exception, e.Message);
     }
@@ -137,7 +131,6 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            // Best-effort shutdown before forced exit.
             Log.Warning(ex, "App.ExitAfterUnhandledException ignored an exception.");
         }
 
@@ -174,9 +167,6 @@ public partial class App : Application
         App.GetService<IActivationService>().ActivateForLaunch(args, showWindow: !autoStart || foregroundRequested);
     }
 
-    /// <summary>
-    /// Starts everything the app cannot run without, up to the tray icon. Returns false if the app has to exit.
-    /// </summary>
     private async Task<bool> StartAsync()
     {
         var uiQueue = DispatcherQueue.GetForCurrentThread();
@@ -208,7 +198,6 @@ public partial class App : Application
             return false;
         }
 
-        // Create the hidden window on the UI thread before background services use its dispatcher.
         _ = MainWindow;
 
         App.GetService<IStatusService>().Initialize();
@@ -230,7 +219,6 @@ public partial class App : Application
 
         try
         {
-            // Windows may start a second process for a click on the notification. That process only signals this one.
             var statusService = App.GetService<IStatusService>();
             if (statusService.HasUnseenErrors)
             {
@@ -256,7 +244,6 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            // Best-effort shutdown before updater exit.
             Log.Warning(ex, "App.OnAutoUpdaterApplicationExit ignored an exception.");
         }
 
@@ -293,7 +280,6 @@ public partial class App : Application
         statusService.UnseenErrorsChanged += (_, _) => uiQueue.TryEnqueue(UpdateTrayIcon);
         if (statusService.HasUnseenErrors)
         {
-            // A backup can fail before the icon exists.
             UpdateTrayIcon();
         }
     }
@@ -360,7 +346,6 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            // Best-effort flush so the dated event log is complete on exit.
             Log.Warning(ex, "App.ExitApplication ignored an exception.");
         }
 
@@ -380,7 +365,6 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            // Releasing the instance mutexes must not block process exit.
             Log.Warning(ex, "App.ExitApplication ignored an exception.");
         }
 
@@ -396,14 +380,12 @@ public partial class App : Application
         UseContentRoot(AppContext.BaseDirectory).
         ConfigureServices((context, services) =>
         {
-            // Services
             services.AddSingleton<IAppNotificationService, AppNotificationService>();
             services.AddSingleton<IActivationService, ActivationService>();
             services.AddSingleton<IPageService, PageService>();
             services.AddSingleton<INavigationService, NavigationService>();
             services.AddSingleton<ILocalSettingsService, LocalSettingsService>();
 
-            // Core Services
             services.AddSingleton<FileService>();
             services.AddSingleton<IStatusService, StatusService>();
             services.AddSingleton<IBrowserFavoritesService, BrowserFavoritesService>();
@@ -427,7 +409,6 @@ public partial class App : Application
             services.AddSingleton<ISetupService, SetupService>();
             services.AddSingleton<SetupRouting>();
 
-            // Engine Services
             services.AddSingleton<IConfigurationManager, ConfigurationManager>();
             services.AddSingleton<IQueryManager, QueryManager>();
 
@@ -449,7 +430,6 @@ public partial class App : Application
 
             services.AddSingleton<DispatcherQueue>((x) => DispatcherQueue.GetForCurrentThread());
 
-            // ViewModels
             services.AddTransient<BrowserViewModel>();
             services.AddTransient<MainViewModel>();
             services.AddTransient<SettingsViewModel>();
@@ -461,7 +441,6 @@ public partial class App : Application
             services.AddTransient<ScheduleEditorViewModel>();
             services.AddTransient<SwitchStorageViewModel>();
 
-            // Configuration
             services.Configure<LocalSettingsOptions>(context.Configuration.GetSection(nameof(LocalSettingsOptions)));
         }).
         Build();

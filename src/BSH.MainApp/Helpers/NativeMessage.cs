@@ -18,9 +18,6 @@ internal static class NativeMessage
         _ = MessageBox(IntPtr.Zero, text, caption, 0x00000030);
     }
 
-    /// <summary>
-    /// Shows an error above all other windows. It works on any thread and without the WinUI message loop.
-    /// </summary>
     public static void ShowFatalError(string caption, string text)
     {
         _ = MessageBox(IntPtr.Zero, text, caption, MbIconError | MbSetForeground | MbTopMost);

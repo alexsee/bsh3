@@ -7,9 +7,5 @@ public interface IStartupLaunchAdapter
 {
     bool IsEnabled();
 
-    /// <summary>
-    /// Enables or disables launch at Windows sign-in.
-    /// Returns false when the change could not be applied (for example access denied).
-    /// </summary>
     bool TrySetEnabled(bool enabled);
 }

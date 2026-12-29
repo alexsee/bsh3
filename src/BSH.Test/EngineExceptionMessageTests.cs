@@ -12,10 +12,6 @@ using NUnit.Framework;
 
 namespace BSH.Test;
 
-/// <summary>
-/// Both apps show the messages of engine exceptions, so every constructor must set a text from the engine's
-/// Resources. Users saw "Exception of type '...' was thrown" (#838) and German texts on an English Windows.
-/// </summary>
 public class EngineExceptionMessageTests
 {
     private static IEnumerable<TestCaseData> Constructors() =>

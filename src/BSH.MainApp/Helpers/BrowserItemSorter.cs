@@ -8,17 +8,11 @@ namespace BSH.MainApp.Helpers;
 
 public static class BrowserItemSorter
 {
-    /// <summary>
-    /// Sorts a browser listing. Folders always come first. They show neither a date nor a size, so
-    /// those columns leave them in name order. Equal files are ordered by name and then by folder,
-    /// so the same listing always has the same order.
-    /// </summary>
     public static IReadOnlyList<FileOrFolderItem> Sort(
         IEnumerable<FileOrFolderItem> items,
         BrowserSortColumn column,
         bool descending)
     {
-        // Numeric ordering puts "Photo 2" before "Photo 10", like Windows Explorer.
         var names = StringComparer.Create(
             CultureInfo.CurrentCulture,
             CompareOptions.IgnoreCase | CompareOptions.NumericOrdering);
@@ -36,9 +30,6 @@ public static class BrowserItemSorter
             .ToList();
     }
 
-    /// <summary>
-    /// Finds the runs of neighboring items in the listing that are in <paramref name="wanted"/>.
-    /// </summary>
     public static IEnumerable<(int Start, int Length)> FindRanges(
         IReadOnlyList<FileOrFolderItem> items,
         IEnumerable<FileOrFolderItem> wanted)

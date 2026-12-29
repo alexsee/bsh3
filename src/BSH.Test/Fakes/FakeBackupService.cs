@@ -12,10 +12,6 @@ using Brightbits.BSH.Engine.Models;
 
 namespace BSH.Test.Fakes;
 
-/// <summary>
-/// Virtual default for <see cref="IBackupService"/>. Subclasses override members a test observes
-/// or that returned a different value.
-/// </summary>
 public class FakeBackupService : IBackupService
 {
     public virtual Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true, bool useRecentResult = true) => Task.FromResult(true);

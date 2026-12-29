@@ -326,7 +326,6 @@ public sealed class FtpStorage : Storage, IStorageProvider
     /// </summary>
     private FtpStatus UploadToBackup(string localFile, string remoteFilePath)
     {
-        // Only a successful upload makes the directory known (again).
         var directory = remoteFilePath.GetFtpDirectoryName();
         var isKnown = knownDirectories.Remove(directory);
 
@@ -418,7 +417,6 @@ public sealed class FtpStorage : Storage, IStorageProvider
             ftpClient.Rename(previousRemoteFilePath, remoteFilePath);
         }
 
-        // Upload next to the existing database, so an interrupted transfer leaves it intact.
         var result = ftpClient.UploadFile(databaseFile, temporaryRemoteFilePath, FtpRemoteExists.Overwrite);
         if (result != FtpStatus.Success)
         {
@@ -439,7 +437,6 @@ public sealed class FtpStorage : Storage, IStorageProvider
 
     private void ReplaceRemoteFileInSteps(string newFilePath, string remoteFilePath, string previousFilePath)
     {
-        // Without the current file, the previous one is the only complete copy.
         if (ftpClient.FileExists(remoteFilePath))
         {
             TryDeleteRemoteFile(previousFilePath);
@@ -561,7 +558,6 @@ public sealed class FtpStorage : Storage, IStorageProvider
         }
         catch (FtpCommandException ex) when (!FileExists(remoteFile))
         {
-            // An interrupted deletion can be repeated, like on a local medium.
             _logger.Warning(ex, "File {RemoteFile} was already deleted from the FTP server.", remoteFilePath);
         }
     }
@@ -589,7 +585,6 @@ public sealed class FtpStorage : Storage, IStorageProvider
 
     public bool DeleteDirectory(string remoteDirectory)
     {
-        // An empty name would delete the whole backup folder.
         ArgumentException.ThrowIfNullOrWhiteSpace(remoteDirectory);
         knownDirectories.Clear();
 
@@ -659,9 +654,6 @@ public sealed class FtpStorage : Storage, IStorageProvider
         }
     }
 
-    /// <summary>
-    /// Returns the size of an existing file. Downloads the file if the server does not report sizes.
-    /// </summary>
     private long MeasureFile(string remoteFile)
     {
         if (GetFileSize(remoteFile) is { } size)

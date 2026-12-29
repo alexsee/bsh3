@@ -164,7 +164,6 @@ public class ConfigurationManagerTests
     [Test]
     public async Task InitializeUsesTheFirstRowOfADuplicateProperty()
     {
-        // The current schema has a primary key, so duplicates need a table without one.
         await dbClientFactory.ExecuteNonQueryAsync("""
             DROP TABLE configuration;
             CREATE TABLE configuration (confProperty NVARCHAR(20), confValue NVARCHAR(255));
@@ -246,7 +245,6 @@ public class ConfigurationManagerTests
         configurationManager.InfoBackupDone = "1";
         configurationManager.ShowWaitOnMediaAutoBackups = "1";
 
-        // null assignments must not throw and persist as empty strings
         configurationManager.RemindSpace = null!;
         configurationManager.DbStatus = null!;
         configurationManager.DeativateAutoBackupsWhenAkku = null!;

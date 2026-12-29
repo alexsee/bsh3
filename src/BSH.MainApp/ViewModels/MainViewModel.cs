@@ -68,9 +68,6 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
     [ObservableProperty]
     public partial bool HasLastBackup { get; set; }
 
-    /// <summary>
-    /// True only when the loaded history is empty, so it is not the inverse of <see cref="HasLastBackup"/>.
-    /// </summary>
     [ObservableProperty]
     public partial bool HasNoBackupYet { get; set; }
 
@@ -162,8 +159,6 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
 
     public string CancelBackupText => (IsCanceling ? "Status_Canceling" : "Status_Cancel").GetLocalizedOrKey();
 
-    // Hand-written so SyncSystemEnabledFromConfiguration can update the toggle
-    // through the backing field without starting or stopping the system.
     private bool isSystemEnabled;
 
     public bool IsSystemEnabled
@@ -209,11 +204,9 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
         this.orchestrationService = orchestrationService;
         this.backupService = backupService;
         this.navigationService = navigationService;
-        // The observer below can report progress immediately.
         progressUpdater = new(TryEnqueueProgress, progress => ShowProgress(progress.Total, progress.Current));
         fileProgressUpdater = new(TryEnqueueProgress, ShowFileProgress);
         this.statusService.AddObserver(this, true);
-        // Apply immediately so the overview has status text before the first dispatcher tick.
         ApplySystemStatus(this.statusService.SystemStatus);
     }
 
@@ -246,7 +239,6 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
             Logger.Warning(ex, "Could not load the overview data.");
             if (generation == refreshGeneration)
             {
-                // Earlier details may describe backups that no longer exist.
                 HasLastBackup = false;
                 HasChangeStatistics = false;
                 TotalsText = null;
@@ -268,7 +260,6 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
         var result = LastBackupResult.FromJson(configurationManager.LastBackupResult);
         if (result != null && version != null && result.CompletedAt < version.CreationDate)
         {
-            // A newer version was written by something that did not record a result.
             result = null;
         }
 
@@ -686,7 +677,6 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
             }
             if (jobState == JobState.RUNNING)
             {
-                // The job session checks the media before it starts.
                 isBackupLocationAvailable = true;
                 ApplyLocation();
                 CurrentFileText = null;
@@ -712,7 +702,6 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
             {
                 isBackupLocationAvailable = null;
                 ApplyLocation();
-                // The job may have added or removed backups.
                 SetHistoryUnknown(OverviewHistoryState.Loading);
                 await RefreshAsync();
                 return;
@@ -770,7 +759,6 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
         });
     }
 
-    // Drawing, input, and the end of the job go before progress.
     private bool TryEnqueueProgress(Action action)
     {
         return EnqueueUi(
@@ -841,7 +829,6 @@ public partial class MainViewModel : ObservableObject, INavigationAware, IStatus
         {
             CanToggleSystem = statusService.JobState != JobState.RUNNING;
         }
-        // Refresh the UI without issuing a start or stop request.
         SetProperty(ref isSystemEnabled, configurationManager.DbStatus == "0", nameof(IsSystemEnabled));
     }
 }

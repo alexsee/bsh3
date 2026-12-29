@@ -1,8 +1,5 @@
 namespace SimplePsd
 {
-    /// <summary>
-    /// ResolutionInfo class
-    /// </summary>
     public class ResolutionInfo
     {
         public short HRes

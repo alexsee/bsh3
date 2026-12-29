@@ -12,10 +12,6 @@ using BSH.Main.Properties;
 
 namespace Brightbits.BSH.Main;
 
-/// <summary>
-/// Dialog that lets the user choose whether to delete a file/folder from all backups
-/// or only from a selected range (last N, last X days, or explicit versions).
-/// </summary>
 [ExcludeFromCodeCoverage]
 public partial class frmDeleteSingleScope
 {
@@ -35,9 +31,6 @@ public partial class frmDeleteSingleScope
         PopulateVersions();
     }
 
-    /// <summary>
-    /// Returns a scope result. <see cref="DeleteSingleScopeResult.DeleteFromAllVersions"/> means all history.
-    /// </summary>
     public DeleteSingleScopeResult ResolveScope()
     {
         return DeleteSingleScope.Resolve(

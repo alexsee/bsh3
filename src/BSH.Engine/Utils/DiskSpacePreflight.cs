@@ -6,16 +6,8 @@ using System.Collections.Generic;
 
 namespace Brightbits.BSH.Engine.Utils;
 
-/// <summary>
-/// Rough disk-space estimate and gate before a backup starts copying files.
-/// Exact size is hard (compression); this only aborts when free space is known
-/// and clearly below the estimated need.
-/// </summary>
 public static class DiskSpacePreflight
 {
-    /// <summary>
-    /// Small overhead for database updates, directory entries, and rounding.
-    /// </summary>
     public const long DefaultSlackBytes = 16L * 1024 * 1024;
 
     public static long EstimateRequiredBytes(IEnumerable<double> fileSizes, long slackBytes = DefaultSlackBytes)
@@ -34,10 +26,6 @@ public static class DiskSpacePreflight
         return total;
     }
 
-    /// <summary>
-    /// True only when free space is known (positive) and below the estimate.
-    /// Zero or negative free space means unknown (FTP/error) — soft skip.
-    /// </summary>
     public static bool IsClearlyInsufficient(long freeSpaceBytes, long estimatedRequiredBytes)
         => freeSpaceBytes > 0 && estimatedRequiredBytes > freeSpaceBytes;
 }

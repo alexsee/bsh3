@@ -12,7 +12,6 @@ namespace BSH.Test;
 
 public class UnusedSettingAnalyzerTests
 {
-    // #940: the check mark for the update search was saved, but no code searched for updates.
     [TestCase("Checked = settings.AutoSearch; settings.AutoSearch = Checked;", 1)]
     [TestCase("settings.AutoSearch = true;", 1)]
     [TestCase("Checked = settings.AutoSearch; settings.AutoSearch = Checked; if (settings.AutoSearch) { Search(); }", 0)]

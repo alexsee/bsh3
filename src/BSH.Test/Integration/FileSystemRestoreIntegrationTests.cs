@@ -97,7 +97,6 @@ public class FileSystemRestoreIntegrationTests
         }
         catch
         {
-            // Best-effort cleanup on Windows file locks.
         }
     }
 

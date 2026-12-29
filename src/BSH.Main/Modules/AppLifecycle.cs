@@ -7,9 +7,6 @@ using Serilog;
 
 namespace Brightbits.BSH.Main;
 
-/// <summary>
-/// Shared application shutdown helpers for the WinForms host.
-/// </summary>
 internal static class AppLifecycle
 {
     public static void Exit(bool closeWindows = true)

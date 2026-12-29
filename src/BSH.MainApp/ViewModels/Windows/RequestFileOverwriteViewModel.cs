@@ -32,9 +32,6 @@ public partial class RequestFileOverwriteViewModel : ObservableObject
     [ObservableProperty]
     public partial bool ApplyToAll { get; set; } = false;
 
-    /// <summary>
-    /// Shows the file on disk (<paramref name="localFile"/>) next to its backup (<paramref name="remoteFile"/>).
-    /// </summary>
     public void SetFiles(FileTableRow localFile, FileTableRow remoteFile)
     {
         FileName = localFile.FileName;
@@ -44,7 +41,6 @@ public partial class RequestFileOverwriteViewModel : ObservableObject
         CurrentLastModified = FormatDate(localFile.FileDateModified);
     }
 
-    // Keeps the seconds, because the two versions can be close together.
     private static string FormatDate(DateTime date) => date.ToString("G", CultureInfo.CurrentCulture);
 
     [RelayCommand]

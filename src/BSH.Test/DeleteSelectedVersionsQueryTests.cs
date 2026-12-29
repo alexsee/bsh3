@@ -8,9 +8,6 @@ using NUnit.Framework;
 
 namespace BSH.Test;
 
-/// <summary>
-/// The query decides which stored files are deleted from the medium when a file is removed from selected backups.
-/// </summary>
 public class DeleteSelectedVersionsQueryTests
 {
     private EngineJobTestContext context;
@@ -20,7 +17,6 @@ public class DeleteSelectedVersionsQueryTests
     {
         context = await EngineJobTestContext.CreateAsync("delete-selected");
 
-        // The first content is linked by backups 1 and 2, the second one only by backup 3.
         await JobSeedHelper.SeedVersionAsync(context.DbFactory, 1, "01-01-2021 00-00-00");
         await JobSeedHelper.SeedVersionAsync(context.DbFactory, 2, "02-01-2021 00-00-00");
         await JobSeedHelper.SeedVersionAsync(context.DbFactory, 3, "03-01-2021 00-00-00");

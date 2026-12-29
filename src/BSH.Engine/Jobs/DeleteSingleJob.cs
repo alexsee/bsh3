@@ -36,14 +36,6 @@ public class DeleteSingleJob : Job
         this.backupMutationRepository = backupMutationRepository;
     }
 
-    /// <summary>
-    /// Starts the single file deletion from the backup device.
-    /// When <paramref name="versionIds"/> is null or empty, the file is removed from all backups.
-    /// Otherwise only the specified backup versions are unlinked (storage is deleted only when no
-    /// remaining version still references the content).
-    /// </summary>
-    /// <param name="fileFilter">The exact file name, or empty to delete a folder.</param>
-    /// <param name="pathFilter">The literal database path of the file parent or selected folder.</param>
     public async Task DeleteSingleAsync(
         string fileFilter,
         string pathFilter,
@@ -82,17 +74,14 @@ public class DeleteSingleJob : Job
             _logger.Information("{NumFiles} files determined for deletion.", storedFiles.Count);
             ReportProgress(storedFiles.Count, 0);
 
-            // Saved before the first file is gone. After a crash, no new backup reuses a deleted file.
             var usableFileVersionIds = storedFiles.Where(file => file.Usable).Select(file => file.FileVersionId).ToList();
             await backupMutationRepository.SetFileVersionsUsableAsync(dbClient, usableFileVersionIds, usable: false);
 
             var (deletedFileVersionIds, failedFileVersionIds) = DeleteStoredFiles(storedFiles, cancellationToken);
-            // Once finalization starts, complete it and report the committed outcome.
             canceledBeforeMetadataCleanup = cancellationToken.IsCancellationRequested;
             dbClient.BeginTransaction();
             if (canceledBeforeMetadataCleanup)
             {
-                // These payloads had no links outside the delete scope.
                 await backupMutationRepository.DeleteFileVersionsAsync(dbClient, deletedFileVersionIds);
                 await backupMutationRepository.SetFileVersionsUsableAsync(dbClient, usableFileVersionIds, usable: true);
             }
@@ -101,7 +90,6 @@ public class DeleteSingleJob : Job
                 await backupMutationRepository.DeleteSingleFileMetadataAsync(dbClient, fileFilter, pathFilter, scopedVersions, failedFileVersionIds);
             }
 
-            // A file can be damaged after a failed deletion.
             await backupMutationRepository.SetFileVersionsUsableAsync(dbClient, failedFileVersionIds, usable: false);
 
             dbClient.CommitTransaction();
@@ -156,10 +144,6 @@ public class DeleteSingleJob : Job
         return storedFiles;
     }
 
-    /// <summary>
-    /// Returns the file versions that were deleted and those that could not be deleted. Returns normally on cancellation, so the caller
-    /// can commit the completed deletions.
-    /// </summary>
     private (List<long> Deleted, List<long> Failed) DeleteStoredFiles(List<StoredFile> storedFiles, CancellationToken cancellationToken)
     {
         var deletedFileVersionIds = new List<long>();

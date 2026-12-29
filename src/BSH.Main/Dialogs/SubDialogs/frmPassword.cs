@@ -18,9 +18,6 @@ public partial class frmPassword
     {
     }
 
-    /// <param name="isNewPassword">
-    /// Asks twice for a password that is not set yet, because nothing can tell later that it was mistyped.
-    /// </param>
     public frmPassword(bool isNewPassword)
     {
         InitializeComponent();
@@ -35,7 +32,6 @@ public partial class frmPassword
         Label3.Text = Resources.DLG_NEW_PASSWORD_TEXT;
         Button1.Text = Resources.DLG_NEW_PASSWORD_OK;
 
-        // The window that asks for an existing password offers to save it.
         chkSavePwd.Visible = false;
 
         var gap = txtPassword.Height / 6;

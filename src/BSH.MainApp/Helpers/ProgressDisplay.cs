@@ -18,10 +18,6 @@ public static class ProgressDisplay
         return (maximum, value);
     }
 
-    /// <summary>
-    /// Assigns the next maximum/value in an order that never leaves Value &gt; Maximum
-    /// between the two setter calls.
-    /// </summary>
     public static void Assign(
         int currentMaximum,
         int currentValue,

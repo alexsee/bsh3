@@ -12,11 +12,6 @@ namespace Brightbits.BSH.Main;
 
 static class SourceFolderConflictDialog
 {
-    /// <summary>
-    /// Warns when the new source would share a stored root with a configured source,
-    /// for example a folder named like a top-level folder of a whole-drive source.
-    /// </summary>
-    /// <returns>True when the source must not be added.</returns>
     public static bool ShowIfConflicting(IEnumerable<string> sources, string newSource)
     {
         var conflicts = SourceFolders.FindConflictsWithNewSource(sources, newSource, BackupLogic.ConfigurationManager);

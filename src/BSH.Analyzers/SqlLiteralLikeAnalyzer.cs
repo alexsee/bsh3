@@ -119,7 +119,6 @@ public sealed class SqlLiteralLikeAnalyzer : DiagnosticAnalyzer
 
         if (operation is ILocalReferenceOperation localRef)
         {
-            // Find the enclosing block/method operation and locate the local's initializer.
             for (var current = invocation.Parent; current != null; current = current.Parent)
             {
                 if (current is IBlockOperation block)

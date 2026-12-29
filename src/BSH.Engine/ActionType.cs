@@ -15,9 +15,6 @@ public enum ActionType
 
 public static class ActionTypeExtensions
 {
-    /// <summary>
-    /// Returns true if the action changes the backup medium. Restore and preview only read it.
-    /// </summary>
     public static bool RequiresWriteAccess(this ActionType action) =>
         action is not (ActionType.Restore or ActionType.Preview);
 }

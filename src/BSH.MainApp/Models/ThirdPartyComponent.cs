@@ -3,11 +3,6 @@
 
 namespace BSH.MainApp.Models;
 
-/// <summary>
-/// Software by others that is installed with this app, including BSH.Service and SmartPreview.
-/// </summary>
-/// <param name="LicenseFiles">Files in Assets\Licenses, shown one after the other.</param>
-/// <param name="NoticesFile">A file in Assets\Licenses with the notices for software inside this component.</param>
 public sealed record ThirdPartyComponent(
     string Name, string Copyright, string License, IReadOnlyList<string> LicenseFiles, string? NoticesFile = null)
 {

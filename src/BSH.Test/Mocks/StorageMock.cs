@@ -89,6 +89,7 @@ namespace BSH.Test.Mocks
         public Func<Task<bool>> CheckMediumAsync { get; set; }
         public Action OnPlainDelete { get; set; }
         public Action<string> OnDeleteEncrypted { get; set; }
+        public Action<string> OnDeleteDirectory { get; set; }
         public Action OnUploadDatabaseFile { get; set; }
         public Exception CopyToStorageFailure { get; set; }
 
@@ -209,7 +210,6 @@ namespace BSH.Test.Mocks
                 throw new IOException("File already decrypted.");
             }
 
-            // Matches the size that the seed helpers record.
             if (failAllCopies || !verify(new DecryptedFileSize(123, 128)))
             {
                 return false;
@@ -225,6 +225,7 @@ namespace BSH.Test.Mocks
 
         public bool DeleteDirectory(string remoteDirectory)
         {
+            OnDeleteDirectory?.Invoke(remoteDirectory);
             DeletedDirectories.Add(remoteDirectory);
             return !failAllCopies;
         }

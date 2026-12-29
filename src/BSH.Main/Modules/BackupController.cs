@@ -17,12 +17,6 @@ using Resources = BSH.Main.Properties.Resources;
 
 namespace Brightbits.BSH.Main;
 
-/// <summary>
-/// The BackupController is responsible for orchestrating all backup tasks related to
-/// the engine. It maintains an internal state of the tasks and allows external services
-/// to start and cancel tasks. External services can also subscribe to the state and 
-/// status of the tasks being executed.
-/// </summary>
 public class BackupController : IDisposable
 {
     private readonly ILogger _logger = Log.ForContext<BackupController>();
@@ -67,9 +61,6 @@ public class BackupController : IDisposable
         jobRuntime.Cancel();
     }
 
-    /// <summary>
-    /// Stops the current task because the backup system stops. An interrupted backup continues later.
-    /// </summary>
     public void Interrupt()
     {
         _logger.Debug("Interruption of current task requested by the system.");
@@ -81,7 +72,6 @@ public class BackupController : IDisposable
         return await jobRuntime.CheckMediaAsync(action, silent);
     }
 
-    /// <param name="deferDiskSpaceError">Holds back the error for a full backup medium because the caller may retry.</param>
     public async Task<JobSessionResult> CreateBackupAsync(string title, string description, bool statusDialog = true, bool fullBackup = false, bool shutdownPC = false, bool shutdownApp = false, string sourceFolders = "", bool deferDiskSpaceError = false)
     {
         _logger.Debug("Backup task is started with title: {Title}, description: {Description}, statusDialog: {StatusDialog}, fullBackup: {FullBackup}",
@@ -103,9 +93,6 @@ public class BackupController : IDisposable
         return result;
     }
 
-    /// <summary>
-    /// Shows the disk-space error that a silent backup deferred.
-    /// </summary>
     public Task ReportInsufficientDiskSpaceAsync(JobSessionResult result)
     {
         return JobSessionRunner.ReportInsufficientDiskSpaceAsync(result, presenter, silent: true);
@@ -167,10 +154,6 @@ public class BackupController : IDisposable
         return result;
     }
 
-    /// <summary>
-    /// When <paramref name="versionIds"/> is provided, only those backup versions are targeted;
-    /// otherwise the file is removed from all backups.
-    /// </summary>
     public async Task DeleteSingleFileAsync(string fileFilter, string folderFilter, bool statusDialog = true, IReadOnlyList<int> versionIds = null)
     {
         _logger.Debug("Delete task started for file and folder filter.");
@@ -184,11 +167,6 @@ public class BackupController : IDisposable
         await presenter.CompleteAsync();
     }
 
-    /// <summary>
-    /// Requests the password from the user by either showing a corresponding password window
-    /// or returning the last used password if stored temporarily.
-    /// </summary>
-    /// <returns>Returns true, if the password was provided, otherwise false.</returns>
     public bool RequestPassword(ActionType action)
     {
         return jobSessionRunner.EnsurePasswordResolvedAsync(presenter, action).GetAwaiter().GetResult();

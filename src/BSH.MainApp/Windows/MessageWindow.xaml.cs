@@ -11,9 +11,6 @@ using Microsoft.UI.Xaml.Input;
 
 namespace BSH.MainApp.Windows;
 
-/// <summary>
-/// Shows a message in its own window, because the main window can be hidden in the tray.
-/// </summary>
 [ExcludeFromCodeCoverage]
 public sealed partial class MessageWindow : WinUIEx.WindowEx
 {
@@ -38,7 +35,6 @@ public sealed partial class MessageWindow : WinUIEx.WindowEx
         }
         else
         {
-            // Without an owner, the message could open behind other windows.
             IsAlwaysOnTop = true;
         }
 
@@ -58,7 +54,6 @@ public sealed partial class MessageWindow : WinUIEx.WindowEx
     {
         if (e.PropertyName == nameof(ViewModel.AreDetailsVisible))
         {
-            // The bindings show or hide the details first.
             DispatcherQueue.TryEnqueue(() => this.FitHeightToContent(RootGrid));
         }
     }

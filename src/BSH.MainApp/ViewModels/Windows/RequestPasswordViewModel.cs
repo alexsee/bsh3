@@ -20,18 +20,12 @@ public partial class RequestPasswordViewModel : ObservableObject
 
     public string Title { get; }
 
-    /// <summary>
-    /// Says what needs the password. A scheduled backup can open the prompt without any user action.
-    /// </summary>
     public string Description { get; }
 
     public string ConfirmText { get; }
 
     public bool CanPersist { get; private init; }
 
-    /// <summary>
-    /// A new password is typed twice, because a typo would lock the user out of the backups.
-    /// </summary>
     public bool IsNewPassword { get; private init; }
 
     [ObservableProperty]
@@ -73,7 +67,6 @@ public partial class RequestPasswordViewModel : ObservableObject
         ActionType.Backup => "Password_Backup_Text",
         ActionType.Restore => "Password_Restore_Text",
         ActionType.Preview => "Password_Preview_Text",
-        // The only modify job removes the encryption.
         ActionType.Modify => "Password_RemoveEncryption_Text",
         _ => "Password_Required_Text"
     };

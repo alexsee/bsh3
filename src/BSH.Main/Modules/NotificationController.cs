@@ -13,10 +13,6 @@ using Serilog;
 
 namespace Brightbits.BSH.Main;
 
-/// <summary>
-/// The NotificationController is responsible for maintaining the global status of all backup
-/// jobs in the application. It maintains the taskbar tray icon and its status.
-/// </summary>
 public class NotificationController : IStatusReport
 {
     private static NotificationController _notificationService;
@@ -35,10 +31,6 @@ public class NotificationController : IStatusReport
         }
     }
 
-    /// <summary>
-    /// Marshals calls onto the UI thread that owns the tray icon. Null until
-    /// <see cref="InitializeSystemTrayIcon"/> has run.
-    /// </summary>
     public ISynchronizeInvoke UiInvoker => systemTrayIconContextMenu;
 
     private NotificationController()
@@ -102,7 +94,6 @@ public class NotificationController : IStatusReport
         systemTrayIcon.Visible = false;
     }
 
-    /// <param name="timeout">Specifies the timeout for the tray icon balloon in milliseconds.</param>
     public void ShowIconBalloon(int timeout, string title, string text, ToolTipIcon icon)
     {
         systemTrayIcon.ShowBalloonTip(timeout, title, text, icon);
@@ -154,7 +145,6 @@ public class NotificationController : IStatusReport
 
     public void ReportAction(ActionType action, bool silent)
     {
-        // not used
     }
 
     public void ReportState(JobState jobState)
@@ -216,23 +206,18 @@ public class NotificationController : IStatusReport
 
     public void ReportStatus(string title, string text)
     {
-        // not used
     }
 
     public void ReportProgress(int total, int current)
     {
-        // not used
     }
 
     public void ReportFileProgress(string file)
     {
-        // not used
     }
 
     public void ReportSystemStatus(SystemStatus systemStatus)
     {
-        // SynchronizationContext.Current is null on thread-pool threads (scheduler/power
-        // callbacks), so marshal via the tray control like ReportState does.
         try
         {
             systemTrayIconContextMenu.Invoke(new Action(() => ReportSystemStatus_Safe(systemStatus)));

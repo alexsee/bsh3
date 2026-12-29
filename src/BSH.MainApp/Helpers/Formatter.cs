@@ -32,10 +32,6 @@ public static class Formatter
         return formattedDate;
     }
 
-    /// <summary>
-    /// Shortens a file path so it fits within <paramref name="maxLength"/> characters, keeping the
-    /// file name intact and inserting an ellipsis between the path and the file name when possible.
-    /// </summary>
     public static string ShortenPathMiddle(string? path, int maxLength)
     {
         if (string.IsNullOrEmpty(path) || path.Length <= maxLength)
@@ -53,11 +49,9 @@ public static class Formatter
             return MiddleTruncate(path, maxLength, ellipsis);
         }
 
-        // Reserve room for the file name, the ellipsis and the separator before it.
         var reserved = fileName.Length + ellipsis.Length + 1;
         if (reserved >= maxLength)
         {
-            // The file name alone does not fit; truncate the whole path in the middle.
             return MiddleTruncate(path, maxLength, ellipsis);
         }
 
@@ -67,10 +61,6 @@ public static class Formatter
         return head + ellipsis + Path.DirectorySeparatorChar + fileName;
     }
 
-    /// <summary>
-    /// Shortens a file path like <see cref="ShortenPathMiddle"/> but never throws; on failure it
-    /// logs a warning (when a logger is supplied) and falls back to the original path.
-    /// </summary>
     public static string ShortenPathMiddleSafe(string? path, int maxLength, ILogger? logger = null)
     {
         try

@@ -59,13 +59,11 @@
                     <TextBlock Style="{StaticResource ScheduleHintStyle}" Text="{helpers:ResourceString Name=Schedule_Subtitle}" />
                 </StackPanel>
 
-                <!-- Answer "when does the next backup run?" before anything else -->
                 <InfoBar IsOpen="True"
                          IsClosable="False"
                          Severity="{x:Bind local:ScheduleEditorWindow.ToSeverity(ViewModel.HasScheduleWarning), Mode=OneWay}"
                          Message="{x:Bind ViewModel.NextBackupText, Mode=OneWay}" />
 
-                <!-- When to back up -->
                 <Border Style="{StaticResource ScheduleCardStyle}">
                     <StackPanel Spacing="12">
                         <TextBlock Style="{StaticResource ScheduleSectionHeaderStyle}" Text="{helpers:ResourceString Name=Schedule_Section_When}" />
@@ -161,7 +159,6 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Which backups to keep -->
                 <Border Style="{StaticResource ScheduleCardStyle}">
                     <StackPanel Spacing="12">
                         <TextBlock Style="{StaticResource ScheduleSectionHeaderStyle}" Text="{helpers:ResourceString Name=Schedule_Section_Keep}" />
@@ -217,7 +214,6 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Rarely needed options stay out of the way -->
                 <Expander HorizontalAlignment="Stretch"
                           HorizontalContentAlignment="Stretch"
                           Header="{helpers:ResourceString Name=Schedule_Advanced}">

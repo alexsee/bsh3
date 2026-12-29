@@ -1,10 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Template for the WinUI Preview update feed.
-  Upload this document to:
-  https://updates.brightbits.de/backup_service_home/v4/auto_updater_beta.xml
-  See tools/updates/README.md.
--->
 <item>
   <version>4.0.0.1</version>
   <url>https://download.brightbits.de/backupservicehome-4.0.0-beta1-win64.exe</url>

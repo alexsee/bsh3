@@ -41,7 +41,6 @@ public sealed class AsyncCompletionAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeDelegateCreation(OperationAnalysisContext context)
     {
         var creation = (IDelegateCreationOperation)context.Operation;
-        // Events are a legitimate async-void boundary, including events typed as Action.
         if (creation.Parent is IEventAssignmentOperation ||
             creation.Type is not INamedTypeSymbol delegateType ||
             delegateType.Name != "Action" || delegateType.ContainingNamespace.ToDisplayString() != "System")
@@ -78,8 +77,6 @@ public sealed class AsyncCompletionAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeExpressionStatement(OperationAnalysisContext context)
     {
         var expression = ((IExpressionStatementOperation)context.Operation).Operation;
-        // Assignment transfers ownership to a local/field (including an explicit
-        // discard for intentionally detached work); it does not drop a result.
         if (!(expression is IAssignmentOperation) && IsTask(expression.Type))
         {
             context.ReportDiagnostic(Diagnostic.Create(DiscardedTask, expression.Syntax.GetLocation(), expression.Syntax));

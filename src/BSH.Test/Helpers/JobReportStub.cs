@@ -11,9 +11,6 @@ using Brightbits.BSH.Engine.Models;
 
 namespace BSH.Test.Helpers;
 
-/// <summary>
-/// Lightweight <see cref="IJobReport"/> for asserting job state and overwrite prompts.
-/// </summary>
 public sealed class JobReportStub : IJobReport
 {
     public Action<ActionType, bool> OnReportAction { get; set; }

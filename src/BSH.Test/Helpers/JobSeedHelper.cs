@@ -6,9 +6,6 @@ using Brightbits.BSH.Engine.Contracts.Database;
 
 namespace BSH.Test.Helpers;
 
-/// <summary>
-/// SQL seed helpers for black-box job tests that inject metadata without a prior backup.
-/// </summary>
 public static class JobSeedHelper
 {
     public static async Task SeedVersionAsync(

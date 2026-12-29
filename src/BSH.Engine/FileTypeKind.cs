@@ -13,22 +13,16 @@ public enum FileTypeKind
 {
     Unknown = 0,
 
-    /// <summary>Plain copy on local filesystem storage ("Regular copy").</summary>
     RegularCopy = 1,
 
-    /// <summary>Compressed copy on local filesystem storage.</summary>
     Compressed = 2,
 
-    /// <summary>Plain copy on FTP storage ("Stored copy").</summary>
     StoredCopy = 3,
 
-    /// <summary>Compressed copy on FTP storage.</summary>
     StoredCompressed = 4,
 
-    /// <summary>Encrypted copy on FTP storage.</summary>
     StoredEncrypted = 5,
 
-    /// <summary>Encrypted copy on local filesystem storage.</summary>
     Encrypted = 6
 }
 

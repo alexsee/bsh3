@@ -78,7 +78,6 @@ public class SettingsViewModelTests
     [Test]
     public async Task FtpConnectionTestDoesNotBlockThePage()
     {
-        // Accepts the connection, but never answers.
         using var server = new TcpListener(IPAddress.Loopback, 0);
         server.Start();
         var configuration = CreateFtpConfiguration();
@@ -400,7 +399,6 @@ public class SettingsViewModelTests
             Canceled = canceled,
             HasErrors = hasErrors
         };
-        // The first backup is already deleted when the deletion stops.
         harness.JobService.OnDeleteBackups = () => harness.QueryManager.Versions.RemoveAt(0);
         harness.ViewModel.OnNavigatedTo(null);
 
@@ -735,7 +733,6 @@ public class SettingsViewModelTests
 
     private static void AssertMediaTypeUnchanged(SettingsHarness harness, FakeConfigurationManager configuration, string reason)
     {
-        // Leaving the page must not save the rejected change later.
         harness.ViewModel.OnNavigatedFrom();
 
         Assert.Multiple(() =>

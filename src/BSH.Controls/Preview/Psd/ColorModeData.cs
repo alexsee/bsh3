@@ -1,8 +1,5 @@
 namespace SimplePsd
 {
-    /// <summary>
-    /// ColorModeData class
-    /// </summary>
     public class ColorModeData
     {
         public int NLength

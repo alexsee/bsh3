@@ -251,7 +251,6 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
     [RelayCommand(CanExecute = nameof(CanExecuteCheckFtpRemote))]
     public async Task CheckFtpRemote()
     {
-        // The entries can be changed during the test.
         var probe = GetDisplayedFtpConnectionValues();
         var encryption = !FtpRemoteEnforceUnencrypted;
         var allowUntrustedCertificate = FtpRemoteAllowUntrustedCertificate;
@@ -259,7 +258,6 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         IsTestingFtpRemote = true;
         try
         {
-            // A slow or missing server would freeze the window.
             connected = await Task.Run(() => FtpStorage.CheckConnection(probe.Host, probe.Port, probe.User, probe.Password, probe.Path,
                 probe.Encoding, encryption, allowUntrustedCertificate));
         }
@@ -306,12 +304,8 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         await ChangeBackupFolderAsync(folder.Path);
     }
 
-    /// <summary>
-    /// Asks whether to move the existing backups to the new folder, and applies the answer.
-    /// </summary>
     public async Task ChangeBackupFolderAsync(string newFolderPath)
     {
-        // Without a current folder there are no backups to move.
         var change = string.IsNullOrWhiteSpace(LocalDevicePath)
             ? BackupFolderChange.UseFolder
             : await this.presentationController.ShowChangeBackupFolderWindowAsync(LocalDevicePath, newFolderPath);
@@ -364,10 +358,6 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         UpdateTargetVisibility();
     }
 
-    /// <summary>
-    /// Changes the stored target only after all backups are deleted. New backups would otherwise refer to
-    /// files that exist only on the old medium. Returns the text key of the reason if nothing was changed.
-    /// </summary>
     private async Task<string?> DeleteBackupsAndApplyMediaTypeAsync(MediaType mediaType)
     {
         var versions = this.queryManager.GetVersions().Select(x => x.Id).ToList();
@@ -458,12 +448,10 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         PersistFtpTargetIfSelected();
     }
 
-    // Only the connection changes. The stored backups stay readable over either connection.
     partial void OnFtpRemoteEnforceUnencryptedChanged(bool value) => PersistFtpTargetIfSelected();
 
     private void PersistFtpTargetIfSelected()
     {
-        // The stored type differs if the target was changed outside this page.
         if (SelectedMediaType != MediaType.FileTransferServer
             || this.configurationManager.MediumType != MediaType.FileTransferServer)
         {
@@ -475,7 +463,6 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
 
     private void SaveTargetChange(Action<IConfigurationManager> applyChange)
     {
-        // After a refused change, the page is reset to the stored target. Do not save its fields until then.
         if (suppressTargetSettingsPersistence || targetChangeRefused)
         {
             return;
@@ -564,9 +551,6 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
         return string.IsNullOrEmpty(path) ? "" : FtpStorage.GetFtpPath(path);
     }
 
-    /// <summary>
-    /// Uses a folder that already contains the backups, or an empty one.
-    /// </summary>
     public Task UseLocalPathAsync(string folderPath)
     {
         return ChangeLocalFolderAsync(folderPath, this.switchStorageService.ChangeTargetAsync);
@@ -733,7 +717,6 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
             return;
         }
 
-        // disable encryption (need to decrypt everything)
         var task = this.jobService.ModifyBackupAsync();
         await task.ConfigureAwait(true);
 
@@ -1023,7 +1006,6 @@ public partial class SettingsViewModel : ObservableObject, INavigationAware
 
     public void OnNavigatedFrom()
     {
-        // Changes on the page are already saved. The page can show an old target, so do not save it again.
         MediaTargetApplier.ClearUnusedTargetSettings(this.configurationManager);
     }
 

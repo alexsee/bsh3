@@ -9,10 +9,6 @@ using Serilog;
 
 namespace Brightbits.BSH.Engine.Services;
 
-/// <summary>
-/// Starts a local-volume media watcher and runs a pending backup when the
-/// configured target drive arrives. FTP targets are ignored.
-/// </summary>
 public sealed class MediaArrivalBackupWatch
 {
     private readonly IConfigurationManager configurationManager;
@@ -183,8 +179,6 @@ public sealed class MediaArrivalBackupWatch
                 }
 
                 arrivalInProgress = false;
-                // Start the callback while holding the lifecycle lock so Stop and
-                // a later session cannot race ahead of an accepted arrival.
                 backupTask = pending();
             }
 

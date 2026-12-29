@@ -12,7 +12,6 @@ namespace BSH.Test;
 
 public class BackupTargetAnalyzerTests
 {
-    // #939: the import changed the folder, but kept the storage type FTP.
     [TestCase("BSH.Main", "configuration.BackupFolder = folder;", 1)]
     [TestCase("BSH.MainApp", "configuration.MediumType = MediaType.LocalDevice;", 1)]
     [TestCase("BSH.Main", "new ConfigurationManager(null).FtpHost = folder;", 1)]

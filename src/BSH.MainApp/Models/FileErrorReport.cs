@@ -9,14 +9,10 @@ using BSH.MainApp.Helpers;
 
 namespace BSH.MainApp.Models;
 
-/// <summary>
-/// The content of the file error window: what happened, and the affected files grouped by reason.
-/// </summary>
 public sealed class FileErrorReport
 {
     public FileErrorReport(ActionType action, IReadOnlyCollection<FileErrorItem> items, int totalFileCount = 0)
     {
-        // Without a single failed file, the text about files would be wrong.
         var key = items.Any(item => !item.IsWholeOperation) ? GetFileTextKey(action) : null;
         Title = (key == null ? GetTitleKey(action) : key + "_Title").GetLocalizedOrKey();
         Explanation = key == null ? "" : (key + "_Text").GetLocalizedOrKey();
@@ -36,9 +32,6 @@ public sealed class FileErrorReport
 
     public string Footer { get; }
 
-    /// <summary>
-    /// Returns the report as text for the clipboard, including the original message of every error.
-    /// </summary>
     public string ToText()
     {
         var text = new StringBuilder();
@@ -69,9 +62,6 @@ public sealed class FileErrorReport
         _ => "Status_Errors_Other_Title"
     };
 
-    /// <summary>
-    /// Returns the start of the keys for the title and the explanation of failed files.
-    /// </summary>
     internal static string? GetFileTextKey(ActionType action) => action switch
     {
         ActionType.Backup => "Status_FailedFiles_Backup",

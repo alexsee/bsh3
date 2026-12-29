@@ -108,9 +108,6 @@ public class QueryManager : IQueryManager
     public Task<VersionDetails> GetLastFullBackupAsync() =>
         ReadVersionAsync("SELECT * FROM versiontable WHERE versionStatus = 0 AND versionType = 2 ORDER BY versionID DESC LIMIT 1");
 
-    /// <summary>
-    /// Returns all active versions, newest first unless <paramref name="desc"/> is false.
-    /// </summary>
     public List<VersionDetails> GetVersions(bool desc = true)
     {
         var result = new List<VersionDetails>();
@@ -155,11 +152,6 @@ public class QueryManager : IQueryManager
         return result;
     }
 
-    /// <summary>
-    /// Returns the given folder and all folders below it in a backup, including empty ones.
-    /// </summary>
-    /// <param name="version">Backup to list.</param>
-    /// <param name="path">Folder path, matched literally and case-insensitively. <c>\</c> lists the whole backup.</param>
     public async Task<List<string>> GetFolderListAsync(string version, string path)
     {
         var result = new List<string>();
@@ -224,10 +216,6 @@ public class QueryManager : IQueryManager
     public Task<string> GetNextVersionWhereFilesInFolderAsync(string startVersion, string path) =>
         FindAdjacentVersionAsync(startVersion, path, next: true, inFolder: true);
 
-    /// <summary>
-    /// Returns the closest active version before or after <paramref name="startVersion"/> that contains a
-    /// file whose name or path contains the search text, or a file directly inside the given folder.
-    /// </summary>
     private async Task<string> FindAdjacentVersionAsync(
         string startVersion, string search, bool next, bool inFolder, [CallerMemberName] string caller = null)
     {
@@ -367,7 +355,6 @@ public class QueryManager : IQueryManager
         var file = await GetFileByVersionAsync(version, fileName, filePath);
         if (file == null)
         {
-            // The name can differ in case, for example after switching to another backup.
             var files = await GetFilesByVersionAsync(version, filePath);
             file = files.Find(x => string.Equals(x.FileName, fileName, StringComparison.OrdinalIgnoreCase));
         }
@@ -384,9 +371,6 @@ public class QueryManager : IQueryManager
         };
     }
 
-    /// <summary>
-    /// Returns the file with exactly this name and path in the given version, or null.
-    /// </summary>
     private async Task<FileTableRow> GetFileByVersionAsync(string version, string fileName, string filePath)
     {
         using var dbClient = dbClientFactory.CreateDbClient();
@@ -414,9 +398,6 @@ public class QueryManager : IQueryManager
         return file;
     }
 
-    /// <summary>
-    /// Returns the active backups that contain exactly this file, newest first.
-    /// </summary>
     private async Task<IReadOnlyList<AvailableFileVersion>> GetAvailableFileVersionsAsync(string fileName, string filePath)
     {
         var result = new List<AvailableFileVersion>();
@@ -459,10 +440,6 @@ public class QueryManager : IQueryManager
             : Path.Combine(restoreFolder, fileName);
     }
 
-    /// <summary>
-    /// Returns the active backup versions containing each file or folder, in target order.
-    /// A null file name identifies a folder.
-    /// </summary>
     public async Task<IReadOnlyList<IReadOnlyList<VersionDetails>>> GetAvailableVersionsForDeleteAsync(
         IReadOnlyList<DeleteContentTarget> targets)
     {
@@ -530,9 +507,6 @@ public class QueryManager : IQueryManager
         return versions;
     }
 
-    /// <summary>
-    /// Returns a local file path if the file is directly accessible, otherwise null.
-    /// </summary>
     public string GetFileNameFromDrive(FileTableRow file)
     {
         if (file.FileType.ToFileTypeKind() == FileTypeKind.RegularCopy)
@@ -560,10 +534,6 @@ public class QueryManager : IQueryManager
         return null;
     }
 
-    /// <summary>
-    /// Returns the path of a stored file and whether that path is a temporary local copy.
-    /// The caller removes a temporary copy with <see cref="TemporaryCopy.Delete"/>.
-    /// </summary>
     public async Task<ValueTuple<string, bool>> GetFileNameFromDriveAsync(int versionId, string fileName, string filePath, string password)
     {
         using var dbClient = dbClientFactory.CreateDbClient();
@@ -632,11 +602,6 @@ public class QueryManager : IQueryManager
         return (localFilePath, true);
     }
 
-    /// <summary>
-    /// Returns the names of the direct child folders of <paramref name="path"/> that contain at least
-    /// one file, at any depth, that the given backup stored as new or modified.
-    /// </summary>
-    /// <returns>Child folder names, compared case-insensitively.</returns>
     public async Task<IReadOnlySet<string>> GetChangedChildFoldersAsync(string versionId, string path)
     {
         var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -648,8 +613,6 @@ public class QueryManager : IQueryManager
             ("folderPrefix", GetPathWithSlashes(path))
         };
 
-        // One query per listing: strip the parent prefix and keep the first path segment of every
-        // file stored by this backup below it. Files directly inside the parent have no segment left.
         using var reader = await dbClient.ExecuteDataReaderAsync(
             CommandType.Text,
             "SELECT DISTINCT substr(remainder, 1, instr(remainder, '\\') - 1) AS childFolder " +
@@ -669,9 +632,6 @@ public class QueryManager : IQueryManager
         return result;
     }
 
-    /// <summary>
-    /// Returns the full restore folder name, given the folder and version.
-    /// </summary>
     public async Task<string> GetFullRestoreFolderAsync(string folder, string version)
     {
         folder = GetPathWithSlashes(folder);
@@ -682,8 +642,6 @@ public class QueryManager : IQueryManager
             sourcesInVersion = configurationManager.SourceFolder;
         }
 
-        // For display only: when sources share a stored root, show the first candidate.
-        // Restore refuses such files instead of guessing.
         var candidates = SourceRoot.GetOriginalFolderCandidates(sourcesInVersion.Split('|'), folder);
         return candidates.Count == 0 ? null : candidates[0].TrimEnd('\\');
     }
@@ -744,8 +702,6 @@ public class QueryManager : IQueryManager
     public async Task<double> GetTotalFileSizeAsync()
     {
         using var dbClient = dbClientFactory.CreateDbClient();
-        // Sizes are recorded before encoding. Each stored file version has one row,
-        // regardless of how many backups link to it.
         var result = await dbClient.ExecuteScalarAsync("SELECT COALESCE(SUM(fileSize), 0) FROM fileversiontable");
         return Convert.ToDouble(result);
     }

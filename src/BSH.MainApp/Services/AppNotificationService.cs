@@ -55,7 +55,6 @@ public class AppNotificationService : IAppNotificationService, IDisposable
             }
             catch (Exception detachException)
             {
-                // Register failed before the callback was attached.
                 Logger.Warning(detachException, "AppNotificationService.Initialize ignored an exception.");
             }
 
@@ -120,7 +119,6 @@ public class AppNotificationService : IAppNotificationService, IDisposable
             {
                 if (opensErrors)
                 {
-                    // Resolved here because the status service itself needs this service.
                     await App.GetService<IStatusService>().ShowErrorsAsync();
                     return;
                 }
@@ -135,7 +133,6 @@ public class AppNotificationService : IAppNotificationService, IDisposable
             }
             catch (Exception ex)
             {
-                // Fail safe: never crash from toast activation.
                 Logger.Warning(ex, "AppNotificationService.Activate ignored an exception.");
             }
         });
