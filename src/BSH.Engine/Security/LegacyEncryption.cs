@@ -29,8 +29,10 @@ public static class LegacyEncryption
         try
         {
             // These parameters must never change, because existing backups depend on them.
+#pragma warning disable S5344 // The low number of rounds is part of the old format. New files use FileEncryption.
             var key = Rfc2898DeriveBytes.Pbkdf2(password, KeySalt, 1000, HashAlgorithmName.SHA1, 32);
             var iv = Rfc2898DeriveBytes.Pbkdf2(password, IVSalt, 1000, HashAlgorithmName.SHA1, 16);
+#pragma warning restore S5344
 
             using var aes = Aes.Create();
             using var transform = aes.CreateDecryptor(key, iv);

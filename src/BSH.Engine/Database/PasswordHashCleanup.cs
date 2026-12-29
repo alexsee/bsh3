@@ -20,34 +20,15 @@ namespace Brightbits.BSH.Engine.Database;
 /// </summary>
 internal static class PasswordHashCleanup
 {
-    // An unfinished backup used the password whose hash is still in the configuration.
-    private const string CurrentPassword = "legacy";
-
-    // An unfinished backup used a password that nobody can name. Its files are copied again.
-    private const string UnknownPassword = "unknown";
-
     private const string PreviousExtension = ".old";
 
     private static readonly ILogger Logger = Log.ForContext(typeof(PasswordHashCleanup));
 
     /// <summary>
-    /// Removes password hashes from the files. Unfinished files keep the information whether they belong to the
-    /// current password, so an interrupted backup can still be continued. Returns whether there were any.
-    /// </summary>
-    public static async Task<bool> ReplaceFileHashesAsync(DbClient dbClient, string currentHash)
-    {
-        return await dbClient.ExecuteNonQueryAsync(
-            CommandType.Text,
-            "UPDATE fileversiontable SET fileHash = CASE WHEN fileStatus <> 2 THEN '' WHEN fileHash = @hash THEN @current ELSE @unknown END " +
-            "WHERE fileHash NOT IN ('', @current, @unknown)",
-            [("hash", currentHash ?? ""), ("current", CurrentPassword), ("unknown", UnknownPassword)]) > 0;
-    }
-
-    /// <summary>
     /// Rewrites the database, because SQLite keeps deleted content in free space. The upload to the medium would
     /// copy it.
     /// </summary>
-    public static async Task TryVacuumAsync(DbClient dbClient)
+    private static async Task TryVacuumAsync(DbClient dbClient)
     {
         try
         {
@@ -86,7 +67,6 @@ internal static class PasswordHashCleanup
                 Execute(dbClient, "PRAGMA secure_delete = ON");
                 dbClient.BeginTransaction();
                 SaveVerifier(dbClient, verifier);
-                Execute(dbClient, "UPDATE fileversiontable SET fileHash = @key WHERE fileHash = @current", ("key", key.Id), ("current", CurrentPassword));
                 dbClient.CommitTransaction();
                 Execute(dbClient, "PRAGMA wal_checkpoint(TRUNCATE)");
             }
@@ -163,7 +143,6 @@ internal static class PasswordHashCleanup
                     SaveVerifier(dbClient, verifier);
                 }
 
-                Execute(dbClient, "UPDATE fileversiontable SET fileHash = @unknown WHERE fileHash = @hash", ("unknown", UnknownPassword), ("hash", hash));
                 dbClient.CommitTransaction();
                 Execute(dbClient, "VACUUM");
                 Execute(dbClient, "PRAGMA wal_checkpoint(TRUNCATE)");

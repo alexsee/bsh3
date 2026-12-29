@@ -99,7 +99,7 @@ The file type names the format, and reading never tries the other one. Otherwise
 ### Password check
 - `EncryptPassVerifier` replaces the MD5 value `EncryptPassMD5`. It is made from the same slow key as the files, so guessing with it costs as much as guessing with a file. A verifier with fewer rounds is rejected, because the configuration can come from a medium.
 - The MD5 value of an older release stays until the first correct password, because nothing else can check it. `BackupService.SetPassword` then saves the verifier and removes the value in one transaction. If that fails, the password still works, and the next correct password tries again.
-- `fileHash` of unfinished files held the same MD5 value. The migration to schema 13 replaces it with `legacy` (the configured password) or `unknown` (never reused). The first correct password turns `legacy` into the key ID, so an interrupted backup still continues.
+- `fileHash` of an unfinished file holds the ID of its key, which is the random salt. The next backup only reuses files with the key of the current password. No release stored a password hash there.
 
 ### Leftovers of the MD5 value
 SQLite keeps deleted values in free space, and the database is copied to several places. `PasswordHashCleanup` therefore runs once per process before the first job that needs the password:
@@ -110,7 +110,7 @@ SQLite keeps deleted values in free space, and the database is copied to several
 - It cannot reach copies that someone made earlier, or old data in unused sectors of a disk. Users who worry about this need a new password, best with an empty medium.
 
 ### Older releases
-Schema 13 stops them: they refuse a newer database, also when it is imported from a medium. A computer with an old local database is stopped by the marker after the next backup. A backup with schema 13 cannot go back to an older release.
+Released versions up to 3.10 and beta 3 only know schema 9. Schema 13 changes no table and also stops builds of `main` that do not know the new file types. All of them refuse a newer database, also when it is imported from a medium. A computer with an old local database is stopped by the marker after the next backup. A backup with schema 13 cannot go back to an older release.
 
 ## Decrypt
 

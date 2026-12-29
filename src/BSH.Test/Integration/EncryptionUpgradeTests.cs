@@ -23,8 +23,8 @@ using NUnit.Framework;
 namespace BSH.Test.Integration;
 
 /// <summary>
-/// Updates an encrypted backup of a release with schema 12. Its files use the old format, and its configuration
-/// and unfinished files contain the MD5 value of the password.
+/// Updates an encrypted backup of a released version, which used schema 9. Its files use the old format, and its
+/// configuration contains the MD5 value of the password.
 /// </summary>
 [Category("Smoke")]
 public class EncryptionUpgradeTests
@@ -87,46 +87,6 @@ public class EncryptionUpgradeTests
         Assert.That(context.ConfigurationManager.EncryptPassVerifier, Is.Empty);
         Assert.That(await FileTypesAsync(), Is.EqualTo(new[] { 1, 1, 1 }));
         await AssertRestoreAsync(null, "a.txt", "b.txt", "empty.txt");
-    }
-
-    [Test]
-    public async Task InterruptedBackup_IsContinuedWithItsOldFiles([Values] bool migrationWasInterrupted)
-    {
-        Write("a.txt", "content of a");
-        Write("b.txt", "content of b");
-        Write("c.txt", "content of c");
-        await BackupAsync(interruptAtFile: 2);
-        await TurnIntoOldReleaseAsync();
-        await MigrateAsync(migrationWasInterrupted);
-        AssertNoUnfinishedFileHasTheHash();
-        var service = CreateService();
-        service.SetPassword(Password);
-
-        await StartBackup(service);
-
-        Assert.That(await FileTypesAsync(), Is.EqualTo(new[] { 6, 6, 8 }));
-        AssertHashIsGone();
-        await AssertRestoreAsync(Password, "a.txt", "b.txt", "c.txt");
-    }
-
-    /// <summary>
-    /// The unfinished files have a password that is not the configured one. Reusing them would lose their content.
-    /// </summary>
-    [Test]
-    public async Task InterruptedBackupWithAnotherPassword_IsNotReused()
-    {
-        Write("a.txt", "content of a");
-        Write("b.txt", "content of b");
-        Write("c.txt", "content of c");
-        await BackupAsync(interruptAtFile: 2);
-        await TurnIntoOldReleaseAsync(filePassword: "another password");
-        await MigrateAsync();
-        var service = CreateService();
-        service.SetPassword(Password);
-
-        await StartBackup(service);
-
-        await AssertRestoreAsync(Password, "a.txt", "b.txt", "c.txt");
     }
 
     [Test]
@@ -193,7 +153,7 @@ public class EncryptionUpgradeTests
         var configuration = new ConfigurationManager(factory);
         await configuration.InitializeAsync();
 
-        Assert.That(configuration.DBVersion, Is.EqualTo("12"));
+        Assert.That(configuration.DBVersion, Is.EqualTo("9"));
         Assert.That(BackupPassword.IsCorrect(configuration, Password), Is.True);
         await new DbMigrationService(factory, configuration).InitializeAsync();
         Assert.That(configuration.DBVersion, Is.EqualTo("13"));
@@ -251,7 +211,7 @@ public class EncryptionUpgradeTests
     {
         Write("a.txt", "content of a");
         await BackupAsync();
-        ReplaceStoredFiles(Password);
+        ReplaceStoredFiles();
 
         var (files, errors) = await RestoreAsync(Password);
 
@@ -361,11 +321,10 @@ public class EncryptionUpgradeTests
     private static Task StartBackup(BackupService service) =>
         service.StartBackup("title", "", new JobReportStub(), CancellationToken.None);
 
-    private async Task BackupAsync(int interruptAtFile = 0)
+    private async Task BackupAsync()
     {
         BackupPassword.EnableEncryption(context.ConfigurationManager, Password);
         now = now.AddMinutes(1);
-        using var interruption = new CancellationTokenSource();
         using var job = new BackupJob(new FileSystemStorage(context.ConfigurationManager), context.DbFactory, context.QueryManager,
             context.ConfigurationManager, new FileCollectorServiceFactory(), new VssClientMock(), context.VersionQueryRepository,
             context.BackupMutationRepository)
@@ -374,38 +333,33 @@ public class EncryptionUpgradeTests
             Title = "",
             Description = "",
             Password = Password,
-            Clock = () => now,
-            InterruptToken = interruption.Token,
-            ProgressDelay = TimeSpan.Zero
+            Clock = () => now
         };
-        var files = 0;
-        job.AddObserver(new JobReportStub { OnReportFileProgress = _ => { if (++files == interruptAtFile) { interruption.Cancel(); } } });
-        await job.BackupAsync(interruption.Token);
+        await job.BackupAsync(CancellationToken.None);
         Assert.That(job.FileErrorList, Is.Empty);
     }
 
     /// <summary>
-    /// Replaces the stored files and the metadata by what schema 12 wrote.
+    /// Replaces the stored files and the metadata by what a released version wrote.
     /// </summary>
-    private async Task TurnIntoOldReleaseAsync(string filePassword = Password)
+    private async Task TurnIntoOldReleaseAsync()
     {
-        ReplaceStoredFiles(filePassword);
+        ReplaceStoredFiles();
         context.ConfigurationManager.EncryptPassVerifier = "";
         context.ConfigurationManager.EncryptPassMD5 = PasswordHash;
         await context.DbFactory.ExecuteNonQueryAsync(
-            "DELETE FROM configuration WHERE confProperty = 'encryptpassverifier'; UPDATE fileversiontable SET fileType = 6 WHERE fileType = 8; " +
-            $"UPDATE fileversiontable SET fileHash = '{Hash.GetMD5Hash(filePassword)}' WHERE fileStatus = 2");
-        context.ConfigurationManager.DBVersion = "12";
+            "DELETE FROM configuration WHERE confProperty = 'encryptpassverifier'; UPDATE fileversiontable SET fileType = 6 WHERE fileType = 8");
+        context.ConfigurationManager.DBVersion = "9";
         File.Copy(context.DbPath, Path.Combine(backupDir, "backup.bshdb"), overwrite: true);
     }
 
-    private void ReplaceStoredFiles(string filePassword)
+    private void ReplaceStoredFiles()
     {
         var plain = Path.Combine(context.RootDir, "plain.tmp");
         foreach (var stored in Directory.GetFiles(backupDir, "*.enc", SearchOption.AllDirectories))
         {
             Assert.That(FileEncryption.Decode(stored, plain, Password), Is.True);
-            LegacyFormat.Encode(plain, stored, filePassword);
+            LegacyFormat.Encode(plain, stored, Password);
         }
 
         File.Delete(plain);
@@ -418,7 +372,7 @@ public class EncryptionUpgradeTests
         if (interrupted)
         {
             // The application stopped before it saved the new version.
-            context.ConfigurationManager.DBVersion = "12";
+            context.ConfigurationManager.DBVersion = "9";
             await migration.InitializeAsync();
         }
 
@@ -438,12 +392,6 @@ public class EncryptionUpgradeTests
         var types = await dbClient.ExecuteScalarAsync(
             "SELECT GROUP_CONCAT(fileType) FROM (SELECT fileType FROM fileversiontable ORDER BY fileType)");
         return types.ToString().Split(',').Select(int.Parse).ToList();
-    }
-
-    private void AssertNoUnfinishedFileHasTheHash()
-    {
-        using var dbClient = context.DbFactory.CreateDbClient();
-        Assert.That(dbClient.ExecuteScalar($"SELECT COUNT(*) FROM fileversiontable WHERE fileHash = '{PasswordHash}'"), Is.Zero);
     }
 
     /// <summary>
