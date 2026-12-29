@@ -5,7 +5,6 @@ using System;
 using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using AutoUpdaterDotNET;
 using BSH.Main.Model.CommandLine;
 using BSH.Main.Properties;
 using CommandLine;
@@ -50,13 +49,6 @@ static class Program
             NotificationController.Current.InitializeSystemTrayIcon();
             Microsoft.Win32.SystemEvents.SessionEnding += Shutdown;
 
-            var uniqueUserId = GetUniqueUserId();
-
-            AutoUpdater.ApplicationExitEvent += AutoUpdater_ApplicationExitEvent;
-            AutoUpdater.HttpUserAgent = $"{APP_TITLE}/{CurrentVersion} {uniqueUserId}";
-            AutoUpdater.TopMost = true;
-            AutoUpdater.CheckForUpdateEvent += UpdateCheck.Current.OnChecked;
-
             BackupLogic.StartupAsync().Wait();
 
             if (BackupLogic.ConfigurationManager?.IsConfigured == "1")
@@ -82,7 +74,7 @@ static class Program
         UpdateCheck.Current.CheckAtStart();
     }
 
-    private static void AutoUpdater_ApplicationExitEvent()
+    internal static void ExitForUpdate()
     {
         Settings.Default.Save();
         AppLifecycle.Exit();

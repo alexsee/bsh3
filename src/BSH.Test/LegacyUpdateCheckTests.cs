@@ -3,9 +3,11 @@
 
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using AutoUpdaterDotNET;
 using Brightbits.BSH.Main;
 using BSH.Main.Properties;
+using BSH.Test.Helpers;
 using NUnit.Framework;
 
 namespace BSH.Test;
@@ -18,6 +20,7 @@ public class LegacyUpdateCheckTests
     private int shownNoUpdates;
     private bool previousAutoSearch;
     private bool previousBeta;
+    private string previousUserId;
     private UpdateCheck updateCheck;
 
     [SetUp]
@@ -25,8 +28,10 @@ public class LegacyUpdateCheckTests
     {
         previousAutoSearch = Settings.Default.AutoSearchUpdates;
         previousBeta = Settings.Default.DownloadBeta;
+        previousUserId = Settings.Default.UniqueUserId;
         Settings.Default.AutoSearchUpdates = true;
         Settings.Default.DownloadBeta = false;
+        Settings.Default.UniqueUserId = "test-user";
         startedUrls.Clear();
         shownUpdates = 0;
         shownNoUpdates = 0;
@@ -38,6 +43,7 @@ public class LegacyUpdateCheckTests
     {
         Settings.Default.AutoSearchUpdates = previousAutoSearch;
         Settings.Default.DownloadBeta = previousBeta;
+        Settings.Default.UniqueUserId = previousUserId;
     }
 
     [TestCase(true, 1)]
@@ -90,6 +96,18 @@ public class LegacyUpdateCheckTests
         updateCheck.CheckAtStart();
         updateCheck.OnChecked(new UpdateInfoEventArgs { IsUpdateAvailable = true });
 
+        Assert.That(shownUpdates, Is.EqualTo(1));
+        Assert.That(shownNoUpdates, Is.Zero);
+    }
+
+    [Test]
+    public async Task CheckIdentifiesTheProductAndShowsTheUpdateFromTheFeed()
+    {
+        using var feed = new UpdateFeedServer("999.0.0.0");
+
+        await updateCheck.CreateUpdater(feed.Url).StartAsync(typeof(LegacyUpdateCheckTests).Assembly);
+
+        Assert.That(feed.UserAgent, Does.StartWith("Backup Service Home/").And.EndsWith(" test-user"));
         Assert.That(shownUpdates, Is.EqualTo(1));
         Assert.That(shownNoUpdates, Is.Zero);
     }

@@ -10,6 +10,7 @@ using BSH.MainApp.Models;
 using BSH.MainApp.Services;
 using BSH.MainApp.ViewModels.Windows;
 using BSH.Test.Fakes;
+using BSH.Test.Helpers;
 using Microsoft.UI.Xaml.Controls;
 using NUnit.Framework;
 using Windows.UI.Popups;
@@ -126,15 +127,20 @@ public class ApplicationUpdateServiceTests
     }
 
     [Test]
-    public async Task InitializeAsyncIdentifiesTheProductAndDisablesErrorDialogs()
+    public async Task CheckIdentifiesTheProductAndShowsTheUpdateFromTheFeed()
     {
-        var service = CreateService();
-
+        var dialogs = new List<(string Title, string Content)>();
+        var forms = new List<UpdateInfoEventArgs>();
+        var service = CreateCheckService(dialogs, forms);
         await service.InitializeAsync(() => { });
-        await service.InitializeAsync(() => { });
+        using var feed = new UpdateFeedServer("999.0.0.0");
 
-        Assert.That(AutoUpdater.ReportErrors, Is.False);
-        Assert.That(AutoUpdater.HttpUserAgent, Does.StartWith("Backup Service Home 4/"));
+        await service.CreateUpdater(feed.Url).StartAsync(typeof(ApplicationUpdateServiceTests).Assembly);
+
+        Assert.That(feed.UserAgent, Does.StartWith("Backup Service Home 4/"));
+        Assert.That(forms, Has.Count.EqualTo(1));
+        Assert.That(forms[0].CurrentVersion, Is.EqualTo("999.0.0.0"));
+        Assert.That(dialogs, Is.Empty);
     }
 
     [Test]

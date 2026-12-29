@@ -40,7 +40,7 @@
 		<Manifest Include="$(ApplicationManifest)" />
 	</ItemGroup>
 	<ItemGroup>
-		<PackageReference Include="Autoupdater.NET.Official" Version="1.9.3" />
+		<PackageReference Include="Autoupdater.NET.Official" Version="1.10.0" />
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" GeneratePathProperty="true" />
 		<PackageReference Include="CommunityToolkit.WinUI.Extensions" Version="8.3.261208" />
 		<PackageReference Include="H.NotifyIcon.WinUI" Version="2.4.1" />

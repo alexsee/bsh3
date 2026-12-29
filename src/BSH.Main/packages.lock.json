@@ -4,11 +4,12 @@
     "net10.0-windows7.0": {
       "Autoupdater.NET.Official": {
         "type": "Direct",
-        "requested": "[1.9.3, )",
-        "resolved": "1.9.3",
-        "contentHash": "Y+EBF06yirUKojQIh9w3xCeD1BNThIJUxHu34TvruaAFx5gaOQXO98OIF0YI0kCd//4JKv437MWGB7YDQNLTYA==",
+        "requested": "[1.10.0, )",
+        "resolved": "1.10.0",
+        "contentHash": "gnMfb4fx8ohmRpIOaaiRqIZIiQtB2tFq2r1PIFU7q+JQ59a0Jjt4PJXdWk14/aPyXLxUDAbyEA2WYhNGDMrbDQ==",
         "dependencies": {
-          "Microsoft.Web.WebView2": "1.0.4078.44"
+          "FluentFTP": "55.1.0",
+          "Microsoft.Web.WebView2": "1.0.4402.50"
         }
       },
       "CommandLineParser": {
@@ -116,8 +117,8 @@
       },
       "Microsoft.Web.WebView2": {
         "type": "Transitive",
-        "resolved": "1.0.4078.44",
-        "contentHash": "TQkHa/aOHUqFHnJIJ/2ZmJ4nLcQJi0Pc0rj9BAs7SP5sT/KtVtb8jFp9uqQL6cKzCRSrwjS/wEPA43NWUOzU+A=="
+        "resolved": "1.0.4402.50",
+        "contentHash": "iSd5GL/Ifyy2zhbv8u8SYpMnqeIADW4nO6b3n5kaK0OOSz15GaQS8K9YmbVyYwYR4i53d7A1IJstMlamos9Uzg=="
       },
       "Quartz": {
         "type": "Transitive",
@@ -221,8 +222,8 @@
     "net10.0-windows7.0/win-x64": {
       "Microsoft.Web.WebView2": {
         "type": "Transitive",
-        "resolved": "1.0.4078.44",
-        "contentHash": "TQkHa/aOHUqFHnJIJ/2ZmJ4nLcQJi0Pc0rj9BAs7SP5sT/KtVtb8jFp9uqQL6cKzCRSrwjS/wEPA43NWUOzU+A=="
+        "resolved": "1.0.4402.50",
+        "contentHash": "iSd5GL/Ifyy2zhbv8u8SYpMnqeIADW4nO6b3n5kaK0OOSz15GaQS8K9YmbVyYwYR4i53d7A1IJstMlamos9Uzg=="
       },
       "Stub.System.Data.SQLite.Core.NetStandard": {
         "type": "Transitive",

@@ -17,8 +17,9 @@ internal sealed class UpdateCheck(Action<string> start, Action<UpdateInfoEventAr
     private bool requestedByUser;
 
     public static UpdateCheck Current { get; } = new(
-        url => AutoUpdater.Start(url),
-        AutoUpdater.ShowUpdateForm,
+        // The updater passes the result or the failure of the check to OnChecked.
+        url => _ = Current.CreateUpdater(url).StartAsync(),
+        args => Current.CreateUpdater(FeedUrl).ShowUpdateDialog(args),
         () => MessageBox.Show(Resources.MSG_NO_UPDATE_FOUND_TEXT, Resources.MSG_NO_UPDATE_FOUND_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Information));
 
     public void CheckAtStart()
@@ -59,6 +60,15 @@ internal sealed class UpdateCheck(Action<string> start, Action<UpdateInfoEventAr
         {
             showNoUpdate();
         }
+    }
+
+    internal AutoUpdaterBuilder CreateUpdater(string feedUrl)
+    {
+        return AutoUpdater.Create(feedUrl)
+            .WithUserAgent($"{Program.APP_TITLE}/{Program.CurrentVersion} {Program.GetUniqueUserId()}")
+            .WithTopMostDialogs()
+            .OnCheckForUpdate(OnChecked)
+            .OnApplicationExit(Program.ExitForUpdate);
     }
 
     private void Start()
