@@ -9,7 +9,6 @@ using System.Security.Principal;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Services.FileCollector;
 using BSH.Test.Fakes;
-using BSH.Test.Helpers;
 using NUnit.Framework;
 
 namespace BSH.Test.Services.FileCollector;
@@ -26,26 +25,12 @@ public class FileExclusionTests
     [Test]
     public void PathFileExclusionMatchesConfiguredFolder()
     {
-        configurationManager.ExcludeFolder = TestPath.Native(@"\Meine Dokumente\Sub directory");
+        configurationManager.ExcludeFolder = @"\Meine Dokumente\Sub directory";
         var file = CreateWindowsFile("test.docx", @"Sub directory");
         var otherFile = CreateWindowsFile("test.docx", @"Other directory");
 
         Assert.That(new PathFileExclusion(configurationManager).IsFileExcluded(file), Is.True);
         Assert.That(new PathFileExclusion(configurationManager).IsFileExcluded(otherFile), Is.False);
-    }
-
-    [Test]
-    public void DatabaseFileExclusionMatchesOnlyTheDataFolder()
-    {
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        var dataFolder = Path.Combine("Alexosoft", "Backup Service Home 3");
-        var exclusion = new DatabaseFileExclusion();
-
-        Assert.That(exclusion.IsFileExcluded(CreateFile(dataFolder)), Is.True);
-        Assert.That(exclusion.IsFileExcluded(CreateFile(Path.Combine(dataFolder, "logs"))), Is.True);
-        Assert.That(exclusion.IsFileExcluded(CreateFile(dataFolder + " copy")), Is.False);
-
-        FileTableRow CreateFile(string filePath) => new() { FileRoot = appData, FilePath = filePath, FileName = "backup.bshdb" };
     }
 
     [Test]
@@ -82,7 +67,7 @@ public class FileExclusionTests
     [Test]
     public void NameFileExclusionMatchesConfiguredPath()
     {
-        configurationManager.ExcludeFile = TestPath.Native(@"\Meine Dokumente\Sub directory\test.docx");
+        configurationManager.ExcludeFile = @"\Meine Dokumente\Sub directory\test.docx";
         var file = CreateWindowsFile("test.docx", @"Sub directory");
         var otherFile = CreateWindowsFile("other.docx", @"Sub directory");
 
@@ -107,7 +92,7 @@ public class FileExclusionTests
         {
             FileName = fileName,
             FilePath = filePath,
-            FileRoot = TestPath.Native(@"D:\Meine Dokumente"),
+            FileRoot = @"D:\Meine Dokumente",
             FileSize = fileSize,
         };
     }
@@ -169,7 +154,7 @@ public class FileCollectorServiceTraversalTests
         File.WriteAllText(Path.Combine(root, "keep.txt"), "keep");
         var skipped = Directory.CreateDirectory(Path.Combine(root, "skipped"));
         File.WriteAllText(Path.Combine(skipped.FullName, "skip.txt"), "skip");
-        configurationManager.ExcludeFolder = TestPath.Native(@"\skipped");
+        configurationManager.ExcludeFolder = @"\skipped";
         fileCollectorService.FolderExclusionHandlers.Add(new PathFolderExclusion(configurationManager));
 
         var result = fileCollectorService.GetLocalFileList(root);

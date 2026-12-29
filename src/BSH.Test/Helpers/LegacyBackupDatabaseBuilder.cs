@@ -14,9 +14,9 @@ namespace BSH.Test.Helpers;
 /// </summary>
 public static class LegacyBackupDatabaseBuilder
 {
-    public static readonly string SourceFolder = TestPath.Native(@"C:\Users\alex\Documents");
+    public const string SourceFolder = @"C:\Users\alex\Documents";
 
-    public static readonly string BackupFolder = TestPath.Native(@"D:\Backups");
+    public const string BackupFolder = @"D:\Backups";
 
     public const string VersionDate = "01-01-2021 00-00-00";
 
@@ -145,7 +145,7 @@ public static class LegacyBackupDatabaseBuilder
 
     private static async Task SeedFileTableAndLinkAsync(IDbClientFactory dbClientFactory)
     {
-        await dbClientFactory.ExecuteNonQueryAsync(TestPath.Native("INSERT INTO filetable (fileID, fileName, filePath) VALUES (1, 'notes.txt', '\\Documents\\')"));
+        await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filetable (fileID, fileName, filePath) VALUES (1, 'notes.txt', '\\Documents\\')");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (1, 1)");
     }
 }

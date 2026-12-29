@@ -36,7 +36,6 @@ public class FileSystemStorageTests
     }
 
     [Test]
-    [Platform("Win")]
     public void DeleteDirectoryReturnsFalseWhileBackupFileIsLocked()
     {
         const string version = "26-11-2026 12-00-00";

@@ -5,7 +5,6 @@ using System;
 using System.IO;
 using Brightbits.BSH.Engine.Contracts;
 using Brightbits.BSH.Engine.Models;
-using Brightbits.BSH.Engine.Utils;
 using Serilog;
 
 namespace Brightbits.BSH.Engine.Services.FileCollector;
@@ -28,9 +27,8 @@ public class DatabaseFileExclusion : IFileExclusion
 {
     public bool IsFileExcluded(FileTableRow file)
     {
-        var appDataFolder = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Alexosoft", "Backup Service Home 3") + PlatformPath.Separator;
-        return file.FileNamePath().StartsWith(appDataFolder, PlatformPath.Comparison);
+        var appDataFolder = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) + @"\Alexosoft\Backup Service Home 3\";
+        return file.FileNamePath().StartsWith(appDataFolder, StringComparison.OrdinalIgnoreCase);
     }
 }
 
@@ -41,7 +39,7 @@ public class PathFileExclusion(IConfigurationManager configurationManager) : IFi
 
     public bool IsFileExcluded(FileTableRow file)
     {
-        if (Array.Exists(excludeFolders, entry => (PlatformPath.Root + Path.Combine(Path.GetFileName(file.FileRoot), file.FilePath) + PlatformPath.Root).StartsWith(entry + PlatformPath.Root, PlatformPath.Comparison)))
+        if (Array.Exists(excludeFolders, entry => ("\\" + Path.Combine(Path.GetFileName(file.FileRoot), file.FilePath) + "\\").StartsWith(entry + "\\", StringComparison.OrdinalIgnoreCase)))
         {
             _logger.Debug("{FileName} was ignored due to file path filter.", file.FileNamePath());
             return true;
@@ -123,7 +121,7 @@ public class NameFileExclusion(IConfigurationManager configurationManager) : IFi
 
     public bool IsFileExcluded(FileTableRow file)
     {
-        if (Array.Exists(excludeFiles, entry => file.FileNamePath().EndsWith(entry, PlatformPath.Comparison)))
+        if (Array.Exists(excludeFiles, entry => file.FileNamePath().EndsWith(entry, StringComparison.OrdinalIgnoreCase)))
         {
             _logger.Debug("{FileName} was ignored due to file name filter.", file.FileNamePath());
             return true;

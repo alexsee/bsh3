@@ -332,7 +332,7 @@ public class ResumableBackupTests
             CreateStorage(), context.DbFactory, context.QueryManager, context.ConfigurationManager, context.VersionQueryRepository)
         {
             Version = int.Parse(version.Id),
-            File = TestPath.Native(@"\"),
+            File = @"\",
             Destination = destination,
             FileOverwrite = FileOverwrite.Overwrite,
         };

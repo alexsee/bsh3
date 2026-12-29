@@ -27,7 +27,6 @@ public class MediaTargetApplierTests
     }
 
     [Test]
-    [Platform("Win")]
     public void ApplyUncTarget_SetsFolderCredentialsAndClearsVolumeSerial()
     {
         var configuration = new FakeConfigurationManager
@@ -226,7 +225,6 @@ public class MediaTargetApplierTests
     }
 
     [Test]
-    [Platform("Win")]
     public void BuildLocalBackupFolder_CombinesDriveRootMachineAndUser()
     {
         var folder = MediaTargetApplier.BuildLocalBackupFolder(@"E:\");

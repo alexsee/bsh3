@@ -119,7 +119,6 @@ public class RestoreFileSafetyTests
 
     [Test]
     [Category("Smoke")]
-    [Platform("Win")]
     public async Task FailedReplacementPreservesDestinationAndCleansDecodedFile()
     {
         var source = Path.Combine(root, "secret.txt");

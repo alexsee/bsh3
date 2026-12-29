@@ -15,10 +15,10 @@ public static class JobSeedHelper
         IDbClientFactory dbClientFactory,
         int versionId,
         string versionDate,
-        string sources = null,
+        string sources = @"D:\Source",
         int versionStatus = 0)
     {
-        var escapedSources = (sources ?? TestPath.Native(@"D:\Source")).Replace("'", "''");
+        var escapedSources = sources.Replace("'", "''");
         await dbClientFactory.ExecuteNonQueryAsync(
             $"INSERT INTO versiontable (versionID, versionDate, versionTitle, versionDescription, versionType, versionStatus, versionStable, versionSources) " +
             $"VALUES ({versionId}, '{versionDate}', 'v{versionId}', '', 2, {versionStatus}, 1, '{escapedSources}')");

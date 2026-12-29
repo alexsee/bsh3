@@ -413,7 +413,6 @@ public class MediumSwitchTests
         await AssertOldTargetAsync(storedFile);
     }
 
-    [Platform("Win")]
     [Test]
     public async Task FailedCopyKeepsTheOldFolderAndRemovesTheNewOne()
     {
@@ -440,7 +439,7 @@ public class MediumSwitchTests
     /// <summary>
     /// A path with this prefix has another root, so the folder is copied as if it was on another drive.
     /// </summary>
-    private static string MoveTarget(string folder, bool otherDrive) => otherDrive && OperatingSystem.IsWindows() ? @"\\?\" + folder : folder;
+    private static string MoveTarget(string folder, bool otherDrive) => otherDrive ? @"\\?\" + folder : folder;
 
     private async Task AssertOldTargetAsync(string storedFile)
     {

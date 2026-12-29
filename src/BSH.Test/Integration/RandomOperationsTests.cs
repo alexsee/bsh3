@@ -493,7 +493,7 @@ public class RandomOperationsTests
             context.QueryManager, context.ConfigurationManager, context.VersionQueryRepository)
         {
             Version = int.Parse(version),
-            File = TestPath.Native(@"\"),
+            File = @"\",
             Destination = destination,
             FileOverwrite = FileOverwrite.Overwrite,
             Password = Password,
@@ -508,7 +508,7 @@ public class RandomOperationsTests
     private T Pick<T>(IReadOnlyList<T> items) => items[random.Next(items.Count)];
 
     private string StoredFolder(string file) =>
-        TestPath.Native($@"\{Path.GetFileName(sourceDir)}\{Path.GetDirectoryName(file).Replace('/', '\\')}").TrimEnd(Path.DirectorySeparatorChar) + TestPath.Native(@"\");
+        $@"\{Path.GetFileName(sourceDir)}\{Path.GetDirectoryName(file).Replace('/', '\\')}".TrimEnd('\\') + @"\";
 
     private static DateTime WeekStart(DateTime date) => date.Date.AddDays(-(int)date.DayOfWeek);
 

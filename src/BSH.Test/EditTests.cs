@@ -61,8 +61,8 @@ public class EditTests
 
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain-encrypted.txt", TestPath.Native(@"\docs\"), 5, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "compressed-encrypted.txt", TestPath.Native(@"\docs\"), 6, "long-name.bin");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain-encrypted.txt", @"\docs\", 5, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "compressed-encrypted.txt", @"\docs\", 6, "long-name.bin");
 
         var storage = new StorageMock();
         using var editJob = CreateEditJob(storage);
@@ -91,10 +91,10 @@ public class EditTests
 
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "fails.txt", TestPath.Native(@"\docs\"), 5, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "succeeds.txt", TestPath.Native(@"\docs\"), 6, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "fails.txt", @"\docs\", 5, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "succeeds.txt", @"\docs\", 6, "");
 
-        var failingRemoteFile = versionDate + TestPath.Native(@"\docs\") + "fails.txt";
+        var failingRemoteFile = versionDate + @"\docs\" + "fails.txt";
         var storage = new StorageMock(decryptFailFiles: [failingRemoteFile]);
         using var editJob = CreateEditJob(storage);
         editJob.Password = "test123";
@@ -120,7 +120,7 @@ public class EditTests
 
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "fails.txt", TestPath.Native(@"\docs\"), 5, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "fails.txt", @"\docs\", 5, "");
 
         var storage = new StorageMock(failAllCopies: true);
         using var editJob = CreateEditJob(storage);
@@ -151,8 +151,8 @@ public class EditTests
         configurationManager.Encrypt = 1;
         configurationManager.EncryptPassMD5 = "existing-hash";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "first.txt", TestPath.Native(@"\docs\"), 6, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "second.txt", TestPath.Native(@"\docs\"), 6, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "first.txt", @"\docs\", 6, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "second.txt", @"\docs\", 6, "");
 
         using var cancellation = new CancellationTokenSource();
         var storage = new StorageMock();
@@ -176,7 +176,7 @@ public class EditTests
     public async Task Edit_CommitsFileTypeBeforeDeletingEncryptedFile()
     {
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "secret.txt", TestPath.Native(@"\docs\"), 6, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "secret.txt", @"\docs\", 6, "");
 
         // A separate connection only sees committed data.
         int? fileTypeDuringDelete = null;
@@ -196,7 +196,7 @@ public class EditTests
     {
         configurationManager.Encrypt = 1;
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "secret.txt", TestPath.Native(@"\docs\"), 6, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "secret.txt", @"\docs\", 6, "");
 
         using var editJob = CreateEditJob(new StorageMock(throwOnDelete: true));
 
@@ -215,8 +215,8 @@ public class EditTests
 
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", TestPath.Native(@"\docs\"), 1, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "compressed.txt", TestPath.Native(@"\docs\"), 2, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "compressed.txt", @"\docs\", 2, "");
 
         var storage = new StorageMock();
         using var editJob = CreateEditJob(storage);
@@ -242,7 +242,7 @@ public class EditTests
         const string versionDate2 = "02-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate1);
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 2, versionDate2);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "secret.txt", TestPath.Native(@"\docs\"), 6, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "secret.txt", @"\docs\", 6, "");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (1, 2)");
 
         // A file version can be linked into multiple logical backup versions while
@@ -268,7 +268,7 @@ public class EditTests
 
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "long.txt", TestPath.Native(@"\docs\"), 6, "stored-long-name");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "long.txt", @"\docs\", 6, "stored-long-name");
 
         var storage = new StorageMock();
         using var editJob = CreateEditJob(storage);
@@ -276,7 +276,7 @@ public class EditTests
         await editJob.EditAsync();
 
         Assert.That(storage.DecryptedFiles, Has.Count.EqualTo(1));
-        Assert.That(storage.DecryptedFiles[0], Is.EqualTo(versionDate + TestPath.Native("\\_LONGFILES_\\stored-long-name")));
+        Assert.That(storage.DecryptedFiles[0], Is.EqualTo(versionDate + "\\_LONGFILES_\\stored-long-name"));
     }
 
     private async Task<int> GetFileTypeAsync(int fileVersionId)

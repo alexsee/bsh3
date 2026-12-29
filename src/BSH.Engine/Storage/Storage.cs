@@ -3,7 +3,6 @@
 
 using System;
 using System.IO;
-using Brightbits.BSH.Engine.Utils;
 using Serilog;
 
 namespace Brightbits.BSH.Engine.Storage;
@@ -16,15 +15,14 @@ public abstract class Storage
     {
         ArgumentNullException.ThrowIfNull(remoteFile);
 
-        return remoteFile.StartsWith(PlatformPath.Separator) ? remoteFile[1..] : remoteFile;
+        return remoteFile.StartsWith('\\') ? remoteFile[1..] : remoteFile;
     }
 
     protected static string GetLocalFileName(string localFile)
     {
         ArgumentNullException.ThrowIfNull(localFile);
 
-        // The prefix for long paths exists only on Windows.
-        if (!OperatingSystem.IsWindows() || localFile.StartsWith("\\\\", StringComparison.OrdinalIgnoreCase))
+        if (localFile.StartsWith("\\\\", StringComparison.OrdinalIgnoreCase))
         {
             return localFile;
         }
