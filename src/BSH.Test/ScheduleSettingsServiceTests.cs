@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -51,7 +52,6 @@ public class ScheduleSettingsServiceTests
     [TestCase("de-DE", "en-US")]
     public async Task StoredDatesDoNotDependOnTheFormatsOfTheApp(string savedWith, string loadedWith)
     {
-        // With swapped day and month, this would be a valid but different date.
         var date = new DateTime(2026, 3, 5, 16, 30, 0);
         var previousCulture = CultureInfo.CurrentCulture;
         try
@@ -129,6 +129,29 @@ public class ScheduleSettingsServiceTests
     }
 
     [Test]
+    public async Task SaveAsyncKeepsTheNewPolicyWhenReplacingTheSchedulesFails()
+    {
+        var settings = await scheduleSettingsService.LoadAsync();
+        settings.RetentionMode = ScheduleRetentionMode.Interval;
+        settings.RetentionIntervalUnit = ScheduleRetentionIntervalUnit.Week;
+        settings.RetentionInterval = 3;
+        settings.AutomaticHourlyBackupThreshold = 36;
+        settings.EnableScheduledFullBackups = true;
+        settings.ScheduledFullBackupDays = 7;
+        settings.PerformMissedBackupsLater = true;
+        var failingService = new ScheduleSettingsService(configurationManager, new FailingScheduleRepository());
+
+        Assert.ThrowsAsync<IOException>(async () => await failingService.SaveAsync(settings));
+
+        var stored = new ConfigurationManager(dbClientFactory);
+        await stored.InitializeAsync();
+        Assert.That(stored.IntervallDelete, Is.EqualTo("week|3"));
+        Assert.That(stored.IntervallAutoHourBackups, Is.EqualTo("36"));
+        Assert.That(stored.ScheduleFullBackup, Is.EqualTo("day|7"));
+        Assert.That(stored.DoPastBackups, Is.EqualTo("1"));
+    }
+
+    [Test]
     public async Task LoadAsyncDisablesMalformedDestructivePolicySettings()
     {
         configurationManager.IntervallDelete = "week|invalid";
@@ -157,5 +180,14 @@ public class ScheduleSettingsServiceTests
         Assert.That(
             ScheduleSettings.BuildScheduleDate(ScheduleEntryKind.Monthly, baseDate, startTime, DayOfWeek.Friday, 31),
             Is.EqualTo(new DateTime(2026, 6, 30, 14, 30, 0)));
+    }
+
+    private sealed class FailingScheduleRepository : IScheduleRepository
+    {
+        public Task<bool> HasScheduleEntriesAsync() => Task.FromResult(false);
+
+        public Task<IReadOnlyList<ScheduleEntry>> GetSchedulesAsync() => Task.FromResult<IReadOnlyList<ScheduleEntry>>([]);
+
+        public Task ReplaceSchedulesAsync(IEnumerable<ScheduleEntry> schedules) => throw new IOException("The schedules could not be saved.");
     }
 }

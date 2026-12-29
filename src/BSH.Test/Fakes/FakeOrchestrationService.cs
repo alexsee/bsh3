@@ -6,9 +6,6 @@ using BSH.MainApp.Contracts.Services;
 
 namespace BSH.Test.Fakes;
 
-/// <summary>
-/// Virtual default for <see cref="IOrchestrationService"/>. Subclasses override members a test observes.
-/// </summary>
 public class FakeOrchestrationService : IOrchestrationService
 {
     public virtual Task InitializeAsync() => Task.CompletedTask;

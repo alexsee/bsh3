@@ -31,11 +31,9 @@ public class StatusService : IJobReport, IStatusService
     private bool fileErrorsReported;
     private bool lastActionSilent;
 
-    // Set while a lack of disk space is the latest error.
     private DiskSpaceShortage? diskSpaceShortage;
     private bool diskSpaceErrorReported;
 
-    // Null when no job reported that the backup location is full.
     private long? requiredDiskSpaceBytes;
 
     public JobState JobState
@@ -128,7 +126,6 @@ public class StatusService : IJobReport, IStatusService
 
     public void ReportCanceling()
     {
-        // Without a running job, no end would reset it.
         if (JobState != JobState.RUNNING)
         {
             return;
@@ -148,7 +145,6 @@ public class StatusService : IJobReport, IStatusService
         JobState = jobState;
         NotifyObservers(x => x.ReportState(jobState));
 
-        // The job that failed before has now succeeded.
         if (jobState == JobState.FINISHED && !fileErrorsReported && lastActionType == LatestErrorAction)
         {
             diskSpaceShortage = null;
@@ -205,8 +201,6 @@ public class StatusService : IJobReport, IStatusService
             return;
         }
 
-        // Several jobs of one action, such as deleting multiple backups, share a notification.
-        // If the disk is full, that explains the failed files too.
         var notify = !fileErrorsReported && !diskSpaceErrorReported;
         fileErrorsReported = true;
         if (!diskSpaceErrorReported)
@@ -218,10 +212,6 @@ public class StatusService : IJobReport, IStatusService
         _ = AnnounceFileErrorsAsync(files, lastActionType, silent, notify);
     }
 
-    /// <summary>
-    /// Opens the report only if the user is watching. In the background, a notification and the tray icon
-    /// point to it, so no window interrupts the user.
-    /// </summary>
     private async Task AnnounceFileErrorsAsync(IReadOnlyCollection<FileExceptionEntry> files, ActionType action, bool silent, bool notify)
     {
         if (await IsUserWatchingAsync(silent))

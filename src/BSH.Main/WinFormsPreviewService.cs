@@ -69,7 +69,6 @@ internal sealed class WinFormsPreviewService
         }
         finally
         {
-            // Only extracted files returned with ownership belong to this caller.
             if (file.IsTemporary && file.Path != null)
             {
                 for (var attempt = 0; attempt < 5; attempt++)
@@ -81,7 +80,6 @@ internal sealed class WinFormsPreviewService
                     }
                     catch (Exception ex)
                     {
-                        // Preserve the existing best-effort cleanup policy.
                         Log.Warning(ex, "WinFormsPreviewService.PreviewAsync ignored an exception.");
                     }
                 }

@@ -17,7 +17,6 @@ namespace BSH.Test;
 
 public class LegacyStartWarningTests
 {
-    // Windows cuts off longer balloon texts.
     private const int MaxBalloonTextLength = 255;
 
     [Test]

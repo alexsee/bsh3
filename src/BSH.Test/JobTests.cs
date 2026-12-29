@@ -61,7 +61,6 @@ public class JobTests
     public async Task RejectedFtpDatabaseUploadEndsInErrorState()
     {
         await using var context = await EngineJobTestContext.CreateAsync("job-database-upload");
-        // Skip the version marker so that only the database upload can fail.
         context.ConfigurationManager.OldBackupPrevent = "not-a-version";
 
         await using var server = new VersionMarkerFtpServer("7", rejectUploads: true);
@@ -108,7 +107,6 @@ public class JobTests
             job.UpdateDatabase();
         }
 
-        // Two failed runs in a row: the local version moves on, the medium does not.
         for (var i = 0; i < 2; i++)
         {
             using var storage = CreateFileSystemStorage(context, out var backupFolder);
@@ -152,7 +150,6 @@ public class JobTests
         await using var context = await EngineJobTestContext.CreateAsync("job-stop-behind-marker");
         await RunUpdateAsync(context);
 
-        // The process ends after the marker is written, so the local record still has version 1.
         using (var storage = CreateFileSystemStorage(context, out _))
         using (var job = CreateTestJob(context, storage))
         {
@@ -187,9 +184,6 @@ public class JobTests
         Assert.That(imported.ConfigurationManager.StorageVersionOnMedium, Is.EqualTo("2"), "A rejected marker must not be recorded.");
     }
 
-    /// <summary>
-    /// Checks and updates the medium in the same order as a job.
-    /// </summary>
     private static async Task RunUpdateAsync(EngineJobTestContext context, bool failUpload = false)
     {
         using var storage = CreateFileSystemStorage(context, out var backupFolder);
@@ -208,9 +202,6 @@ public class JobTests
         blocker.Delete();
     }
 
-    /// <summary>
-    /// Moves the medium to another computer and imports its database there.
-    /// </summary>
     private static async Task ImportAsync(EngineJobTestContext original, EngineJobTestContext imported)
     {
         Directory.Move(Path.Combine(original.RootDir, "backup"), Path.Combine(imported.RootDir, "backup"));

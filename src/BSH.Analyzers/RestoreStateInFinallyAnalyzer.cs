@@ -11,10 +11,6 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace Brightbits.BSH.Analyzers;
 
-/// <summary>
-/// Reports UI state such as <c>Enabled</c> or <c>IsBusy</c> that is changed before an await and only
-/// changed back if the awaited work succeeds. After a failure, the window would stay locked.
-/// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class RestoreStateInFinallyAnalyzer : DiagnosticAnalyzer
 {
@@ -72,7 +68,6 @@ public sealed class RestoreStateInFinallyAnalyzer : DiagnosticAnalyzer
             return false;
         }
 
-        // "Enabled" and "this.Enabled" are the same property.
         var owner = target.Instance is IInstanceReferenceOperation or null ? "" : target.Instance.Syntax.ToString();
         assignment = new Assignment(operation, target.Property, owner, operation.Value.ConstantValue.Value as bool?);
         return true;
@@ -87,7 +82,6 @@ public sealed class RestoreStateInFinallyAnalyzer : DiagnosticAnalyzer
             var ordered = group.OrderBy(x => x.Position).ToArray();
             foreach (var restore in ordered.Where(x => x.Value != null))
             {
-                // Assignments in branches that exclude each other do not belong together.
                 var change = ordered.LastOrDefault(x =>
                     x.Position < restore.Position && x.Value == !restore.Value && IsInside(restore.Operation, GetBlock(x.Operation)));
                 if (change.Operation == null ||
@@ -107,7 +101,6 @@ public sealed class RestoreStateInFinallyAnalyzer : DiagnosticAnalyzer
     private static IOperation GetFunction(IOperation operation) =>
         Ancestors(operation).FirstOrDefault(x => x is IAnonymousFunctionOperation or ILocalFunctionOperation);
 
-    // The code after a try block can belong to the code inside it.
     private static IOperation GetBlock(IOperation operation) =>
         Ancestors(operation).FirstOrDefault(x => x is (IBlockOperation or ISwitchCaseOperation) && !IsTryBody(x));
 
@@ -117,9 +110,6 @@ public sealed class RestoreStateInFinallyAnalyzer : DiagnosticAnalyzer
     private static bool IsInFinally(IOperation operation) =>
         Ancestors(operation).Any(x => x.Parent is ITryOperation tryOperation && tryOperation.Finally == x);
 
-    /// <summary>
-    /// The code after a catch-all also runs after a failure, so it can change the state back.
-    /// </summary>
     private static bool IsFailureHandled(IOperation operation) =>
         Ancestors(operation).Any(x => IsTryBody(x) && ((ITryOperation)x.Parent).Catches.Any(IsCatchAll));
 
@@ -145,7 +135,6 @@ public sealed class RestoreStateInFinallyAnalyzer : DiagnosticAnalyzer
         public IPropertySymbol Property { get; } = property;
         public string Owner { get; } = owner;
 
-        /// <summary>Null if the value is calculated.</summary>
         public bool? Value { get; } = value;
 
         public int Position => Operation.Syntax.SpanStart;

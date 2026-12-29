@@ -6,9 +6,6 @@ using System.Linq;
 
 namespace Brightbits.BSH.Engine.Security;
 
-/// <summary>
-/// Finds the password that older releases stored for the characters the user entered.
-/// </summary>
 /// <remarks>
 /// The WinForms password window used to remove quotation marks and apostrophes without telling the user.
 /// Backups encrypted with such a password need the shortened form.
@@ -17,9 +14,6 @@ public static class LegacyPasswords
 {
     private static readonly char[] RemovedCharacters = ['"', '\''];
 
-    /// <summary>
-    /// Returns the entered password first, followed by the forms the old window could have made of it.
-    /// </summary>
     public static IEnumerable<string> GetCandidates(string password)
     {
         if (string.IsNullOrEmpty(password))

@@ -12,7 +12,6 @@ namespace BSH.Test;
 
 public class SilentCatchAnalyzerTests
 {
-    // #793 (61b55a2): frmAbout and frmFilter hid a failing link behind "catch { // ignore error }".
     [TestCase("BSH.Main", "catch\n{\n    // ignore error\n}", 1)]
     [TestCase("BSH.Engine", "catch (Exception)\n{\n}", 1)]
     [TestCase("BSH.MainApp", "catch (System.Exception ex)\n{\n}", 1)]

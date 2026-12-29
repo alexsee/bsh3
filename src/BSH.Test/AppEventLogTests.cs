@@ -103,7 +103,6 @@ public class AppEventLogTests
         }
         catch
         {
-            // Temp cleanup is best-effort; locked log files should not fail the test.
         }
     }
 }

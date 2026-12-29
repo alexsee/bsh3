@@ -16,9 +16,6 @@ using NUnit.Framework;
 
 namespace BSH.Test;
 
-/// <summary>
-/// Covers the settings page of the classic app.
-/// </summary>
 [Apartment(ApartmentState.STA)]
 [NonParallelizable]
 public class LegacySettingsPageTests
@@ -59,7 +56,6 @@ public class LegacySettingsPageTests
             Assert.That(backupService.EditCount, Is.EqualTo(1));
             Assert.That(page.Enabled, Is.True);
 
-            // The global error window still has to learn about the failure.
             Assert.That(context.RunPosted, Throws.Exception.SameAs(failure));
         }
         finally
@@ -84,9 +80,6 @@ public class LegacySettingsPageTests
         }
     }
 
-    /// <summary>
-    /// Keeps what an event handler posts, so that its exception does not end the test run.
-    /// </summary>
     private sealed class RecordingContext : SynchronizationContext
     {
         private readonly Queue<(SendOrPostCallback Callback, object State)> posted = new();

@@ -21,11 +21,6 @@ namespace C4F.DevKit.PreviewHandler.PreviewHandlerHost
             InitializeComponent();
         }
 
-        /// <summary>
-        /// Full path to file to be previewed
-        /// 
-        /// Whenever a new path is set, the preview is generated
-        /// </summary>
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public string FilePath
         {

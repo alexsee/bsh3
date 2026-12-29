@@ -22,18 +22,12 @@
  */
 #endregion
 
+// Altered for Backup Service Home: removed comments.
 
 namespace Manoli.Utils.CSharpFormat
 {
-    /// <summary>
-    /// Generates color-coded T-SQL source code.
-    /// </summary>
     public class TsqlFormat : CodeFormat
     {
-        /// <summary>
-        /// Regular expression string to match single line 
-        /// comments (--). 
-        /// </summary>
         protected override string CommentRegEx
         {
             get
@@ -42,9 +36,6 @@ namespace Manoli.Utils.CSharpFormat
             }
         }
 
-        /// <summary>
-        /// Regular expression string to match string literals. 
-        /// </summary>
         protected override string StringRegEx
         {
             get
@@ -53,9 +44,6 @@ namespace Manoli.Utils.CSharpFormat
             }
         }
 
-        /// <summary>
-        /// Returns <b>false</b>, since T-SQL is not case sensitive.
-        /// </summary>
         public override bool CaseSensitive
         {
             get
@@ -65,9 +53,6 @@ namespace Manoli.Utils.CSharpFormat
         }
 
 
-        /// <summary>
-        /// The list of T-SQL keywords.
-        /// </summary>
         protected override string Keywords
         {
             get
@@ -128,9 +113,6 @@ namespace Manoli.Utils.CSharpFormat
             }
         }
 
-        /// <summary>
-        /// Use the pre-processor color to mark keywords that start with @@.
-        /// </summary>
         protected override string Preprocessors
         {
             get

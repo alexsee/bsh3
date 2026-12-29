@@ -13,10 +13,6 @@ using NUnit.Framework;
 
 namespace BSH.Test;
 
-/// <summary>
-/// The delete dialog lists the active backups that contain each selected file or folder.
-/// The query stops early, so rows that do not count must not hide a backup.
-/// </summary>
 public class DeleteVersionLookupTests
 {
     private string databaseDirectory;
@@ -30,7 +26,6 @@ public class DeleteVersionLookupTests
         factory = await TestDatabase.CreateAsync(Path.Combine(databaseDirectory, "testdb.db"));
         queryManager = new QueryManager(factory, new FakeConfigurationManager(), null);
 
-        // Backups 1 and 2 are active, 3 and 4 are inactive, 8 and 9 do not exist.
         for (var versionId = 1; versionId <= 4; versionId++)
         {
             await JobSeedHelper.SeedVersionAsync(
@@ -51,7 +46,6 @@ public class DeleteVersionLookupTests
         TempDirectory.DeleteBestEffort(databaseDirectory);
     }
 
-    // The query reads the links of file 1 first. In each case they alone could use up the limit of two rows.
     [TestCase("(1, 3), (1, 4)", TestName = "InactiveBackupsDoNotHideActiveBackups")]
     [TestCase("(1, 8), (1, 9)", TestName = "LinksToMissingBackupsDoNotHideActiveBackups")]
     [TestCase("(1, 1), (1, 1), (1, 1)", TestName = "DuplicateLinksDoNotHideActiveBackups")]

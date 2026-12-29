@@ -90,7 +90,6 @@ public sealed partial class BrowserPage : Page
 
     private void ViewModel_ListingSorted(object? sender, IReadOnlyList<FileOrFolderItem> selectedItems)
     {
-        // Selecting thousands of items one by one is slow, so select ranges and update the view model once.
         FilesListView.SelectionChanged -= FilesListView_SelectionChanged;
         try
         {
@@ -158,8 +157,6 @@ public sealed partial class BrowserPage : Page
 
     private void FavoritesListView_RightTapped(object sender, RightTappedRoutedEventArgs e)
     {
-        // Make the context menu act on the right-clicked favorite rather than the
-        // currently selected one by selecting it before the flyout opens.
         if (e.OriginalSource is FrameworkElement { DataContext: BrowserFavoriteItem item })
         {
             ViewModel.CurrentFavorite = item;

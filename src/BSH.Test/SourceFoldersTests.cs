@@ -11,10 +11,6 @@ using NUnit.Framework;
 
 namespace BSH.Test;
 
-/// <summary>
-/// Covers the settings-time check for sources that would share a stored root (#787).
-/// Whole-drive cases read the top-level folders of the system drive without changing them.
-/// </summary>
 public class SourceFoldersTests
 {
     private readonly FakeConfigurationManager configuration = new();
@@ -121,8 +117,6 @@ public class SourceFoldersTests
     [Test]
     public void SourceRelativeRuleDoesNotHideASharedRoot()
     {
-        // The rule also empties the selected folder, so dropping the drive's folder would
-        // back up neither of them without an error.
         var (driveRoot, topLevelFolder) = GetSystemDriveTopLevelFolder();
         var selected = Path.Combine(@"Q:\Elsewhere", Path.GetFileName(topLevelFolder));
 

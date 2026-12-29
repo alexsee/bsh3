@@ -6,10 +6,6 @@ using System.IO;
 
 namespace BSH.Service.Shared;
 
-/// <summary>
-/// Named-pipe names for the VSS helper. Stable and Preview install side by side
-/// and must not listen on the same pipe.
-/// </summary>
 public static class VssPipeNames
 {
     public const string Stable = "backupservicehome";
@@ -40,10 +36,6 @@ public static class VssPipeNames
         return trimmed;
     }
 
-    /// <summary>
-    /// Reads an optional pipe override installed next to the service or the app.
-    /// A missing file keeps the stable pipe so the WinForms product is unchanged.
-    /// </summary>
     public static string ReadInstalledPipeName(string directory)
     {
         if (string.IsNullOrWhiteSpace(directory))

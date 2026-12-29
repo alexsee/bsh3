@@ -91,7 +91,6 @@ public partial class ucConfig : IMainTabs
 
     private async Task StoreSettingsAsync(bool restartBackupSystem)
     {
-        // A running job must not change its target. Another job can start until the change begins.
         var configurationManager = BackupLogic.ConfigurationManager;
         var targetSaved = false;
         while (!targetSaved)
@@ -137,7 +136,6 @@ public partial class ucConfig : IMainTabs
 
         configurationManager.ShowWaitOnMediaAutoBackups = chkWaitOnMediaInteractive.Checked ? "1" : "0";
 
-        // compression exclusion
         configurationManager.ExcludeCompression = string.Join("|", lstExcludeCompress.Items.Cast<object>().Select(x => lstExcludeCompress.GetItemText(x)));
 
         configurationManager.RemindAfterDays = chkRemind.Checked ? ((int)nudRemind.Value).ToString() : "";
@@ -149,9 +147,6 @@ public partial class ucConfig : IMainTabs
         }
     }
 
-    /// <summary>
-    /// Shows a status window until no task is running.
-    /// </summary>
     private void WaitForRunningTask()
     {
         if (!StatusController.Current.IsTaskRunning())
@@ -173,10 +168,6 @@ public partial class ucConfig : IMainTabs
         Enabled = true;
     }
 
-    /// <summary>
-    /// Saves the FTP and network fields. The media type and the folder are saved when the user changes them.
-    /// The page could still show an old folder here.
-    /// </summary>
     private void ApplyTargetCredentials(IConfigurationManager configurationManager)
     {
         if (configurationManager.MediumType == MediaType.FileTransferServer)
@@ -206,7 +197,6 @@ public partial class ucConfig : IMainTabs
         }
         else if (string.IsNullOrWhiteSpace(txtBackupPath.Text))
         {
-            // After a change from FTP, the user still has to select the folder.
             MediaTargetApplier.ApplyEmptyLocalTarget(configurationManager);
         }
         else
@@ -426,7 +416,6 @@ public partial class ucConfig : IMainTabs
 
         WaitForRunningTask();
 
-        // store source folder
         BackupLogic.ConfigurationManager.SourceFolder = string.Join("|", lvSource.Items.Cast<ListViewItem>().Select(x => x.Text));
     }
 
@@ -439,7 +428,6 @@ public partial class ucConfig : IMainTabs
 
         lvSource.SelectedItems[0].Remove();
 
-        // store source folders
         BackupLogic.ConfigurationManager.SourceFolder = string.Join("|", lvSource.Items.Cast<ListViewItem>().Select(x => x.Text));
 
         cmdDeleteSource_Click(sender, e);
@@ -505,7 +493,6 @@ public partial class ucConfig : IMainTabs
             return;
         }
 
-        // disable encryption (need to decrypt everything)
         using (var statusWindow = new frmShortStatus())
         {
             IJobReport statusWindowReport = statusWindow;
@@ -557,7 +544,6 @@ public partial class ucConfig : IMainTabs
             return;
         }
 
-        // Closing the tab saves the selected media type. Keep the old one until all backups are deleted.
         var newIndex = cboMedia.SelectedIndex;
         ShowMediaType(newIndex == 1 ? 0 : 1);
 
@@ -582,9 +568,6 @@ public partial class ucConfig : IMainTabs
         ShowMediaType(newIndex);
     }
 
-    /// <summary>
-    /// Blocks the main window and shows the status text until the action has finished.
-    /// </summary>
     private Task RunWithStatusAsync(string statusText, Func<Task> action) =>
         RunWithStatusAsync(statusText, async () =>
         {
@@ -592,9 +575,6 @@ public partial class ucConfig : IMainTabs
             return true;
         });
 
-    /// <summary>
-    /// Blocks the main window and shows the status text until the action has returned its result.
-    /// </summary>
     private async Task<T> RunWithStatusAsync<T>(string statusText, Func<Task<T>> action)
     {
         using var dlgStatus = new frmShortStatus();
@@ -613,9 +593,6 @@ public partial class ucConfig : IMainTabs
         }
     }
 
-    /// <summary>
-    /// Selects the media type without asking the user to delete the backups.
-    /// </summary>
     private void ShowMediaType(int mediaIndex)
     {
         cboMedia.Tag = "";
@@ -626,10 +603,6 @@ public partial class ucConfig : IMainTabs
         plFTP.Visible = mediaIndex == 1;
     }
 
-    /// <summary>
-    /// Changes the stored target only after all backups are deleted. New backups would otherwise refer to
-    /// files that exist only on the old medium. Returns the reason if nothing was changed.
-    /// </summary>
     private async Task<string> DeleteBackupsAndApplyMediaTypeAsync(int mediaIndex)
     {
         var versions = BackupLogic.QueryManager.GetVersions().Select(x => x.Id).ToList();
@@ -701,9 +674,6 @@ public partial class ucConfig : IMainTabs
         SuperBase.CurrentTab = frmMain.AvailableTabs.TabOverview;
     }
 
-    /// <summary>
-    /// Returns false if the user does not want to continue without updating the old medium.
-    /// </summary>
     private async Task<bool> SwitchMediumAsync(ChangeMediaSelection media)
     {
         Task SwitchAsync(bool updateOldMedium) => RunWithStatusAsync(

@@ -27,10 +27,6 @@ using NUnit.Framework;
 
 namespace BSH.Test.Integration;
 
-/// <summary>
-/// Real filesystem lifecycle coverage for backup → restore → delete → edit via
-/// <see cref="FileSystemStorage"/>. Treats the engine jobs as a black box.
-/// </summary>
 [Category("Integration")]
 public class FileSystemEngineLifecycleTests
 {
@@ -103,7 +99,6 @@ public class FileSystemEngineLifecycleTests
         }
         catch
         {
-            // Best-effort cleanup on Windows file locks.
         }
     }
 
@@ -114,7 +109,6 @@ public class FileSystemEngineLifecycleTests
         await RunBackupAsync();
         var version = await queryManager.GetLastBackupAsync();
 
-        // A folder with the name of the write probe makes the probe fail like a write-protected medium.
         Directory.CreateDirectory(Path.Combine(backupDir, "bsh.writetest"));
 
         await RunRestoreAsync(int.Parse(version.Id), restoreDir);
@@ -687,7 +681,6 @@ public class FileSystemEngineLifecycleTests
                 sources = [sourceDir];
                 break;
             case "other source is removed":
-                // No source has any files, so nothing is stored.
                 sources = [data];
                 break;
         }

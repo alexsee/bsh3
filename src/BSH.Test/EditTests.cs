@@ -178,7 +178,6 @@ public class EditTests
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
         await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "secret.txt", @"\docs\", 6, "");
 
-        // A separate connection only sees committed data.
         int? fileTypeDuringDelete = null;
         var storage = new StorageMock
         {
@@ -245,8 +244,6 @@ public class EditTests
         await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "secret.txt", @"\docs\", 6, "");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (1, 2)");
 
-        // A file version can be linked into multiple logical backup versions while
-        // referring to one physical payload on storage.
         var storage = new StorageMock(failSecondDecryptOfSameFile: true);
         using var editJob = CreateEditJob(storage);
         editJob.Password = "test123";

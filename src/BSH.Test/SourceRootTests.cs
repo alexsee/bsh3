@@ -6,9 +6,6 @@ using NUnit.Framework;
 
 namespace BSH.Test;
 
-/// <summary>
-/// Covers how source folders map to stored roots (#787).
-/// </summary>
 public class SourceRootTests
 {
     [TestCase(@"B:\", true)]
@@ -51,7 +48,6 @@ public class SourceRootTests
     [Test]
     public void FindCollisionsUsesTheRootTheBackupStores()
     {
-        // BackupJob stores below Path.GetFileName(source), which is empty with a trailing separator.
         var collisions = SourceRoot.FindCollisions([@"B:\Eigene Bilder\", @"D:\Docs\", @"E:\Eigene Bilder"]);
 
         Assert.That(collisions, Has.Count.EqualTo(1));

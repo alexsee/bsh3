@@ -375,7 +375,6 @@
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
 
-                        <!-- Outside the list, so the headers stay visible while scrolling. -->
                         <Grid Padding="10,6,12,6">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -521,7 +520,6 @@
                                         </ListView.ItemContainerStyle>
                                         <ListView.ItemTemplate>
                                             <DataTemplate x:DataType="engine:AvailableFileVersion">
-                                                <!-- The version list has its own overlay scrollbar. -->
                                                 <Grid ColumnSpacing="4" Padding="0,2,16,6">
                                                     <ToolTipService.ToolTip>
                                                         <ToolTip Content="{x:Bind Backup}" ContentTemplate="{StaticResource VersionToolTipContentTemplate}" Opened="VersionToolTip_Opened" />

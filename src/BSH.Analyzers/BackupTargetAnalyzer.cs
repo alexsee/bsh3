@@ -9,10 +9,6 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace Brightbits.BSH.Analyzers;
 
-/// <summary>
-/// The storage type, the folder, and the FTP server only make sense together. A shell that sets one of them
-/// can leave the others pointing to the old target.
-/// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class BackupTargetAnalyzer : DiagnosticAnalyzer
 {
@@ -28,7 +24,6 @@ public sealed class BackupTargetAnalyzer : DiagnosticAnalyzer
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
-    // The credentials of a network folder can change without changing the target.
     private static readonly ImmutableHashSet<string> TargetProperties = ImmutableHashSet.Create(
         "MediumType",
         "BackupFolder",

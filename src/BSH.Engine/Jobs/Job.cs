@@ -84,9 +84,6 @@ public abstract class Job : IDisposable
         return fileExceptionEntry;
     }
 
-    /// <summary>
-    /// Adds a file that could not be deleted. The message tells the user that the file is still in the backup.
-    /// </summary>
     protected void AddDeletionErrorToList(string fileName, string filePath, Exception ex)
     {
         var cause = ex.InnerException ?? ex;
@@ -208,32 +205,20 @@ public abstract class Job : IDisposable
         awakeRequest ??= Win32Stuff.KeepSystemAwake();
     }
 
-    /// <summary>
-    /// Applies the shared job culture (de-DE) to the current thread.
-    /// </summary>
     protected static void ApplyJobCulture()
     {
         Thread.CurrentThread.CurrentCulture = JobCulture;
     }
 
-    /// <summary>
-    /// Formats a backup version date key (e.g. "01-02-2026 03-04-05").
-    /// </summary>
     protected static string FormatVersionDate(DateTime value)
     {
         return value.ToString(VersionDateFormat, JobCulture);
     }
 
-    /// <summary>
-    /// Bumps the stored backup version counter, if it holds a numeric value.
-    /// </summary>
     protected void BumpStorageVersion()
     {
         if (int.TryParse(configurationManager.OldBackupPrevent, out var databaseVersion))
         {
-            // The recorded version can be older than the medium, for example after an import or when a job
-            // stopped before recording it. If this job then fails to update the medium, the medium must
-            // still be accepted. Only a job may record this, because a background check can be outdated.
             if (storage.AcceptedVersion is { } versionOnMedium)
             {
                 StorageVersion.SaveWritten(configurationManager, versionOnMedium);
@@ -279,9 +264,6 @@ public abstract class Job : IDisposable
             file["fileType"].ToString());
     }
 
-    /// <summary>
-    /// Updates the storage after the deletions are committed and reports the result of the job.
-    /// </summary>
     protected async Task FinishDeletionAsync(bool canceled)
     {
         if (FileErrorList.Count > 0)
@@ -311,15 +293,10 @@ public abstract class Job : IDisposable
         ReportState(FileErrorList.Count > 0 ? JobState.ERROR : JobState.FINISHED);
     }
 
-    /// <summary>
-    /// Updates the database on the storage device. Storage must still be open.
-    /// </summary>
     protected void UpdateDatabaseOnStorage()
     {
         try
         {
-            // The database goes first. If the marker is not updated afterwards, both databases
-            // still accept the previous marker.
             using (var snapshot = DatabaseSnapshot.Create(dbClientFactory.DatabaseFile))
             {
                 storage.UploadDatabaseFile(snapshot.FilePath);

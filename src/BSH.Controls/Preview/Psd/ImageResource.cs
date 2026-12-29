@@ -1,8 +1,5 @@
 namespace SimplePsd
 {
-    /// <summary>
-    /// Image resource block
-    /// </summary>
     public class ImageResource
     {
         public int NLength

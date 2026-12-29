@@ -5,9 +5,6 @@ using Brightbits.BSH.Engine.Models;
 
 namespace BSH.MainApp.Models;
 
-/// <summary>
-/// An error of the last job. Errors without a path concern the whole job.
-/// </summary>
 public sealed class FileErrorItem
 {
     public FileErrorItem(string? path, string problem, FileErrorReason reason)
@@ -16,7 +13,6 @@ public sealed class FileErrorItem
         Problem = problem;
         Reason = reason;
 
-        // The path of an unreadable folder can end with a separator.
         var trimmedPath = System.IO.Path.TrimEndingDirectorySeparator(Path);
         var name = System.IO.Path.GetFileName(trimmedPath);
         Name = string.IsNullOrEmpty(name) ? trimmedPath : name;
@@ -35,9 +31,6 @@ public sealed class FileErrorItem
 
     public bool IsWholeOperation => string.IsNullOrWhiteSpace(Path);
 
-    /// <summary>
-    /// The message to show in the row. It is empty if the group already explains the error.
-    /// </summary>
     public string RowMessage => IsWholeOperation || Reason == FileErrorReason.Other ? Problem : "";
 
     // Screen readers announce a list row by this text.

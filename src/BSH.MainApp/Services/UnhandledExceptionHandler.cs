@@ -7,9 +7,6 @@ using Serilog;
 
 namespace BSH.MainApp.Services;
 
-/// <summary>
-/// Logs unhandled exceptions, shows a Continue/Exit prompt, and exits when needed.
-/// </summary>
 public sealed class UnhandledExceptionHandler
 {
     private readonly Func<UnexpectedErrorReport, Task<bool>> askContinueAsync;
@@ -34,9 +31,6 @@ public sealed class UnhandledExceptionHandler
         this.flushLogs = flushLogs ?? Log.CloseAndFlush;
     }
 
-    /// <summary>
-    /// The app cannot run after this error, so it exits after the message.
-    /// </summary>
     public Task HandleStartupFailureAsync(Exception exception)
     {
         startupError = exception;
@@ -59,7 +53,6 @@ public sealed class UnhandledExceptionHandler
             var continueRunning = await askContinueAsync(report);
             if (startupError is { } failure && report.CanContinue)
             {
-                // The start failed while this message for an earlier error was open.
                 TryShowFatalError(failure);
             }
 
@@ -70,7 +63,6 @@ public sealed class UnhandledExceptionHandler
         }
         catch (Exception ex)
         {
-            // Without a window, the app would disappear without an explanation.
             logError(ex);
             TryShowFatalError(resolved);
             exitApplication();
@@ -109,7 +101,6 @@ public sealed class UnhandledExceptionHandler
         }
         catch (Exception ex)
         {
-            // The app exits anyway.
             Log.Warning(ex, "The fatal error message could not be shown.");
         }
     }

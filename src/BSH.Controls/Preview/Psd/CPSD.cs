@@ -6,9 +6,6 @@ using System.Windows.Forms;
 
 namespace SimplePsd
 {
-    /// <summary>
-    /// Main class is for opening Adobe Photoshop files
-    /// </summary>
     public class CPSD
     {
 
@@ -28,11 +25,10 @@ namespace SimplePsd
             m_nColourCount = -1;
             m_hBitmap = IntPtr.Zero;
         }
-        // construction, destruction
 
         public int Load(string strPathName)
         {
-            int nErrorCode = 0; // No errors
+            int nErrorCode = 0;
 
             using var stream = new FileStream(strPathName, FileMode.Open, FileAccess.Read, FileShare.Read);
 
@@ -48,7 +44,7 @@ namespace SimplePsd
                     bSuccessHeader = ReadHeader(stream);
                     if (bSuccessHeader == false)
                     {
-                        nErrorCode = -2;    // Error in header
+                        nErrorCode = -2;
                     }
                 }
                 catch (Exception)
@@ -64,7 +60,7 @@ namespace SimplePsd
                         bSuccessColourModeData = ReadColourModeData(stream);
                         if (bSuccessColourModeData == false)
                         {
-                            nErrorCode = -3; // Error in ColourMode Data
+                            nErrorCode = -3;
                         }
                     }
                     catch (Exception)
@@ -81,7 +77,7 @@ namespace SimplePsd
                         bSuccessImageResource = ReadImageResource(stream);
                         if (bSuccessImageResource == false)
                         {
-                            nErrorCode = -4;    // Error in Image Resource
+                            nErrorCode = -4;
                         }
                     }
                     catch (Exception)
@@ -98,7 +94,7 @@ namespace SimplePsd
                         bSuccessLayerMaskInfo = ReadLayerAndMaskInfoSection(stream);
                         if (false == bSuccessLayerMaskInfo)
                         {
-                            nErrorCode = -5;    // Error in Mask Info
+                            nErrorCode = -5;
                         }
                     }
                     catch (Exception)
@@ -116,13 +112,13 @@ namespace SimplePsd
                     }
                     catch (Exception)
                     {
-                        nErrorCode = -6;    // Error in Image Data
+                        nErrorCode = -6;
                     }
                 }
             }
             else
             {
-                nErrorCode = -1;    // Cannot open file
+                nErrorCode = -1;
             }
 
             return nErrorCode;
@@ -140,18 +136,15 @@ namespace SimplePsd
             BinaryReader binReader = new BinaryReader(stream);
             try
             {
-                // Set Position to the beginning of the stream.
                 binReader.BaseStream.Position = 0;
-                byte[] Signature = binReader.ReadBytes(4); // always equal 8BPS, do not read file if not
-                byte[] Version = binReader.ReadBytes(2); // always equal 1, do not read file if not
-                byte[] Reserved = binReader.ReadBytes(6); // must be zero
-                byte[] Channels = binReader.ReadBytes(2); // numer of channels including any alpha channels, supported range 1 to 24
-                byte[] Rows = binReader.ReadBytes(4); // height in PIXELS, supported range 1 to 30000
-                byte[] Columns = binReader.ReadBytes(4); // width in PIXELS, supported range 1 to 30000
-                byte[] Depth = binReader.ReadBytes(2); // number of bpp
-                byte[] Mode = binReader.ReadBytes(2); // colour mode of the file
-                                                      // Btmap=0, Grayscale=1, Indexed=2, RGB=3,
-                                                      // CMYK=4, Multichannel=7, Duotone=8, Lab=9
+                byte[] Signature = binReader.ReadBytes(4);
+                byte[] Version = binReader.ReadBytes(2);
+                byte[] Reserved = binReader.ReadBytes(6);
+                byte[] Channels = binReader.ReadBytes(2);
+                byte[] Rows = binReader.ReadBytes(4);
+                byte[] Columns = binReader.ReadBytes(4);
+                byte[] Depth = binReader.ReadBytes(2);
+                byte[] Mode = binReader.ReadBytes(2);
                 ASCIIEncoding encoding = new ASCIIEncoding();
 
                 if (encoding.GetString(Signature).Equals("8BPS") && Version[1] == 0x01)
@@ -201,22 +194,9 @@ namespace SimplePsd
         {
             bool bSuccess = false;
 
-            // Only indexed colour and duotone have colour mode data,
-            // for all other modes this section is 4 bytes length, the length field is set to zero
-
-            // For indexed color images, the length will be equal to 768, and the color
-            // will contain the color table for the image, in non–interleaved order.
-
-            // For duotone images, the color data will contain the duotone specification,
-            // the format of which is not documented. Other applications that read
-            // Photoshop files can treat a duotone image as a grayscale image, and just
-            // preserve the contents of the duotone information when reading and writing
-            // the file.
-
             BinaryReader binReader = new BinaryReader(stream);
             try
             {
-                // Set Position to the beginning of the stream + size of HeaderInfo.
                 binReader.BaseStream.Position = 26;
                 byte[] ColorMode = binReader.ReadBytes(4);
 
@@ -413,7 +393,7 @@ namespace SimplePsd
             return bSuccess;
         }
 
-        protected bool ReadLayerAndMaskInfoSection(FileStream stream) // currently ignore it
+        protected bool ReadLayerAndMaskInfoSection(FileStream stream)
         {
             bool bSuccess = false;
 
@@ -447,7 +427,7 @@ namespace SimplePsd
 
         protected int ReadImageData(FileStream stream)
         {
-            int nErrorCode = 0; // No Errors
+            int nErrorCode = 0;
 
             BinaryReader binReader = new BinaryReader(stream);
             try
@@ -464,7 +444,7 @@ namespace SimplePsd
 
                 switch (nCompression)
                 {
-                    case 0: // raw data
+                    case 0:
                         {
                             int nWidth = m_HeaderInfo.NWidth;
                             int nHeight = m_HeaderInfo.NHeight;
@@ -478,9 +458,9 @@ namespace SimplePsd
 
                             switch (m_HeaderInfo.NColourMode)
                             {
-                                case 1:     // Grayscale
-                                case 2:     // Indexed
-                                case 8:     // Duotone
+                                case 1:
+                                case 2:
+                                case 8:
                                     {
                                         pData = new byte[nTotalBytes];
                                         pImageData = new byte[bytesPerPixelPerChannel];
@@ -508,7 +488,7 @@ namespace SimplePsd
                                         }
                                     }
                                     break;
-                                case 3:     // RGB
+                                case 3:
                                     {
                                         int nBytesToReadPerPixelPerChannel = bytesPerPixelPerChannel;
                                         if (nBytesToReadPerPixelPerChannel == 2)
@@ -556,7 +536,7 @@ namespace SimplePsd
                                         }
                                     }
                                     break;
-                                case 4: // CMYK
+                                case 4:
                                     {
                                         pImageData = new byte[bytesPerPixelPerChannel];
                                         pData = new byte[nTotalBytes];
@@ -593,7 +573,7 @@ namespace SimplePsd
                                         }
                                     }
                                     break;
-                                case 9: // Lab
+                                case 9:
                                     {
                                         pImageData = new byte[bytesPerPixelPerChannel];
                                         pData = new byte[nTotalBytes];
@@ -636,8 +616,8 @@ namespace SimplePsd
 
                             if (nBytesRead == nTotalBytes)
                             {
-                                int ppm_x = 3780;   // 96 dpi
-                                int ppm_y = 3780;   // 96 dpi
+                                int ppm_x = 3780;
+                                int ppm_y = 3780;
 
                                 if (m_bResolutionInfoFilled)
                                 {
@@ -652,7 +632,7 @@ namespace SimplePsd
                                 {
                                     case 1:
                                         {
-                                            nErrorCode = -7; // Not yet implemented
+                                            nErrorCode = -7;
                                         }
                                         break;
                                     case 8:
@@ -663,7 +643,7 @@ namespace SimplePsd
                                         break;
                                     default:
                                         {
-                                            nErrorCode = -8;    // Unsupported format
+                                            nErrorCode = -8;
                                         }
                                         break;
                                 }
@@ -672,7 +652,7 @@ namespace SimplePsd
 
                                 if (hBitmap == IntPtr.Zero)
                                 {
-                                    nErrorCode = -9;    // Cannot create hBitmap
+                                    nErrorCode = -9;
                                     return nErrorCode;
                                 }
 
@@ -680,7 +660,7 @@ namespace SimplePsd
                             }
                         }
                         break;
-                    case 1: // RLE compression
+                    case 1:
                         {
                             int nWidth = m_HeaderInfo.NWidth;
                             int nHeight = m_HeaderInfo.NHeight;
@@ -714,7 +694,6 @@ namespace SimplePsd
 
                             for (int channel = 0; channel < m_HeaderInfo.NChannels; channel++)
                             {
-                                // Read the RLE data.
                                 Count = 0;
                                 while (Count < nPixels)
                                 {
@@ -754,7 +733,6 @@ namespace SimplePsd
                                     }
                                     else if (128 == len)
                                     {
-                                        // Do nothing
                                     }
                                 }
                             }
@@ -783,8 +761,8 @@ namespace SimplePsd
                                 pData[i] = pDest[i];
                             }
 
-                            int ppm_x = 3780;   // 96 dpi
-                            int ppm_y = 3780;   // 96 dpi
+                            int ppm_x = 3780;
+                            int ppm_y = 3780;
 
                             if (m_bResolutionInfoFilled)
                             {
@@ -799,7 +777,7 @@ namespace SimplePsd
                             {
                                 case 1:
                                     {
-                                        nErrorCode = -7; // Not yet implemented
+                                        nErrorCode = -7;
                                     }
                                     break;
                                 case 8:
@@ -810,7 +788,7 @@ namespace SimplePsd
                                     break;
                                 default:
                                     {
-                                        nErrorCode = -8;    // Unsupported format
+                                        nErrorCode = -8;
                                     }
                                     break;
                             }
@@ -819,26 +797,26 @@ namespace SimplePsd
 
                             if (hBitmap == IntPtr.Zero)
                             {
-                                nErrorCode = -9;    // Cannot create hBitmap
+                                nErrorCode = -9;
                                 return nErrorCode;
                             }
 
                             ProccessBuffer(pData);
                         }
                         break;
-                    case 2: // ZIP without prediction
+                    case 2:
                         {
-                            nErrorCode = -10;   // ZIP without prediction, no specification
+                            nErrorCode = -10;
                         }
                         break;
-                    case 3: // ZIP with prediction
+                    case 3:
                         {
-                            nErrorCode = -11;   // ZIP with prediction, no specification
+                            nErrorCode = -11;
                         }
                         break;
                     default:
                         {
-                            nErrorCode = -12;   // Unknown format
+                            nErrorCode = -12;
                         }
                         break;
                 }
@@ -922,8 +900,8 @@ namespace SimplePsd
 
             switch (m_HeaderInfo.NColourMode)
             {
-                case 1:     // Grayscale
-                case 8:     // Duotone
+                case 1:
+                case 8:
                     {
                         hdcMemory = WinInvoke32.CreateCompatibleDC(IntPtr.Zero);
                         hbmpOld = WinInvoke32.SelectObject(hdcMemory, hBitmap);
@@ -971,12 +949,10 @@ namespace SimplePsd
                         WinInvoke32.DeleteDC(hdcMemory);
                     }
                     break;
-                case 2:     // Indexed
+                case 2:
                     {
                         hdcMemory = WinInvoke32.CreateCompatibleDC(IntPtr.Zero);
                         hbmpOld = WinInvoke32.SelectObject(hdcMemory, hBitmap);
-                        // pData holds the indices of loop through the palette and set the correct RGB
-                        // 8bpp are supported
                         if (m_ColorModeData.NLength == 768 && m_nColourCount > 0)
                         {
                             int nRow = 0;
@@ -1009,7 +985,7 @@ namespace SimplePsd
                         WinInvoke32.DeleteDC(hdcMemory);
                     }
                     break;
-                case 3: // RGB
+                case 3:
                     {
                         hdcMemory = WinInvoke32.CreateCompatibleDC(IntPtr.Zero);
                         hbmpOld = WinInvoke32.SelectObject(hdcMemory, hBitmap);
@@ -1056,7 +1032,7 @@ namespace SimplePsd
                         WinInvoke32.DeleteDC(hdcMemory);
                     }
                     break;
-                case 4: // CMYK
+                case 4:
                     {
                         hdcMemory = WinInvoke32.CreateCompatibleDC(IntPtr.Zero);
                         hbmpOld = WinInvoke32.SelectObject(hdcMemory, hBitmap);
@@ -1113,7 +1089,7 @@ namespace SimplePsd
                         WinInvoke32.DeleteDC(hdcMemory);
                     }
                     break;
-                case 7:     // Multichannel
+                case 7:
                     {
                         hdcMemory = WinInvoke32.CreateCompatibleDC(IntPtr.Zero);
                         hbmpOld = WinInvoke32.SelectObject(hdcMemory, hBitmap);
@@ -1131,7 +1107,6 @@ namespace SimplePsd
 
                         Color crPixel = Color.White;
 
-                        // assume format is in either CMY or CMYK
                         if (m_HeaderInfo.NChannels >= 3)
                         {
                             for (int nCounter = 0; nCounter < nTotalBytes; nCounter += m_HeaderInfo.NChannels * bytesPerPixelPerChannel)
@@ -1179,7 +1154,7 @@ namespace SimplePsd
                         WinInvoke32.DeleteDC(hdcMemory);
                     }
                     break;
-                case 9: // Lab
+                case 9:
                     {
                         hdcMemory = WinInvoke32.CreateCompatibleDC(IntPtr.Zero);
                         hbmpOld = WinInvoke32.SelectObject(hdcMemory, hBitmap);
@@ -1241,9 +1216,6 @@ namespace SimplePsd
 
         protected Color LabToRGB(int L, int a, int b)
         {
-            // For the conversion we first convert values to XYZ and then to RGB
-            // Standards used Observer = 2, Illuminant = D65
-
             const double ref_X = 95.047;
             const double ref_Y = 100.000;
             const double ref_Z = 108.883;
@@ -1288,9 +1260,6 @@ namespace SimplePsd
 
         protected Color XYZToRGB(double X, double Y, double Z)
         {
-            // Standards used Observer = 2, Illuminant = D65
-            // ref_X = 95.047, ref_Y = 100.000, ref_Z = 108.883
-
             double var_X = X / 100.0;
             double var_Y = Y / 100.0;
             double var_Z = Z / 100.0;

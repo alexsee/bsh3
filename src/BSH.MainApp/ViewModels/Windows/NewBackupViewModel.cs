@@ -31,10 +31,6 @@ public partial class NewBackupViewModel : ObservableObject
 
     public bool HasSourceFolders => SourceFolders.Count > 0;
 
-    /// <summary>
-    /// True or false when all or none of the folders are selected, otherwise null.
-    /// Setting null keeps the selection.
-    /// </summary>
     public bool? AreAllSourceFoldersSelected
     {
         get
@@ -49,7 +45,6 @@ public partial class NewBackupViewModel : ObservableObject
                 return;
             }
 
-            // Report the change once, so that a long list does not pass through partial states.
             isChangingAllSourceFolders = true;
             foreach (var folder in SourceFolders)
             {
@@ -67,9 +62,6 @@ public partial class NewBackupViewModel : ObservableObject
         SourceFolders.Count(folder => folder.IsSelected),
         SourceFolders.Count);
 
-    /// <summary>
-    /// The selected folders in the format of <see cref="IConfigurationManager.SourceFolder"/>.
-    /// </summary>
     public string SelectedSourceFolders => string.Join("|", SourceFolders.Where(folder => folder.IsSelected).Select(folder => folder.Path));
 
     public NewBackupViewModel(IConfigurationManager configurationManager)
@@ -105,8 +97,6 @@ public partial class NewBackupViewModel : ObservableObject
         TaskCompletionSource.TrySetResult(false);
     }
 
-    // The engine backs up every source folder when it gets an empty selection. Without any
-    // configured folder, the backup may start so that the engine reports the missing source.
     private bool CanStartBackup() => !HasSourceFolders || SourceFolders.Any(folder => folder.IsSelected);
 
     [RelayCommand(CanExecute = nameof(CanStartBackup))]

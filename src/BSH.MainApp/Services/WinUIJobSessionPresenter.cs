@@ -11,10 +11,6 @@ using BSH.MainApp.Models;
 
 namespace BSH.MainApp.Services;
 
-/// <summary>
-/// WinUI implementation of <see cref="IJobSessionPresenter"/> using existing presentation
-/// and status services.
-/// </summary>
 public sealed class WinUIJobSessionPresenter : IJobSessionPresenter
 {
     private readonly Action cancelAction;
@@ -63,9 +59,6 @@ public sealed class WinUIJobSessionPresenter : IJobSessionPresenter
         }
     }
 
-    /// <summary>
-    /// The job did not start, so the status window is empty. It stays on top and would cover the message.
-    /// </summary>
     private async Task CloseUnusedStatusWindowAsync()
     {
         if (statusWindowShown)
@@ -129,7 +122,6 @@ public sealed class WinUIJobSessionPresenter : IJobSessionPresenter
 
     public Task ShowErrorPasswordWrongAsync()
     {
-        // The engine asks again right away, and that prompt shows the error.
         passwordWasWrong = true;
         return Task.CompletedTask;
     }

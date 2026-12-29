@@ -13,10 +13,8 @@ public class UnusedCodeTests
 {
     private static readonly string[] UsedElsewhere =
     [
-        // Tests need a clean cache. The product offers no other way to get one.
         "BSH.Main.Utils.BrowserFileIcons.ResetCache",
 
-        // SmartPreview is a program of its own and not part of the test output.
         "Manoli.Utils.CSharpFormat.SourceFormat.FormatCode",
         "SimplePsd.CPSD.GetHBitmap",
         "SimplePsd.CPSD.Load",

@@ -34,7 +34,6 @@ public class AppNotificationServiceTests
         }
         catch (Exception)
         {
-            // The test host has no packaged toast registration.
         }
     }
 

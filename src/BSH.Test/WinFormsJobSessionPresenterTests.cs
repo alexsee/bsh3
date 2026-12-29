@@ -37,7 +37,6 @@ public class WinFormsJobSessionPresenterTests
                 () => uiControl,
                 () => dialogThread = Thread.CurrentThread);
 
-            // Backup jobs report insufficient disk space from a thread-pool (MTA) thread.
             await Task.Run(async () => await presenter.RequestShowErrorInsufficientDiskSpaceAsync());
 
             Assert.That(dialogThread, Is.SameAs(uiThread));

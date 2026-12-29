@@ -10,10 +10,6 @@ using BSH.MainApp.Contracts.Services;
 
 namespace BSH.Test.Fakes;
 
-/// <summary>
-/// Virtual default for <see cref="IJobService"/>. Subclasses override members a test observes
-/// or that returned a different value.
-/// </summary>
 public class FakeJobService : IJobService
 {
     public virtual void Cancel() { }

@@ -12,7 +12,6 @@ namespace BSH.Test;
 
 public class ProcessStartShellAnalyzerTests
 {
-    // #298 (ab1486c) and #793 (61b55a2): menu, About, and Filter links silently did nothing.
     [TestCase("Process.Start(\"https://www.brightbits.de/?pk_campaign=software_link&pk_kwd=about&pk_source=bsh-3\")", 1)]
     [TestCase("Process.Start(logFile)", 1)]
     [TestCase("Process.Start(new ProcessStartInfo(logFile) { UseShellExecute = true })", 0)]

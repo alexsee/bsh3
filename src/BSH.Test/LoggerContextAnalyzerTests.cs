@@ -11,7 +11,6 @@ namespace BSH.Test;
 
 public class LoggerContextAnalyzerTests
 {
-    // f112f4e to 29d8df0 (#466): DeleteSingleJob, EditJob, and RestoreJob logged as DeleteJob.
     [TestCase("Log.ForContext<DeleteJob>()", 1)]
     [TestCase("Log.ForContext(typeof(DeleteJob))", 1)]
     [TestCase("Log.Logger.ForContext<DeleteJob>()", 1)]

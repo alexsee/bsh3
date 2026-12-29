@@ -12,9 +12,6 @@ using Serilog;
 
 namespace Brightbits.BSH.Engine.Services;
 
-/// <summary>
-/// Canonical config updates for local / UNC / FTP backup targets (setup + media switch + settings).
-/// </summary>
 public static class MediaTargetApplier
 {
     private static readonly ILogger _logger = Log.ForContext(typeof(MediaTargetApplier));
@@ -30,9 +27,6 @@ public static class MediaTargetApplier
         return normalized.StartsWith(@"\\", StringComparison.Ordinal) && normalized.Length > 2;
     }
 
-    /// <summary>
-    /// Drive root for <see cref="Win32Stuff.GetVolumeSerial"/>, or null when UNC/short (avoids <c>[..3]</c> on UNC).
-    /// </summary>
     public static string? GetVolumeSerialRoot(string path)
     {
         if (string.IsNullOrEmpty(path) || IsUncPath(path) || path.Length < 3)
@@ -43,9 +37,6 @@ public static class MediaTargetApplier
         return path[..3];
     }
 
-    /// <summary>
-    /// Resolves a volume serial for a local path, or empty for UNC / short / missing / "0".
-    /// </summary>
     public static string ResolveVolumeSerial(string? path)
     {
         if (string.IsNullOrEmpty(path))
@@ -72,9 +63,6 @@ public static class MediaTargetApplier
         return Path.Combine(root, "Backups", Environment.MachineName, Environment.UserName);
     }
 
-    /// <summary>
-    /// Sets MediumType to LocalDevice with no folder and clears UNC credentials and FTP fields.
-    /// </summary>
     public static void ApplyEmptyLocalTarget(IConfigurationManager configurationManager)
     {
         ArgumentNullException.ThrowIfNull(configurationManager);
@@ -86,9 +74,6 @@ public static class MediaTargetApplier
         ClearFtpFields(configurationManager);
     }
 
-    /// <summary>
-    /// Sets BackupFolder + MediaVolumeSerial and clears UNC credentials and FTP fields (LocalDevice).
-    /// </summary>
     public static void ApplyLocalTarget(
         IConfigurationManager configurationManager,
         string? backupFolder,
@@ -108,9 +93,6 @@ public static class MediaTargetApplier
         ClearFtpFields(configurationManager);
     }
 
-    /// <summary>
-    /// Sets BackupFolder + UNC credentials and clears MediaVolumeSerial and FTP fields (LocalDevice).
-    /// </summary>
     public static void ApplyUncTarget(
         IConfigurationManager configurationManager,
         string? uncPath,
@@ -140,9 +122,6 @@ public static class MediaTargetApplier
         ClearFtpFields(configurationManager);
     }
 
-    /// <summary>
-    /// Sets a local or network folder as the target. The credentials are only used for a network folder.
-    /// </summary>
     public static void ApplyFolderTarget(
         IConfigurationManager configurationManager,
         string? folder,
@@ -159,19 +138,12 @@ public static class MediaTargetApplier
         }
     }
 
-    /// <summary>
-    /// Uses the folder that the backup was imported from. The backup could last have used an FTP server.
-    /// The imported credentials stay, because the folder can be on a network drive.
-    /// </summary>
     public static void ApplyImportedFolder(IConfigurationManager configurationManager, string folder)
     {
         configurationManager.MediumType = MediaType.LocalDevice;
         configurationManager.BackupFolder = folder;
     }
 
-    /// <summary>
-    /// Returns an action that restores the current folder target after a new one could not be saved.
-    /// </summary>
     internal static Action CaptureFolderTarget(IConfigurationManager configurationManager)
     {
         var backupFolder = configurationManager.BackupFolder;
@@ -195,15 +167,11 @@ public static class MediaTargetApplier
             }
             catch (Exception ex)
             {
-                // The value is set in memory before it is saved, so this session uses the old target.
                 _logger.Error(ex, "The old backup target could not be saved again.");
             }
         }
     }
 
-    /// <summary>
-    /// Sets FTP fields and clears local/UNC target state (FileTransferServer).
-    /// </summary>
     public static void ApplyFtpTarget(
         IConfigurationManager configurationManager,
         string? host,
@@ -236,9 +204,6 @@ public static class MediaTargetApplier
         configurationManager.FtpAllowUntrustedCertificate = allowUntrustedCertificate;
     }
 
-    /// <summary>
-    /// Clears the settings that the stored target does not use. The target itself stays unchanged.
-    /// </summary>
     public static void ClearUnusedTargetSettings(IConfigurationManager configurationManager)
     {
         ArgumentNullException.ThrowIfNull(configurationManager);

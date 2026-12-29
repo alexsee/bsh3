@@ -27,7 +27,6 @@ public class PathFolderExclusion(IConfigurationManager configurationManager) : I
     {
         foreach (var entry in excludeFolders)
         {
-            // check if source folder (for drive backup)
             if (("\\" + Path.GetFileName(directory.FullName) + "\\").StartsWith(entry + "\\", StringComparison.OrdinalIgnoreCase))
             {
                 _logger.Debug("{FolderName} was ignored due to root folder path filter.", directory.FullName);

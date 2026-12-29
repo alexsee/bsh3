@@ -10,9 +10,6 @@ using NUnit.Framework;
 
 namespace BSH.Test;
 
-/// <summary>
-/// Covers when the classic app looks for updates and what it tells the user.
-/// </summary>
 [NonParallelizable]
 public class LegacyUpdateCheckTests
 {

@@ -109,7 +109,6 @@ public class LegacyMainWindowTests
         var previousJobState = status.JobState;
         configurationProperty.SetValue(null, configuration);
 
-        // Closing waits for the real service, so this also shows that saving does not block the window.
         var dbClientFactory = new DbClientFactory();
         backupServiceProperty.SetValue(null, new BackupService(
             configuration,

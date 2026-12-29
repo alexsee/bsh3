@@ -3,10 +3,6 @@
 
 namespace BSH.MainApp.Windows;
 
-/// <summary>
-/// Completes a modal wait when the window is dismissed, and avoids calling Close
-/// again if the title-bar X already closed it.
-/// </summary>
 public sealed class ModalCloseHandler
 {
     private bool wasClosed;

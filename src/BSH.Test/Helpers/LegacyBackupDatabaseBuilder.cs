@@ -8,10 +8,6 @@ using Brightbits.BSH.Engine.Database;
 
 namespace BSH.Test.Helpers;
 
-/// <summary>
-/// Builds on-disk backup databases that match historical schemas inferred from
-/// <see cref="DbMigrationService"/>, so upgrade tests open real prior-version files.
-/// </summary>
 public static class LegacyBackupDatabaseBuilder
 {
     public const string SourceFolder = @"C:\Users\alex\Documents";

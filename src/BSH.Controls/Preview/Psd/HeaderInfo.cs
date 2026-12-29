@@ -1,8 +1,5 @@
 namespace SimplePsd
 {
-    /// <summary>
-    /// Summary description for HeaderInfo class.
-    /// </summary>
     public class HeaderInfo
     {
         public short NChannels

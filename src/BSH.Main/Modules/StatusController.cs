@@ -42,7 +42,6 @@ public class StatusController
 
     private ActionType lastActionType = ActionType.Check;
 
-    // The error dialog can be reopened later, when another job may already have been reported.
     private ActionType lastFilesExceptionAction = ActionType.Check;
 
     public JobState JobState
@@ -272,7 +271,6 @@ public class StatusController
                 ? innerException
                 : entry.Exception;
 
-            // errors of the whole job have no file
             var newEntry = new ListViewItem(entry.File?.FileNamePath() ?? Resources.DLG_ERRORS_WHOLE_JOB);
             newEntry.SubItems.Add(exception.Message);
             newEntry.Tag = entry;

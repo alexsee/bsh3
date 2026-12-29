@@ -38,7 +38,6 @@ public class ScheduledBackupRunnerTests
     [Test]
     public async Task InsufficientSpace_IntervalStopsOnceTheBackupFits()
     {
-        // The retry fails for another reason, so no cleanup follows that would hide the early stop.
         var run = new Run(ScheduleRetentionMode.Interval, DiskFull, Failure) { FreeBytesPerDeletion = RequiredBytes };
 
         await run.ExecuteAsync();
@@ -171,9 +170,6 @@ public class ScheduledBackupRunnerTests
         Assert.That(run.Steps.Count(step => step.StartsWith("backup")), Is.EqualTo(1));
     }
 
-    /// <summary>
-    /// Three backups of one past day. Both retention modes keep only the newest.
-    /// </summary>
     private sealed class Run : FakeQueryManager
     {
         private readonly Queue<JobSessionResult> backupResults;

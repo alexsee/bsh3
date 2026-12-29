@@ -24,9 +24,6 @@ public partial class ThirdPartyComponentViewModel : ObservableObject
 
     public bool HasNotices => component.NoticesFile != null;
 
-    /// <summary>
-    /// Empty until the component is expanded, so that opening the window does not read every file.
-    /// </summary>
     [ObservableProperty]
     public partial string LicenseText { get; private set; } = string.Empty;
 

@@ -43,7 +43,6 @@ public class SetupRouting
 
     public void NavigateToSetup()
     {
-        // Force a fresh SetupPage instance even if setup is already showing.
         navigationService.NavigateTo(typeof(SetupViewModel).FullName!, parameter: Guid.NewGuid().ToString("N"), clearNavigation: true);
     }
 }

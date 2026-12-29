@@ -3,16 +3,12 @@
 
 namespace BSH.MainApp.Models;
 
-/// <summary>
-/// The content of the unexpected error window: a short message, and the full error for support.
-/// </summary>
 public sealed class UnexpectedErrorReport
 {
     public UnexpectedErrorReport(Exception exception, string? preferredMessage, string version, DateTime time)
     {
         Message = GetMessage(exception, preferredMessage);
 
-        // Support reads the details, so they are the same in every language.
         Details = string.Join(
             Environment.NewLine,
             $"Backup Service Home {version}, {time:yyyy-MM-dd HH:mm:ss}",
@@ -26,9 +22,6 @@ public sealed class UnexpectedErrorReport
 
     public string Details { get; }
 
-    /// <summary>
-    /// False if the app failed while starting. It would keep running without a tray icon or backups.
-    /// </summary>
     public bool CanContinue { get; init; } = true;
 
     private static string GetMessage(Exception exception, string? preferredMessage)

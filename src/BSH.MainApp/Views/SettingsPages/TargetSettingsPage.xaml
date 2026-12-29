@@ -36,7 +36,6 @@
                         <FontIcon Glyph="&#xE8CE;" />
                     </toolkit:SettingsExpander.HeaderIcon>
 
-                    <!-- target type selection -->
                     <StackPanel Orientation="Horizontal" Spacing="20">
                         <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Grid.Row="0" Grid.Column="0" Text="{helpers:ResourceString Name=Settings_Target_BackupStorage}" />
                         <ComboBox x:Name="MediaTypeComboBox"
@@ -57,7 +56,6 @@
                             ContentAlignment="Vertical"
                             HorizontalContentAlignment="Stretch">
                             <Grid ColumnSpacing="20" RowSpacing="20">
-                                <!-- local file system options -->
                                 <StackPanel Visibility="{Binding LocalDeviceVisibility}">
                                     <Grid ColumnSpacing="16">
                                         <Grid.ColumnDefinitions>
@@ -95,7 +93,6 @@
                                     </Grid>
                                 </StackPanel>
 
-                                <!-- ftp server options -->
                                 <Grid RowSpacing="12" ColumnSpacing="16" Visibility="{Binding FtpRemoteVisibility}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="140" />

@@ -17,9 +17,6 @@ public sealed class ApplicationUpdateService : IUpdateService
     public const string AutoSearchUpdatesSettingKey = "AutoSearchUpdates";
     public const string BetaUpdateFeedUrl = "https://updates.brightbits.de/backup_service_home/v4/auto_updater_beta.xml";
 
-    /// <summary>
-    /// Preview builds only offer the WinUI beta artifact. The stable v4 feed is not used.
-    /// </summary>
     public const string PreviewUpdateFeedUrl = BetaUpdateFeedUrl;
 
     private readonly ILocalSettingsService localSettingsService;

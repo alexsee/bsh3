@@ -89,7 +89,6 @@ public class RestoreJob : Job
             var countFiles = 0;
             System.Data.Common.DbDataReader reader;
 
-            // A null source means "restore everything below the root".
             File ??= "\\";
             var sourceFileName = Path.GetFileName(File);
             if (!string.IsNullOrWhiteSpace(sourceFileName))
@@ -160,7 +159,6 @@ public class RestoreJob : Job
 
                     try
                     {
-                        // An ambiguous original location throws here, so the file is skipped and reported.
                         var fileDest = GetFileDestination(destFolders, toOriginalLocation, filePath);
                         CreateDirectoryBestEffort(fileDest);
 
@@ -218,19 +216,11 @@ public class RestoreJob : Job
         }
     }
 
-    /// <summary>
-    /// Retrieves the destination folder for a stored folder path.
-    /// </summary>
-    /// <param name="destFolders">The chosen destination, or the version's source folders.</param>
-    /// <param name="toOriginalLocation">True when <paramref name="destFolders"/> holds the source folders.</param>
-    /// <param name="storedFolder">Stored folder path, such as <c>\Eigene Bilder\RAW\</c>.</param>
-    /// <exception cref="AmbiguousRestoreLocationException">Several sources share the stored root.</exception>
     private static string GetFileDestination(List<string> destFolders, bool toOriginalLocation, string storedFolder)
     {
         ArgumentNullException.ThrowIfNull(destFolders);
         ArgumentNullException.ThrowIfNull(storedFolder);
 
-        // Stored file paths use the Windows directory separator (this application is Windows-only).
         var separator = Path.DirectorySeparatorChar;
 
         var candidates = toOriginalLocation ? SourceRoot.GetOriginalFolderCandidates(destFolders, storedFolder) : [];
@@ -246,12 +236,10 @@ public class RestoreJob : Job
         }
         else if (destFolders.Count > 1)
         {
-            // stored path does not match any known source root; fall back to the first destination
             destination = destFolders[0] + separator + storedFolder.TrimStart(separator);
         }
         else
         {
-            // strip the stored root ("\Documents\...") and re-root at the destination
             var separatorIndex = storedFolder.IndexOf(separator, 2);
             var remainder = separatorIndex >= 0 ? storedFolder[(separatorIndex + 1)..] : storedFolder.TrimStart(separator);
             destination = destFolders[0] + separator + remainder;
@@ -273,7 +261,6 @@ public class RestoreJob : Job
         }
         catch (Exception ex)
         {
-            // ignore; the copy reports a missing destination
             _logger.Warning(ex, "RestoreJob.CreateDirectoryBestEffort ignored an exception.");
         }
     }

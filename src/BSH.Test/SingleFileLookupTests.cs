@@ -14,9 +14,6 @@ using NUnit.Framework;
 
 namespace BSH.Test;
 
-/// <summary>
-/// Restore and preview look up one file of one backup.
-/// </summary>
 public class SingleFileLookupTests
 {
     private string databaseDirectory;
@@ -30,7 +27,6 @@ public class SingleFileLookupTests
         databaseDirectory = Directory.CreateTempSubdirectory("bsh-test-single-file-").FullName;
         factory = await TestDatabase.CreateAsync(Path.Combine(databaseDirectory, "testdb.db"));
 
-        // The later file version is linked first, so the order of the links and of the file versions differ.
         await factory.ExecuteNonQueryAsync("""
             INSERT INTO versiontable (versionID, versionStatus) VALUES (1, 0), (2, 0), (3, 0);
             INSERT INTO filetable (fileID, fileName, filePath) VALUES (1, 'file.txt', '\source\'), (2, 'other.txt', '\source\');

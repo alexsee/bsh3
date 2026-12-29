@@ -43,9 +43,6 @@ public static class ScheduleEditorDisplayText
         };
     }
 
-    /// <summary>
-    /// One line for the backup mode card, e.g. "Every day at 14:00 · Old backups thinned out automatically".
-    /// </summary>
     public static string Summarize(ScheduleSettings settings)
     {
         var times = settings.Entries.Count switch

@@ -23,7 +23,6 @@ internal static class ClipboardHelper
         }
         catch (Exception ex)
         {
-            // Another program can block the clipboard. The button keeps its text, so the user can try again.
             Log.Warning(ex, "The text could not be copied to the clipboard.");
             return false;
         }

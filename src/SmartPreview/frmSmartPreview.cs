@@ -208,7 +208,6 @@ public partial class frmSmartPreview
 
             switch (fileExt)
             {
-                // pictures
                 case ".jpg":
                 case ".gif":
                 case ".bmp":
@@ -236,7 +235,6 @@ public partial class frmSmartPreview
                     ShowPsdPreview(fileName);
                     break;
 
-                // documents
                 case ".txt":
                 case ".rtf":
                 case ".ini":
@@ -250,7 +248,6 @@ public partial class frmSmartPreview
                         break;
                     }
 
-                // websites etc.
                 case ".xml":
                 case ".xps":
                 case ".config":
@@ -266,7 +263,6 @@ public partial class frmSmartPreview
                         break;
                     }
 
-                // video media
                 case ".avi":
                 case ".wmv":
                 case ".wma":
@@ -283,7 +279,6 @@ public partial class frmSmartPreview
                         break;
                     }
 
-                // source code
                 case ".vb":
                 case ".cs":
                 case ".sql":
@@ -306,7 +301,6 @@ public partial class frmSmartPreview
                                 plFileDetails.Visible = true;
                                 plFileDetails.Dock = DockStyle.Fill;
 
-                                // read file details
                                 try
                                 {
                                     lblFileName.Text = System.IO.Path.GetFileName(fileName);
@@ -315,30 +309,25 @@ public partial class frmSmartPreview
                                     ClearImage(picIcon);
                                     picIcon.Image = iconImage;
 
-                                    // retrieve file type
                                     SHGetFileInfo(fileName, 0, out SHFILEINFO shFi, (uint)System.Runtime.InteropServices.Marshal.SizeOf(typeof(SHFILEINFO)), (uint)SHGFI.SHGFI_TYPENAME);
 
                                     lblFileType.Text = shFi.szTypeName;
 
-                                    // retrieve file info
                                     var FileInfo = new System.IO.FileInfo(fileName);
                                     Label TmpLabel;
 
-                                    // creation date
                                     TmpLabel = new Label();
                                     TmpLabel.AutoSize = true;
                                     TmpLabel.Text = "Erstellt am: " + FileInfo.CreationTime.ToString("dd. MMM yyyy 'um' HH:mm");
                                     flpFileDetails.Controls.Add(TmpLabel);
                                     TmpLabel.Dock = DockStyle.Fill;
 
-                                    // last modified date
                                     TmpLabel = new Label();
                                     TmpLabel.AutoSize = true;
                                     TmpLabel.Text = "Geändert am: " + FileInfo.LastWriteTime.ToString("dd. MMM yyyy 'um' HH:mm");
                                     flpFileDetails.Controls.Add(TmpLabel);
                                     TmpLabel.Dock = DockStyle.Fill;
 
-                                    // file size
                                     TmpLabel = new Label();
                                     TmpLabel.AutoSize = true;
                                     TmpLabel.Text = "Größe: " + FileInfo.Length.Bytes().Humanize();
@@ -347,7 +336,6 @@ public partial class frmSmartPreview
                                 }
                                 catch
                                 {
-                                    // ignore error
                                 }
 
                                 Height = 480;
@@ -355,7 +343,6 @@ public partial class frmSmartPreview
                         }
                         catch
                         {
-                            // ignore error
                         }
 
                         break;

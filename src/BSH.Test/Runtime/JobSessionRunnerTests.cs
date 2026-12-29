@@ -890,7 +890,6 @@ public class JobSessionRunnerTests
         return new FileExceptionEntry
         {
             File = new FileTableRow { FileName = fileName, FilePath = "Docs", FileRoot = @"C:\Users\Anna" },
-            // ERROR_SHARING_VIOLATION
             Exception = new FileNotProcessedException(new IOException(message, unchecked((int)0x80070020)))
         };
     }

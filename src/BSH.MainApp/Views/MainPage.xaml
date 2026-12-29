@@ -67,7 +67,6 @@
                         <TextBlock VerticalAlignment="Center" FontSize="24" FontWeight="SemiBold" Text="{helpers:ResourceString Name=Nav_Overview}" />
                     </StackPanel>
 
-                    <!-- Status hero: what state is my data in? -->
                     <Border Style="{StaticResource OverviewCardStyle}" Padding="24">
                         <Grid ColumnSpacing="20">
                             <Grid.ColumnDefinitions>
@@ -99,7 +98,6 @@
                         </Grid>
                     </Border>
 
-                    <!-- What to do: one row per problem, each with the single action that fixes it -->
                     <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.HasActionItems, Mode=OneWay}">
                         <TextBlock FontWeight="SemiBold"
                                    AutomationProperties.HeadingLevel="Level2"
@@ -133,7 +131,6 @@
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
-                        <!-- Last backup -->
                         <Border x:Name="LastBackupCard" Grid.Column="0" Style="{StaticResource OverviewCardStyle}">
                             <StackPanel Spacing="14">
                                 <Grid>
@@ -198,7 +195,6 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Backup location -->
                         <Border x:Name="LocationCard" Grid.Column="1" Style="{StaticResource OverviewCardStyle}">
                             <StackPanel Spacing="14">
                                 <TextBlock FontWeight="SemiBold"

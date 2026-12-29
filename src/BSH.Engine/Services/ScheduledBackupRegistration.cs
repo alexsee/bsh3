@@ -73,7 +73,6 @@ public sealed class ScheduledBackupRegistration
 
         foreach (var versionDate in queryManager.GetVersions(true).Select(x => x.CreationDate))
         {
-            // Preserve whole-day truncation and ordered history checks used by both shells.
             if (versionDate.Subtract(checkDate).Days < 0)
             {
                 return DoPastBackup(now.Date.Add(date.TimeOfDay));

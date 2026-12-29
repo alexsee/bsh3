@@ -267,7 +267,6 @@ public partial class ucDoConfigure : IMainTabs
 
                     await BackupLogic.StartSystemAsync(true);
 
-                    // create first backup (fire-and-forget; balloon notifies the user)
                     _ = BackupLogic.BackupController.CreateBackupAsync(Resources.BACKUP_TITLE_FIRST, "", false);
                     NotificationController.Current.ShowIconBalloon(5000, Resources.INFO_BACKUP_FIRST_RUN_TITLE, Resources.INFO_BACKUP_FIRST_RUN_TEXT, ToolTipIcon.Info);
                 }
@@ -306,10 +305,8 @@ public partial class ucDoConfigure : IMainTabs
 
                     if (Directory.Exists(lvBackupMedia.SelectedItems[0].Tag.ToString() + "Backups"))
                     {
-                        // look for sub directories (computer)
                         foreach (var computerDirectory in Directory.GetDirectories(lvBackupMedia.SelectedItems[0].Tag.ToString() + "Backups"))
                         {
-                            // look for sub directories (user)
                             foreach (var userDirectory in Directory.GetDirectories(computerDirectory))
                             {
                                 if (BackupDatabaseFile.FindInFolder(userDirectory) == null)
@@ -506,7 +503,6 @@ public partial class ucDoConfigure : IMainTabs
                 }
                 finally
                 {
-                    // After a failure, the user can go back and select another backup.
                     cmdBack.Enabled = !imported;
                     cmdNext.Enabled = imported;
                 }

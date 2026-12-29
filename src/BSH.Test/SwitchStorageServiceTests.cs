@@ -79,7 +79,6 @@ public class SwitchStorageServiceTests
             }
             catch
             {
-                // Best-effort cleanup for locked temp files.
             }
         }
     }
@@ -192,9 +191,6 @@ public class SwitchStorageServiceTests
         Assert.That(backupService.OldMediumUpdates, Is.EqualTo(new[] { updateOldMedium, updateOldMedium, updateOldMedium }));
     }
 
-    /// <summary>
-    /// Mirrors SetupService.BuildLocalBackupFolder without pulling in unused setup dependencies.
-    /// </summary>
     private sealed class PathOnlySetupService : ISetupService
     {
         public string BuildLocalBackupFolder(string driveRoot)

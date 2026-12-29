@@ -16,9 +16,6 @@ public class VssClientMock : IVssClient
 
     public List<string> DestinationFiles { get; } = [];
 
-    /// <summary>
-    /// Runs before the copy, for example to release a lock that only a real shadow copy can read through.
-    /// </summary>
     public Action BeforeCopy { get; set; }
 
     public VssClientMock(bool shouldCopy = false)

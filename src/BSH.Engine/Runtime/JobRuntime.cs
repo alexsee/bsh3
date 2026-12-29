@@ -41,9 +41,6 @@ public sealed class JobRuntime : IDisposable
         cancellationTokenSource = new CancellationTokenSource();
     }
 
-    /// <summary>
-    /// Cancelled only by <see cref="Interrupt"/>, for the session that was prepared last.
-    /// </summary>
     internal CancellationToken InterruptToken
     {
         get
@@ -56,10 +53,6 @@ public sealed class JobRuntime : IDisposable
         }
     }
 
-    /// <summary>
-    /// Stops the current task because the application or the backup system stops. The next backup
-    /// continues with the files copied so far. After a cancellation by the user, they are still removed.
-    /// </summary>
     public void Interrupt()
     {
         lock (cancellationTokenSync)
@@ -73,9 +66,6 @@ public sealed class JobRuntime : IDisposable
         Cancel();
     }
 
-    /// <summary>
-    /// Cancels the current task for the user. A backup removes the files copied so far.
-    /// </summary>
     public void Cancel()
     {
         _logger.Debug("Cancellation of current task requested by runtime.");

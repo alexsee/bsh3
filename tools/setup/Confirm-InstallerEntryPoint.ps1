@@ -1,4 +1,3 @@
-# Confirms the selected payload plus the installer entry points.
 param(
     [Parameter(Mandatory = $true)]
     [string] $PublishDir,

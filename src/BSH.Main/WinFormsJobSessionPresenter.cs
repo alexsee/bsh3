@@ -18,10 +18,6 @@ using Serilog;
 
 namespace Brightbits.BSH.Main;
 
-/// <summary>
-/// WinForms implementation of <see cref="IJobSessionPresenter"/> using existing controllers
-/// for status, presentation, and user interaction.
-/// </summary>
 public class WinFormsJobSessionPresenter : IJobSessionPresenter
 {
     private readonly ILogger _logger = Log.ForContext<WinFormsJobSessionPresenter>();

@@ -10,11 +10,6 @@ using Serilog;
 
 namespace Brightbits.BSH.Engine.Services;
 
-/// <summary>
-/// Moves the backup folder. On the same drive, the folder is renamed in one step. Otherwise, it is copied,
-/// and the old folder is deleted only after the new target is saved. The old folder is therefore complete
-/// until the move has succeeded.
-/// </summary>
 internal sealed class BackupFolderMove
 {
     private const int ErrorNotSameDevice = unchecked((int)0x80070011);
@@ -73,9 +68,6 @@ internal sealed class BackupFolderMove
         }
     }
 
-    /// <summary>
-    /// Brings the old folder back after the new target could not be saved.
-    /// </summary>
     public void Undo()
     {
         if (renamed)
@@ -88,9 +80,6 @@ internal sealed class BackupFolderMove
         }
     }
 
-    /// <summary>
-    /// Deletes the old folder after a copy. Files that cannot be deleted are only a leftover copy.
-    /// </summary>
     public void DeleteOldFolder()
     {
         if (copied)
@@ -155,10 +144,6 @@ internal sealed class BackupFolderMove
         }
     }
 
-    /// <summary>
-    /// The old folder is deleted next, so the copy must not only be in the cache. This is a second pass,
-    /// because Windows has written most files by then.
-    /// </summary>
     private void EnsureCopyIsOnDisk()
     {
         foreach (var file in new DirectoryInfo(source).EnumerateFiles("*", SearchOption.AllDirectories))

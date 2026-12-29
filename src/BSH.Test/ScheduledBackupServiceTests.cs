@@ -639,7 +639,6 @@ public class ScheduledBackupServiceTests
         Assert.That(jobs.DeletedVersions, Is.EqualTo(expectRemoval ? new[] { "superseded" } : Array.Empty<string>()));
     }
 
-    // Full automatic mode ignores the interval setting. Interval mode stays strict after file errors.
     [TestCase(TaskType.Auto, true, 2, 1)]
     [TestCase(TaskType.Auto, false, 1, 1)]
     [TestCase(TaskType.Schedule, true, 2, 1)]
@@ -693,7 +692,6 @@ public class ScheduledBackupServiceTests
 
         await service.StartAsync();
 
-        // the failure is logged and swallowed so the backup itself does not fail
         Assert.DoesNotThrowAsync(async () => await scheduler.AutoBackup());
         service.Stop();
     }

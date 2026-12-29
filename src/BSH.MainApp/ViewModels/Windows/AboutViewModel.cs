@@ -12,7 +12,6 @@ public partial class AboutViewModel
 
     private readonly Action<string> open;
 
-    /// <param name="open">Opens a website or a text file outside the app.</param>
     public AboutViewModel(string version, Action<string> open)
     {
         this.open = open;

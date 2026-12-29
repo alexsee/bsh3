@@ -59,7 +59,6 @@ public class SetupImportRemapTests
     [TestCase(SetupWizardStep.ImportMedia)]
     public async Task ConnectionTestDoesNotBlockTheWindow(SetupWizardStep step)
     {
-        // Accepts the connection, but never answers.
         using var server = new TcpListener(IPAddress.Loopback, 0);
         server.Start();
         var port = ((IPEndPoint)server.LocalEndpoint).Port.ToString();

@@ -7,9 +7,6 @@ using BSH.MainApp.Contracts.Services;
 
 namespace BSH.Test.Fakes;
 
-/// <summary>
-/// Keeps settings in memory without serializing them, so a value must be read with the type it was saved with.
-/// </summary>
 public class MemoryLocalSettingsService : ILocalSettingsService
 {
     private readonly Dictionary<string, object?> settings = [];

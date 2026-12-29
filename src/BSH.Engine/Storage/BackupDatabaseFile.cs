@@ -19,9 +19,6 @@ public static class BackupDatabaseFile
 
     internal const string PreviousName = Name + ".old";
 
-    /// <summary>
-    /// Returns the name of the current database, or null if there is none.
-    /// </summary>
     public static string? FindName(Func<string, bool> fileExists)
     {
         ArgumentNullException.ThrowIfNull(fileExists);
@@ -34,9 +31,6 @@ public static class BackupDatabaseFile
         return fileExists(PreviousName) ? PreviousName : null;
     }
 
-    /// <summary>
-    /// Returns the full path of the current database in a folder, or null if there is none.
-    /// </summary>
     public static string? FindInFolder(string folder)
     {
         var name = FindName(fileName => File.Exists(Path.Combine(folder, fileName)));

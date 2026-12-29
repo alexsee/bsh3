@@ -65,9 +65,6 @@ public interface IStatusService
     void ReportProgress(int total, int current);
     void ReportState(JobState jobState);
 
-    /// <summary>
-    /// True from the user's cancellation until the running job ends.
-    /// </summary>
     bool IsCanceling { get; }
 
     void ReportCanceling();
@@ -77,20 +74,10 @@ public interface IStatusService
     Task RequestShowErrorInsufficientDiskSpaceAsync();
     void SetSystemStatus(SystemStatus status);
 
-    /// <summary>
-    /// True while a job in the background reported errors that the user has not opened yet.
-    /// </summary>
     bool HasUnseenErrors { get; }
 
-    /// <summary>
-    /// Raised on any thread when <see cref="HasUnseenErrors"/> changes.
-    /// </summary>
     event EventHandler? UnseenErrorsChanged;
 
-    /// <summary>
-    /// Opens the latest error: a lack of disk space or the file error report. Without one, for example after a restart, it opens the stored
-    /// result of the last backup or the main window.
-    /// </summary>
     Task ShowErrorsAsync();
 
     void MarkErrorsAsSeen();

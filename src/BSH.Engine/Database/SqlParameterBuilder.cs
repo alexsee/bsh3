@@ -7,9 +7,6 @@ using System.Linq;
 
 namespace Brightbits.BSH.Engine.Database;
 
-/// <summary>
-/// Builds parameterized SQL IN clauses for SQLite commands.
-/// </summary>
 internal static class SqlParameterBuilder
 {
     public static (string Clause, List<(string, object)> Parameters) BuildInClause(string prefix, IReadOnlyList<int> values)

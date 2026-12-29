@@ -12,16 +12,11 @@ using NUnit.Framework;
 
 namespace BSH.Test;
 
-/// <summary>
-/// Covers source validation when sources are added in the WinUI setup and settings (#787).
-/// </summary>
 public class SetupServiceSourceFolderTests
 {
     [Test]
     public void AddingFolderNamedLikeTopLevelFolderOfWholeDriveSourceIsRejected()
     {
-        // #787: a whole-drive source kept from an older version stores each top-level
-        // folder under its own name, so a same-named folder would overwrite it.
         var driveRoot = Path.GetPathRoot(Environment.SystemDirectory)!;
         var configuration = new FakeConfigurationManager();
         var topLevelFolder = SourceFolders.Expand([driveRoot], configuration).FirstOrDefault();

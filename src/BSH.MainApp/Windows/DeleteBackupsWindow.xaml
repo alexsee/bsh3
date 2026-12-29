@@ -33,7 +33,6 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <!-- The margin aligns the box with the check boxes of the list. -->
                 <CheckBox x:Name="SelectAllCheckBox"
                           Margin="14,0,0,0"
                           HorizontalAlignment="Left"

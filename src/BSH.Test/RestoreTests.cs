@@ -22,10 +22,6 @@ using NUnit.Framework;
 
 namespace BSH.Test;
 
-/// <summary>
-/// Unit tests for <see cref="RestoreJob"/> using <see cref="StorageMock"/>.
-/// Content round-trips against real storage live in Integration tests.
-/// </summary>
 public class RestoreTests
 {
     private string databaseDirectory;
@@ -141,7 +137,6 @@ public class RestoreTests
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
         await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 1, "");
 
-        // RestoreJob gates overwrite on File.Exists — only local touch needed for this path.
         var destination = CreateExistingDestinationFile("plain.txt");
 
         var storage = new StorageMock();
@@ -243,7 +238,7 @@ public class RestoreTests
         }
         finally
         {
-            try { Directory.Delete(destination, true); } catch { /* ignore */ }
+            try { Directory.Delete(destination, true); } catch { }
         }
     }
 
@@ -297,7 +292,6 @@ public class RestoreTests
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate1);
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 2, versionDate2);
 
-        // Same logical file; version 2 links a newer fileversion package written in version 2.
         await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "doc.txt", @"\docs\", 1, "");
         await dbClientFactory.ExecuteNonQueryAsync(
             "INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, longfilename, fileFolder) VALUES " +
@@ -338,7 +332,7 @@ public class RestoreTests
         }
         finally
         {
-            try { Directory.Delete(destination, true); } catch { /* ignore */ }
+            try { Directory.Delete(destination, true); } catch { }
         }
     }
 
@@ -389,7 +383,6 @@ public class RestoreTests
         await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 2, 1, sibling + @"empty-out\");
 
         var storage = new StorageMock();
-        // Folder names are matched without regard to case, as on Windows.
         using var restoreJob = CreateRestoreJob(storage, file: selected.ToUpperInvariant());
         var observer = new JobReportStub();
         restoreJob.AddObserver(observer);
@@ -444,7 +437,7 @@ public class RestoreTests
         }
         finally
         {
-            try { Directory.Delete(destination, true); } catch { /* ignore */ }
+            try { Directory.Delete(destination, true); } catch { }
         }
     }
 
@@ -485,8 +478,6 @@ public class RestoreTests
     [Test]
     public async Task Restore_ToOriginalLocationSkipsFilesOfSameNamedSources()
     {
-        // #787: two sources named "Photos" share the stored root \Photos\, so the
-        // original location of their files can't be told apart.
         const string versionDate = "01-01-2021 00-00-00";
         var firstPhotos = Path.Combine(defaultDestination, "a", "Photos");
         var secondPhotos = Path.Combine(defaultDestination, "b", "Photos");
@@ -535,9 +526,6 @@ public class RestoreTests
         };
     }
 
-    /// <summary>
-    /// Creates a real destination file only where RestoreJob checks File.Exists for overwrite policy.
-    /// </summary>
     private string CreateExistingDestinationFile(string fileName)
     {
         var destination = defaultDestination;

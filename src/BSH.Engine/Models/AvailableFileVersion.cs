@@ -5,7 +5,4 @@ using System;
 
 namespace Brightbits.BSH.Engine.Models;
 
-/// <summary>
-/// A backup that contains a file, and the modified date of the file in that backup.
-/// </summary>
 public sealed record AvailableFileVersion(VersionDetails Backup, DateTime Modified);

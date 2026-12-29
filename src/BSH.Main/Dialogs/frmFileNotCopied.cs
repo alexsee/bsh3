@@ -18,7 +18,6 @@ public partial class frmFileNotCopied
     {
         base.OnShown(e);
 
-        // Widen the column for messages that would otherwise be cut off.
         var minimumWidth = ColumnHeader2.Width;
         ColumnHeader2.AutoResize(ColumnHeaderAutoResizeStyle.ColumnContent);
         ColumnHeader2.Width = Math.Max(ColumnHeader2.Width, minimumWidth);

@@ -8,9 +8,6 @@ using Brightbits.BSH.Engine.Models;
 
 namespace Brightbits.BSH.Engine.Services;
 
-/// <summary>
-/// Predicts when schedule entries fire next, matching the triggers built by <see cref="SchedulerService"/>.
-/// </summary>
 public static class ScheduleOccurrence
 {
     public static DateTime? GetNext(IEnumerable<ScheduleEntry> entries, DateTime now)

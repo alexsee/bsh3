@@ -26,37 +26,30 @@ public class SqlLiteralLikeAnalyzerTests
         }
         """;
 
-    // #514 (be3d721): exact single-file lookup used LIKE on fileName and filePath.
     [TestCase(
         "var parameters = new (string, object)[] { (\"fileName\", fileName), (\"filePath\", filePath) };",
         "\"SELECT * FROM filetable WHERE filetable.fileName LIKE @fileName AND filetable.filePath LIKE @filePath\"",
         2)]
-    // QueryManager.GetVersionsByFileAsync before fix: unqualified column names with LIKE.
     [TestCase(
         "var parameters = new (string, object)[] { (\"fileName\", fileName), (\"filePath\", filePath) };",
         "\"SELECT * FROM filetable WHERE fileName LIKE @fileName AND filePath LIKE @filePath\"",
         2)]
-    // Exact equality is required for literal file lookups.
     [TestCase(
         "var parameters = new (string, object)[] { (\"fileName\", fileName), (\"filePath\", filePath) };",
         "\"SELECT * FROM filetable WHERE filetable.fileName = @fileName AND filetable.filePath = @filePath\"",
         0)]
-    // Intentional substring search wraps the parameter with '%'.
     [TestCase(
         "var parameters = new (string, object)[] { (\"searchTerm\", \"%\" + searchTerm + \"%\") };",
         "\"SELECT * FROM filetable WHERE filetable.fileName LIKE @searchTerm OR filetable.filePath LIKE @searchTerm\"",
         0)]
-    // Intentional prefix search appends '%'.
     [TestCase(
         "var parameters = new (string, object)[] { (\"path\", filePath + \"%\") };",
         "\"SELECT * FROM filetable WHERE filetable.filePath LIKE @path\"",
         0)]
-    // Caller-supplied wildcard path pattern without fileName lookup.
     [TestCase(
         "var parameters = new (string, object)[] { (\"path\", filePath) };",
         "\"SELECT DISTINCT filePath FROM filetable WHERE filetable.filePath LIKE @path\"",
         0)]
-    // Explicit ESCAPE clause is allowed.
     [TestCase(
         "var parameters = new (string, object)[] { (\"fileName\", fileName) };",
         "\"SELECT * FROM filetable WHERE fileName LIKE @fileName ESCAPE '\\\\'\"",

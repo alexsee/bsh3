@@ -34,10 +34,6 @@ namespace MRG.Controls.UI
     [ToolStripItemDesignerAvailability(ToolStripItemDesignerAvailability.All)]
     public class LoadingCircleToolStripMenuItem : ToolStripControlHost
     {
-        /// <summary>
-        /// Gets the loading circle control.
-        /// </summary>
-        /// <value>The loading circle control.</value>
         [RefreshProperties(RefreshProperties.All),
         DesignerSerializationVisibility(DesignerSerializationVisibility.Content)]
         public LoadingCircle LoadingCircleControl
@@ -48,21 +44,11 @@ namespace MRG.Controls.UI
             }
         }
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="LoadingCircleToolStripMenuItem"/> class.
-        /// </summary>
         public LoadingCircleToolStripMenuItem()
             : base(new LoadingCircle())
         {
         }
 
-        /// <summary>
-        /// Retrieves the size of a rectangular area into which a control can be fitted.
-        /// </summary>
-        /// <param name="constrainingSize">The custom-sized area for a control.</param>
-        /// <returns>
-        /// An ordered pair of type <see cref="T:System.Drawing.Size"></see> representing the width and height of a rectangle.
-        /// </returns>
         public override Size GetPreferredSize(Size constrainingSize)
         {
             return this.LoadingCircleControl.GetPreferredSize(constrainingSize);

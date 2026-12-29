@@ -15,9 +15,6 @@ public static class TemporaryCopy
 {
     private const string FolderPrefix = "bsh-temp-";
 
-    /// <summary>
-    /// Creates a new temporary folder and returns the path for <paramref name="fileName"/> inside it.
-    /// </summary>
     public static string CreatePath(string fileName)
     {
         var folder = Path.Combine(Path.GetTempPath(), FolderPrefix + Guid.NewGuid().ToString("N"));
@@ -25,9 +22,6 @@ public static class TemporaryCopy
         return Path.Combine(folder, fileName);
     }
 
-    /// <summary>
-    /// Deletes the file, and its folder if <see cref="CreatePath"/> created it.
-    /// </summary>
     public static void Delete(string filePath)
     {
         File.Delete(filePath);
@@ -39,9 +33,6 @@ public static class TemporaryCopy
         }
     }
 
-    /// <summary>
-    /// Like <see cref="Delete"/>, but logs a failure instead of throwing.
-    /// </summary>
     public static void TryDelete(string filePath)
     {
         try

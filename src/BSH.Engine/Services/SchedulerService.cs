@@ -18,7 +18,6 @@ public class SchedulerService : ISchedulerAdapter
 
     public void Start()
     {
-        // The async bridges must not capture the context of a blocked UI caller.
         StartAsync().GetAwaiter().GetResult();
     }
 

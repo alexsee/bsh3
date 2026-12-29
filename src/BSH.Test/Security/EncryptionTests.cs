@@ -183,7 +183,6 @@ public class EncryptionTests
         }
         catch
         {
-            // locked files are released by the disposed stream above
         }
     }
 }

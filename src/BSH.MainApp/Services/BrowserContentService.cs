@@ -145,11 +145,6 @@ public class BrowserContentService : IBrowserContentService
         return NormalizeBrowserPath(left).Equals(NormalizeBrowserPath(right), StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>
-    /// Lists every direct child folder that has content anywhere below it, including children
-    /// that only contain subfolders. The query also returns the current folder itself, which is
-    /// not a child and is skipped.
-    /// </summary>
     private async Task<IReadOnlyList<FileOrFolderItem>> LoadChildFoldersAsync(string version, string currentPath)
     {
         var prefix = currentPath.Length == 0 ? string.Empty : currentPath + "\\";

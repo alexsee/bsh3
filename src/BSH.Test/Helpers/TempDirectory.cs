@@ -5,9 +5,6 @@ using System.IO;
 
 namespace BSH.Test.Helpers;
 
-/// <summary>
-/// Best-effort cleanup for temporary test directories that SQLite may still have open.
-/// </summary>
 public static class TempDirectory
 {
     public static void DeleteBestEffort(string path)

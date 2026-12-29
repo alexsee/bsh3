@@ -78,7 +78,6 @@ public class StatusServiceTests
     {
         var presentationService = new RecordingPresentationService { MainWindowOnScreen = mainWindowOnScreen };
         var notifications = new RecordingNotificationService();
-        // The setting for completed backups does not hide errors, and its own notification does not come on top.
         var statusService = new StatusService(new FakeConfigurationManager { InfoBackupDone = "1" }, presentationService, notifications);
         var changes = 0;
         statusService.UnseenErrorsChanged += (_, _) => changes++;
@@ -181,7 +180,6 @@ public class StatusServiceTests
         statusService.ReportInsufficientDiskSpace(5000);
         await statusService.RequestShowErrorInsufficientDiskSpaceAsync();
 
-        // Without the report, only the temporary folder of this computer is full.
         statusService.ReportAction(ActionType.Backup, silent: false);
         await statusService.RequestShowErrorInsufficientDiskSpaceAsync();
 
@@ -208,7 +206,6 @@ public class StatusServiceTests
         }
 
         await statusService.RequestShowErrorInsufficientDiskSpaceAsync();
-        // A backup that fills the disk also reports the file it could not copy.
         statusService.ReportExceptions(CreateErrors(), silent);
         statusService.ReportState(JobState.ERROR);
 
@@ -247,7 +244,6 @@ public class StatusServiceTests
         statusService.ReportAction(ActionType.Backup, silent: true);
         await statusService.RequestShowErrorInsufficientDiskSpaceAsync();
 
-        // The cleanup of old backups does not mean that the backup worked.
         statusService.ReportAction(ActionType.Delete, silent: true);
         statusService.ReportState(JobState.FINISHED);
         Assert.That(statusService.HasUnseenErrors, Is.True);
@@ -282,7 +278,6 @@ public class StatusServiceTests
 
         statusService.ReportState(JobState.RUNNING);
         statusService.ReportCanceling();
-        // Deleting several backups can report the state again.
         statusService.ReportState(JobState.RUNNING);
         var openedLater = new RecordingStatusReport();
         statusService.AddObserver(openedLater, triggerLastState: true);

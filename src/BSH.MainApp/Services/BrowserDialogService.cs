@@ -331,7 +331,6 @@ public class BrowserDialogService : IBrowserDialogService
 
     public async Task<string?> PickRestoreDestinationFolderAsync()
     {
-        // Cannot show dialogs or pickers without a live XamlRoot; treat as cancel.
         if (App.MainWindow?.Content == null)
         {
             return null;

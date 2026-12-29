@@ -110,7 +110,6 @@ public class BackupTests
     [Test]
     public async Task TestSourcesWithSameFolderNameDoNotStartBackup()
     {
-        // #787: both sources would be stored below \Eigene Bilder\ and overwrite each other.
         var fs = new StorageMock();
         using var backupJob = new BackupJob(fs, dbClientFactory, queryManager, configurationManager, fileCollectorServiceFactory, vssClient, versionQueryRepository, backupMutationRepository);
         backupJob.SourceFolder = "B:\\Eigene Bilder|D:\\Meine Dokumente|E:\\Eigene Bilder";
@@ -202,7 +201,6 @@ public class BackupTests
         await RunBackupAsync(initialStorage, modified);
         Assert.That(initialStorage.CopyFileToStorageCalls, Is.EqualTo(1));
 
-        // Older backups stored whole seconds, and the v8 migration only appended "Z".
         using var dbClient = dbClientFactory.CreateDbClient();
         var legacyRows = await dbClient.ExecuteNonQueryAsync("UPDATE fileversiontable SET fileDateModified = '2024-01-02 03:04:05Z'");
         Assert.That(legacyRows, Is.EqualTo(1));
@@ -213,7 +211,6 @@ public class BackupTests
         Assert.That(incrementalStorage.CopyFileToStorageCalls, Is.EqualTo(expectedIncrementalCopies));
         var expectedVersions = 1 + expectedIncrementalCopies;
         Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM fileversiontable")), Is.EqualTo(expectedVersions));
-        // An unchanged backup only gets a new date.
         Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM versiontable WHERE versionStatus = 0")), Is.EqualTo(expectedVersions));
     }
 
@@ -782,7 +779,6 @@ public class BackupTests
     [TestCase(0, true, 0, true)]
     public async Task Backup_ReportsSavedWithFileErrorsOnlyForUsableNewVersion(int failingFiles, bool sourceUnreadable, int expectedReports, bool expectVersion)
     {
-        // Without a working VSS client, each failed copy leaves one file error.
         var observer = await RunObservedBackupAsync(
             new StorageMock(ioFailuresBeforeSuccess: failingFiles), new TwoFilesCollectorFactory(sourceUnreadable));
 
@@ -924,7 +920,6 @@ public class BackupTests
     private static void AssertShadowCopyFolderRemoved(VssClientMock vss, string sourceFile)
     {
         Assert.That(vss.DestinationFiles, Has.Count.EqualTo(1));
-        // Restore finds the entry in a compressed backup by the original file name.
         Assert.That(Path.GetFileName(vss.DestinationFiles[0]), Is.EqualTo(Path.GetFileName(sourceFile)));
         Assert.That(Directory.Exists(Path.GetDirectoryName(vss.DestinationFiles[0])), Is.False);
     }

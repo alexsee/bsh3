@@ -27,7 +27,6 @@
 		<Content Include="Assets\**\*"
 		         CopyToOutputDirectory="PreserveNewest"
 		         CopyToPublishDirectory="PreserveNewest" />
-		<!-- About shows these. They come from the packages, so they match the installed versions. -->
 		<Content Include="$(PkgMicrosoft_Extensions_Hosting)\THIRD-PARTY-NOTICES.TXT" Link="Assets\Licenses\DotNet-Notices.txt"
 		         CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
 		<Content Include="$(PkgCommunityToolkit_Mvvm)\ThirdPartyNotices.txt" Link="Assets\Licenses\CommunityToolkit-Notices.txt"

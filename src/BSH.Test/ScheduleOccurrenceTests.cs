@@ -11,7 +11,6 @@ namespace BSH.Test;
 [TestFixture]
 public class ScheduleOccurrenceTests
 {
-    // Saturday
     private static readonly DateTime Now = new(2026, 10, 17, 12, 30, 0);
 
     private static ScheduleEntry Entry(ScheduleEntryKind kind, DateTime date) => new() { Type = (int)kind, Date = date };
@@ -47,7 +46,6 @@ public class ScheduleOccurrenceTests
     [Test]
     public void Weekly_UsesTheWeekdayOfTheStoredDate()
     {
-        // 2026-10-12 is a Monday.
         var next = ScheduleOccurrence.GetNext(Entry(ScheduleEntryKind.Weekly, new DateTime(2026, 10, 12, 8, 0, 0)), Now);
 
         Assert.That(next, Is.EqualTo(new DateTime(2026, 10, 19, 8, 0, 0)));

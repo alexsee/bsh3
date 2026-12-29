@@ -23,10 +23,6 @@ public interface IPreviewInstanceSync
     void Signal(string name);
 }
 
-/// <summary>
-/// Keeps one Preview process, and keeps that process from opening the shared
-/// database while the stable app holds <see cref="PreviewSingleInstanceGate.SharedEngineMutexName"/>.
-/// </summary>
 public sealed class PreviewSingleInstanceGate : IDisposable
 {
     public const string PreviewMutexName = "BackupServiceHome3Preview";

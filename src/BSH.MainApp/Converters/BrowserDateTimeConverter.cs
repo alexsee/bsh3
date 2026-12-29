@@ -20,9 +20,6 @@ public class BrowserDateTimeConverter : IValueConverter
             : ToLocalTime(date).ToString("g", CultureInfo.CurrentCulture);
     }
 
-    /// <summary>
-    /// The date of a backup as the backup browser shows it.
-    /// </summary>
     public static string FormatVersionDate(DateTime value)
     {
         var date = ToLocalTime(value);

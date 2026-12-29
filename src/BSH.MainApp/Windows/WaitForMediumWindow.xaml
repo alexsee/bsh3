@@ -25,20 +25,17 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Progress Ring -->
         <StackPanel Margin="30" Orientation="Horizontal" VerticalAlignment="Center">
             <ProgressRing Width="30" Height="30" IsActive="True" Margin="0,0,20,0" />
             <TextBlock Text="{helpers:ResourceString Name=WaitForMedium_Heading}" Style="{StaticResource SubtitleTextBlockStyle}"
                        VerticalAlignment="Center" />
         </StackPanel>
 
-        <!-- Description -->
         <TextBlock Grid.Row="1"
                    Text="{helpers:ResourceString Name=WaitForMedium_Text}"
                    TextWrapping="Wrap"
                    Margin="30,0,30,0" />
 
-        <!-- Cancel Button -->
         <Grid Grid.Row="2" Background="{ThemeResource SolidBackgroundFillColorSecondaryBrush}" Padding="30,10" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
             <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
                 <Button MinWidth="100" Command="{x:Bind ViewModel.CancelCommand}" Content="{helpers:ResourceString Name=WaitForMedium_Cancel}" />

@@ -38,9 +38,6 @@ public sealed class ScheduleSettingsService
         return new SchedulePolicy(LoadPolicySettings());
     }
 
-    /// <summary>
-    /// Loads the policy for the full automatic mode, which always uses automatic retention.
-    /// </summary>
     public SchedulePolicy LoadAutomaticPolicy()
     {
         var settings = LoadPolicySettings();
@@ -52,9 +49,6 @@ public sealed class ScheduleSettingsService
     {
         ArgumentNullException.ThrowIfNull(settings);
 
-        // Persist retention/full-backup/missed-backup config before replacing schedule
-        // rows so a later schedule-table failure cannot leave new entries paired with
-        // stale destructive policy settings (#535).
         configurationManager.IntervallDelete = BuildRetentionConfig(settings);
         configurationManager.IntervallAutoHourBackups = Math.Max(1, settings.AutomaticHourlyBackupThreshold).ToString(CultureInfo.InvariantCulture);
         configurationManager.ScheduleFullBackup = settings.EnableScheduledFullBackups

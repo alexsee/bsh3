@@ -20,9 +20,6 @@ public enum UncProbeStatus
 
 public readonly record struct UncProbeResult(UncProbeStatus Status, string NormalizedPath, string? Detail = null);
 
-/// <summary>
-/// Shared UNC path normalize + connectivity + empty-medium checks for setup / media switch.
-/// </summary>
 public static class UncTargetProbe
 {
     public static UncProbeResult Probe(
@@ -39,7 +36,6 @@ public static class UncTargetProbe
 
         try
         {
-            // NetworkConnection decrypts config-stored DPAPI passwords by default; UI probes pass plaintext.
             using var networkConnection = new NetworkConnection(path, username ?? "", password ?? "", passwordIsEncrypted: false);
             if (!Directory.Exists(path))
             {

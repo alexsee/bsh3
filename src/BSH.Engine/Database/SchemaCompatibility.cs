@@ -9,9 +9,6 @@ using Brightbits.BSH.Engine.Exceptions;
 
 namespace Brightbits.BSH.Engine.Database;
 
-/// <summary>
-/// Schema versions understood by this build.
-/// </summary>
 public static class SchemaCompatibility
 {
     public const int SupportedSchemaVersion = 12;

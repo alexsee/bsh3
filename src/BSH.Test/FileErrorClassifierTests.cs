@@ -48,7 +48,6 @@ public class FileErrorClassifierTests
     [Test]
     public void Classify_LooksThroughWrappingExceptions()
     {
-        // Failed deletions wrap the cause in an IOException without an error code.
         var exception = new FileNotProcessedException(new IOException("not deleted", new UnauthorizedAccessException()));
 
         Assert.That(FileErrorClassifier.Classify(exception), Is.EqualTo(FileErrorReason.AccessDenied));
