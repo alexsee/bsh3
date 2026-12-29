@@ -41,9 +41,6 @@ public sealed partial class SwitchStorageWindow : WindowEx
         return result;
     }
 
-    /// <summary>
-    /// Shown in this window, because the main window is disabled while this one is open.
-    /// </summary>
     private async Task<bool> ConfirmWithoutOldMediumAsync()
     {
         var dialog = new ContentDialog

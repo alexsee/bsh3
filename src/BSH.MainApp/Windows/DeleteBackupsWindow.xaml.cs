@@ -25,9 +25,6 @@ public sealed partial class DeleteBackupsWindow : WinUIEx.WindowEx
         Closed += OnClosed;
     }
 
-    /// <summary>
-    /// Returns true if the user confirmed to delete the selected backups.
-    /// </summary>
     public Task<bool> ShowDialogAsync()
     {
         this.MakeModalToMainWindow();
@@ -46,7 +43,6 @@ public sealed partial class DeleteBackupsWindow : WinUIEx.WindowEx
             PrimaryButtonText = "MsgBox_Delete".GetLocalizedOrKey(),
             CloseButtonText = "MsgBox_Cancel".GetLocalizedOrKey(),
 
-            // Enter must not delete backups by accident.
             DefaultButton = ContentDialogButton.Close
         };
 
@@ -65,7 +61,6 @@ public sealed partial class DeleteBackupsWindow : WinUIEx.WindowEx
 
     private void SelectAllCheckBox_Click(object sender, RoutedEventArgs e)
     {
-        // The click already changed the box, so decide by the selection of the list.
         if (ViewModel.AreAllSelected == true)
         {
             BackupList.SelectedItems.Clear();

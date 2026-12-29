@@ -197,7 +197,6 @@ public class VersionQueryRepository : IVersionQueryRepository
     {
         return await dbClient.ExecuteDataReaderAsync(
             CommandType.Text,
-            // A backup with a new date keeps its first date, which is the name of its folder.
             "SELECT COALESCE(versionValidSince, versionDate) AS folder FROM versiontable WHERE @version IS NULL OR versionID = @version " +
             "UNION SELECT value FROM json_each(@folders) " +
             "EXCEPT SELECT fileFolder FROM fileversiontable",
@@ -251,7 +250,6 @@ public class VersionQueryRepository : IVersionQueryRepository
         var (inClause, inParameters) = SqlParameterBuilder.BuildInClause("v", versionIds);
         var parameters = SqlParameterBuilder.Combine([("fileId", fileId)], inParameters);
 
-        // Physical payloads that are linked only within the target version set (no remaining outside links).
         return await dbClient.ExecuteDataReaderAsync(
             CommandType.Text,
             "SELECT DISTINCT ft.fileName, ft.filePath, fvt.fileversionid, fvt.fileStatus, fvt.fileType, fvt.fileFolder, fvt.longfilename " +
@@ -276,7 +274,6 @@ public class VersionQueryRepository : IVersionQueryRepository
             "FROM fileversiontable AS fvt " +
             "INNER JOIN filetable AS ft ON ft.fileID = fvt.fileID " +
             "INNER JOIN versiontable AS vt ON vt.versionID = fvt.filePackage " +
-            // Backups after the decryption do not reuse encrypted files of unfinished backups.
             "WHERE fvt.fileType IN (5, 6, 7, 8) AND vt.versionStatus <> 2 " +
             "ORDER BY fvt.fileversionid",
             null);

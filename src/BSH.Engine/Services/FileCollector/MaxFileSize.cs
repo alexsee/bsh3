@@ -5,9 +5,6 @@ using System.Globalization;
 
 namespace Brightbits.BSH.Engine.Services.FileCollector;
 
-/// <summary>
-/// Reads and writes the "exclude files larger than" setting, which is stored as a number of megabytes.
-/// </summary>
 public static class MaxFileSize
 {
     public const long BytesPerMegabyte = 1024L * 1024L;

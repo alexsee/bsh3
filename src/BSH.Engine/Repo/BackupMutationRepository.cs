@@ -113,7 +113,6 @@ public class BackupMutationRepository : IBackupMutationRepository
     {
         var result = new List<(long? FileId, long? FileVersionId)>(files.Count);
 
-        // Preparing these short queries for every file would take longer than running them.
         using var fileIdQuery = await dbClient.PrepareCommandAsync(SelectFileId, "fileName", "filePath");
         using var fileVersionIdQuery = await dbClient.PrepareCommandAsync(
             SelectMatchingFileVersionId, "fileID", "fileSize", "fileDateModified");
@@ -310,8 +309,6 @@ public class BackupMutationRepository : IBackupMutationRepository
         await DeleteVersionMetadataAsync(dbClient, versionId);
         await dbClient.ExecuteNonQueryAsync(
             CommandType.Text,
-            // While other backups use its folder, the backup only counts as deleted. A later cleanup needs its
-            // date to delete the folder, which can also contain files without an entry after a crash.
             "DELETE FROM versiontable WHERE versionID = @version " +
             "AND NOT EXISTS (SELECT 1 FROM fileversiontable WHERE filePackage = @version OR fileFolder = versiontable.versionDate)",
             [("version", versionId)]);

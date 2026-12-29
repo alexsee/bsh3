@@ -13,16 +13,12 @@ using NUnit.Framework;
 
 namespace BSH.Test.Helpers;
 
-/// <summary>
-/// Compiles sources against the assemblies of the test process and runs one analyzer on them.
-/// </summary>
 internal static class AnalyzerRunner
 {
     public static Task<ImmutableArray<Diagnostic>> RunAsync(
         DiagnosticAnalyzer analyzer, string assemblyName, params string[] sources) =>
         RunAsync(analyzer, assemblyName, _ => true, sources);
 
-    /// <param name="includeReference">Selects the referenced assemblies by file name.</param>
     public static async Task<ImmutableArray<Diagnostic>> RunAsync(
         DiagnosticAnalyzer analyzer, string assemblyName, Func<string, bool> includeReference, params string[] sources)
     {

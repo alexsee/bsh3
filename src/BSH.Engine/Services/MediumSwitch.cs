@@ -17,10 +17,6 @@ using Serilog;
 
 namespace Brightbits.BSH.Engine.Services;
 
-/// <summary>
-/// Moves the configuration to a new, empty backup medium. The new target and the empty history are
-/// prepared in a copy of the database. The local database changes only after that copy is on the new medium.
-/// </summary>
 internal sealed class MediumSwitch
 {
     private static readonly ILogger _logger = Log.ForContext<MediumSwitch>();
@@ -67,7 +63,6 @@ internal sealed class MediumSwitch
             // An upload can fail after the file is in place, for example when the FTP reply is lost.
             storage.UploadDatabaseFile(snapshot.FilePath);
 
-            // A leftover marker from earlier backups would make every job reject the new medium.
             markerChanged = true;
             storage.UpdateStorageVersion(storageVersion);
 
@@ -75,7 +70,6 @@ internal sealed class MediumSwitch
         }
         catch
         {
-            // There was no database before. A leftover one would make a retry fail.
             TryDelete(storage, BackupDatabaseFile.Name);
             if (markerChanged)
             {
@@ -95,10 +89,6 @@ internal sealed class MediumSwitch
         return settings.Tables[0].Rows.Cast<DataRow>().ToDictionary(row => row[0].ToString(), row => row[1].ToString());
     }
 
-    /// <summary>
-    /// Saves the target and clears the history in one transaction, because an empty history
-    /// must never be combined with the old medium.
-    /// </summary>
     private async Task SaveLocallyAsync(IEnumerable<KeyValuePair<string, string>> changedSettings)
     {
         using var dbClient = dbClientFactory.CreateDbClient();

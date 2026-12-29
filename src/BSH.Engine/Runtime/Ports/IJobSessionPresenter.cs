@@ -21,18 +21,11 @@ public interface IJobSessionPresenter : IJobReport
 
     Task ShowErrorDeviceNotReadyAsync();
 
-    /// <summary>
-    /// Handles password request cancellation.
-    /// </summary>
     Task ShowErrorPasswordRequiredAsync();
 
-    /// <param name="action">The action that needs the password, so the prompt can name it.</param>
     Task<JobSessionPasswordRequest> RequestPasswordAsync(ActionType action);
 
     Task ShowErrorPasswordWrongAsync();
 
-    /// <summary>
-    /// Resolves the overwrite mode that should be carried into the next batch restore item.
-    /// </summary>
     FileOverwrite ResolveBatchOverwriteChoice(FileOverwrite currentOverwrite);
 }

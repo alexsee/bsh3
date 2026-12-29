@@ -24,9 +24,6 @@ public interface IVersionQueryRepository
     /// </summary>
     Task<bool> HasFilesMissingInAsync(DbClient dbClient, long versionId, long? otherVersionId);
 
-    /// <summary>
-    /// Returns whether a folder on the medium contains files that belong to or are reused by other backups.
-    /// </summary>
     Task<bool> IsFolderUsedByOtherVersionsAsync(DbClient dbClient, long versionId, string folder);
 
     /// <summary>
@@ -57,9 +54,6 @@ public interface IVersionQueryRepository
     Task<DbDataReader> GetFileVersionsExclusiveToVersionsForDeleteSingleAsync(DbClient dbClient, int fileId, IReadOnlyList<int> versionIds);
     Task<DbDataReader> GetEditableFilesAsync(DbClient dbClient);
 
-    /// <summary>
-    /// Returns the compressed files of all backups that also contain encrypted files.
-    /// </summary>
     Task<DbDataReader> GetCompressedFilesOfEncryptedVersionsAsync(DbClient dbClient);
     Task<double> GetTotalBackupFileSizeAsync(DbClient dbClient);
 }

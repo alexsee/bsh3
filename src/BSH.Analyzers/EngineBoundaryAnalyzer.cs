@@ -50,7 +50,6 @@ public sealed class EngineBoundaryAnalyzer : DiagnosticAnalyzer
             {
                 startContext.RegisterOperationAction(AnalyzeInvocation, OperationKind.Invocation);
 
-                // The shells create an adapter to test a connection that is not saved yet.
                 startContext.RegisterOperationAction(AnalyzeStorageType, OperationKind.ObjectCreation);
             }
 

@@ -13,9 +13,6 @@ public interface IStatusReport
 
     void ReportState(JobState jobState);
 
-    /// <summary>
-    /// The user canceled the running job. It may still finish a file or undo its changes.
-    /// </summary>
     void ReportCanceling();
 
     void ReportStatus(string title, string text);

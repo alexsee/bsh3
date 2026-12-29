@@ -13,10 +13,6 @@ using Serilog;
 
 namespace Brightbits.BSH.Engine.Services;
 
-/// <summary>
-/// Runs scheduled and automatic backups with their retention cleanup. Both shells share these rules
-/// and supply how a backup is created and deleted.
-/// </summary>
 public sealed class ScheduledBackupRunner
 {
     private static readonly ILogger _logger = Log.ForContext<ScheduledBackupRunner>();
@@ -26,8 +22,6 @@ public sealed class ScheduledBackupRunner
     private readonly Func<string, Task<JobSessionResult>> deleteBackupAsync;
     private readonly Func<JobSessionResult, Task> reportInsufficientDiskSpaceAsync;
 
-    /// <param name="deleteBackupAsync">Deletes the version with the given ID.</param>
-    /// <param name="reportInsufficientDiskSpaceAsync">Shows the error that the first attempt deferred.</param>
     public ScheduledBackupRunner(
         IConfigurationManager configurationManager,
         IQueryManager queryManager,
@@ -45,16 +39,6 @@ public sealed class ScheduledBackupRunner
         this.reportInsufficientDiskSpaceAsync = reportInsufficientDiskSpaceAsync;
     }
 
-    /// <summary>
-    /// Runs the backup and removes old backups afterwards. If the medium is too full, expired backups
-    /// are deleted first and the backup is retried once.
-    /// </summary>
-    /// <param name="createBackupAsync">
-    /// Creates the backup. The argument tells whether to defer the insufficient-space error, because
-    /// a retry can still succeed.
-    /// </param>
-    /// <param name="loadPolicy">Loads the current retention policy.</param>
-    /// <returns>The result of the last attempt.</returns>
     public async Task<JobSessionResult> RunAsync(
         Func<bool, Task<JobSessionResult>> createBackupAsync,
         Func<SchedulePolicy> loadPolicy)
@@ -84,7 +68,6 @@ public sealed class ScheduledBackupRunner
         }
         catch (Exception ex)
         {
-            // the backup itself is done, so its result still counts
             _logger.Error(ex, "Could not load the retention settings");
             return result;
         }
@@ -97,9 +80,6 @@ public sealed class ScheduledBackupRunner
         return result;
     }
 
-    /// <summary>
-    /// Deletes every backup that is expired under the given policy.
-    /// </summary>
     public async Task RemoveOldBackupsAsync(SchedulePolicy policy)
     {
         ArgumentNullException.ThrowIfNull(policy);
@@ -112,7 +92,6 @@ public sealed class ScheduledBackupRunner
         }
         catch (Exception ex)
         {
-            // although this is a major issue, we don't want the backup to fail
             _logger.Error(ex, "Could not determine backups for deletion");
             return;
         }
@@ -123,9 +102,6 @@ public sealed class ScheduledBackupRunner
         }
     }
 
-    /// <summary>
-    /// Applies the policy so that a partly deleted backup never replaces an older, complete one.
-    /// </summary>
     private List<VersionDetails> GetVersionsToDelete(SchedulePolicy policy)
     {
         var now = DateTime.Now;
@@ -137,11 +113,6 @@ public sealed class ScheduledBackupRunner
         ];
     }
 
-    /// <summary>
-    /// Deletes expired backups, oldest first. Interval retention stops once the backup fits. A backup
-    /// that cannot be deleted stays in the list, so it must not keep the others from being deleted.
-    /// </summary>
-    /// <returns>True when a retry makes sense: a backup was deleted and nothing stopped the cleanup.</returns>
     private async Task<bool> DeleteExpiredBackupsForSpaceAsync(Func<SchedulePolicy> loadPolicy, long requiredBytes)
     {
         var deletedAny = false;
@@ -185,9 +156,6 @@ public sealed class ScheduledBackupRunner
         return deletedAny;
     }
 
-    /// <summary>
-    /// Compares the free space, which each deletion updates, with the estimate. Zero means unknown for both.
-    /// </summary>
     private bool HasEnoughSpace(long requiredBytes)
     {
         return requiredBytes > 0

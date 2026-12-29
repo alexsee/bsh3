@@ -162,8 +162,6 @@ public class FtpStorageTests
     [Test]
     public async Task CheckMediumValidatesDownloadedVersionMarker()
     {
-        // Exercise the real FTP transport, including controls that prove validation
-        // reached the downloaded marker rather than failing during connection setup.
         foreach (var marker in new[] { "7", "", "8", "corrupt", "2147483648" })
         {
             await using var server = new VersionMarkerFtpServer(marker);
@@ -301,7 +299,6 @@ public class FtpStorageTests
             Assert.Catch(() => storage.UploadDatabaseFile(databaseFile));
         }
 
-        // Only the last step, deleting the old database, comes after the new one is in place.
         var databaseName = BackupDatabaseFile.FindName(name => files.ContainsKey("/backups/" + name));
         Assert.That(databaseName, Is.Not.Null);
         Assert.That(ReadRemoteFile(files, databaseName), Is.EqualTo(interruptedChange == 6 ? "new" : "previous"));
@@ -336,7 +333,6 @@ public class FtpStorageTests
                     return files.ContainsKey(renameSource) ? null : "550 File not found";
                 }
 
-                // The new database can never be put in place.
                 return command.StartsWith("RNTO", StringComparison.Ordinal) && renameSource.EndsWith(".tmp", StringComparison.Ordinal)
                     ? "550 Permission denied"
                     : null;
@@ -355,7 +351,6 @@ public class FtpStorageTests
         var storage = new FtpStorage("127.0.0.1", server.Port, "user", "pass", "/backups", "UTF-8", false, 7);
         storage.Open();
 
-        // A lost connection must not wait for the normal timeout of one minute.
         var config = GetPrivateField<FtpClient>(storage, "ftpClient").Config;
         config.ConnectTimeout = config.ReadTimeout = 1000;
         config.DataConnectionConnectTimeout = config.DataConnectionReadTimeout = 1000;
@@ -378,9 +373,6 @@ public class FtpStorageTests
         return Encoding.UTF8.GetString(files["/backups/" + name]);
     }
 
-    /// <summary>
-    /// Loses the connection before the given change (STOR, RNTO or DELE) is carried out.
-    /// </summary>
     private static VersionMarkerFtpServer CreateServerThatDoesNotReplaceFiles(
         ConcurrentDictionary<string, byte[]> files, int interruptedChange = 0)
     {
@@ -483,7 +475,6 @@ public class FtpStorageTests
 
         using (new FileStream(locked, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
-            // deletion fails on Windows (sharing violation); elsewhere it succeeds silently
             Assert.DoesNotThrow(() => InvokePrivate<object>("TryDeleteTempFile", locked));
         }
 
@@ -507,8 +498,6 @@ public class FtpStorageTests
 
         using var storage = CreateUnopenedStorage();
 
-        // ftpClient is only created in Open(); without it every operation fails fast
-        // while still cleaning up its unique temporary files via finally.
         Assert.Throws<NullReferenceException>(() => storage.CopyFileToStorageCompressed(source, "remote"));
         Assert.Throws<NullReferenceException>(() => storage.CopyFileToStorageEncrypted(source, "remote", EncryptionKey.Create("password")));
         Assert.Throws<NullReferenceException>(() => storage.CopyFileFromStorageCompressed(localTarget, "remote"));
@@ -542,7 +531,6 @@ public class FtpStorageTests
         }
         catch
         {
-            // ignore; teardown removes the directory
         }
     }
 

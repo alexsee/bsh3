@@ -5,15 +5,8 @@ using System.Globalization;
 
 namespace BSH.MainApp.Helpers;
 
-/// <summary>
-/// Chooses the date and number formats that fit the language of the app.
-/// </summary>
 public static class DisplayCulture
 {
-    /// <summary>
-    /// Returns the Windows region of the user if it has the language of the app, for example British dates for
-    /// the English app. Otherwise, English texts would contain dates and month names of another language.
-    /// </summary>
     public static CultureInfo Resolve(string appLanguage, CultureInfo windowsRegion)
     {
         var appCulture = CultureInfo.GetCultureInfo(appLanguage);
@@ -26,9 +19,6 @@ public static class DisplayCulture
     public static string ClockIdentifier =>
         CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains('H') ? "24HourClock" : "12HourClock";
 
-    /// <summary>
-    /// The date with the month as a word and without the day of the week, in the order of the current culture.
-    /// </summary>
     public static string ToWrittenDate(DateTime date)
     {
         var culture = CultureInfo.CurrentCulture;

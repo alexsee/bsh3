@@ -20,7 +20,6 @@ namespace SmartPreview
 
                 string[] arguments;
 
-                // get file name
                 arguments = Environment.GetCommandLineArgs();
                 foreach (string entry in arguments)
                 {

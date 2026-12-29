@@ -41,7 +41,6 @@ public class WinUiLocalizationAnalyzerTests
         }
         """;
 
-    // #769 (4d6e6a7): direct GetLocalized() returned empty strings for missing WinUI keys.
     [TestCase("\"Settings_Target_DriveRootNotSupported\".GetLocalized()", 1)]
     [TestCase("CommunityToolkit.WinUI.StringExtensions.GetLocalized(\"Settings_Target_FolderNotEmpty\")", 1)]
     [TestCase("\"Settings_Target_FolderNotEmpty\".GetLocalized(\"/Resources\")", 1)]

@@ -16,7 +16,6 @@ public class UsbWatchService : IMediaWatcher
 
     public void StartWatching()
     {
-        // stop a previous watcher first so repeated starts don't orphan it
         StopWatching();
 
         ManagementEventWatcher current = null;

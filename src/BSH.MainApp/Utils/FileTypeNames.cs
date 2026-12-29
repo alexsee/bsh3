@@ -7,10 +7,6 @@ using Brightbits.BSH.Engine;
 
 namespace BSH.MainApp.Utils;
 
-/// <summary>
-/// File type names as Windows Explorer shows them, in the language of Windows.
-/// Lookup uses file attributes only, so the file does not have to exist.
-/// </summary>
 public static class FileTypeNames
 {
     private static readonly ConcurrentDictionary<string, string> cachedNames = new(StringComparer.OrdinalIgnoreCase);

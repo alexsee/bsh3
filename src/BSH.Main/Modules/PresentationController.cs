@@ -8,10 +8,6 @@ using BSH.Main.Dialogs.SubDialogs;
 
 namespace Brightbits.BSH.Main;
 
-/// <summary>
-/// The PresentationController is responsible for handling all window and user interface
-/// activities (e.g., show and hide windows).
-/// </summary>
 public class PresentationController
 {
     private static PresentationController _presentationController;
@@ -135,9 +131,6 @@ public class PresentationController
         return (null, false);
     }
 
-    /// <summary>
-    /// Asks for a password that encrypts the backups from now on. Returns null if the user cancels.
-    /// </summary>
     public static string RequestNewPassword()
     {
         using var passwordWindow = new frmPassword(isNewPassword: true);

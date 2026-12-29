@@ -72,12 +72,8 @@ public partial class frmFilter
 
     private void cmdOK_Click(object sender, EventArgs e)
     {
-        // Einstellungen speichern
-
-        // Verzeichnisse ausschließen
         BackupLogic.ConfigurationManager.ExcludeFolder = string.Join("|", GetRules(lstExcludeFolders));
 
-        // Dateitypen ausschließen
         BackupLogic.ConfigurationManager.ExcludeFileTypes = string.Join("|", GetRules(lstExcludeFiles));
 
         if (chkFilesBigger.Checked)
@@ -105,7 +101,6 @@ public partial class frmFilter
             return;
         }
 
-        // Datei ausschließen
         BackupLogic.ConfigurationManager.ExcludeFile = string.Join("|", GetRules(lstExcludeSingleFile));
 
         BackupLogic.ConfigurationManager.IncludeSystemFolders = chkIncludeSystemFolders.Checked ? "1" : "0";
@@ -278,7 +273,6 @@ public partial class frmFilter
                     return;
                 }
 
-                // The full path excludes exactly this file.
                 if (!ExclusionPath.ContainsRule(GetRules(lstExcludeSingleFile), file, sources))
                 {
                     lstExcludeSingleFile.Items.Add(file);

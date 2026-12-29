@@ -13,9 +13,6 @@ using Serilog;
 
 namespace Brightbits.BSH.Engine.Jobs;
 
-/// <summary>
-/// Removes backups that were cancelled or interrupted. Files that a finished backup reused are kept.
-/// </summary>
 internal sealed class UnfinishedBackups(
     DbClient dbClient,
     IStorageProvider storage,
@@ -25,9 +22,6 @@ internal sealed class UnfinishedBackups(
 {
     private static readonly ILogger _logger = Log.ForContext<UnfinishedBackups>();
 
-    /// <summary>
-    /// Returns false if a backup could not be removed. It stays hidden, and a later backup tries again.
-    /// </summary>
     public async Task<bool> RemoveAllAsync()
     {
         var removed = true;
@@ -46,7 +40,6 @@ internal sealed class UnfinishedBackups(
         var fileVersionIds = files.Select(file => Convert.ToInt64(file["fileversionid"])).ToList();
         var directoryInUse = await versionQueryRepository.IsFolderUsedByOtherVersionsAsync(dbClient, versionId, versionDate);
 
-        // Saved before the first file is gone. After a crash, no new backup reuses a deleted file.
         await backupMutationRepository.SetFileVersionsUsableAsync(dbClient, fileVersionIds, usable: false);
 
         if (!directoryInUse)

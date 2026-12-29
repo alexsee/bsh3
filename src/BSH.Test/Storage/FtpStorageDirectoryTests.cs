@@ -140,7 +140,6 @@ public class FtpStorageDirectoryTests
             directories.RemoveWhere(directory => directory.StartsWith("/backups/v1", StringComparison.Ordinal));
         }
 
-        // The file that loses the connection fails, the next one must not.
         Assert.That(TryUpload(storage, @"v1\Docs\b.txt"), Is.False);
         Assert.That(storage.CopyFileToStorage(localFile, @"v1\Docs\c.txt"), Is.True);
 
@@ -197,7 +196,6 @@ public class FtpStorageDirectoryTests
         var storage = new FtpStorage("127.0.0.1", server.Port, "user", "pass", "/backups", "UTF-8", false, 7);
         storage.Open();
 
-        // A lost connection must not wait for the normal timeout of one minute.
         var field = typeof(FtpStorage).GetField("ftpClient", BindingFlags.NonPublic | BindingFlags.Instance)!;
         var config = ((FtpClient)field.GetValue(storage)!).Config;
         config.ConnectTimeout = config.ReadTimeout = 1000;

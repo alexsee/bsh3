@@ -8,10 +8,6 @@ using Brightbits.BSH.Engine.Properties;
 
 namespace Brightbits.BSH.Engine.Exceptions;
 
-/// <summary>
-/// A file can't be restored to its original location because several backup
-/// sources share its stored root folder. The user must choose a destination.
-/// </summary>
 public class AmbiguousRestoreLocationException : Exception
 {
     public AmbiguousRestoreLocationException(IReadOnlyList<string> candidates)

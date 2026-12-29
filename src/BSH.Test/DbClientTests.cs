@@ -96,7 +96,6 @@ public class DbClientTests
             Assert.That(second.Read(), Is.False);
         }
 
-        // A command that is no longer referenced must not take the statement of the open reader with it.
         GC.Collect();
         GC.WaitForPendingFinalizers();
 
@@ -182,7 +181,6 @@ public class DbClientTests
         await dbClient.ExecuteNonQueryAsync("CREATE TABLE entries (value TEXT)");
         dbClient.BeginTransaction();
 
-        // break the underlying connection so the best-effort rollback in Dispose fails
         var connection = (SQLiteConnection)typeof(DbClient)
             .GetField("_connection", BindingFlags.NonPublic | BindingFlags.Instance)
             .GetValue(dbClient);

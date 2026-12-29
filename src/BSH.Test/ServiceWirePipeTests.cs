@@ -133,7 +133,6 @@ public class ServiceWirePipeTests
                     }
                     else
                     {
-                        // Give an unserialized service time to enter a second snapshot.
                         secondCallArrived.Wait(TimeSpan.FromMilliseconds(500));
                     }
 

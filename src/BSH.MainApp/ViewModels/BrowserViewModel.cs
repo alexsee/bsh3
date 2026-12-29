@@ -98,9 +98,6 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
     [ObservableProperty]
     public partial bool HasVersions { get; set; } = false;
 
-    /// <summary>
-    /// Dims listed items that the selected backup did not change. Session-only; starts off.
-    /// </summary>
     [ObservableProperty]
     public partial bool HighlightChanges { get; set; }
 
@@ -116,16 +113,8 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
 
     public ObservableCollection<FileOrFolderItem> Items { get; set; } = [];
 
-    /// <summary>
-    /// Raised right after <see cref="Items"/> was refilled for the same folder or search,
-    /// so the page can keep its scroll position.
-    /// </summary>
     public event EventHandler? ListingReloaded;
 
-    /// <summary>
-    /// Raised right after <see cref="Items"/> was refilled in another order while items were selected.
-    /// Carries those items, so the page can select them again.
-    /// </summary>
     public event EventHandler<IReadOnlyList<FileOrFolderItem>>? ListingSorted;
 
     public ObservableCollection<FileOrFolderItem> SelectedItems { get; } = [];
@@ -177,7 +166,6 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
         }
         catch (Exception ex)
         {
-            // Preference restore must not disrupt browsing; keep the default pane state.
             Log.Warning(ex, "BrowserViewModel.LoadViewPreferencesAsync ignored an exception.");
         }
         finally
@@ -194,7 +182,6 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
         }
         catch (Exception ex)
         {
-            // Preference persistence must not disrupt browsing.
             Log.Warning(ex, "BrowserViewModel.PersistInfoPaneVisibleAsync ignored an exception.");
         }
     }
@@ -235,7 +222,6 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
         }
         catch (Exception ex)
         {
-            // Highlighting is a visual aid; a failed lookup must not block browsing.
             Serilog.Log.Error(ex, "Failed to highlight changes in the backup browser");
             return new HashSet<FileOrFolderItem>();
         }
@@ -464,7 +450,6 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
 
         LoadVersions();
 
-        // Selecting the backup would load the folder too, and a second load loses the scroll position.
         SetCurrentVersionWithoutLoading(Versions.First(x => x.Id == versionId));
 
         var requestId = BeginContentRequest();
@@ -484,9 +469,6 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
         }
     }
 
-    /// <summary>
-    /// Sorts by a column. Choosing the current column again reverses the order.
-    /// </summary>
     [RelayCommand]
     private void SortBy(BrowserSortColumn column)
     {
@@ -605,9 +587,6 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
             destination);
     }
 
-    /// <summary>
-    /// Formats a browser folder path for RestoreJob folder-mode restores.
-    /// </summary>
     private static string ToFolderRestorePath(string path)
     {
         path ??= string.Empty;
@@ -620,9 +599,6 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
         return "\\" + path + "\\";
     }
 
-    /// <summary>
-    /// Returns the selected file if the given backup contains it, otherwise null.
-    /// </summary>
     private FileOrFolderItem? GetCurrentFileIn(VersionDetails version) =>
         CurrentItem is { IsFile: true } item
             && CurrentFileDetails?.AvailableVersions.Any(x => x.Backup.Id == version.Id) == true
@@ -837,7 +813,6 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
     [RelayCommand(CanExecute = nameof(HasVersionSelected))]
     private async Task EditBackup()
     {
-        // The edit window does not block the browser, so the selection can change while it is open.
         var version = CurrentVersion;
         if (version == null)
         {
@@ -913,7 +888,6 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
         }
         catch
         {
-            // A failed request must not evict a newer request started after a refresh.
             if (versionStatisticsCache.TryGetValue(versionId, out var cachedTask)
                 && ReferenceEquals(cachedTask, statisticsTask))
             {
@@ -1085,7 +1059,6 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
             return;
         }
 
-        // A search has no folder path, so leaving it is not a reload.
         var isReload = itemsFolderPath != null && browserContentService.PathsMatch(itemsFolderPath, path);
         ResetSearchChrome();
         CurrentItem = null;
@@ -1167,7 +1140,6 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
         string? folderPath,
         bool isReload)
     {
-        // A pending highlight update targets the previous listing.
         Interlocked.Increment(ref changeHighlightRequestId);
         itemsVersionId = version;
         itemsFolderPath = folderPath;
@@ -1195,9 +1167,6 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
         }
     }
 
-    /// <summary>
-    /// Recomputes dimming when the toggle changed while the listing was loading.
-    /// </summary>
     private void ReapplyChangeHighlightIfToggled(bool highlightChangesWhenLoaded)
     {
         if (HighlightChanges != highlightChangesWhenLoaded)
@@ -1229,7 +1198,6 @@ public partial class BrowserViewModel : ObservableObject, INavigationAware
 
     public async void OnNavigatedTo(object parameter)
     {
-        // Restore layout prefs in parallel so a slow/failed settings read cannot block browsing.
         var preferencesTask = LoadViewPreferencesAsync();
 
         LoadVersions();

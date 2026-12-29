@@ -28,7 +28,7 @@ public class Win32Stuff
         UInt32 FileSystemNameSize);
 
     public const uint FILE_ATTRIBUTE_NORMAL = 0x00000080;
-    public const uint SHGFI_DISPLAYNAME = 0x000000200;     // get display name
+    public const uint SHGFI_DISPLAYNAME = 0x000000200;
 
     [DllImport("shell32", CharSet = CharSet.Unicode)]
     public static extern int SHGetFileInfo(string pszPath, uint dwFileAttributes,
@@ -132,10 +132,6 @@ public class Win32Stuff
         return null;
     }
 
-    /// <summary>
-    /// Returns true when a folder can have a shell display name that differs from
-    /// its file-system name. Ordinary folders skip the slow SHGetFileInfo lookup.
-    /// </summary>
     public static bool DirectoryMayHaveAlternateDisplayName(string path)
     {
         try
@@ -150,8 +146,6 @@ public class Win32Stuff
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // Fall back to the shell lookup so a transient attribute read cannot
-            // drop a localized or junction display name.
             return true;
         }
     }

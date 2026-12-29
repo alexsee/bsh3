@@ -19,15 +19,10 @@ public enum StoredTarget
     Ftp
 }
 
-/// <summary>
-/// Settings of a user who has configured everything, for tests that open and close a settings screen.
-/// New settings are covered without a change here, because every property gets a value first.
-/// </summary>
 internal static class ExistingSettings
 {
     private const string NetworkPassword = "network-secret";
 
-    /// <param name="optionsOn">Whether the options are switched on. Test both, because a lost value can be the default.</param>
     public static FakeConfigurationManager Create(StoredTarget target = StoredTarget.Local, bool optionsOn = true)
     {
         var configuration = new FakeConfigurationManager();
@@ -81,15 +76,11 @@ internal static class ExistingSettings
         return configuration;
     }
 
-    /// <summary>
-    /// Copies all settings into a form that shows every difference by name.
-    /// </summary>
     public static string[] Read(IConfigurationManager configuration) =>
         typeof(IConfigurationManager).GetProperties()
             .Select(property => $"{property.Name} = {ReadValue(property.Name, property.GetValue(configuration))}")
             .ToArray();
 
-    // Encrypting the same password again gives a different text.
     private static object ReadValue(string name, object value) =>
         name == nameof(IConfigurationManager.UNCPassword) && value is string { Length: > 0 } password
             ? Crypto.DecryptString(password, DataProtectionScope.LocalMachine)

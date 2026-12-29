@@ -120,7 +120,6 @@ public class DeleteTests
 
         Assert.That(deleteJob.FileErrorList.Count, Is.EqualTo(1));
 
-        // The backup stays in the list until all its files are deleted.
         using var dbClient = dbClientFactory.CreateDbClient();
         Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT versionStatus FROM versiontable WHERE versionID = 1")), Is.EqualTo(0));
         Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM filelink WHERE versionID = 1")), Is.EqualTo(1));
@@ -201,7 +200,6 @@ public class DeleteTests
     [Test]
     public async Task TestDeleteSingleFromSelectedVersionsKeepsSharedStorageWhenOtherLinksRemain()
     {
-        // Same content version linked into backups 1, 2, and 3 (unchanged file).
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 2, "02-01-2021 00-00-00");
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 3, "03-01-2021 00-00-00");
@@ -245,7 +243,6 @@ public class DeleteTests
     [Test]
     public async Task TestDeleteSingleFromSelectedVersionsOnlyRemovesUniqueContentVersions()
     {
-        // Version 1 has content A; versions 2+3 share content B. Purging 2+3 deletes only B.
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 2, "02-01-2021 00-00-00");
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 3, "03-01-2021 00-00-00");
@@ -362,11 +359,9 @@ public class DeleteTests
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate1);
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 2, versionDate2);
 
-        // Unchanged file shared across both versions (filePackage stays on version 1).
         await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "shared.txt", @"\docs\", 1, "");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (1, 2)");
 
-        // File unique to version 2.
         await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 2, "only-v2.txt", @"\docs\", 1, "");
 
         var storage = new StorageMock();
@@ -499,10 +494,8 @@ public class DeleteTests
         await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "b.txt", @"\docs\", 1, "");
         await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 3, 3, 1, "c.txt", @"\docs\", 1, "");
 
-        // An earlier interrupted job already deleted this file.
         await dbClientFactory.ExecuteNonQueryAsync("UPDATE fileversiontable SET fileStatus = 0 WHERE fileversionID = 3");
 
-        // Another connection sees what would remain after a crash at this point.
         var reusableDuringDelete = new List<long>();
         using var cancellation = new CancellationTokenSource();
         var storage = new StorageMock
@@ -530,12 +523,10 @@ public class DeleteTests
 
         if (entireBackup)
         {
-            // The rest of a partly deleted backup stays marked, so retention knows that it is incomplete.
             Assert.That(await GetReusableFileVersionsAsync(), Is.Empty);
             return;
         }
 
-        // Files that a cancelled job did not touch can be reused again.
         var deletedFileVersion = Path.GetFileName(storage.DeletedPlain[0].Replace('\\', '/')) switch
         {
             "a.txt" => 1L,
@@ -543,6 +534,37 @@ public class DeleteTests
             _ => 3L
         };
         Assert.That(await GetReusableFileVersionsAsync(), Is.EqualTo(new[] { 1L, 2L }.Where(id => id != deletedFileVersion)));
+    }
+
+    [Test]
+    [Category("Smoke")]
+    public async Task FilesOfAnUnfinishedBackupAreMarkedBeforeItsFolderIsDeleted()
+    {
+        const string unfinishedDate = "02-01-2021 00-00-00";
+        await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
+        await JobSeedHelper.SeedVersionAsync(dbClientFactory, 2, unfinishedDate, versionStatus: 2);
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 2, "a.txt", @"\docs\", 1, "");
+
+        var statusDuringDelete = new List<int>();
+        var storage = new StorageMock
+        {
+            OnDeleteDirectory = directory =>
+            {
+                if (directory != unfinishedDate)
+                {
+                    return;
+                }
+
+                using var dbClient = dbClientFactory.CreateDbClient();
+                var status = dbClient.ExecuteScalarAsync("SELECT fileStatus FROM fileversiontable WHERE fileversionID = 1").GetAwaiter().GetResult();
+                statusDuringDelete.Add(Convert.ToInt32(status));
+            }
+        };
+
+        using var job = CreateDeleteJob(storage, "1");
+        await job.DeleteAsync();
+
+        Assert.That(statusDuringDelete, Is.EqualTo(new[] { 0 }));
     }
 
     [Test]
@@ -643,8 +665,6 @@ public class DeleteTests
         var uniqueLinks = await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM filelink WHERE fileversionID = 2");
         var folderLinks = await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM folderlink WHERE versionID = 1");
 
-        // Without unique.txt, only shared files would be left. Such a backup looks complete, and retention
-        // could remove an older one for it. The deletion is therefore finished.
         Assert.Multiple(() =>
         {
             Assert.That(Convert.ToInt32(status), Is.EqualTo(failDelete ? 0 : 1));
@@ -838,7 +858,6 @@ public class DeleteTests
         int fileType,
         string longFileName)
     {
-        // The first version owns the stored file, the others only link to it.
         foreach (var versionId in versionIds)
         {
             await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, fileId, fileVersionId, versionId, fileName, filePath, fileType, longFileName);

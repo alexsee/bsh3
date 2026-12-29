@@ -8,9 +8,6 @@ using Brightbits.BSH.Engine.Models;
 
 namespace Brightbits.BSH.Engine.Jobs;
 
-/// <summary>
-/// Receives progress, state, and interaction callbacks while a job runs.
-/// </summary>
 public interface IJobReport
 {
     void ReportAction(ActionType action, bool silent);

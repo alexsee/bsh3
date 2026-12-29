@@ -359,7 +359,6 @@ public class MainViewModelSystemToggleTests
         Assert.That(viewModel.StatusTitle, Is.EqualTo(RunningTitle));
 
         viewModel.OnNavigatedTo(null);
-        // The status service replays the running state to a new observer.
         viewModel.ReportState(JobState.RUNNING);
         await DrainDispatcherAsync();
         Assert.That(viewModel.StatusTitle, Is.EqualTo(RunningTitle));
@@ -525,7 +524,6 @@ public class MainViewModelSystemToggleTests
             backupService: backupService);
     }
 
-    /// <summary>The medium was removed shortly after a successful check.</summary>
     private sealed class RemovedMediumBackupService : FakeBackupService
     {
         public override Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true, bool useRecentResult = true) => Task.FromResult(useRecentResult);

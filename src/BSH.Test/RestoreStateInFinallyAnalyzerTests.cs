@@ -12,7 +12,6 @@ namespace BSH.Test;
 
 public class RestoreStateInFinallyAnalyzerTests
 {
-    // #940: the settings stayed locked after a failed decryption.
     [TestCase("Enabled = false; await Work(); Enabled = true;", 1)]
     [TestCase("this.Enabled = false; await Work(); Enabled = true;", 1)]
     [TestCase("other.IsBusy = true; if (Enabled) { await Work(); } other.IsBusy = false;", 1)]

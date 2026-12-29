@@ -7,11 +7,6 @@ using Brightbits.BSH.Engine.Contracts;
 
 namespace Brightbits.BSH.Engine.Storage;
 
-/// <summary>
-/// Compares the version marker on the backup medium with the local database. A job raises the local
-/// version before it updates the medium, so after an interruption the medium still has the last
-/// version that was written there. That medium is unchanged and must be accepted.
-/// </summary>
 internal readonly record struct StorageVersion(int Current, int? LastWritten)
 {
     public static StorageVersion FromConfiguration(IConfigurationManager configurationManager)

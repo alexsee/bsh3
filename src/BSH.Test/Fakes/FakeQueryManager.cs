@@ -10,10 +10,6 @@ using Brightbits.BSH.Engine.Models;
 
 namespace BSH.Test.Fakes;
 
-/// <summary>
-/// Virtual default for <see cref="IQueryManager"/>. Subclasses override members a test observes
-/// or that returned a different value.
-/// </summary>
 public class FakeQueryManager : IQueryManager
 {
     public virtual Task<string> GetBackVersionWhereFileAsync(string startVersion, string searchString) => Task.FromResult<string>(null);

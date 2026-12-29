@@ -32,7 +32,6 @@ public class BackupJob : Job
 
     private readonly HashSet<string> junctionFolders = new();
 
-    // Read together when the job is created. A later change applies to the next backup.
     private readonly bool encryptFiles;
     private readonly string passwordVerifier;
     private readonly bool compressFiles;
@@ -76,26 +75,16 @@ public class BackupJob : Job
         get; set;
     }
 
-    /// <summary>
-    /// How long a copied file waits before its database entry is saved.
-    /// </summary>
     public TimeSpan ProgressDelay
     {
         get; set;
     } = TimeSpan.FromSeconds(30);
 
-    /// <summary>
-    /// Returns the local time that dates a new backup.
-    /// </summary>
     public Func<DateTime> Clock
     {
         get; set;
     } = () => DateTime.Now;
 
-    /// <summary>
-    /// Tells a stop of the application or the backup system from a cancellation by the user. The
-    /// copied files are kept for the next backup if this token is cancelled too.
-    /// </summary>
     public CancellationToken InterruptToken
     {
         get; set;
@@ -119,7 +108,6 @@ public class BackupJob : Job
         this.backupMutationRepository = backupMutationRepository;
         this.vssClient = vssClient;
 
-        // A file is stored in one form only, and encryption comes first.
         encryptFiles = configurationManager.Encrypt == 1;
         passwordVerifier = configurationManager.EncryptPassVerifier;
         compressFiles = !encryptFiles && configurationManager.Compression == 1;
@@ -159,8 +147,6 @@ public class BackupJob : Job
         var selectedFolders = string.IsNullOrEmpty(Sources) ? SourceFolder.Split('|') : Sources.Split('|');
         var folderList = SourceFolders.Expand(selectedFolders, folderExclusions);
 
-        // Files are stored below the last folder name of their source, so sources
-        // sharing that name would overwrite each other (#787).
         if (ReportSourceRootCollisions(folderList))
         {
             return;
@@ -185,7 +171,6 @@ public class BackupJob : Job
 
             var newVersionDate = await GetUnusedVersionDateAsync(dbClient);
 
-            // Persist a marker so the next startup can report an interrupted backup.
             configurationManager.LastVersionDate = newVersionDate;
 
             var folderListString = string.Join("|", folderList);
@@ -222,7 +207,6 @@ public class BackupJob : Job
             if (DiskSpacePreflight.IsClearlyInsufficient(freeSpaceBytes, estimatedBytes)
                 && (await versionQueryRepository.GetUnfinishedVersionsAsync(dbClient)).Count > 0)
             {
-                // The user cannot see or delete these files, so they must not block new backups.
                 await unfinishedBackups.RemoveAllAsync();
                 freeSpaceBytes = storage.GetFreeSpace();
                 estimatedBytes = await EstimateRequiredCopyBytesAsync(dbClient, files, finishedMatches);
@@ -246,8 +230,6 @@ public class BackupJob : Job
 
             var progress = new BackupProgress(dbClient, ProgressDelay);
 
-            // Links to stored files are saved only when the backup finishes. A hidden backup must not
-            // keep files alive that the user deletes in the meantime.
             var reusedFileVersionIds = new List<long>();
 
             var cancel = false;
@@ -262,8 +244,6 @@ public class BackupJob : Job
                 {
                     ReportFileProgress(file.FileNamePath());
 
-                    // The files of finished backups do not change while this backup runs, so the match of the
-                    // estimate is still valid. Every other result can change when this loop saves files.
                     long? fileId = null;
                     var storedFileVersionId = finishedMatches[i];
                     if (storedFileVersionId == null)
@@ -297,8 +277,6 @@ public class BackupJob : Job
                         _logger.Error("Backup job is being cancelled due to permanent storage exception.");
                         cancel = true;
 
-                        // On FTP only the local temporary folder can raise this error, and deleting
-                        // backups would not help. The estimate was too low, so the need is unknown.
                         if (storage.Kind == StorageProviderKind.LocalFileSystem)
                         {
                             ReportInsufficientDiskSpace(0);
@@ -317,7 +295,6 @@ public class BackupJob : Job
                 {
                     _logger.Information("Backup job is interrupted. The next backup reuses the copied files.");
                     ReportStatus(Resources.STATUS_CANCELLED_SHORT, Resources.STATUS_CANCELLED_TEXT);
-                    // The medium may be disconnected right now, so recent files may not be on the disk yet.
                     await progress.SaveSettledAsync();
                     configurationManager.LastVersionDate = "";
                     ReportState(JobState.CANCELED);
@@ -363,7 +340,6 @@ public class BackupJob : Job
 
                 if (mediumLost || !storage.CanWriteToStorage())
                 {
-                    // The medium was probably removed. The next backup reuses the files that are saved so far.
                     _logger.Error("Cannot write to backup device. The backup is interrupted.");
                     ReportStatus(Resources.STATUS_CANCELLED_SHORT, Resources.STATUS_CANCELLED_ERROR);
                     ReportExceptions(FileErrorList);
@@ -378,7 +354,6 @@ public class BackupJob : Job
             dbClient.BeginTransaction();
             await backupMutationRepository.AddFileLinksAsync(dbClient, reusedFileVersionIds, newVersionId);
 
-            // This includes reused files that an unfinished backup copied.
             var newFiles = await versionQueryRepository.HasFilesMissingInAsync(
                 dbClient, newVersionId, lastVersion == null ? null : long.Parse(lastVersion.Id));
 
@@ -386,7 +361,6 @@ public class BackupJob : Job
             {
                 dbClient.RollbackTransaction();
 
-                // Refreshing the last backup would present it as current although a source was not checked.
                 _logger.Error("Backup failed because a source folder could not be read and there is nothing else to store.");
                 await unfinishedBackups.RemoveAsync(newVersionId, newVersionDate);
                 configurationManager.LastVersionDate = "";
@@ -401,22 +375,18 @@ public class BackupJob : Job
                 await backupMutationRepository.FinishVersionAsync(dbClient, newVersionId);
                 dbClient.CommitTransaction();
 
-                // Without a whole source, this backup cannot stand in for older ones.
                 savedWithFileErrors = FileErrorList.Count > 0 && !sourceUnreadable;
             }
             else
             {
                 dbClient.RollbackTransaction();
 
-                // The last backup is still up to date, so only its date changes. It must not get
-                // the date of a backup that a later job still has to remove.
                 if (await unfinishedBackups.RemoveAsync(newVersionId, newVersionDate))
                 {
                     await RefreshVersionAsync(dbClient, lastVersion, newVersionDate);
                 }
             }
 
-            // Files of a source that could not be read are still useful for the next backup.
             if (!sourceUnreadable)
             {
                 await unfinishedBackups.RemoveAllAsync();
@@ -450,15 +420,9 @@ public class BackupJob : Job
         _logger.Information("Backup job finished.");
     }
 
-    /// <summary>
-    /// Returns whether a backup without copied files still differs from the last one, for example
-    /// because files were deleted from the source.
-    /// </summary>
     private async Task<bool> IsContentChangedAsync(DbClient dbClient, long newVersionId, VersionDetails lastVersion,
         IEnumerable<string> sources, IReadOnlyCollection<string> folderList, IReadOnlyCollection<FileTableRow> files)
     {
-        // A file that could not be read would look like a deleted one. A source without any files
-        // is more likely a missing drive, and retention would later remove the good backups.
         if (lastVersion == null || files.Count == 0 || FileErrorList.Count > 0)
         {
             return false;
@@ -468,9 +432,6 @@ public class BackupJob : Job
         return !await versionQueryRepository.HaveSameContentAsync(dbClient, newVersionId, long.Parse(lastVersion.Id), emptiedRoots);
     }
 
-    /// <summary>
-    /// Returns the stored roots of all sources that have no files now, but had some in the last backup.
-    /// </summary>
     private async Task<List<string>> GetEmptiedRootsAsync(DbClient dbClient, VersionDetails lastVersion,
         IEnumerable<string> sources, IReadOnlyCollection<string> folderList, IEnumerable<FileTableRow> files)
     {
@@ -511,7 +472,6 @@ public class BackupJob : Job
 
         try
         {
-            // Only the database changes, so a stop at any point leaves the backup usable.
             dbClient.BeginTransaction();
             await backupMutationRepository.RenameVersionDateAsync(dbClient, long.Parse(version.Id), newVersionDate);
             dbClient.CommitTransaction();
@@ -523,11 +483,6 @@ public class BackupJob : Job
         }
     }
 
-    /// <summary>
-    /// Reports source folders that would share a stored root and stops the backup
-    /// before anything is written.
-    /// </summary>
-    /// <returns>True when the backup must not run.</returns>
     private bool ReportSourceRootCollisions(List<string> folderList)
     {
         var collisions = SourceRoot.FindCollisions(folderList);
@@ -561,7 +516,6 @@ public class BackupJob : Job
             estimatedBytes,
             freeSpaceBytes);
 
-        // The error shows this value, and the one saved by the last job can be outdated.
         configurationManager.FreeSpace = freeSpaceBytes.ToString(CultureInfo.InvariantCulture);
         ReportStatus(Resources.STATUS_CANCELLED_SHORT, Resources.STATUS_CANCELLED_ERROR);
         ReportInsufficientDiskSpace(estimatedBytes);
@@ -570,13 +524,6 @@ public class BackupJob : Job
         ReportState(JobState.ERROR);
     }
 
-    /// <summary>
-    /// Estimates bytes that will be written for this backup. Incremental runs only
-    /// count files without a matching existing version; unchanged files are link-only.
-    /// </summary>
-    /// <param name="finishedMatches">
-    /// Receives the reusable file of a finished backup for each entry of <paramref name="files"/>, or null.
-    /// </param>
     private async Task<long> EstimateRequiredCopyBytesAsync(DbClient dbClient, List<FileTableRow> files, long?[] finishedMatches)
     {
         var matches = await backupMutationRepository.FindFinishedFilesAsync(
@@ -599,10 +546,6 @@ public class BackupJob : Job
         return DiskSpacePreflight.EstimateRequiredBytes(sizesToCopy);
     }
 
-    /// <summary>
-    /// Returns the file of a finished backup that can be reused instead of copying the file again.
-    /// A full backup only reuses files that an unfinished backup already copied.
-    /// </summary>
     private async Task<long?> FindFinishedFileAsync(DbClient dbClient, long? fileId, FileTableRow file)
     {
         if (!fileId.HasValue || FullBackup)
@@ -613,13 +556,6 @@ public class BackupJob : Job
         return await backupMutationRepository.GetMatchingFileVersionIdAsync(dbClient, fileId.Value, file.FileSize, file.FileDateModified);
     }
 
-    /// <summary>
-    /// Returns the file that an unfinished backup already copied and that can be reused.
-    /// </summary>
-    /// <param name="checkMedium">
-    /// Checks files of unfinished backups on the medium. The user cannot see these backups and may have
-    /// deleted their folder, changed the medium, or unplugged it before all data was written.
-    /// </param>
     private async Task<long?> FindUnfinishedFileAsync(DbClient dbClient, long? fileId, FileTableRow file, bool checkMedium)
     {
         if (!fileId.HasValue)
@@ -685,10 +621,6 @@ public class BackupJob : Job
     /// </summary>
     private string GetKeyId() => encryptFiles ? encryptionKey.Id : "";
 
-    /// <summary>
-    /// Returns the current time as version date. The date names the folder on the medium, so it is
-    /// moved forward if another backup or a folder with stored files already uses it.
-    /// </summary>
     private async Task<string> GetUnusedVersionDateAsync(DbClient dbClient)
     {
         var date = Clock();
@@ -742,15 +674,6 @@ public class BackupJob : Job
         }
     }
 
-    /// <summary>
-    /// Copies a single file from the local source to the backup device. A locked file is
-    /// retried once from a volume shadow copy. The retry keeps the compression and encryption chosen for
-    /// the backup.
-    /// </summary>
-    /// <param name="firstError">
-    /// Set for the retry, which reads from a volume shadow copy. A further failure is reported and not retried.
-    /// This error is reported if no shadow copy can be made, because it tells the user what is wrong with the file.
-    /// </param>
     private async Task CopyFileToDeviceAsync(FileTableRow file, long? fileId, long newVersionId, string newVersionDate, DbClient dbClient, BackupProgress progress, Exception firstError = null)
     {
         var useVss = firstError != null;
@@ -762,7 +685,6 @@ public class BackupJob : Job
             localFileName = PrepareVssTempFile(localFileName, file, firstError);
         }
 
-        // Protection follows configuration on every attempt, including the shadow-copy retry.
         var compress = ShouldCompress(file);
         var encrypt = encryptFiles;
         remoteFileName = EnsureSupportedRemotePath(remoteFileName, localFileName, file, newVersionDate, compress, encrypt, out var longFileName);
@@ -808,7 +730,6 @@ public class BackupJob : Job
         }
         finally
         {
-            // The shadow file is a plaintext copy.
             if (useVss)
             {
                 TemporaryCopy.TryDelete(localFileName);
@@ -848,7 +769,6 @@ public class BackupJob : Job
         {
             _logger.Information("File {FileName} will be attempted to backup via Volume Shadow Copy Service.", localFileName);
 
-            // The service writes with this user's permissions, so the folder is created here.
             vssTempFile = TemporaryCopy.CreatePath(file.FileName);
             if (vssClient.CopyFile(localFileName, vssTempFile) && File.Exists(vssTempFile))
             {
@@ -931,10 +851,6 @@ public class BackupJob : Job
         return storage.CopyFileToStorage(localFileName, remoteFileName);
     }
 
-    /// <summary>
-    /// Builds the backslash-qualified database path for a file or folder
-    /// (e.g. "\C\Documents\").
-    /// </summary>
     private static string ToDatabaseFilePath(string rootName, string relativePath)
     {
         return "\\" + Path.Combine(rootName, relativePath) + "\\";

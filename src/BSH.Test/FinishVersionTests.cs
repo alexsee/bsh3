@@ -28,8 +28,6 @@ public class FinishVersionTests
     [Test]
     public async Task FinishVersionOnlyTakesSharedFilesFromUnfinishedBackups()
     {
-        // Backup 1 is finished. Backups 2, 3 and 4 are unfinished, and backup 3 gets finished.
-        // Backup 2 copied files 12 and 13, backup 3 copied file 14.
         await context.DbFactory.ExecuteNonQueryAsync(
             "INSERT INTO versiontable (versionID, versionStatus) VALUES (1, 0), (2, 2), (3, 2), (4, 2);" +
             "INSERT INTO fileversiontable (fileversionID, filePackage, fileStatus, fileHash) VALUES " +

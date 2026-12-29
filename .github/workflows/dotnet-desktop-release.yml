@@ -96,7 +96,6 @@ jobs:
           --no-restore `
           -p:Platform=x64
 
-        # Fail the release before packaging if the suite is red.
         dotnet test "$env:Test_Project_Path" `
           --configuration Release `
           --no-build `

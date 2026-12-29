@@ -6,9 +6,6 @@ using Brightbits.BSH.Engine.Properties;
 
 namespace Brightbits.BSH.Engine.Exceptions;
 
-/// <summary>
-/// The new backup folder already contains files, so the backups cannot be moved there.
-/// </summary>
 public class TargetFolderNotEmptyException : Exception
 {
     public TargetFolderNotEmptyException() : base(Resources.ERROR_TARGET_FOLDER_NOT_EMPTY) { }

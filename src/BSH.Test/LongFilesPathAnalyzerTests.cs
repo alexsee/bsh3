@@ -12,9 +12,7 @@ namespace BSH.Test;
 
 public class LongFilesPathAnalyzerTests
 {
-    // #513 (585c57b): DeleteSingleJob misspelled "_LONGFILES_" as "_LONG_FILES".
     [TestCase("BSH.Engine", "Brightbits.BSH.Engine.Jobs", "DeleteSingleJob", "Path.Combine(versionDate, \"_LONG_FILES\", longFileName)", 1)]
-    // Duplicated literals in BackupJob and QueryManager prior to centralization.
     [TestCase("BSH.Engine", "Brightbits.BSH.Engine.Jobs", "BackupJob", "Path.Combine(versionDate, \"_LONGFILES_\", longFileName)", 1)]
     [TestCase("BSH.Engine", "Brightbits.BSH.Engine", "QueryManager", "$\"{versionDate}\\\\_LONGFILES_\\\\{longFileName}\"", 1)]
     [TestCase("BSH.Engine", "Brightbits.BSH.Engine.Storage", "StoragePath", "Path.Combine(versionDate, \"_LONGFILES_\", longFileName)", 0)]

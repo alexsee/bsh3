@@ -110,7 +110,6 @@ public class BackupServiceTests
         }
         catch
         {
-            // ignore
         }
     }
 
@@ -120,7 +119,6 @@ public class BackupServiceTests
         configurationManager.Encrypt = 1;
         configurationManager.EncryptPassMD5 = "hash";
 
-        // Admission must throw synchronously, before a task can be returned.
         Assert.Throws<PasswordRequiredException>(() =>
             _ = backupService.StartBackup("t", "", new JobReportStub(), CancellationToken.None));
     }
@@ -191,7 +189,6 @@ public class BackupServiceTests
         BackupPassword.EnableEncryption(configurationManager, "old");
         backupService.SetPassword("old");
 
-        // Encryption was removed and set up again.
         BackupPassword.EnableEncryption(configurationManager, "new");
 
         Assert.That(backupService.HasPassword(), Is.False);
@@ -281,7 +278,6 @@ public class BackupServiceTests
         var firstJob = backupService.StartDelete("1", new JobReportStub(), CancellationToken.None);
         await storageCheckStarted.Task;
 
-        // Admission must throw synchronously, before a task can be returned.
         Assert.Throws<TaskRunningException>(() =>
             _ = backupService.StartDelete("2", new JobReportStub(), CancellationToken.None));
 
@@ -295,7 +291,6 @@ public class BackupServiceTests
         Exception reentrantStartException = null;
         var observer = new JobReportStub
         {
-            // Admission must throw synchronously, before a task can be returned.
             OnReportAction = (_, _) => reentrantStartException = Assert.Catch(() =>
                 _ = backupService.StartDelete("2", new JobReportStub(), CancellationToken.None))
         };

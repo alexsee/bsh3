@@ -24,13 +24,8 @@ public class DeleteJob : Job
     private static readonly ILogger _logger = Log.ForContext<DeleteJob>();
     private readonly IBackupMutationRepository backupMutationRepository;
 
-    // Version IDs start at 1.
     private const int NoVersion = 0;
 
-    /// <summary>
-    /// The backup to delete. If it is null, only files of unfinished backups are removed, provided that
-    /// no finished backup exists.
-    /// </summary>
     public string Version
     {
         get; set;
@@ -48,10 +43,6 @@ public class DeleteJob : Job
         this.backupMutationRepository = backupMutationRepository;
     }
 
-    /// <summary>
-    /// Starts the delete task and removes files from the backup device that
-    /// are only needed to restore the specific backup.
-    /// </summary>
     public async Task DeleteAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -98,7 +89,6 @@ public class DeleteJob : Job
                 .Select(file => Convert.ToInt64(file["fileversionid"]))
                 .ToList();
 
-            // Saved before the first file is gone. After a crash, no new backup reuses a deleted file.
             await backupMutationRepository.SetFileVersionsUsableAsync(dbClient, usableFileVersionIds, usable: false);
 
             var deletedFileVersionIds = new List<long>();
@@ -135,8 +125,6 @@ public class DeleteJob : Job
                 deletedFileVersionIds.Add(fileVersionId);
             }
 
-            // Once finalization starts, complete it and report the committed outcome. If only shared files are
-            // left, the backup would look complete, so a cancellation after the last own file comes too late.
             var allFilesAttempted = deletedFileVersionIds.Count + failedFileVersionIds.Count == files.Tables[0].Rows.Count;
             canceledBeforeMetadataCleanup = cancellationToken.IsCancellationRequested
                 && (deletedFileVersionIds.Count == 0 || !allFilesAttempted);
@@ -144,24 +132,19 @@ public class DeleteJob : Job
             await backupMutationRepository.DeleteFileVersionsAsync(dbClient, deletedFileVersionIds);
             if (!canceledBeforeMetadataCleanup)
             {
-                // The backup stays in the list until all its files are deleted.
                 await backupMutationRepository.DeleteVersionMetadataAsync(dbClient, version, failedFileVersionIds);
             }
             else if (deletedFileVersionIds.Count == 0)
             {
-                // Otherwise the remaining files stay marked, as after a crash. They show retention that
-                // this backup is incomplete, and it must not replace an older, complete one.
                 await backupMutationRepository.SetFileVersionsUsableAsync(dbClient, usableFileVersionIds, usable: true);
             }
 
-            // A file can be damaged after a failed deletion.
             await backupMutationRepository.SetFileVersionsUsableAsync(dbClient, failedFileVersionIds, usable: false);
 
             dbClient.CommitTransaction();
 
             if (!canceledBeforeMetadataCleanup && await queryManager.GetNumberOfVersionsAsync() == 0)
             {
-                // The user deleted every backup. Hidden files of unfinished backups must not stay behind.
                 await new UnfinishedBackups(dbClient, storage, versionQueryRepository, backupMutationRepository, DeleteFileFromDevice)
                     .RemoveAllAsync();
             }
@@ -188,7 +171,6 @@ public class DeleteJob : Job
     {
         using var reader = await versionQueryRepository.GetOrphanedFoldersAsync(dbClient, deletedVersionId, folders);
 
-        // Poll between rows so cancellation still reaches the database upload.
         while (!cancellationToken.IsCancellationRequested && await reader.ReadAsync(CancellationToken.None))
         {
             if (cancellationToken.IsCancellationRequested)
@@ -202,7 +184,6 @@ public class DeleteJob : Job
             }
             catch (Exception ex)
             {
-                // Orphaned directories can be cleaned up by a later job.
                 _logger.Warning(ex, "DeleteJob.DeleteOrphanedStorageFoldersAsync ignored an exception.");
             }
         }

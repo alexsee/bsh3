@@ -62,7 +62,6 @@ public class UiDirectSqlAnalyzerTests
         }
         """;
 
-    // #728/#743 (e55f22d): WinForms UI spliced source paths into IDbClientFactory.ExecuteNonQueryAsync.
     [TestCase("BSH.Main", "await factory.ExecuteNonQueryAsync(\"UPDATE versiontable SET versionSources = '\" + path + \"'\");", 1)]
     [TestCase("BSH.MainApp", "await factory.ExecuteNonQueryAsync(\"DELETE FROM versiontable\");", 1)]
     [TestCase("BSH.Main", "using var client = factory.CreateDbClient(); await client.ExecuteNonQueryAsync(\"DELETE FROM versiontable\");", 2)]

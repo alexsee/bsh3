@@ -66,7 +66,6 @@ public class DbMigrationService : IDbMigrationService
 
         if (configurationManager.DBVersion == "4")
         {
-            // materialize the rows first so the reader is closed before updating
             var fileVersions = new List<(int FileVersionId, DateTime FileDateCreated, DateTime FileDateModified)>();
             using (var sqlRead = await dbClient.ExecuteDataReaderAsync(CommandType.Text, "SELECT fileversionid, filedatecreated, filedatemodified FROM fileversiontable", null))
             {
@@ -114,7 +113,6 @@ public class DbMigrationService : IDbMigrationService
 
         if (configurationManager.DBVersion == "7")
         {
-            // set timezone
             await dbClient.ExecuteNonQueryAsync("UPDATE fileversiontable SET fileDateModified = fileDateModified || 'Z', fileDateCreated = fileDateCreated || 'Z' WHERE fileDateModified NOT LIKE '%Z'");
             configurationManager.DBVersion = "8";
         }
@@ -148,7 +146,6 @@ public class DbMigrationService : IDbMigrationService
 
         if (configurationManager.DBVersion == "11")
         {
-            // Every step can run again if the application stopped before it saved the new schema version.
             var columnExists = await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM pragma_table_info('fileversiontable') WHERE name = 'fileFolder'");
             if (Convert.ToInt32(columnExists) == 0)
             {
@@ -185,7 +182,6 @@ public class DbMigrationService : IDbMigrationService
         }
         catch (Exception ex)
         {
-            // The file copy still runs, including any WAL sidecar.
             Log.Warning(ex, "DbMigrationService.CheckpointAsync ignored an exception.");
         }
     }

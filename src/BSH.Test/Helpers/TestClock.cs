@@ -5,10 +5,6 @@ using System;
 
 namespace BSH.Test.Helpers;
 
-/// <summary>
-/// Clock for <see cref="Brightbits.BSH.Engine.Jobs.BackupJob.Clock"/>. Backup dates have a precision of one
-/// second, so a test advances the clock to get a different date.
-/// </summary>
 public sealed class TestClock
 {
     private DateTime now = DateTime.Now;

@@ -7,10 +7,6 @@ using Brightbits.BSH.Engine.Runtime;
 
 namespace BSH.Test.Fakes;
 
-/// <summary>
-/// In-process stand-in for the named mutex and activate event. Tests use it
-/// where the operating system cannot create named events.
-/// </summary>
 public sealed class InMemoryPreviewInstanceSync : IPreviewInstanceSync
 {
     private readonly object gate = new();

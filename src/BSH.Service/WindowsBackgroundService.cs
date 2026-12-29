@@ -62,7 +62,6 @@ namespace BSH.Service
 
         public WindowsBackgroundService(ILogger<WindowsBackgroundService> logger)
         {
-            // Preview installs a vss.pipe beside this exe so it does not bind the stable pipe.
             var pipeName = VssPipeNames.ReadInstalledPipeName(AppContext.BaseDirectory);
             host = new CallerImpersonatingNpHost(pipeName, new ServiceWireLogger(logger),
                 new CustomNamedPipeServerStreamFactory());
@@ -170,7 +169,6 @@ namespace BSH.Service
             }
             catch (IOException exception) when ((exception.HResult & 0xFFFF) == ErrorPipeBusy)
             {
-                // All pipe instances are in use. Wait for capacity or shutdown.
                 cancellation.WaitHandle.WaitOne(50);
             }
             finally

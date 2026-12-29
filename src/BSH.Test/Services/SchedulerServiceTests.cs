@@ -77,8 +77,6 @@ public class SchedulerServiceTests
             Assert.That(keys, Has.Count.EqualTo(1));
             var trigger = (IOperableTrigger)await scheduler.GetTrigger(keys.Single());
             var now = DateTimeOffset.UtcNow;
-            // Exercise Quartz's misfire recovery on the actual registered trigger,
-            // without waiting for an hourly (or monthly) slot to become overdue.
             trigger.SetNextFireTimeUtc(now.AddDays(-32));
             var originalClock = SystemTime.UtcNow;
             try
@@ -200,7 +198,6 @@ public class SchedulerServiceTests
 
         thread.Start();
         var completed = thread.Join(TimeSpan.FromSeconds(5));
-        // Release a captured continuation on failure so the scheduler is cleaned up.
         if (!completed)
         {
             context.RunPendingCallbacks();

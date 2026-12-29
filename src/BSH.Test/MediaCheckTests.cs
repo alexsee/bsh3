@@ -15,9 +15,6 @@ using NUnit.Framework;
 
 namespace BSH.Test;
 
-/// <summary>
-/// Covers how long <see cref="BackupService.CheckMedia"/> reuses a result, and that it never overlaps with a job.
-/// </summary>
 public class MediaCheckTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);

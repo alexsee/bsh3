@@ -25,14 +25,8 @@
 
 namespace Manoli.Utils.CSharpFormat
 {
-    /// <summary>
-    /// Generates color-coded HTML 4.01 from Visual Basic source code.
-    /// </summary>
     public class VisualBasicFormat : CodeFormat
     {
-        /// <summary>
-        /// Determines if the language is case sensitive.
-        /// </summary>
         public override bool CaseSensitive
         {
             get
@@ -41,9 +35,6 @@ namespace Manoli.Utils.CSharpFormat
             }
         }
 
-        /// <summary>
-        /// Regular expression string to match comments (' and REM). 
-        /// </summary>
         protected override string CommentRegEx
         {
             get
@@ -52,9 +43,6 @@ namespace Manoli.Utils.CSharpFormat
             }
         }
 
-        /// <summary>
-        /// Regular expression string to match string and character literals. 
-        /// </summary>
         protected override string StringRegEx
         {
             get
@@ -63,9 +51,6 @@ namespace Manoli.Utils.CSharpFormat
             }
         }
 
-        /// <summary>
-        /// The list of VB keywords.
-        /// </summary>
         protected override string Keywords
         {
             get
@@ -90,9 +75,6 @@ namespace Manoli.Utils.CSharpFormat
             }
         }
 
-        /// <summary>
-        /// The list of VB preprocessors.
-        /// </summary>
         protected override string Preprocessors
         {
             get

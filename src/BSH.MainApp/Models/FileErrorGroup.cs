@@ -6,9 +6,6 @@ using BSH.MainApp.Helpers;
 
 namespace BSH.MainApp.Models;
 
-/// <summary>
-/// Files that failed for the same reason, with an explanation of that reason. It is a list so that XAML can group by it.
-/// </summary>
 public sealed class FileErrorGroup : List<FileErrorItem>
 {
     private FileErrorGroup(string key, string glyph, IEnumerable<FileErrorItem> items)
@@ -25,9 +22,6 @@ public sealed class FileErrorGroup : List<FileErrorItem>
 
     public string Glyph { get; }
 
-    /// <summary>
-    /// Groups the errors by reason and sorts each group by path. Errors of the whole job come first, unknown reasons last.
-    /// </summary>
     public static IReadOnlyList<FileErrorGroup> Create(IEnumerable<FileErrorItem> items)
     {
         return items
@@ -47,12 +41,12 @@ public sealed class FileErrorGroup : List<FileErrorItem>
 
     private static string GetGlyph(FileErrorReason reason) => reason switch
     {
-        FileErrorReason.InUse => "\uE72E", // Lock
-        FileErrorReason.AccessDenied => "\uE8D7", // Permissions
-        FileErrorReason.NotFound => "\uE9CE", // Unknown
-        FileErrorReason.PathTooLong => "\uE8AC", // Rename
-        FileErrorReason.DiskFull => "\uEDA2", // HardDrive
-        FileErrorReason.DeviceUnavailable => "\uE8CD", // DisconnectDrive
-        _ => "\uE7BA" // Warning
+        FileErrorReason.InUse => "\uE72E",
+        FileErrorReason.AccessDenied => "\uE8D7",
+        FileErrorReason.NotFound => "\uE9CE",
+        FileErrorReason.PathTooLong => "\uE8AC",
+        FileErrorReason.DiskFull => "\uEDA2",
+        FileErrorReason.DeviceUnavailable => "\uE8CD",
+        _ => "\uE7BA"
     };
 }

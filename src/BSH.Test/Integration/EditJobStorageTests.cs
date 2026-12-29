@@ -20,9 +20,6 @@ using NUnit.Framework;
 
 namespace BSH.Test.Integration;
 
-/// <summary>
-/// Removes the encryption of stored files on a local folder and on an FTP server.
-/// </summary>
 [Category("Smoke")]
 public class EditJobStorageTests
 {
@@ -109,7 +106,6 @@ public class EditJobStorageTests
         Assert.That(await GetFileTypesAsync(), Is.EqualTo(new[] { 2, 6 }));
     }
 
-    // A block has 16 bytes. The content length decides how much padding there is to prove the password.
     [TestCase(10, TestName = "ChangedSize_WithLongPadding_IsDecrypted")]
     [TestCase(15, TestName = "ChangedSize_WithShortPadding_IsDecryptedIfAnotherFileProvesThePassword")]
     public async Task FileThatChangedItsSizeDuringTheBackup_IsDecrypted(int length)
@@ -261,7 +257,6 @@ public class EditJobStorageTests
     public async Task Ftp_DecryptsAllFilesAndContinuesAfterCancellation([Values] bool serverReportsSizes)
     {
         var files = await AddFtpFilesAsync("note.txt", "note.txt.enc", "other.txt");
-        // An interrupted upload left a partial file.
         files[FtpPath("note.txt")] = "cont"u8.ToArray();
         await using var server = new VersionMarkerFtpServer(Encoding.UTF8.GetBytes("0"), sessionCount: 4) { Files = files, ReportsSizes = serverReportsSizes };
 

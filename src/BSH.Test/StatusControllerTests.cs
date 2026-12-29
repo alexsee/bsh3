@@ -10,10 +10,6 @@ using NUnit.Framework;
 
 namespace BSH.Test;
 
-/// <summary>
-/// Covers the hardened <see cref="StatusController"/> observer fan-out:
-/// snapshot isolation and failure isolation.
-/// </summary>
 public class StatusControllerTests
 {
     [Test]
@@ -65,8 +61,6 @@ public class StatusControllerTests
         StatusController.Current.AddObserver(recording);
         try
         {
-            // use a non-backup action so the finished-state balloon logic
-            // (which needs the WinForms BackupLogic statics) stays untouched
             StatusController.Current.ReportAction(ActionType.Check, silent: true);
             recording.Actions.Clear();
 

@@ -18,20 +18,11 @@ public static class ExclusionPath
 {
     private const char Separator = '\\';
 
-    /// <summary>
-    /// Returns true when the path is one of the sources or lies below one of them.
-    /// </summary>
     public static bool IsInSources(string path, IEnumerable<string> sources)
     {
         return sources.Any(source => !string.IsNullOrWhiteSpace(source) && IsSameOrBelow(path, source));
     }
 
-    /// <summary>
-    /// Returns the rule that excludes a folder or file. This is the source-relative format,
-    /// unless that would miss a second source that contains the path or also exclude other
-    /// folders with the same name. Then the absolute path is returned.
-    /// </summary>
-    /// <returns>The rule, or null when the path is outside the sources or no rule can exclude it.</returns>
     public static string CreateRule(string path, IEnumerable<string> sources)
     {
         ArgumentNullException.ThrowIfNull(path);
@@ -64,7 +55,6 @@ public static class ExclusionPath
 
         var segments = rule.Trim(Separator).Split(Separator);
 
-        // The engine applies a rule with one segment, such as \Cache, to every folder with that name.
         var isAmbiguous = segments.Length == 1
             || allSources.Any(source => source != owner
                 && !SourceRoot.IsDriveRoot(source)
@@ -74,13 +64,9 @@ public static class ExclusionPath
             return rule;
         }
 
-        // An absolute rule never excludes a source itself.
         return IsSameOrBelow(owner, path) ? null : path;
     }
 
-    /// <summary>
-    /// Returns true when the rules already contain the folder or file in either format.
-    /// </summary>
     public static bool ContainsRule(IEnumerable<string> rules, string path, IEnumerable<string> sources)
     {
         var rule = CreateRule(path, sources);
@@ -89,12 +75,6 @@ public static class ExclusionPath
             || string.Equals(existing, rule, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>
-    /// Moves absolute rules to the new location of their source. A rule inside nested sources
-    /// applied to each of them, so it can become several rules. Source-relative rules stay
-    /// valid, because a source keeps its folder name.
-    /// </summary>
-    /// <param name="rules">Rules of one setting, separated by <c>|</c>.</param>
     public static string RemapRules(string rules, IReadOnlyCollection<(string OriginalPath, string NewPath)> remaps)
     {
         ArgumentNullException.ThrowIfNull(remaps);
@@ -106,7 +86,6 @@ public static class ExclusionPath
 
     private static List<string> RemapRule(string rule, IEnumerable<(string OriginalPath, string NewPath)> remaps)
     {
-        // A rule never excludes a source itself, so only sources above the excluded path count.
         var moved = remaps
             .Where(remap => !string.IsNullOrWhiteSpace(remap.OriginalPath)
                 && IsSameOrBelow(rule, remap.OriginalPath)
@@ -116,11 +95,6 @@ public static class ExclusionPath
         return moved.Count > 0 ? moved : [rule];
     }
 
-    /// <summary>
-    /// Returns true when an absolute rule excludes the folder or file. The rule applies only to
-    /// sources that contain the excluded path, and never to a source that is itself excluded
-    /// or lies below the excluded path, because the user selected that source explicitly.
-    /// </summary>
     internal static bool IsMatchedByAbsoluteRule(string rule, string root, string path)
     {
         return IsAbsolute(rule)

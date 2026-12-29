@@ -29,7 +29,6 @@ public static class PathRules
 
         try
         {
-            // "C:" would mean the current directory on C:, so keep the separator of a drive root.
             var input = folderPath.Trim();
             if (IsBareDrive(input))
             {

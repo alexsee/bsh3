@@ -22,14 +22,8 @@ public partial class DeleteBackupsViewModel : ObservableObject
 
     public IReadOnlyList<DeletableBackup> Backups { get; }
 
-    /// <summary>
-    /// Shows the text to the user and returns true if the backups should be deleted.
-    /// </summary>
     public Func<string, Task<bool>> ConfirmAsync { get; set; } = _ => Task.FromResult(false);
 
-    /// <summary>
-    /// True or false when all or none of the backups are selected, otherwise null.
-    /// </summary>
     public bool? AreAllSelected
     {
         get
@@ -70,9 +64,6 @@ public partial class DeleteBackupsViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// Returns the selected backups in the order of the list.
-    /// </summary>
     public IReadOnlyList<string> GetSelectedIds() => Backups.Where(selection.Contains).Select(backup => backup.Id).ToList();
 
     public void SetSelection(IEnumerable<DeletableBackup> backups)
@@ -93,7 +84,6 @@ public partial class DeleteBackupsViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanDelete))]
     private async Task DeleteAsync()
     {
-        // Without a confirmation, the window stays open and keeps the selection.
         if (await ConfirmAsync(ConfirmationText))
         {
             TaskCompletionSource.TrySetResult(true);

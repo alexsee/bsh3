@@ -35,30 +35,15 @@ public readonly struct JobSessionResult
 
     public bool Succeeded => Started && !Canceled && !HasErrors;
 
-    /// <summary>
-    /// Gets a value indicating whether the backup failed because the backup medium is too full.
-    /// False when the user canceled the backup.
-    /// </summary>
     public bool InsufficientDiskSpace { get; init; }
 
-    /// <summary>
-    /// Gets the estimated space the backup needs, or 0 when unknown. Set with <see cref="InsufficientDiskSpace"/>.
-    /// </summary>
     public long RequiredDiskSpaceBytes { get; init; }
 
-    /// <summary>
-    /// Gets a value indicating whether a new backup version was stored on the medium although some files
-    /// failed. False when no version was saved or a whole source folder could not be read.
-    /// </summary>
     public bool SavedWithFileErrors { get; init; }
 
     public JobSessionStartFailure Failure { get; init; }
 }
 
-/// <summary>
-/// Executes shared job-session orchestration flows on top of <see cref="JobRuntime"/>
-/// and <see cref="IBackupService"/>.
-/// </summary>
 public sealed class JobSessionRunner
 {
     private readonly IBackupService backupService;
@@ -79,10 +64,6 @@ public sealed class JobSessionRunner
         this.backupResultRecorder = backupResultRecorder;
     }
 
-    /// <param name="deferDiskSpaceError">
-    /// Holds back the error for a full backup medium because the caller may retry. The caller then shows it
-    /// with <see cref="ReportInsufficientDiskSpaceAsync"/>.
-    /// </param>
     public async Task<JobSessionResult> RunSingleBackupAsync(
         string title,
         string description,
@@ -114,7 +95,6 @@ public sealed class JobSessionRunner
             {
                 presenter.ReportAction(ActionType.Backup, !statusDialog);
             }
-            // Completion observers refresh the overview, so publish only after the result is saved.
             var finalState = result switch
             {
                 { Canceled: true } => JobState.CANCELED,
@@ -127,20 +107,15 @@ public sealed class JobSessionRunner
         return result;
     }
 
-    /// <summary>
-    /// Shows the disk-space error that <see cref="RunSingleBackupAsync"/> deferred.
-    /// </summary>
     public static async Task ReportInsufficientDiskSpaceAsync(JobSessionResult result, IJobSessionPresenter presenter, bool silent)
     {
         ArgumentNullException.ThrowIfNull(presenter);
 
-        // A backup that stopped while copying already ended as canceled.
         if (!result.Canceled)
         {
             presenter.ReportAction(ActionType.Backup, silent);
         }
 
-        // The reason comes before the state, so that the shell does not announce an unknown error first.
         presenter.ReportInsufficientDiskSpace(result.RequiredDiskSpaceBytes);
         if (!result.Canceled)
         {
@@ -169,10 +144,6 @@ public sealed class JobSessionRunner
             });
     }
 
-    /// <summary>
-    /// Runs a batch restore session with shared lifecycle orchestration, overwrite carry-forward,
-    /// exception aggregation, and final-state reporting.
-    /// </summary>
     public async Task<JobSessionResult> RunBatchRestoreAsync(
         string version,
         IReadOnlyList<string> files,
@@ -214,11 +185,6 @@ public sealed class JobSessionRunner
             });
     }
 
-    /// <summary>
-    /// Runs a batch delete session with shared lifecycle orchestration, exception aggregation,
-    /// and final-state reporting. Without versions, files of unfinished backups are removed if there is
-    /// no finished backup, because the user cannot see and select these backups.
-    /// </summary>
     public async Task<JobSessionResult> RunBatchDeleteAsync(
         IReadOnlyList<string> versions,
         IJobSessionPresenter presenter,
@@ -243,9 +209,6 @@ public sealed class JobSessionRunner
             });
     }
 
-    /// <summary>
-    /// When <paramref name="versionIds"/> is provided, only those backup versions are targeted.
-    /// </summary>
     public async Task<JobSessionResult> RunSingleDeleteSingleAsync(
         string fileFilter,
         string pathFilter,
@@ -349,7 +312,6 @@ public sealed class JobSessionRunner
 
             var canceledByUser = operationCanceled || cancellationToken.IsCancellationRequested;
 
-            // Delete jobs report cancellation using their metadata finalization boundary.
             var result = new JobSessionResult()
             {
                 Started = true,
@@ -516,7 +478,7 @@ public sealed class JobSessionRunner
         }
 
         ExceptionDispatchInfo.Throw(exception);
-        return default; // Unreachable, but the compiler requires a return.
+        return default;
     }
 
     public async Task<bool> EnsurePasswordResolvedAsync(IJobSessionPresenter presenter, ActionType action)

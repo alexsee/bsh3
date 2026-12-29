@@ -70,7 +70,6 @@
                     Visibility="{x:Bind ViewModel.IsSwitching, Mode=OneWay}" />
             </StackPanel>
 
-            <!-- Local drive -->
             <Grid Grid.Row="2" RowSpacing="12" Visibility="{x:Bind ViewModel.LocalTargetVisibility, Mode=OneWay}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -88,7 +87,6 @@
                 <Button Grid.Row="2" IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}" Command="{x:Bind ViewModel.RefreshDrivesCommand}" Content="{helpers:ResourceString Name=SwitchStorage_RefreshDrives}" HorizontalAlignment="Left" />
             </Grid>
 
-            <!-- FTP -->
             <ScrollViewer Grid.Row="2" IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}" VerticalScrollBarVisibility="Auto" Visibility="{x:Bind ViewModel.FtpTargetVisibility, Mode=OneWay}">
                 <StackPanel Spacing="12">
                     <TextBlock FontWeight="SemiBold" Text="{helpers:ResourceString Name=SwitchStorage_FtpServer}" />
@@ -108,7 +106,6 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!-- UNC -->
             <ScrollViewer Grid.Row="2" IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}" VerticalScrollBarVisibility="Auto" Visibility="{x:Bind ViewModel.UncTargetVisibility, Mode=OneWay}">
                 <StackPanel Spacing="12">
                     <TextBlock FontWeight="SemiBold" Text="{helpers:ResourceString Name=Setup_Target_Unc_Title}" />

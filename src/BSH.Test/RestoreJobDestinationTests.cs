@@ -11,11 +11,6 @@ using NUnit.Framework;
 
 namespace BSH.Test;
 
-/// <summary>
-/// Covers the hardened <see cref="RestoreJob"/> destination mapping,
-/// including unmatched source roots (no <c>NullReferenceException</c>),
-/// whole-drive sources, and sources that share a stored root (#787).
-/// </summary>
 public class RestoreJobDestinationTests
 {
     [Test]

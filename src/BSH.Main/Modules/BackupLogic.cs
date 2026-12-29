@@ -110,9 +110,6 @@ static class BackupLogic
         }
     }
 
-    /// <summary>
-    /// Loads the database and starts the backup engine if BSH is configured.
-    /// </summary>
     public static async Task StartupAsync()
     {
         if (!await LoadDatabaseAsync())
@@ -217,7 +214,6 @@ static class BackupLogic
                     }
                     catch (Exception ex)
                     {
-                        // ignore reminder errors; backup metadata must stay untouched here
                         Log.Warning(ex, "BackupLogic.StartSystemAsync ignored an exception.");
                     }
                 }
@@ -238,10 +234,6 @@ static class BackupLogic
             freeBytes < reminderMegabytes * 1024L * 1024L;
     }
 
-    /// <summary>
-    /// Shows the warnings of the system start without waiting for the user, so that automatic backups start
-    /// even if nobody is at the computer.
-    /// </summary>
     private static void ShowStartWarning(bool freeSpaceLow)
     {
         var interrupted = !string.IsNullOrEmpty(ConfigurationManager.LastVersionDate) && !StatusController.Current.IsTaskRunning();
@@ -308,10 +300,8 @@ static class BackupLogic
 
     private static void StopSystem(SystemStatus status)
     {
-        // interrupt a running job first so it does not keep working while the system reports stopped
         BackupController?.Interrupt();
 
-        // stop all systems
         StopScheduleSystem();
         StopDoBackupWhenDriveIsAvailable();
         StopUserReminder();
@@ -398,7 +388,6 @@ static class BackupLogic
         schedulerService.Start();
         schedulerService.ScheduleAutoBackup(RunAutoBackup);
 
-        // start backup when device is connected
         DoBackupWhenDriveIsAvailable(RunAutoBackup);
     }
 
@@ -434,7 +423,6 @@ static class BackupLogic
     {
         if (e.Mode == PowerModes.Resume)
         {
-            // restart system after standby resume
             StopScheduleSystem();
             await StartScheduleSystem();
         }

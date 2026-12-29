@@ -11,17 +11,10 @@ using Brightbits.BSH.Engine.Security;
 
 namespace Brightbits.BSH.Engine.Storage;
 
-/// <summary>
-/// Shared helpers for remote (device-side) file paths and
-/// type-dispatched copy operations.
-/// </summary>
 public static class StoragePath
 {
     private const string LongFilesDirectoryName = "_LONGFILES_";
 
-    /// <summary>
-    /// Builds the remote path of a backed-up file version.
-    /// </summary>
     public static string BuildRemoteFilePath(string folder, string filePath, string fileName, string longFileName)
     {
         if (!string.IsNullOrEmpty(longFileName))
@@ -43,26 +36,16 @@ public static class StoragePath
             reader.GetString("longfilename"));
     }
 
-    /// <summary>
-    /// Builds the version-qualified long-file storage path.
-    /// </summary>
     public static string BuildLongFilePath(string versionFolder, string longFileName)
     {
         return Path.Combine(versionFolder, LongFilesDirectoryName, longFileName);
     }
 
-    /// <summary>
-    /// Returns true if the name is the version date that every backup uses for its folder on the medium.
-    /// </summary>
     public static bool IsVersionFolder(string folderName)
     {
         return DateTime.TryParseExact(folderName, "dd-MM-yyyy HH-mm-ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
     }
 
-    /// <summary>
-    /// Copies a single file from the backup device to the local file system,
-    /// dispatching on the file type. Unknown types are a no-op.
-    /// </summary>
     public static void CopyFromStorageByType(IStorageProvider storage, FileTypeKind kind, string localFilePath, string remoteFilePath, string password)
     {
         ArgumentNullException.ThrowIfNull(storage);
@@ -84,11 +67,6 @@ public static class StoragePath
         }
     }
 
-    /// <summary>
-    /// Returns whether the backup device has the file with the size that a complete copy has. The size of
-    /// an archive is not known in advance, so an archive only must not be empty.
-    /// </summary>
-    /// <param name="fileSize">The size of the original file.</param>
     public static bool IsStoredCompletely(IStorageProvider storage, FileTypeKind kind, string remoteFile, long fileSize)
     {
         ArgumentNullException.ThrowIfNull(storage);
@@ -108,10 +86,6 @@ public static class StoragePath
         };
     }
 
-    /// <summary>
-    /// Deletes a single file from the backup device, dispatching on the file type.
-    /// Unknown types are a no-op.
-    /// </summary>
     public static void DeleteFromStorageByType(IStorageProvider storage, FileTypeKind kind, string remoteFile)
     {
         ArgumentNullException.ThrowIfNull(storage);

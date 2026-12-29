@@ -36,7 +36,6 @@ public sealed partial class ChangeBackupFolderWindow : WinUIEx.WindowEx
         this.FitHeightToContent(RootGrid);
         this.CenterOnMainWindow();
 
-        // Enter must not move files by accident.
         CancelButton.Focus(FocusState.Programmatic);
     }
 

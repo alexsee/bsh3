@@ -513,7 +513,6 @@ public class ConfigurationManager : IConfigurationManager
     {
         settings = new Settings();
 
-        // Read everything first: a legacy FTP password is written back while the settings are applied.
         var values = await LoadConfigurationValuesAsync();
 
         foreach (var field in SettingsFields)
@@ -605,7 +604,6 @@ public class ConfigurationManager : IConfigurationManager
 
         while (await reader.ReadAsync())
         {
-            // The first row wins if a property is stored more than once.
             values.TryAdd(reader.GetString(0), reader.GetValue(1));
         }
 

@@ -16,7 +16,6 @@
     mc:Ignorable="d">
 
     <Page.Resources>
-        <!-- Fixed brand color for onboarding primary actions (independent of the system accent). -->
         <SolidColorBrush x:Key="AccentButtonBackground" Color="#0F6CBD" />
         <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#1A7AD1" />
         <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#0C5AA0" />
@@ -61,7 +60,6 @@
 
             <ScrollViewer Grid.Row="1" Margin="0,28,0,0" IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}" VerticalScrollBarVisibility="Auto">
                 <Grid>
-                    <!-- Welcome -->
                     <StackPanel
                         Visibility="{x:Bind ViewModel.WelcomeVisibility, Mode=OneWay}"
                         VerticalAlignment="Center"
@@ -160,7 +158,6 @@
                         </Border>
                     </StackPanel>
 
-                    <!-- Sources -->
                     <Grid Visibility="{x:Bind ViewModel.SourcesVisibility, Mode=OneWay}" RowSpacing="20">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -208,7 +205,6 @@
                             Content="{helpers:ResourceString Name=Setup_Sources_RemoveSelected}" />
                     </Grid>
 
-                    <!-- Target -->
                     <StackPanel Spacing="28" Visibility="{x:Bind ViewModel.TargetVisibility, Mode=OneWay}">
                         <Grid
                             ColumnSpacing="12"
@@ -277,7 +273,6 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <!-- Mode -->
                     <StackPanel Spacing="24" Visibility="{x:Bind ViewModel.ModeVisibility, Mode=OneWay}">
                         <StackPanel Spacing="8">
                             <RadioButton Content="{helpers:ResourceString Name=Setup_Mode_Automatic}"
@@ -293,7 +288,6 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <!-- Import media -->
                     <StackPanel Spacing="28" Visibility="{x:Bind ViewModel.ImportMediaVisibility, Mode=OneWay}">
                         <Grid
                             ColumnSpacing="12"
@@ -359,7 +353,6 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <!-- Import select -->
                     <ListView
                         Visibility="{x:Bind ViewModel.ImportSelectVisibility, Mode=OneWay}"
                         ItemsSource="{x:Bind ViewModel.DiscoveredBackups, Mode=OneWay}"
@@ -371,7 +364,6 @@
                         </ListView.ItemTemplate>
                     </ListView>
 
-                    <!-- Import remap -->
                     <Grid Visibility="{x:Bind ViewModel.ImportRemapVisibility, Mode=OneWay}" RowSpacing="16">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -429,7 +421,6 @@
                             Content="{helpers:ResourceString Name=Setup_Import_ChangePath}" />
                     </Grid>
 
-                    <!-- Progress -->
                     <StackPanel
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"

@@ -27,9 +27,6 @@ using NUnit.Framework;
 
 namespace BSH.Test.Integration;
 
-/// <summary>
-/// Backups must stay complete, whatever happens between an unfinished backup and the next one.
-/// </summary>
 public class UnfinishedBackupSafetyTests
 {
     private EngineJobTestContext context;
@@ -95,7 +92,6 @@ public class UnfinishedBackupSafetyTests
     [Test]
     public async Task ChangingTheTargetInSettings_NewBackupIsCompleteOnTheNewTarget()
     {
-        // SettingsViewModel / ucConfig: delete all visible backups, then apply the other target.
         await BackupAsync();
         Write("a.txt", "changed content of a, longer");
         await InterruptAsync(3);
@@ -131,12 +127,9 @@ public class UnfinishedBackupSafetyTests
         await BackupAsync();
         Write("d.txt", "file that only the interrupted backup copied");
         await InterruptAsync(4);
-        // DeleteJob uploads the database.
         await DeleteAllVisibleAsync();
-        // The user cancels the next backup, which removes the files of the interrupted one.
         await CancelAsync(1);
 
-        // The computer is lost. The database is imported from the medium.
         var staging = Path.Combine(context.RootDir, "import.db");
         File.Copy(Path.Combine(backupDir, "backup.bshdb"), staging);
         await ReplaceDatabaseAsync(staging);
@@ -154,7 +147,6 @@ public class UnfinishedBackupSafetyTests
     public async Task LeftoverFolderDeletedByUser_NextBackupIsComplete([Values] bool fullBackup)
     {
         await InterruptAsync(2);
-        // The app shows no backup, so the user removes the unknown folder in Explorer.
         foreach (var folder in Directory.GetDirectories(backupDir))
         {
             Directory.Delete(folder, true);
@@ -169,7 +161,6 @@ public class UnfinishedBackupSafetyTests
     [Test]
     public async Task InterruptAndMediumLostWithUnwrittenCache_NextBackupHasGoodFiles()
     {
-        // Undocking: the battery pause interrupts the job and the drive disappears together with its write cache.
         await InterruptAsync(2, delay: TimeSpan.FromSeconds(30));
         foreach (var file in CopiedPaths())
         {
@@ -197,7 +188,6 @@ public class UnfinishedBackupSafetyTests
     [Test]
     public async Task RestartInTheSameSecondAsAnInterruptedBackup_IsComplete()
     {
-        // Saving settings stops and starts the backup system. The interrupted backup only linked unchanged files.
         await BackupAsync();
         await InterruptAsync(1);
         Write("new.txt", "new content");
@@ -227,7 +217,6 @@ public class UnfinishedBackupSafetyTests
         using (var cancellation = new CancellationTokenSource())
         using (var job = Job(Storage((method, _) =>
         {
-            // A drive that is gone cannot get a new folder, unlike the test folder.
             if (method.StartsWith("CopyFileToStorage", StringComparison.Ordinal) && !Directory.Exists(backupDir))
             {
                 throw new DirectoryNotFoundException("The drive is gone.");
@@ -258,7 +247,6 @@ public class UnfinishedBackupSafetyTests
     {
         await InterruptAsync(2);
 
-        // Older releases reuse every file with status 1 and would then not create a backup.
         Assert.That(await CountAsync("fileversiontable"), Is.EqualTo(2));
         Assert.That(await CountAsync("fileversiontable WHERE fileStatus = 1"), Is.Zero);
 
@@ -330,7 +318,6 @@ public class UnfinishedBackupSafetyTests
             }
         }), prepare: () => Write("z.txt", "locked"));
 
-        // The only copy of the second content of a.txt.
         var versions = await RestoredContentsAsync("a.txt");
         Assert.That(versions, Does.Contain("second, much longer content of a"));
     }
@@ -389,7 +376,6 @@ public class UnfinishedBackupSafetyTests
 
         await InterruptAsync(3);
 
-        // SettingsViewModel.ChangeModeTypeAsync / ucConfig.cmdEncrypt_Click: only the settings change.
         context.ConfigurationManager.Encrypt = 1;
         password = "password";
         var (state, _) = await BackupAsync(fullBackup: fullBackupAfterPlainOne);
@@ -416,7 +402,6 @@ public class UnfinishedBackupSafetyTests
             File.WriteAllText(Path.Combine(secondSource, $"d{i}.txt"), "more files " + new string('x', 50));
         }
 
-        // a.txt is copied, then the drive is gone. The remaining files fail for longer than the delay.
         var unplugged = false;
         AdvanceClock();
         var storage = Storage((method, args) =>
@@ -435,7 +420,6 @@ public class UnfinishedBackupSafetyTests
             await job.BackupAsync(CancellationToken.None);
         }
 
-        // The write cache was lost with the drive: half of the data never arrived.
         var stored = CopiedPaths().Single();
         var data = File.ReadAllBytes(stored);
         if (kind == "compressed")
@@ -474,12 +458,10 @@ public class UnfinishedBackupSafetyTests
         await InterruptAsync(stopAtFile: 2);
         var folder = Directory.GetDirectories(backupDir).Single();
 
-        // A crash can leave a copied file without an entry.
         await File.WriteAllTextAsync(Path.Combine(folder, "unknown.txt"), "copied before a crash");
         await BackupAsync();
         Assert.That(File.Exists(Path.Combine(folder, "unknown.txt")), Is.True, "This folder contains reused files.");
 
-        // Deleting single files does not delete folders. The next deletion must still find this one.
         using (var job = new DeleteSingleJob(Storage(), context.DbFactory, context.QueryManager, context.ConfigurationManager,
             context.VersionQueryRepository, context.BackupMutationRepository))
         {
@@ -497,7 +479,6 @@ public class UnfinishedBackupSafetyTests
         await BackupAsync();
         var damaged = (await context.QueryManager.GetLastBackupAsync()).Id;
 
-        // The migration leaves the folder empty if the backup of a file is missing in a damaged database.
         await SqlAsync("UPDATE fileversiontable SET fileFolder = NULL WHERE fileversionID = (SELECT MIN(fileversionID) FROM fileversiontable)");
         AdvanceClock();
         await BackupAsync();
@@ -513,7 +494,6 @@ public class UnfinishedBackupSafetyTests
     {
         await PrepareReusedFileOfKeptUnfinishedBackupAsync();
 
-        // The app shows one backup. The user removes the other, unknown folder in Explorer.
         var known = (await context.QueryManager.GetLastBackupAsync()).CreationDate.ToString("dd-MM-yyyy HH-mm-ss");
         foreach (var folder in Directory.GetDirectories(backupDir).Where(folder => Path.GetFileName(folder) != known))
         {
@@ -527,10 +507,6 @@ public class UnfinishedBackupSafetyTests
         await AssertRestoreAsync();
     }
 
-    /// <summary>
-    /// An unfinished backup copied d.txt. The next backup reuses it, but one source is missing, so the
-    /// unfinished backup is kept. Then the user deletes the newer backup. An older one still exists.
-    /// </summary>
     private async Task PrepareReusedFileOfKeptUnfinishedBackupAsync()
     {
         await BackupAsync();
@@ -582,7 +558,6 @@ public class UnfinishedBackupSafetyTests
         var history = (await context.QueryManager.GetVersionsByFileAsync("a.txt", @"\source\")).Single();
         var version = await context.QueryManager.GetLastBackupAsync();
         Assert.That(history.FilePackage, Is.EqualTo(version.Id));
-        // frmFileProperties enables "Change" (open this backup) only for status 0.
         Assert.That(history.VersionStatus, Is.EqualTo("0"), "The backup is visible, but its history entry says it is not.");
     }
 
@@ -669,7 +644,6 @@ public class UnfinishedBackupSafetyTests
         await BackupAsync();
         var before = await context.QueryManager.GetLastBackupAsync();
 
-        // The backup has its new date, but the database on the medium still has the old one.
         var stopped = Storage((method, _) =>
         {
             if (method == "UploadDatabaseFile")
@@ -685,7 +659,6 @@ public class UnfinishedBackupSafetyTests
         await AssertAllVersionsIntactAsync("after the stop");
         await AssertRestoreAsync();
 
-        // The cleanup of a later interrupted backup must not touch the folder of the good backup.
         Write("d.txt", "new file");
         await InterruptAsync(4);
         await CancelAsync(1);
@@ -757,7 +730,6 @@ public class UnfinishedBackupSafetyTests
 
         Assert.That(await DeleteAsync(older, failing), Is.EqualTo(JobState.ERROR));
 
-        // c.txt is shared. b.txt is deleted, and only the locked file is left in the older backup.
         var remaining = await context.QueryManager.GetFilesByVersionAsync(older, @"\source\");
         Assert.That(context.QueryManager.GetVersions().Single(version => version.Id == older).HasUnusableFiles, Is.True);
         Assert.That(remaining.Select(file => (file.FileName, file.FileStatus)), Is.EqualTo(new[] { ("a.txt", "0") }));
@@ -795,7 +767,6 @@ public class UnfinishedBackupSafetyTests
         Assert.That(context.QueryManager.GetVersions(), Has.Count.EqualTo(2));
         Assert.That(CopiedFiles(), Is.EqualTo(new[] { "a.txt", "a.txt" }), "The shared files are not needed anymore.");
 
-        // The remaining files must not end up in a new backup.
         await BackupAsync();
         await AssertRestoreAsync();
         Assert.That(await CountAsync("filelink l JOIN fileversiontable f ON f.fileversionID = l.fileversionID WHERE f.fileStatus = 0"), Is.EqualTo(2));
@@ -847,7 +818,6 @@ public class UnfinishedBackupSafetyTests
         Assert.That(await CancelDeletionAsync(newer, afterDeletedFiles: 1), Is.EqualTo(JobState.CANCELED));
         Assert.That(context.QueryManager.GetVersions().Single(version => version.Id == newer).HasUnusableFiles, Is.True);
 
-        // Both backups are from the same day, so automatic retention keeps only one.
         var deleted = new List<string>();
         var runner = new ScheduledBackupRunner(
             context.ConfigurationManager,
@@ -864,7 +834,6 @@ public class UnfinishedBackupSafetyTests
         Assert.That(deleted, Does.Not.Contain(older));
         Assert.That((await RestoredFilesAsync(older)).Keys, Is.EquivalentTo(new[] { "a.txt", "b.txt", "c.txt" }));
 
-        // The next backup must not rely on the files that are left.
         await BackupAsync();
         await AssertRestoreAsync();
     }
@@ -877,7 +846,6 @@ public class UnfinishedBackupSafetyTests
         await BackupAsync();
         var newer = context.QueryManager.GetVersions()[0].Id;
 
-        // Only a.txt belongs to this backup alone. The others are shared, so nothing could mark it as incomplete.
         Assert.That(await CancelDeletionAsync(newer, afterDeletedFiles: 1), Is.EqualTo(JobState.FINISHED));
 
         Assert.That(context.QueryManager.GetVersions().Select(version => version.Id), Does.Not.Contain(newer));
@@ -984,7 +952,6 @@ public class UnfinishedBackupSafetyTests
 
     private double StoredSize() => CopiedPaths().Sum(path => new FileInfo(path).Length);
 
-    /// <summary>Gives the next backup a later date, and files written from now on a later modification time.</summary>
     private void AdvanceClock() => now = now.AddMinutes(1);
 
     private void Write(string name, string content)
@@ -1047,7 +1014,6 @@ public class UnfinishedBackupSafetyTests
         return (report.ReportedStates[^1], job.FileErrorList.Count);
     }
 
-    /// <summary>All copied files are too new to be on the disk for sure.</summary>
     private Task<(JobState State, int Errors)> BackupWithRecentFilesAsync(IStorageProvider storage) =>
         BackupAsync(storage, delay: TimeSpan.FromHours(1));
 
@@ -1099,7 +1065,6 @@ public class UnfinishedBackupSafetyTests
     {
         if (context.QueryManager.GetVersions().Count == 0)
         {
-            // JobSessionRunner.RunBatchDeleteAsync without versions.
             await DeleteAsync(null);
         }
 
@@ -1135,7 +1100,6 @@ public class UnfinishedBackupSafetyTests
 
     private string[] CopiedFiles() => [.. CopiedPaths().Select(Path.GetFileName)];
 
-    /// <summary>Returns files of finished backups that are missing or have the wrong size (plain copies only).</summary>
     private async Task<List<string>> BrokenFilesAsync()
     {
         var broken = new List<string>();
@@ -1204,14 +1168,12 @@ public class UnfinishedBackupSafetyTests
     }
 }
 
-/// <summary>Runs callbacks before and after every call to the storage.</summary>
 public class StorageProxy : DispatchProxy
 {
     public object Target { get; set; }
     public Action<string, object[]> Before { get; set; }
     public Action<string> After { get; set; }
 
-    /// <summary>Returns a result to use instead of calling the storage, or null.</summary>
     public Func<string, object> Override { get; set; }
 
     protected override object Invoke(MethodInfo targetMethod, object[] args)

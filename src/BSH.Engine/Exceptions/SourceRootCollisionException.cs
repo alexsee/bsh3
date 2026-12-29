@@ -8,10 +8,6 @@ using Brightbits.BSH.Engine.Properties;
 
 namespace Brightbits.BSH.Engine.Exceptions;
 
-/// <summary>
-/// Several source folders would be stored under the same root folder name, so
-/// their files would overwrite each other in the backup.
-/// </summary>
 public class SourceRootCollisionException : Exception
 {
     public SourceRootCollisionException(string storedRoot, IReadOnlyList<string> folders)

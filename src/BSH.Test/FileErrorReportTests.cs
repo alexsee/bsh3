@@ -128,7 +128,6 @@ public class FileErrorReportTests
     [Test]
     public async Task NoDialogOpensWithoutErrors()
     {
-        // Tests cannot create the main window, so opening a dialog would throw.
         var presentation = new PresentationService(null, null, null);
 
         await presentation.ShowFileExceptionsAsync([], ActionType.Backup);

@@ -7,9 +7,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace BSH.MainApp.Controls;
 
-/// <summary>
-/// Explains what went wrong and lists the affected files by reason.
-/// </summary>
 [ExcludeFromCodeCoverage]
 public sealed partial class FileErrorList : UserControl
 {
@@ -21,9 +18,6 @@ public sealed partial class FileErrorList : UserControl
 
     public FileErrorReport Report { get; }
 
-    /// <summary>
-    /// Lets the list grow with the window. Its initial maximum height keeps the window small when it opens.
-    /// </summary>
     public void FillAvailableHeight()
     {
         ErrorList.MaxHeight = double.PositiveInfinity;

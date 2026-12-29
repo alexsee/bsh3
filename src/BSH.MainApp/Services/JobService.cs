@@ -74,9 +74,6 @@ public class JobService : IJobService, IDisposable
         statusService.ReportCanceling();
     }
 
-    /// <summary>
-    /// Stops the current task because the backup system stops. An interrupted backup continues later.
-    /// </summary>
     public void Interrupt()
     {
         _logger.Debug("Interruption of current task requested by the system.");
@@ -88,7 +85,6 @@ public class JobService : IJobService, IDisposable
         return await jobRuntime.CheckMediaAsync(action, silent);
     }
 
-    /// <param name="deferDiskSpaceError">Holds back the error for a full backup medium because the caller may retry.</param>
     public async Task<JobSessionResult> CreateBackupAsync(string title, string description, bool statusDialog = true, bool fullBackup = false, bool shutdownPC = false, string sourceFolders = "", bool deferDiskSpaceError = false)
     {
         _logger.Debug("Backup task is started with title: {Title}, description: {Description}, statusDialog: {StatusDialog}, fullBackup: {FullBackup}",
@@ -107,9 +103,6 @@ public class JobService : IJobService, IDisposable
         return result;
     }
 
-    /// <summary>
-    /// Shows the disk-space error that a silent backup deferred.
-    /// </summary>
     public Task ReportInsufficientDiskSpaceAsync(JobSessionResult result)
     {
         return JobSessionRunner.ReportInsufficientDiskSpaceAsync(result, presenter, silent: true);
@@ -169,10 +162,6 @@ public class JobService : IJobService, IDisposable
         return result;
     }
 
-    /// <summary>
-    /// When <paramref name="versionIds"/> is provided, only those backup versions are targeted;
-    /// otherwise the file is removed from all backups.
-    /// </summary>
     public async Task DeleteSingleFileAsync(string fileFilter, string folderFilter, bool statusDialog = true, IReadOnlyList<int>? versionIds = null)
     {
         _logger.Debug("Delete task started for file and folder filter.");
@@ -208,11 +197,6 @@ public class JobService : IJobService, IDisposable
         await presenter.CompleteAsync(honorCompletionActions: !result.Canceled);
     }
 
-    /// <summary>
-    /// Requests the password from the user by either showing a corresponding password window
-    /// or returning the last used password if stored temporarily.
-    /// </summary>
-    /// <returns>Returns true, if the password was provided, otherwise false.</returns>
     public async Task<bool> RequestPassword(ActionType action)
     {
         return await jobSessionRunner.EnsurePasswordResolvedAsync(presenter, action);

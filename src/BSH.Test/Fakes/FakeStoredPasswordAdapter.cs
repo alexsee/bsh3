@@ -6,9 +6,6 @@ using Brightbits.BSH.Engine.Runtime.Ports;
 
 namespace BSH.Test.Fakes;
 
-/// <summary>
-/// Keeps the stored password in memory and counts the calls.
-/// </summary>
 public sealed class FakeStoredPasswordAdapter : IStoredPasswordAdapter
 {
     public string StoredPassword { get; set; } = "";

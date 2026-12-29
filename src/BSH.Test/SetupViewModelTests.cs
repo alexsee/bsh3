@@ -222,7 +222,6 @@ public class SetupViewModelTests
     [TestCase(true)]
     public async Task ConnectionTestDoesNotBlockTheWindowAndCanBeLeft(bool closeWindow)
     {
-        // Accepts the connection, but never answers.
         using var server = new TcpListener(IPAddress.Loopback, 0);
         server.Start();
         var viewModel = new SwitchStorageViewModel(null!)

@@ -9,10 +9,6 @@ namespace BSH.MainApp.Helpers;
 
 public static class SourceFolderRules
 {
-    /// <summary>
-    /// Adds <paramref name="folderPath"/> to <paramref name="sources"/>, or returns false with an
-    /// error message when it cannot be a source.
-    /// </summary>
     public static bool TryAddSourceFolder(IList<string> sources, string folderPath, IConfigurationManager configurationManager, out string? error)
     {
         error = null;
@@ -50,11 +46,6 @@ public static class SourceFolderRules
         return true;
     }
 
-    /// <summary>
-    /// Returns an error message when <paramref name="newSource"/> would share a stored
-    /// root with a configured source, including top-level folders of whole-drive sources
-    /// kept from older versions; otherwise null.
-    /// </summary>
     private static string? GetStoredNameConflictMessage(
         IEnumerable<string> sources,
         string newSource,

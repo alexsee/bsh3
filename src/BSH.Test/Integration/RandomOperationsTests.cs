@@ -25,21 +25,12 @@ using NUnit.Framework;
 
 namespace BSH.Test.Integration;
 
-/// <summary>
-/// Runs random sequences of backups, deletions, retention, and decryption. Many jobs are canceled, stopped,
-/// crash, or cannot delete a file. After every step, each backup is restored and compared with the files that
-/// the source had at that time. A failure prints its seed and the steps, and the same seed repeats them.
-/// </summary>
-/// <remarks>
-/// Not covered: FTP, changing or moving the medium, removing it during a job, and power loss.
-/// </remarks>
 public class RandomOperationsTests
 {
     private const string Password = "secret";
 
     private enum Disturbance { None, Cancel, Interrupt, Crash, FailedDeletion }
 
-    /// <summary>What a backup must contain. It is damaged after a deletion that was not completed.</summary>
     private sealed record Backup(Dictionary<string, string> Files)
     {
         public bool Damaged { get; set; }
@@ -68,7 +59,6 @@ public class RandomOperationsTests
         steps.Clear();
         fileCounter = 0;
 
-        // Retention uses the current time, so all backups must be in the past.
         now = DateTime.Now.AddDays(-60);
     }
 
@@ -117,7 +107,6 @@ public class RandomOperationsTests
         ChangeStorageFormat();
         if (random.Next(4) != 0)
         {
-            // Backup folders are named by second. The others must get the next free name.
             now = now.AddMinutes(random.Next(3) switch { 0 => random.Next(1, 60), 1 => random.Next(60, 600), _ => random.Next(600, 1800) });
         }
 
@@ -147,8 +136,6 @@ public class RandomOperationsTests
             var old = before.SingleOrDefault(other => other.Id == version.Id);
             if (old == null || old.CreationDate != version.CreationDate)
             {
-                // An unchanged source only gives the last backup a new date. After this step, its content is
-                // compared with the source.
                 backups[version.Id] = new Backup(new Dictionary<string, string>(source));
             }
         }
@@ -189,15 +176,12 @@ public class RandomOperationsTests
 
         Assert.That(undisturbed, Is.False, "A deleted backup is still in the list.");
 
-        // The job can stop before the first file, so this backup can still be complete.
         backups[version].Damaged = Versions().Single(other => other.Id == version).HasUnusableFiles
             || (await RestoreAsync(version)).Count < backups[version].Files.Count;
     }
 
-    /// <summary>Deletes one file from all backups.</summary>
     private async Task DeleteFileAsync()
     {
-        // Deleting the last marked file of a damaged backup by its name also removes the mark. That is not checked.
         var damagedFiles = backups.Values.Where(backup => backup.Damaged).SelectMany(backup => backup.Files.Keys).ToHashSet();
         var candidates = backups.Values.SelectMany(backup => backup.Files.Keys).Distinct().Except(damagedFiles).Order(StringComparer.Ordinal).ToList();
         if (candidates.Count == 0)
@@ -289,7 +273,6 @@ public class RandomOperationsTests
         }
     }
 
-    /// <returns>False if a disturbance happened. It does not happen if the job ends before that point.</returns>
     private async Task<bool> RunJobAsync(string name, Func<IStorageProvider, CancellationToken, CancellationToken, JobReportStub, Task> runAsync)
     {
         var disturbance = random.Next(100) switch
@@ -363,7 +346,6 @@ public class RandomOperationsTests
 
         if (disturbance == Disturbance.Crash && disturbed)
         {
-            // Nothing that the job did after this point has happened.
             await LoadStateAsync(savedState);
         }
 
@@ -406,7 +388,6 @@ public class RandomOperationsTests
                     WriteSourceFile(Pick(files));
                     break;
                 default:
-                    // A source file can have the extension of an encrypted one.
                     WriteSourceFile(Path.Combine(
                         Pick(new[] { "", "sub", Path.Combine("sub", "deep") }),
                         "file" + random.Next(12) + Pick(new[] { ".txt", ".txt", ".txt", ".txt.enc" })));
@@ -422,7 +403,6 @@ public class RandomOperationsTests
 
     private void WriteSourceFile(string file)
     {
-        // Every content has its own size, because backups compare files by size and time.
         var path = Path.Combine(sourceDir, file);
         Directory.CreateDirectory(Path.GetDirectoryName(path));
         File.WriteAllText(path, $"{++fileCounter:0000}".PadRight(40 + fileCounter, 'x'));
@@ -466,7 +446,6 @@ public class RandomOperationsTests
 
     private async Task AssertEverythingCanBeDeletedAsync()
     {
-        // Without backups, the application runs one job without a version. It removes hidden files of unfinished backups.
         var versions = Versions().Select(version => version.Id).ToList();
         foreach (var version in versions.Count > 0 ? versions : [null])
         {
@@ -501,7 +480,6 @@ public class RandomOperationsTests
         return ReadFiles(destination);
     }
 
-    /// <summary>Newest first.</summary>
     private List<VersionDetails> Versions() => context.QueryManager.GetVersions();
 
     private T Pick<T>(IReadOnlyList<T> items) => items[random.Next(items.Count)];

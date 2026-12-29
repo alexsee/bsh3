@@ -25,9 +25,6 @@ public partial class frmChangeMedia
         txtFTPPort.TextChanged += (_, _) => chkFtpAllowUntrustedCertificate.Checked = false;
     }
 
-    /// <summary>
-    /// Set after a successful OK; null if the dialog was cancelled.
-    /// </summary>
     public ChangeMediaSelection? Result { get; private set; }
 
     private void cboMedia_SelectedIndexChanged(object sender, EventArgs e)
@@ -127,7 +124,6 @@ public partial class frmChangeMedia
 
     private ChangeMediaSelection? TryBuildUncResult(bool showSuccessMessage)
     {
-        // Confirm requires an empty medium; test-connection only checks reachability.
         var probe = UncTargetProbe.Probe(
             txtUncPath.Text,
             txtUncUsername.Text,

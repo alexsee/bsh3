@@ -24,10 +24,6 @@ public class DbClient : IDisposable
         _connection = new SQLiteConnection(connectionString);
     }
 
-    /// <summary>
-    /// Reuses one connection until this client is disposed. Otherwise, every command outside a
-    /// transaction opens its own.
-    /// </summary>
     public void KeepConnectionOpen()
     {
         _keepConnectionOpen = true;
@@ -65,9 +61,6 @@ public class DbClient : IDisposable
         }
     }
 
-    /// <summary>
-    /// Starts a new database transaction and adds all commands to this transaction.
-    /// </summary>
     public void BeginTransaction()
     {
         OpenConnection();
@@ -115,7 +108,6 @@ public class DbClient : IDisposable
             }
             catch (Exception ex)
             {
-                // rollback best-effort during dispose; connection teardown rolls back anyway
                 Log.Warning(ex, "DbClient.Dispose ignored an exception.");
             }
 
@@ -145,10 +137,6 @@ public class DbClient : IDisposable
         }
     }
 
-    /// <summary>
-    /// Executes a query and returns a data reader. The reader must be disposed
-    /// before this client is disposed.
-    /// </summary>
     public IDataReader ExecuteDataReader(CommandType commandType, string commandText, (string, object)[] parameters)
     {
         OpenConnection();
@@ -160,10 +148,6 @@ public class DbClient : IDisposable
         return command.ExecuteReader();
     }
 
-    /// <summary>
-    /// Executes a query and returns a data reader. The reader must be disposed
-    /// before this client is disposed.
-    /// </summary>
     public async Task<DbDataReader> ExecuteDataReaderAsync(CommandType commandType, string commandText, (string, object)[] parameters)
     {
         await OpenConnectionAsync();
@@ -243,10 +227,6 @@ public class DbClient : IDisposable
         }
     }
 
-    /// <summary>
-    /// Creates a command that is prepared once and can run many times. It needs a connection that stays
-    /// open, so call <see cref="KeepConnectionOpen"/> or <see cref="BeginTransaction"/> first.
-    /// </summary>
     public async Task<PreparedCommand> PrepareCommandAsync(string commandText, params string[] parameterNames)
     {
         if (!_keepConnectionOpen && _transaction == null)

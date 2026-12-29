@@ -22,7 +22,6 @@
             <SymbolIconSource Symbol="Setting" />
         </XamlUICommand.IconSource>
     </XamlUICommand>
-    <!-- Opens the file error report while the icon is red, otherwise the main window. -->
     <XamlUICommand x:Key="TrayIconClickCommand" />
     <XamlUICommand
         x:Key="StartManualBackupCommand"

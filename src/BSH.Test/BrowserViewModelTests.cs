@@ -592,7 +592,6 @@ public class BrowserViewModelTests
         var jobService = new BrowserJobService();
         var viewModel = CreateViewModel(jobService: jobService, browserDialogService: dialogService);
         viewModel.CurrentVersion = Version("2");
-        // Production BrowserContentService stores slash-stripped folder paths.
         viewModel.CurrentFolderPath.Add(new FileOrFolderItem { Name = "docs", FullPath = @"source\docs", IsFile = false });
 
         await viewModel.RestoreAllToCommand.ExecuteAsync(null);
@@ -807,7 +806,6 @@ public class BrowserViewModelTests
         var viewModel = CreateViewModel();
         viewModel.CurrentVersion = Version("2");
         await viewModel.LoadVersionCommand.ExecuteAsync(null);
-        // The page loads the backup whenever the selection in the list changes.
         viewModel.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(BrowserViewModel.CurrentVersion))
@@ -953,7 +951,6 @@ public class BrowserViewModelTests
     {
         var viewModel = await OpenSortFolderAsync();
         var selected = viewModel.Items.Where(x => x.IsFile).Take(2).ToArray();
-        // The page empties the selection when the list is refilled.
         viewModel.Items.CollectionChanged += (_, args) =>
         {
             if (args.Action == NotifyCollectionChangedAction.Reset)
@@ -1039,9 +1036,6 @@ public class BrowserViewModelTests
             viewPreferencesService);
     }
 
-    /// <summary>
-    /// Shows the details of a file while backup 2 is selected. Only <paramref name="available"/> contains the file.
-    /// </summary>
     private static BrowserViewModel CreateFileVersionViewModel(
         VersionDetails available,
         BrowserJobService? jobService = null,

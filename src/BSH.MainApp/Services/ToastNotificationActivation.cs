@@ -5,10 +5,6 @@ using System.Web;
 
 namespace BSH.MainApp.Services;
 
-/// <summary>
-/// Maps toast activation arguments to a navigation page key.
-/// Unknown or missing payloads resolve to overview.
-/// </summary>
 public static class ToastNotificationActivation
 {
     public const string ActionOverview = "overview";

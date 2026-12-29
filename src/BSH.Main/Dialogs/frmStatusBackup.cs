@@ -17,12 +17,10 @@ public partial class frmStatusBackup : IStatusReport
 
     public void ReportAction(ActionType action, bool silent)
     {
-        // not used
     }
 
     public void ReportState(JobState jobState)
     {
-        // not used
     }
 
     public void ReportStatus(string title, string text)
@@ -78,7 +76,6 @@ public partial class frmStatusBackup : IStatusReport
 
     public void ReportSystemStatus(SystemStatus systemStatus)
     {
-        // not used
     }
 
     private void cmdCancel_Click(object sender, EventArgs e)

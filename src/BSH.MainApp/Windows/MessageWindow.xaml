@@ -20,7 +20,6 @@
             <KeyboardAccelerator Key="Escape" Invoked="Escape_Invoked" />
         </Grid.KeyboardAccelerators>
 
-        <!-- Only scrolls when the text is higher than the screen. -->
         <ScrollViewer Grid.Row="0">
             <StackPanel Margin="30,24,30,24" Spacing="16">
                 <Grid ColumnSpacing="12">

@@ -11,7 +11,6 @@ namespace BSH.Test;
 
 public class EmptyDocumentationAnalyzerTests
 {
-    // #806 (8de4c0b) removed empty tags from QueryManager, but 34 stayed in other files.
     [TestCase("<returns></returns>", 1)]
     [TestCase("<param name=\"version\"></param>", 1)]
     [TestCase("<param name=\"version\" />", 1)]

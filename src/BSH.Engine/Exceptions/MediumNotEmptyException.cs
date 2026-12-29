@@ -6,9 +6,6 @@ using Brightbits.BSH.Engine.Properties;
 
 namespace Brightbits.BSH.Engine.Exceptions;
 
-/// <summary>
-/// The new backup medium already contains backups, so it cannot be used for a switch.
-/// </summary>
 public class MediumNotEmptyException : Exception
 {
     public MediumNotEmptyException() : base(Resources.ERROR_MEDIUM_NOT_EMPTY) { }

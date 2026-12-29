@@ -35,11 +35,9 @@ public class EditJob : Job
 
     private readonly IBackupMutationRepository backupMutationRepository;
 
-    // All files in one folder come from the same backup run and are encrypted with the same password, so one file can prove it for the others.
     private readonly HashSet<string> foldersWithProvenPassword = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> foldersWithFailedDecryption = new(StringComparer.OrdinalIgnoreCase);
 
-    // Stored files that a decrypted file must not overwrite, because the backup still needs them.
     private HashSet<string> requiredPaths = [];
 
     public string Password
@@ -59,11 +57,6 @@ public class EditJob : Job
         this.backupMutationRepository = backupMutationRepository;
     }
 
-    /// <summary>
-    /// Starts the decryption task for all files of all backups that are encrypted.
-    /// Cancellation keeps the files that are already decrypted and leaves the others encrypted.
-    /// Both stay restorable, and running the job again continues with the remaining files.
-    /// </summary>
     public async Task EditAsync(CancellationToken cancellationToken = default)
     {
         ApplyJobCulture();
@@ -84,8 +77,6 @@ public class EditJob : Job
 
         var canceled = false;
 
-        // Every file is committed on its own. The payload on the medium cannot be rolled back,
-        // so the metadata of finished files must survive cancellation and later failures.
         using (var dbClient = dbClientFactory.CreateDbClient())
         {
             dbClient.KeepConnectionOpen();
@@ -105,7 +96,6 @@ public class EditJob : Job
                     break;
                 }
 
-                // Files that depend on the result of other files are appended and decided at the end.
                 var isLastAttempt = i >= fileCount;
                 var file = editableFiles[i];
                 var remoteFilePath = file.GetRemoteFilePath();
@@ -139,7 +129,6 @@ public class EditJob : Job
             ReportStatus(Resources.STATUS_CANCELLED_SHORT, Resources.STATUS_CANCELLED_TEXT);
         }
 
-        // Only clear global encryption metadata after every encrypted file was updated successfully.
         if (!canceled && FileErrorList.Count == 0)
         {
             BackupPassword.DisableEncryption(configurationManager);
@@ -179,7 +168,6 @@ public class EditJob : Job
                 Convert.ToInt64(reader["fileversionid"]),
                 reader["fileSize"] is DBNull ? null : Convert.ToInt64(reader["fileSize"]));
 
-            // An interrupted deletion can leave entries of files that are already gone.
             if (reader.GetInt32("fileStatus") == 0 && IsMissingOnMedium(file))
             {
                 _logger.Warning("File {FileName} no longer exists on the backup medium and is skipped.", file.GetRemoteFilePath());
@@ -204,7 +192,6 @@ public class EditJob : Job
         }
         catch (Exception ex)
         {
-            // The decryption then reports the file as an error.
             _logger.Warning(ex, "Could not check whether {FileName} exists on the backup medium.", remoteFile);
             return false;
         }
@@ -222,10 +209,6 @@ public class EditJob : Job
         return count;
     }
 
-    /// <summary>
-    /// Returns the stored files whose path is also the target of a file that will be decrypted.
-    /// Names are compared like on Windows, without regard to case.
-    /// </summary>
     private async Task<HashSet<string>> GetRequiredPathsAsync(DbClient dbClient, List<EditableFile> editableFiles)
     {
         var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -258,11 +241,6 @@ public class EditJob : Job
         return result;
     }
 
-    /// <summary>
-    /// Decrypts a single file on the backup device. The encrypted file is deleted only after the
-    /// new file type is stored, so the metadata always points to a complete file.
-    /// </summary>
-    /// <returns>False if the file must be tried again after all other files. Never on the last attempt.</returns>
     private async Task<bool> EditFileFromDeviceAsync(DbClient dbClient, EditableFile file, bool isLastAttempt)
     {
         var remoteFile = file.GetRemoteFilePath();
@@ -314,7 +292,6 @@ public class EditJob : Job
         }
         catch (Exception ex)
         {
-            // The decrypted file is already in use, so a leftover copy only takes up space.
             _logger.Warning(ex, "Encrypted copy of {FileName} could not be deleted.", remoteFile);
         }
 
@@ -328,7 +305,6 @@ public class EditJob : Job
             return new IOException(Resources.ERROR_DECRYPTED_SIZE_MISMATCH);
         }
 
-        // With a size, the content was decrypted and only storing it failed.
         if (check == null && format == EncryptionFormat.Legacy)
         {
             foldersWithFailedDecryption.Add(file.Folder);
@@ -348,7 +324,6 @@ public class EditJob : Job
     {
         if (size.EncryptedSize is not { } encryptedSize)
         {
-            // Without the encrypted file only the recorded size is left. A larger file is not cut off.
             return file.FileSize is null || size.Size >= file.FileSize ? SizeCheck.Confirmed : SizeCheck.Rejected;
         }
 
@@ -375,8 +350,6 @@ public class EditJob : Job
 
         if (foldersWithFailedDecryption.Contains(file.Folder))
         {
-            // Other files in this folder have another password, so this result can be a coincidence.
-            // The answer can still change while other files are left.
             return SizeCheck.Doubtful;
         }
 
@@ -385,19 +358,12 @@ public class EditJob : Job
 
     private enum SizeCheck
     {
-        /// <summary>The decrypted file replaces the encrypted one.</summary>
         Confirmed,
 
-        /// <summary>
-        /// Nothing speaks against the file except its recorded size. If no other file of the backup clears
-        /// this up, the decrypted file is used and the encrypted file is kept as well.
-        /// </summary>
         Unconfirmed,
 
-        /// <summary>The password is probably wrong, unless another file of the backup proves it.</summary>
         Doubtful,
 
-        /// <summary>The decrypted file is incomplete.</summary>
         Rejected
     }
 

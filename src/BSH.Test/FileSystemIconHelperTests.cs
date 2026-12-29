@@ -136,7 +136,6 @@ public class FileSystemIconHelperTests
         await RunOnXamlThreadAsync(() =>
         {
             using var process = Process.GetCurrentProcess();
-            // Warm each shell list before measuring handles owned by our conversions.
             LoadUncachedIcons();
             var gdiBefore = GetGuiResources(process.Handle, 0);
             var userBefore = GetGuiResources(process.Handle, 1);

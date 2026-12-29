@@ -14,9 +14,6 @@ namespace BSH.Test;
 
 public class AboutViewModelTests
 {
-    /// <summary>
-    /// Package names, or their beginning if they end with a dot, and the component in About that covers them.
-    /// </summary>
     private static readonly Dictionary<string, string> Packages = new()
     {
         ["AlphaVSS"] = "AlphaVSS",
@@ -56,9 +53,7 @@ public class AboutViewModelTests
 
     private static readonly string[] NotInstalled =
     [
-        // Excluded in BSH.MainApp.csproj.
         "Microsoft.Windows.AI.MachineLearning",
-        // Only used to build the app.
         "Microsoft.Windows.SDK.BuildTools",
         "Microsoft.Windows.SDK.BuildTools.MSIX",
     ];

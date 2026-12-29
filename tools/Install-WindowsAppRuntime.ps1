@@ -1,8 +1,6 @@
 $ErrorActionPreference = "Stop"
 $PSNativeCommandUseErrorActionPreference = $true
 
-# WinUI tests run inside testhost.exe. Register the exact Windows App
-# Runtime version restored from the NuGet lock file before loading them.
 $lockFile = Get-Content "BSH.MainApp\packages.lock.json" -Raw |
   ConvertFrom-Json
 

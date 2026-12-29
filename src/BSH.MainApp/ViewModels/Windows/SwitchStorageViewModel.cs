@@ -21,23 +21,14 @@ public partial class SwitchStorageViewModel : ObservableObject
 
     public TaskCompletionSource<bool> TaskCompletionSource { get; } = new();
 
-    /// <summary>
-    /// Asks the user to continue although the old medium could not be updated. Set by the window.
-    /// </summary>
     public Func<Task<bool>> ConfirmWithoutOldMediumAsync { get; set; } = () => Task.FromResult(false);
 
-    /// <summary>
-    /// The window stays open during the switch, because a running switch cannot be canceled.
-    /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
     [NotifyCanExecuteChangedFor(nameof(ConfirmCommand))]
     [NotifyPropertyChangedFor(nameof(CanEdit))]
     public partial bool IsSwitching { get; set; }
 
-    /// <summary>
-    /// The window can be closed during a connection test, because the test changes nothing.
-    /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConfirmCommand))]
     [NotifyPropertyChangedFor(nameof(CanEdit))]
@@ -45,9 +36,6 @@ public partial class SwitchStorageViewModel : ObservableObject
 
     public bool CanEdit => !IsSwitching && !IsTesting;
 
-    /// <summary>
-    /// Says what the switch or the connection test is doing. Null while nothing is running or the user is asked a question.
-    /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasProgress))]
     public partial string? ProgressText { get; set; }
@@ -206,11 +194,6 @@ public partial class SwitchStorageViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// Checks the new medium and switches to it. Closes the window only after a successful switch,
-    /// so the user can read the error and try again.
-    /// </summary>
-    /// <param name="findProblem">Returns why the new medium cannot be used, or null. Runs in the background.</param>
     private async Task SwitchAsync(Func<string?> findProblem, Func<bool, Task> switchMedium)
     {
         IsSwitching = true;
@@ -282,8 +265,6 @@ public partial class SwitchStorageViewModel : ObservableObject
             "SwitchStorage_FtpConnectionSuccessful".GetLocalizedOrKey());
     }
 
-    /// <param name="findProblem">Returns why the medium cannot be reached, or null. Runs in the background.</param>
-    /// <param name="successMessage">Shown if there is no problem.</param>
     private async Task TestConnectionAsync(Func<string?> findProblem, string successMessage)
     {
         ClearMessages();
@@ -303,7 +284,6 @@ public partial class SwitchStorageViewModel : ObservableObject
 
         if (TaskCompletionSource.Task.IsCompleted)
         {
-            // The window was closed during the test.
             return;
         }
 
@@ -319,17 +299,12 @@ public partial class SwitchStorageViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// Normalizes the path first, because the check runs in the background, where it must not change
-    /// a property shown in the window.
-    /// </summary>
     private Func<string?> PrepareUncCheck(bool requireEmptyTarget)
     {
         UncPath = UncPath.Trim().Replace('/', '\\');
         return () => TryValidateUnc(requireEmptyTarget, out var error) ? null : error;
     }
 
-    /// <inheritdoc cref="PrepareUncCheck"/>
     private Func<string?> PrepareFtpCheck(bool requireEmptyTarget)
     {
         FtpFolder = FtpStorage.GetFtpPath(FtpFolder);

@@ -8,8 +8,6 @@ namespace BSH.MainApp.Helpers;
 /// A job reports every file and can be much faster than the UI. One queued update per file would block
 /// the window for minutes and delay the end of the job (#839).
 /// </summary>
-/// <param name="tryEnqueue">Queues an action for the UI thread. Returns false if that is not possible.</param>
-/// <param name="apply">Shows a value. Runs on the UI thread.</param>
 internal sealed class LatestValueUpdater<T>(Func<Action, bool> tryEnqueue, Action<T> apply)
 {
     private readonly object sync = new();

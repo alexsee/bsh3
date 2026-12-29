@@ -1,8 +1,3 @@
-; WinUI Preview installer. Side-by-side with the stable WinForms product (Setup.iss).
-; Own AppId, directory, Start Menu group, Run value, and VSS service.
-; The Preview service listens on backupservicehome-preview (preview-vss.pipe).
-; Install and uninstall only touch the Preview service, not the stable VSS service.
-
 [Setup]
 AppName=Backup Service Home 4 (Preview)
 AppVerName=Backup Service Home 4 {#ApplicationVersion}

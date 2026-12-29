@@ -130,7 +130,6 @@ public class SchedulePolicyTests
     [Test]
     public void AutomaticRetentionKeepsABackupThatWasTheStateOfEarlierDays()
     {
-        // Photo A is deleted at 14:30 and another file at 16:30.
         var today = new DateTime(2026, 6, 15);
         var versions = new[]
         {
@@ -151,7 +150,6 @@ public class SchedulePolicyTests
 
         Assert.That(GetExpired([before, CreateVersion("after", today.AddHours(15))], today.AddDays(3)), Is.Empty);
 
-        // Months later, only the state at the end of the week counts.
         Assert.That(GetExpired([before, CreateVersion("after", today.AddHours(15))], today.AddDays(90)), Is.EqualTo(new[] { "before" }));
     }
 
@@ -167,25 +165,21 @@ public class SchedulePolicyTests
             CreateVersion("next", day.AddDays(1).AddHours(10))
         };
 
-        // "noon" is still the newest backup with that date, as before.
         Assert.That(GetExpired(versions, day.AddDays(4)), Is.EqualTo(new[] { "morning" }));
     }
 
     [Test]
     public void AutomaticRetentionChecksEachDayWithItsOwnZone()
     {
-        // The replacement was created on the last day of a week, Saturday 2026-05-16.
         var replacedAt = new DateTime(2026, 5, 16, 12, 0, 0);
         var replacement = CreateVersion("replacement", replacedAt);
         var longLived = CreateVersion("long", replacedAt.AddHours(-1), validSince: replacedAt.AddDays(-9));
         var shortLived = CreateVersion("short", replacedAt.AddHours(-1), validSince: replacedAt.AddDays(-5));
 
-        // Days up to Thursday count by week, but Friday still counts as a day.
         var now = new DateTime(2026, 6, 15, 23, 0, 0);
         Assert.That(GetExpired([longLived, replacement], now), Is.Empty);
         Assert.That(GetExpired([shortLived, replacement], now), Is.Empty);
 
-        // Now all days count by week, and only one backup was the state at the end of a week.
         now = now.AddDays(3);
         Assert.That(GetExpired([longLived, replacement], now), Is.Empty);
         Assert.That(GetExpired([shortLived, replacement], now), Is.EqualTo(new[] { "short" }));
@@ -194,7 +188,6 @@ public class SchedulePolicyTests
     [Test]
     public void AutomaticRetentionDoesNotLetTheHistoryGrowWithoutLimit()
     {
-        // Three changes per day for a year, with hourly refreshes in between and daily cleanup.
         var start = new DateTime(2025, 1, 1, 8, 0, 0);
         var history = new List<VersionDetails>();
         for (var hour = 0; hour < 365 * 24; hour++)
@@ -217,7 +210,6 @@ public class SchedulePolicyTests
             }
         }
 
-        // At most two per day for a month and two per week before that.
         Assert.That(history, Has.Count.LessThanOrEqualTo(2 * (33 + 53)));
     }
 

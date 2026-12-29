@@ -6,9 +6,6 @@ using Serilog.Events;
 
 namespace BSH.MainApp.Services;
 
-/// <summary>
-/// Configures the dated AppData event log that Show Event Logs opens, matching the WinForms file sink.
-/// </summary>
 public static class AppEventLog
 {
     public static string GetDirectory(string databaseFile)

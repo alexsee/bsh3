@@ -8,10 +8,6 @@ using NUnit.Framework;
 
 namespace BSH.Test;
 
-/// <summary>
-/// The browser and the delete dialogs showed local dates shifted by the UTC offset, because they called
-/// ToLocalTime on a date of unspecified kind. A date of local kind cannot be shifted.
-/// </summary>
 public class DatabaseDateKindTests
 {
     private static readonly DateTime Expected = new(2026, 1, 2, 3, 4, 5);
@@ -45,7 +41,6 @@ public class DatabaseDateKindTests
     {
         Assert.That(actual, Is.EqualTo(Expected));
 
-        // CI runs in UTC, where a wrong conversion does not change the time.
         Assert.That(actual.Kind, Is.EqualTo(DateTimeKind.Local));
         Assert.That(actual.ToLocalTime(), Is.EqualTo(Expected));
     }

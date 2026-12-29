@@ -11,17 +11,10 @@ using Serilog;
 
 namespace Brightbits.BSH.Engine.Runtime;
 
-/// <summary>
-/// What a backup session reported, as observed by <see cref="JobSessionRunner"/>.
-/// </summary>
 public sealed class BackupSessionObservation
 {
     public JobSessionResult Result { get; init; }
 
-    /// <summary>
-    /// True when the user (or the cancellation token) stopped the backup, as opposed to the job
-    /// aborting itself, for example because the backup device ran out of space.
-    /// </summary>
     public bool CanceledByUser { get; init; }
 
     public bool InsufficientDiskSpaceReported { get; init; }
@@ -29,9 +22,6 @@ public sealed class BackupSessionObservation
     public IReadOnlyCollection<FileExceptionEntry> Errors { get; init; } = [];
 }
 
-/// <summary>
-/// Persists the outcome of each backup run in <see cref="IConfigurationManager.LastBackupResult"/>.
-/// </summary>
 public sealed class BackupResultRecorder
 {
     private static readonly ILogger Logger = Log.ForContext<BackupResultRecorder>();
@@ -47,9 +37,6 @@ public sealed class BackupResultRecorder
         this.clock = clock ?? (() => DateTime.Now);
     }
 
-    /// <summary>
-    /// Captures the state needed to tell afterwards whether the backup wrote a new version.
-    /// </summary>
     public string CaptureCheckpoint() => configurationManager.LastBackupDone ?? "";
 
     public void Record(string checkpoint, BackupSessionObservation observation)

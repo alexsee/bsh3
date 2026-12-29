@@ -16,9 +16,6 @@ public static class WindowPlacementExtensions
 {
     private const int GwlpHwndParent = -8;
 
-    /// <summary>
-    /// Blocks the main window while this window is open.
-    /// </summary>
     public static void MakeModalToMainWindow(this WindowEx window)
     {
         SetWindowLongPtr(window.GetWindowHandle(), GwlpHwndParent, App.MainWindow.GetWindowHandle());
@@ -29,9 +26,6 @@ public static class WindowPlacementExtensions
         }
     }
 
-    /// <summary>
-    /// Returns false while the window is hidden in the tray or minimized.
-    /// </summary>
     public static bool IsOnScreen(this WindowEx window)
     {
         return window.AppWindow.IsVisible && !IsMinimized(window);
@@ -56,17 +50,11 @@ public static class WindowPlacementExtensions
             mainPosition.Y + ((mainSize.Height - windowSize.Height) / 2)));
     }
 
-    /// <summary>
-    /// Returns true while another window is modal to this window.
-    /// </summary>
     public static bool IsBlockedByDialog(this WindowEx window)
     {
         return !IsWindowEnabled(window.GetWindowHandle());
     }
 
-    /// <summary>
-    /// The height depends on the texts and the text size set in Windows. It never exceeds the screen.
-    /// </summary>
     public static void FitHeightToContent(this WindowEx window, FrameworkElement root)
     {
         root.Measure(new Size(root.ActualWidth, double.PositiveInfinity));

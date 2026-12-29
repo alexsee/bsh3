@@ -13,10 +13,6 @@ using BSH.MainApp.Models;
 
 namespace BSH.Test.Fakes;
 
-/// <summary>
-/// Virtual default for <see cref="IStatusService"/>. Subclasses override members a test observes
-/// or that returned a different value.
-/// </summary>
 public class FakeStatusService : IStatusService
 {
     public JobState JobState { get; set; }

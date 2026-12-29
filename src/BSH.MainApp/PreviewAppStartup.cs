@@ -10,10 +10,6 @@ using Serilog;
 
 namespace BSH.MainApp;
 
-/// <summary>
-/// Startup decisions for the WinUI Preview. Kept separate from <see cref="App"/>
-/// so tests can run them without a window or a second process.
-/// </summary>
 public static class PreviewAppStartup
 {
     public static bool ShouldExit(
@@ -51,7 +47,6 @@ public static class PreviewAppStartup
     {
         try
         {
-            // Loading configuration can persist values, including legacy passwords.
             await SchemaCompatibility.CheckExistingDatabaseAsync(databaseFile);
             await dbClientFactory.InitializeAsync(databaseFile);
             await configurationManager.InitializeAsync();

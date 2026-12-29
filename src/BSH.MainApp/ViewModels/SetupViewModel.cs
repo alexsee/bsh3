@@ -346,7 +346,6 @@ public partial class SetupViewModel : ObservableObject
                 return false;
             }
 
-            // Only reject an existing folder when we have not already persisted this setup.
             if (configurationManager.IsConfigured != "1" &&
                 !setupService.IsLocalBackupFolderAvailable(configuration.LocalBackupFolder))
             {
@@ -515,7 +514,6 @@ public partial class SetupViewModel : ObservableObject
     {
         ValidationErrorMessage = null;
 
-        // After a database has been imported, going back would leave a half-finished state.
         if (CurrentStep == SetupWizardStep.ImportRemap)
         {
             return;
@@ -578,10 +576,6 @@ public partial class SetupViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// Runs the test in the background, because a slow or missing server would freeze the window.
-    /// The test must not change a property shown in the window.
-    /// </summary>
     private async Task<T> TestConnectionAsync<T>(Func<T> test)
     {
         IsTestingConnection = true;
@@ -845,7 +839,6 @@ public partial class SetupViewModel : ObservableObject
         await factory.InitializeAsync(DatabaseFile);
         await configurationManager.InitializeAsync();
 
-        // The medium can hold a database of an older release.
         await new DbMigrationService(factory, configurationManager).InitializeAsync();
     }
 
@@ -991,9 +984,6 @@ public sealed class SetupDriveItem
         get; init;
     }
 
-    /// <summary>
-    /// Returns the drives that can be selected now. Drives that are not ready are left out.
-    /// </summary>
     public static IEnumerable<SetupDriveItem> GetReadyDrives()
     {
         return DriveInfo.GetDrives().Where(drive => drive.IsReady).Select(drive => new SetupDriveItem

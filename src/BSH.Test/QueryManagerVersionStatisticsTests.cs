@@ -64,7 +64,6 @@ public class QueryManagerVersionStatisticsTests
         Assert.That(changes, Is.EqualTo(new VersionChangeStatistics(added, modified, deleted)));
     }
 
-    // Version 6 holds file 1, version 7 holds file 2, and both hold an entry without a fileID.
     [TestCase("6", 2, 0, 0, TestName = "MissingFileIdCountsAsAddedAfterEmptyBackup")]
     [TestCase("7", 2, 0, 2, TestName = "MissingFileIdInBothBackupsDoesNotHideOtherChanges")]
     [TestCase("8", 0, 0, 1, TestName = "MissingFileIdInPreviousBackupCountsAsDeleted")]

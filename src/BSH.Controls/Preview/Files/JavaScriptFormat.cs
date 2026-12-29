@@ -20,16 +20,12 @@
  */
 #endregion
 
+// Altered for Backup Service Home: removed comments.
+
 namespace Manoli.Utils.CSharpFormat
 {
-    /// <summary>
-    /// Generates color-coded HTML 4.01 from JavaSctript source code.
-    /// </summary>
     public class JavaScriptFormat : CLikeFormat
     {
-        /// <summary>
-        /// The list of JavaScript keywords.
-        /// </summary>
         protected override string Keywords
         {
             get
@@ -45,9 +41,6 @@ namespace Manoli.Utils.CSharpFormat
             }
         }
 
-        /// <summary>
-        /// Use the pre-processor color to mark directives that start with @.
-        /// </summary>
         protected override string Preprocessors
         {
             get

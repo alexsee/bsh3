@@ -80,7 +80,6 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
             return false;
         }
 
-        // UNC paths have no meaningful drive-letter volume serial; [..3] would be wrong (e.g. "\\s").
         var serialRoot = MediaTargetApplier.GetVolumeSerialRoot(backupFolder);
         if (serialRoot is not null)
         {
@@ -274,10 +273,6 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
         ReplaceFile("backup.bshv", target => target.Write(Encoding.UTF8.GetBytes(versionId.ToString())));
     }
 
-    /// <summary>
-    /// Writes the new content next to the existing file and swaps it in when it is complete,
-    /// so an interruption leaves the previous file intact.
-    /// </summary>
     private void ReplaceFile(string fileName, Action<Stream> write)
     {
         var targetFile = Path.Combine(backupFolder, fileName);
@@ -445,7 +440,6 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
 
     public bool DeleteDirectory(string remoteDirectory)
     {
-        // An empty name would delete the whole backup folder.
         ArgumentException.ThrowIfNullOrWhiteSpace(remoteDirectory);
 
         try
@@ -455,7 +449,6 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
         }
         catch (DirectoryNotFoundException)
         {
-            // Without the medium, the directory may still exist.
             return Directory.Exists(backupFolder);
         }
         catch (Exception ex)
@@ -490,7 +483,6 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
             long decryptedSize;
             using (var stream = new FileStream(temporaryFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
             {
-                // The encrypted file is deleted next, so the content must not only be in the cache.
                 stream.Flush(flushToDisk: true);
                 decryptedSize = stream.Length;
             }

@@ -11,7 +11,6 @@ namespace BSH.Test;
 
 public class TestWaitAnalyzerTests
 {
-    // #853 (4c5abe6): the waits between backups took more than half of the test run in CI.
     [TestCase("BSH.Test", "await Task.Delay(1100)", 1)]
     [TestCase("BSH.Test", "Thread.Sleep(1100)", 1)]
     [TestCase("BSH.Test", "await Task.Delay(50)", 0)]

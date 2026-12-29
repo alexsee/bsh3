@@ -66,7 +66,6 @@ public class MediumSwitchTests
     [Test]
     public async Task FailedUploadKeepsTheOldTargetAndHistoryAndCanBeRetried()
     {
-        // A directory with the same name makes the upload fail when the new file is swapped in.
         Directory.CreateDirectory(UploadedDatabase);
         var backupService = CreateBackupService();
 
@@ -151,7 +150,6 @@ public class MediumSwitchTests
 
         await AssertSwitchFailsAsync<OldMediumNotUpdatedException>(backupService, updateOldMedium: true);
         Assert.That(newStorage.UploadDatabaseFileCalls, Is.Zero);
-        // A medium that failed the check can belong to someone else.
         Assert.That(oldStorage.UploadDatabaseFileCalls, Is.EqualTo(mediumMissing ? 0 : 1));
 
         await SwitchToNewFolderAsync(backupService);
@@ -205,7 +203,6 @@ public class MediumSwitchTests
     {
         await context.DbFactory.ExecuteNonQueryAsync("UPDATE versiontable SET versionStatus = 2");
 
-        // Windows compares the serial number with the real volume and would reject the made-up one.
         context.ConfigurationManager.MediaVolumeSerial = "";
         var hiddenFolder = Path.Combine(oldFolder, "01-01-2021 00-00-00");
         if (oldMediumAvailable)
@@ -235,7 +232,6 @@ public class MediumSwitchTests
         var exception = Assert.CatchAsync(async () =>
             await SwitchToNewFolderAsync(CreateBackupService(new StorageFactoryMock(storage))));
 
-        // A failed cleanup must not hide the reason for the failed switch.
         Assert.That(exception.Message, Does.Contain("Simulated failure"));
         Assert.That(storage.DeletedPlain, Is.EqualTo(deleteFails ? [] : new[] { "backup.bshdb", "backup.bshv" }));
         await AssertDatabaseAsync(context.DbFactory, oldFolder, "OLDVOL", historyRows: 1);
@@ -343,7 +339,6 @@ public class MediumSwitchTests
         Task change = null;
         backupService = CreateBackupService(new CallbackStorageFactory(storage, () =>
         {
-            // The job already has the old target here. Without the lock, the change would finish now.
             change = Task.Run(() => backupService.ChangeTargetAsync(ApplyNewFolder));
             Task.WaitAny([change], TimeSpan.FromMilliseconds(500));
         }));
@@ -507,9 +502,6 @@ public class MediumSwitchTests
         public IStorageProvider CreateStorageProvider(IConfigurationManager configuration) => storage;
     }
 
-    /// <summary>
-    /// Puts the database in place and then fails, like an FTP server whose last reply is lost.
-    /// </summary>
     private sealed class FailingUploadStorage(string folder) : StorageMock, IStorageProvider
     {
         void IStorageProvider.UploadDatabaseFile(string databaseFile)

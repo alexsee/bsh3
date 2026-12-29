@@ -11,9 +11,6 @@ using Windows.System;
 
 namespace BSH.MainApp.Windows;
 
-/// <summary>
-/// Asks for the backup password in its own window, because the main window can be hidden in the tray.
-/// </summary>
 [ExcludeFromCodeCoverage]
 public sealed partial class RequestPasswordWindow : WinUIEx.WindowEx
 {
@@ -52,11 +49,9 @@ public sealed partial class RequestPasswordWindow : WinUIEx.WindowEx
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        // Only grow for a new error. Shrinking while the user corrects the password would move the buttons.
         if (e.PropertyName == nameof(ViewModel.HasError) && ViewModel.HasError)
         {
             RepeatedPasswordInput.Focus(FocusState.Programmatic);
-            // The bindings update the error text first.
             DispatcherQueue.TryEnqueue(() => this.FitHeightToContent(RootGrid));
         }
     }

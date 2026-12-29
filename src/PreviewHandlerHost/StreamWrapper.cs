@@ -5,10 +5,6 @@ using System.Runtime.InteropServices.ComTypes;
 
 namespace C4F.DevKit.PreviewHandler.PreviewHandlerHost
 {
-    /// <summary>
-    /// Exposes the read-only preview stream as a COM IStream.
-    /// <remarks>Does not support advanced operations like the Revert() operation, options specified in Commit(), basic stat values, etc.</remarks>
-    /// </summary>
     internal sealed class StreamWrapper : IStream
     {
         private const int STG_E_INVALIDFUNCTION = 32774;

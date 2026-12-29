@@ -130,7 +130,6 @@ static class Program
             BackupLogic.DatabaseFile = opts.DatabaseFile;
         }
 
-        // Kept for the legacy uninstaller, which still passes --deleteprotocol during upgrades.
         if (opts.DeleteProtocol)
         {
             Application.Exit();
@@ -174,7 +173,6 @@ static class Program
             Task.Run(BackupLogic.CommandAutoDelete).GetAwaiter().GetResult();
         }
 
-        // create manual backup (runs while Application.Run keeps the process alive)
         _ = BackupLogic.BackupController.CreateBackupAsync(opts.Title, opts.Description, true, shutdownPC: opts.ShutdownPC, shutdownApp: opts.ShutdownApp);
 
         return 0;
