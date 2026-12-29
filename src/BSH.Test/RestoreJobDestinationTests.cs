@@ -7,7 +7,6 @@ using System.IO;
 using System.Reflection;
 using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Jobs;
-using BSH.Test.Helpers;
 using NUnit.Framework;
 
 namespace BSH.Test;
@@ -23,50 +22,50 @@ public class RestoreJobDestinationTests
     public void MultiDestinationFallsBackToFirstDestinationForUnknownRoot()
     {
         var result = InvokeGetFileDestination(
-            new List<string> { TestPath.Native(@"D:\Dest"), TestPath.Native(@"E:\Other") },
-            TestPath.Native(@"\Unknown\file"));
+            new List<string> { @"D:\Dest", @"E:\Other" },
+            @"\Unknown\file");
 
-        Assert.That(result, Is.EqualTo(TestPath.Native(@"D:\Dest\Unknown\file") + Path.DirectorySeparatorChar));
+        Assert.That(result, Is.EqualTo(@"D:\Dest\Unknown\file" + Path.DirectorySeparatorChar));
     }
 
     [Test]
     public void MultiDestinationRemapsKnownSourceRoot()
     {
         var result = InvokeGetFileDestination(
-            new List<string> { TestPath.Native(@"D:\Data\A"), TestPath.Native(@"D:\Data\B") },
-            TestPath.Native(@"\A\sub"));
+            new List<string> { @"D:\Data\A", @"D:\Data\B" },
+            @"\A\sub");
 
-        Assert.That(result, Is.EqualTo(TestPath.Native(@"D:\Data\A\sub") + Path.DirectorySeparatorChar));
+        Assert.That(result, Is.EqualTo(@"D:\Data\A\sub" + Path.DirectorySeparatorChar));
     }
 
     [Test]
     public void SingleWholeDriveSourceKeepsTopLevelFolder()
     {
         var result = InvokeGetFileDestination(
-            new List<string> { TestPath.Native(@"B:\") },
-            TestPath.Native(@"\Eigene Bilder\RAW\"));
+            new List<string> { @"B:\" },
+            @"\Eigene Bilder\RAW\");
 
-        Assert.That(result, Is.EqualTo(TestPath.Native(@"B:\Eigene Bilder\RAW\")));
+        Assert.That(result, Is.EqualTo(@"B:\Eigene Bilder\RAW\"));
     }
 
     [Test]
     public void WholeDriveSourceRestoresNextToNamedSource()
     {
         var result = InvokeGetFileDestination(
-            new List<string> { TestPath.Native(@"D:\Data\A"), TestPath.Native(@"B:\") },
-            TestPath.Native(@"\Eigene Bilder\RAW\"));
+            new List<string> { @"D:\Data\A", @"B:\" },
+            @"\Eigene Bilder\RAW\");
 
-        Assert.That(result, Is.EqualTo(TestPath.Native(@"B:\Eigene Bilder\RAW\")));
+        Assert.That(result, Is.EqualTo(@"B:\Eigene Bilder\RAW\"));
     }
 
     [Test]
     public void SingleNamedSourceStripsStoredRootEvenWhenRenamed()
     {
         var result = InvokeGetFileDestination(
-            new List<string> { TestPath.Native(@"D:\Renamed") },
-            TestPath.Native(@"\Original\sub\"));
+            new List<string> { @"D:\Renamed" },
+            @"\Original\sub\");
 
-        Assert.That(result, Is.EqualTo(TestPath.Native(@"D:\Renamed\sub\")));
+        Assert.That(result, Is.EqualTo(@"D:\Renamed\sub\"));
     }
 
     [TestCase(@"B:\Eigene Bilder", @"E:\Eigene Bilder", TestName = "SameNamedSourcesAreAmbiguous")]
@@ -74,34 +73,31 @@ public class RestoreJobDestinationTests
     [TestCase(@"B:\", @"E:\Eigene Bilder", TestName = "WholeDriveAndSameNamedSourceAreAmbiguous")]
     public void AmbiguousOriginalLocationIsRejected(string first, string second)
     {
-        first = TestPath.Native(first);
-        second = TestPath.Native(second);
-
         var exception = Assert.Throws<TargetInvocationException>(() => InvokeGetFileDestination(
             new List<string> { first, second },
-            TestPath.Native(@"\Eigene Bilder\RAW\")));
+            @"\Eigene Bilder\RAW\"));
 
         var ambiguous = exception.InnerException as AmbiguousRestoreLocationException;
         Assert.That(ambiguous, Is.Not.Null);
-        Assert.That(ambiguous.Candidates, Is.EquivalentTo(new[] { TestPath.Native(@"B:\Eigene Bilder\RAW"), TestPath.Native(@"E:\Eigene Bilder\RAW") }));
+        Assert.That(ambiguous.Candidates, Is.EquivalentTo(new[] { @"B:\Eigene Bilder\RAW", @"E:\Eigene Bilder\RAW" }));
     }
 
     [Test]
     public void ChosenDestinationStripsStoredRootForSameNamedSources()
     {
         var result = InvokeGetFileDestination(
-            new List<string> { TestPath.Native(@"D:\Restore") },
-            TestPath.Native(@"\Eigene Bilder\RAW\"),
+            new List<string> { @"D:\Restore" },
+            @"\Eigene Bilder\RAW\",
             toOriginalLocation: false);
 
-        Assert.That(result, Is.EqualTo(TestPath.Native(@"D:\Restore\RAW\")));
+        Assert.That(result, Is.EqualTo(@"D:\Restore\RAW\"));
     }
 
     [Test]
     public void NullArgumentsAreRejected()
     {
-        Assert.Throws<TargetInvocationException>(() => InvokeGetFileDestination(null!, TestPath.Native(@"\A\")));
-        Assert.Throws<TargetInvocationException>(() => InvokeGetFileDestination(new List<string> { TestPath.Native(@"D:\Dest") }, null!));
+        Assert.Throws<TargetInvocationException>(() => InvokeGetFileDestination(null!, @"\A\"));
+        Assert.Throws<TargetInvocationException>(() => InvokeGetFileDestination(new List<string> { @"D:\Dest" }, null!));
     }
 
     private static string InvokeGetFileDestination(List<string> destFolders, string fileDest, bool toOriginalLocation = true)

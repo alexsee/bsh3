@@ -7,7 +7,6 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Brightbits.BSH.Engine.Services.FileCollector;
 using BSH.Test.Fakes;
-using BSH.Test.Helpers;
 using NUnit.Framework;
 
 namespace BSH.Test;
@@ -23,39 +22,37 @@ public class SourceFoldersTests
     [Test]
     public void NewFolderConflictsWithSameNamedSource()
     {
-        var conflicts = SourceFolders.FindConflictsWithNewSource([TestPath.Native(@"B:\Eigene Bilder"), TestPath.Native(@"D:\Docs")], TestPath.Native(@"E:\eigene bilder"), configuration);
+        var conflicts = SourceFolders.FindConflictsWithNewSource([@"B:\Eigene Bilder", @"D:\Docs"], @"E:\eigene bilder", configuration);
 
-        Assert.That(conflicts, Is.EqualTo(new[] { TestPath.Native(@"B:\Eigene Bilder") }));
+        Assert.That(conflicts, Is.EqualTo(new[] { @"B:\Eigene Bilder" }));
     }
 
     [Test]
     public void ExistingCollisionsDoNotBlockAnUnrelatedFolder()
     {
-        var conflicts = SourceFolders.FindConflictsWithNewSource([TestPath.Native(@"B:\A\Docs"), TestPath.Native(@"C:\B\Docs")], TestPath.Native(@"D:\Photos"), configuration);
+        var conflicts = SourceFolders.FindConflictsWithNewSource([@"B:\A\Docs", @"C:\B\Docs"], @"D:\Photos", configuration);
 
         Assert.That(conflicts, Is.Empty);
     }
 
     [Test]
-    [Platform("Win")]
     public void NewFolderConflictsWithTopLevelFolderOfWholeDriveSource()
     {
         var (driveRoot, topLevelFolder) = GetSystemDriveTopLevelFolder();
 
         var conflicts = SourceFolders.FindConflictsWithNewSource(
             [driveRoot],
-            Path.Combine(TestPath.Native(@"Q:\Elsewhere"), Path.GetFileName(topLevelFolder)),
+            Path.Combine(@"Q:\Elsewhere", Path.GetFileName(topLevelFolder)),
             configuration);
 
         Assert.That(conflicts, Is.EqualTo(new[] { topLevelFolder }));
     }
 
     [Test]
-    [Platform("Win")]
     public void NewWholeDriveConflictsWithSameNamedSource()
     {
         var (driveRoot, topLevelFolder) = GetSystemDriveTopLevelFolder();
-        var existing = Path.Combine(TestPath.Native(@"Q:\Elsewhere"), Path.GetFileName(topLevelFolder));
+        var existing = Path.Combine(@"Q:\Elsewhere", Path.GetFileName(topLevelFolder));
 
         var conflicts = SourceFolders.FindConflictsWithNewSource([existing], driveRoot, configuration);
 
@@ -81,30 +78,28 @@ public class SourceFoldersTests
     public void UnavailableWholeDriveIsSkipped()
     {
         var missingDrive = Enumerable.Range('D', 23)
-            .Select(letter => TestPath.Native($"{(char)letter}:\\"))
+            .Select(letter => $"{(char)letter}:\\")
             .FirstOrDefault(root => !Directory.Exists(root));
         Assume.That(missingDrive, Is.Not.Null, "Every drive letter is in use.");
 
-        Assert.That(SourceFolders.FindConflictsWithNewSource([missingDrive!], TestPath.Native(@"C:\Data\Docs"), configuration), Is.Empty);
+        Assert.That(SourceFolders.FindConflictsWithNewSource([missingDrive!], @"C:\Data\Docs", configuration), Is.Empty);
     }
 
     [TestCase(false)]
     [TestCase(true)]
-    [Platform("Win")]
     public void ExcludedTopLevelFolderOfWholeDriveSourceIsNotExpanded(bool absoluteRule)
     {
         var (driveRoot, topLevelFolder) = GetSystemDriveTopLevelFolder();
         var expected = SourceFolders.Expand([driveRoot], configuration).Where(folder => folder != topLevelFolder);
         var excluding = new FakeConfigurationManager
         {
-            ExcludeFolder = absoluteRule ? topLevelFolder : TestPath.Native(@"\") + Path.GetFileName(topLevelFolder),
+            ExcludeFolder = absoluteRule ? topLevelFolder : @"\" + Path.GetFileName(topLevelFolder),
         };
 
         Assert.That(SourceFolders.Expand([driveRoot], excluding), Is.EqualTo(expected));
     }
 
     [Test]
-    [Platform("Win")]
     public void MaskExcludesTopLevelFolderOfWholeDriveSource()
     {
         var (driveRoot, topLevelFolder) = GetSystemDriveTopLevelFolder();
@@ -118,23 +113,20 @@ public class SourceFoldersTests
     [TestCase("", @"^C:\\Data$")]
     public void ExclusionsDoNotDropASelectedFolder(string excludeFolder, string excludeMask)
     {
-        excludeFolder = TestPath.Native(excludeFolder);
-
         var excluding = new FakeConfigurationManager { ExcludeFolder = excludeFolder, ExcludeMask = excludeMask };
 
-        Assert.That(SourceFolders.Expand([TestPath.Native(@"C:\Data")], excluding), Is.EqualTo(new[] { TestPath.Native(@"C:\Data") }));
+        Assert.That(SourceFolders.Expand([@"C:\Data"], excluding), Is.EqualTo(new[] { @"C:\Data" }));
     }
 
     [Test]
-    [Platform("Win")]
     public void SourceRelativeRuleDoesNotHideASharedRoot()
     {
         // The rule also empties the selected folder, so dropping the drive's folder would
         // back up neither of them without an error.
         var (driveRoot, topLevelFolder) = GetSystemDriveTopLevelFolder();
-        var selected = Path.Combine(TestPath.Native(@"Q:\Elsewhere"), Path.GetFileName(topLevelFolder));
+        var selected = Path.Combine(@"Q:\Elsewhere", Path.GetFileName(topLevelFolder));
 
-        var relative = new FakeConfigurationManager { ExcludeFolder = TestPath.Native(@"\") + Path.GetFileName(topLevelFolder) };
+        var relative = new FakeConfigurationManager { ExcludeFolder = @"\" + Path.GetFileName(topLevelFolder) };
         Assert.That(SourceFolders.Expand([selected, driveRoot], relative), Does.Contain(topLevelFolder));
 
         var absolute = new FakeConfigurationManager { ExcludeFolder = topLevelFolder };
@@ -142,7 +134,6 @@ public class SourceFoldersTests
     }
 
     [Test]
-    [Platform("Win")]
     public void ExcludedTopLevelFolderStillConflictsWithNewSource()
     {
         var (driveRoot, topLevelFolder) = GetSystemDriveTopLevelFolder();
@@ -150,7 +141,7 @@ public class SourceFoldersTests
 
         var conflicts = SourceFolders.FindConflictsWithNewSource(
             [driveRoot],
-            Path.Combine(TestPath.Native(@"Q:\Elsewhere"), Path.GetFileName(topLevelFolder)),
+            Path.Combine(@"Q:\Elsewhere", Path.GetFileName(topLevelFolder)),
             excluding);
 
         Assert.That(conflicts, Is.EqualTo(new[] { topLevelFolder }));

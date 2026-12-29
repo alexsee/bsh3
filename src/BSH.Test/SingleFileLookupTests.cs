@@ -31,14 +31,14 @@ public class SingleFileLookupTests
         factory = await TestDatabase.CreateAsync(Path.Combine(databaseDirectory, "testdb.db"));
 
         // The later file version is linked first, so the order of the links and of the file versions differ.
-        await factory.ExecuteNonQueryAsync(TestPath.Native("""
+        await factory.ExecuteNonQueryAsync("""
             INSERT INTO versiontable (versionID, versionStatus) VALUES (1, 0), (2, 0), (3, 0);
             INSERT INTO filetable (fileID, fileName, filePath) VALUES (1, 'file.txt', '\source\'), (2, 'other.txt', '\source\');
             INSERT INTO fileversiontable (fileversionID, fileID, fileType, fileSize, longfilename, fileFolder) VALUES
                 (11, 1, 3, 10, 'stored-11', 'folder'), (12, 1, 3, 10, 'stored-12', 'folder'),
                 (13, 1, 3, 10, 'stored-13', 'folder'), (21, 2, 3, 10, 'stored-21', 'folder');
             INSERT INTO filelink (fileversionID, versionID) VALUES (11, 3), (21, 1), (12, 1), (11, 1), (13, 1), (21, 2);
-            """));
+            """);
 
         storage = new StorageMock();
         queryManager = new QueryManager(factory, new FakeConfigurationManager(), new StorageFactoryMock(storage));
@@ -64,7 +64,7 @@ public class SingleFileLookupTests
     [TestCase(3, "stored-11", TestName = "PreviewUsesFileVersionOfSelectedBackup")]
     public async Task PreviewLooksUpFile(int versionId, string expected)
     {
-        var (path, _) = await queryManager.GetFileNameFromDriveAsync(versionId, "file.txt", TestPath.Native(@"\source\"), null);
+        var (path, _) = await queryManager.GetFileNameFromDriveAsync(versionId, "file.txt", @"\source\", null);
         TemporaryCopy.Delete(path);
 
         Assert.That(storage.CopiedFromStorageRemoteFiles, Has.Count.EqualTo(1));
@@ -74,7 +74,7 @@ public class SingleFileLookupTests
     [Test]
     public async Task PreviewFindsNothingWhenBackupDoesNotContainFile()
     {
-        var result = await queryManager.GetFileNameFromDriveAsync(2, "file.txt", TestPath.Native(@"\source\"), null);
+        var result = await queryManager.GetFileNameFromDriveAsync(2, "file.txt", @"\source\", null);
 
         Assert.That(result, Is.EqualTo(((string)null, false)));
         Assert.That(storage.CopiedFromStorageRemoteFiles, Is.Empty);
@@ -85,7 +85,7 @@ public class SingleFileLookupTests
     {
         await factory.ExecuteNonQueryAsync("UPDATE fileversiontable SET fileFolder = '' WHERE fileversionID = 12");
 
-        var (path, _) = await queryManager.GetFileNameFromDriveAsync(1, "file.txt", TestPath.Native(@"\source\"), null);
+        var (path, _) = await queryManager.GetFileNameFromDriveAsync(1, "file.txt", @"\source\", null);
         TemporaryCopy.Delete(path);
 
         Assert.That(storage.CopiedFromStorageRemoteFiles, Has.Count.EqualTo(1));
@@ -96,7 +96,7 @@ public class SingleFileLookupTests
     private async Task<int?> GetRestoredFileVersionAsync(int versionId)
     {
         using var dbClient = factory.CreateDbClient();
-        using var reader = await new VersionQueryRepository().GetRestoreSingleFileAsync(dbClient, versionId, "file.txt", TestPath.Native(@"\source\"));
+        using var reader = await new VersionQueryRepository().GetRestoreSingleFileAsync(dbClient, versionId, "file.txt", @"\source\");
         if (!await reader.ReadAsync())
         {
             return null;

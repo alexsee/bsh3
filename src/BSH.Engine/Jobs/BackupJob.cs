@@ -467,7 +467,7 @@ public class BackupJob : Job
     {
         var rootsWithFiles = files
             .Select(file => SourceRoot.GetStoredRootName(file.FileRoot))
-            .ToHashSet(PlatformPath.Comparer);
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var lastFolders = (lastVersion.Sources ?? "").Split('|');
         var emptiedRoots = new List<string>();
 
@@ -909,12 +909,12 @@ public class BackupJob : Job
     }
 
     /// <summary>
-    /// Builds the separator-qualified database path for a file or folder
+    /// Builds the backslash-qualified database path for a file or folder
     /// (e.g. "\C\Documents\").
     /// </summary>
     private static string ToDatabaseFilePath(string rootName, string relativePath)
     {
-        return PlatformPath.Root + Path.Combine(rootName, relativePath) + PlatformPath.Root;
+        return "\\" + Path.Combine(rootName, relativePath) + "\\";
     }
 
     private static string GetDatabaseFilePath(FileTableRow file) =>

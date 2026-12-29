@@ -259,7 +259,7 @@ public class FileSystemRestoreIntegrationTests
             versionQueryRepository)
         {
             Version = version,
-            File = TestPath.Native(@"\"),
+            File = @"\",
             Destination = destination ?? restoreDir,
             FileOverwrite = overwrite,
             Password = password,

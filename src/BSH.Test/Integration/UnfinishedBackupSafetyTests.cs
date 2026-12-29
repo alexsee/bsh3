@@ -216,7 +216,7 @@ public class UnfinishedBackupSafetyTests
         await BackupAsync();
 
         var version = await context.QueryManager.GetLastBackupAsync();
-        Assert.That(await context.QueryManager.GetChangedChildFoldersAsync(version.Id, TestPath.Native(@"\source\")), Is.EquivalentTo(new[] { "sub" }));
+        Assert.That(await context.QueryManager.GetChangedChildFoldersAsync(version.Id, @"\source\"), Is.EquivalentTo(new[] { "sub" }));
     }
 
     [Test]
@@ -306,7 +306,7 @@ public class UnfinishedBackupSafetyTests
         await InterruptAsync(3);
         await BackupAsync();
 
-        var history = await context.QueryManager.GetVersionsByFileAsync("a.txt", TestPath.Native(@"\source\"));
+        var history = await context.QueryManager.GetVersionsByFileAsync("a.txt", @"\source\");
         var version = await context.QueryManager.GetLastBackupAsync();
         Assert.That(history.Select(file => file.FilePackage), Is.EqualTo(new[] { version.Id }), "The shells restore this version.");
         Assert.That(context.QueryManager.GetVersions().Single().Size, Is.GreaterThan(0));
@@ -347,7 +347,7 @@ public class UnfinishedBackupSafetyTests
         }
 
         Assert.That(context.QueryManager.GetVersions(), Has.Count.EqualTo(1));
-        Assert.That(await context.QueryManager.GetVersionsByFileAsync("a.txt", TestPath.Native(@"\source\")), Has.Count.EqualTo(1));
+        Assert.That(await context.QueryManager.GetVersionsByFileAsync("a.txt", @"\source\"), Has.Count.EqualTo(1));
     }
 
     [Test]
@@ -368,7 +368,7 @@ public class UnfinishedBackupSafetyTests
                 var target = Path.Combine(backupDir, ((string)args[1]).Replace('\\', '/'));
                 Directory.CreateDirectory(Path.GetDirectoryName(target));
                 File.WriteAllText(target, "part");
-                throw new IOException("disk full", PlatformErrors.DiskFull);
+                throw new IOException("disk full", unchecked((int)0x80070070));
             }
         }));
 
@@ -483,7 +483,7 @@ public class UnfinishedBackupSafetyTests
         using (var job = new DeleteSingleJob(Storage(), context.DbFactory, context.QueryManager, context.ConfigurationManager,
             context.VersionQueryRepository, context.BackupMutationRepository))
         {
-            await job.DeleteSingleAsync("", TestPath.Native(@"\source\"));
+            await job.DeleteSingleAsync("", @"\source\");
         }
 
         await DeleteAllVisibleAsync();
@@ -579,7 +579,7 @@ public class UnfinishedBackupSafetyTests
     {
         await InterruptAsync(3);
         await BackupAsync();
-        var history = (await context.QueryManager.GetVersionsByFileAsync("a.txt", TestPath.Native(@"\source\"))).Single();
+        var history = (await context.QueryManager.GetVersionsByFileAsync("a.txt", @"\source\")).Single();
         var version = await context.QueryManager.GetLastBackupAsync();
         Assert.That(history.FilePackage, Is.EqualTo(version.Id));
         // frmFileProperties enables "Change" (open this backup) only for status 0.
@@ -710,7 +710,7 @@ public class UnfinishedBackupSafetyTests
             Assert.That(refreshed.CreationDate, Is.GreaterThan(first.CreationDate));
             Assert.That(refreshed.Size, Is.GreaterThan(0));
         });
-        Assert.That((await context.QueryManager.GetFilesByVersionAsync(refreshed.Id, TestPath.Native(@"\source\"))).Select(file => file.FilePackage),
+        Assert.That((await context.QueryManager.GetFilesByVersionAsync(refreshed.Id, @"\source\")).Select(file => file.FilePackage),
             Is.All.EqualTo(refreshed.Id));
 
         Write("a.txt", "changed content");
@@ -758,7 +758,7 @@ public class UnfinishedBackupSafetyTests
         Assert.That(await DeleteAsync(older, failing), Is.EqualTo(JobState.ERROR));
 
         // c.txt is shared. b.txt is deleted, and only the locked file is left in the older backup.
-        var remaining = await context.QueryManager.GetFilesByVersionAsync(older, TestPath.Native(@"\source\"));
+        var remaining = await context.QueryManager.GetFilesByVersionAsync(older, @"\source\");
         Assert.That(context.QueryManager.GetVersions().Single(version => version.Id == older).HasUnusableFiles, Is.True);
         Assert.That(remaining.Select(file => (file.FileName, file.FileStatus)), Is.EqualTo(new[] { ("a.txt", "0") }));
         Assert.That(await RestoredContentsAsync("a.txt"), Does.Contain("content of a.txt"));
@@ -1167,7 +1167,7 @@ public class UnfinishedBackupSafetyTests
             context.QueryManager, context.ConfigurationManager, context.VersionQueryRepository)
         {
             Version = int.Parse(version),
-            File = TestPath.Native(@"\"),
+            File = @"\",
             Destination = destination,
             FileOverwrite = FileOverwrite.Overwrite,
             Password = password,

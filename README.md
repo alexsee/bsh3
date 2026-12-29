@@ -52,18 +52,6 @@ dotnet test BSH.Test/BSH.Test.csproj -p:Platform=x64 --filter "TestCategory=Smok
 
 After a current Debug x64 build, add `--no-build --no-restore` for a quick rerun. The smoke tests cover local backup and restore, restore failure safety, legacy incremental backups, delete cancellation, backup size, and backup location status. They use temporary files and simulated storage or media where needed.
 
-### Run the engine tests on Linux and macOS
-
-Run from `src`:
-
-```sh
-dotnet test BSH.Engine.Test
-```
-
-This gives quick feedback on engine changes, but it does not replace the tests on Windows. The apps need Windows, and the engine uses another SQLite version there.
-
-`BSH.Engine.Test` compiles the engine tests of `BSH.Test`, including new ones. It leaves out every file that imports a namespace of the apps, so keep engine tests in files of their own. Wrap Windows paths in `TestPath.Native`, and mark a test that needs Windows with `[Platform("Win")]`.
-
 ## Support and Help
 
 * **Questions and Improvements**: Please use the community [support forum](https://forum.brightbits.de/) (in german) or the disucssion tab for reaching out.

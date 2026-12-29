@@ -138,11 +138,6 @@ public class Win32Stuff
     /// </summary>
     public static bool DirectoryMayHaveAlternateDisplayName(string path)
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return false;
-        }
-
         try
         {
             var attributes = File.GetAttributes(path);
@@ -163,11 +158,6 @@ public class Win32Stuff
 
     public static string GetVolumeSerial(string pathName)
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return null;
-        }
-
         uint serial_number = 0;
         uint max_component_length = 0;
         var sb_volume_name = new StringBuilder(256);
@@ -195,11 +185,6 @@ public class Win32Stuff
     /// <returns>The request, or null if Windows rejected it.</returns>
     public static IDisposable KeepSystemAwake()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return null;
-        }
-
         var context = new REASON_CONTEXT
         {
             Version = POWER_REQUEST_CONTEXT_VERSION,
@@ -301,12 +286,6 @@ public class Win32Stuff
     /// </summary>
     public static void MoveFileWriteThrough(string sourceFile, string targetFile)
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            File.Move(sourceFile, targetFile, overwrite: true);
-            return;
-        }
-
         const uint MOVEFILE_REPLACE_EXISTING = 0x1;
         const uint MOVEFILE_WRITE_THROUGH = 0x8;
 
@@ -337,12 +316,6 @@ public class Win32Stuff
 
     public static bool IsDiskFull(Exception ex)
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            const int ENOSPC = 28;
-            return ex is IOException && ex.HResult == ENOSPC;
-        }
-
         const int HR_ERROR_HANDLE_DISK_FULL = unchecked((int)0x80070027);
         const int HR_ERROR_DISK_FULL = unchecked((int)0x80070070);
 

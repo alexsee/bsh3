@@ -90,20 +90,20 @@ public class RestoreJob : Job
             System.Data.Common.DbDataReader reader;
 
             // A null source means "restore everything below the root".
-            File ??= PlatformPath.Root;
+            File ??= "\\";
             var sourceFileName = Path.GetFileName(File);
             if (!string.IsNullOrWhiteSpace(sourceFileName))
             {
                 var filePath = Path.GetDirectoryName(File);
 
-                if (!filePath.EndsWith(PlatformPath.Separator))
+                if (!filePath.EndsWith('\\'))
                 {
-                    filePath += PlatformPath.Root;
+                    filePath += "\\";
                 }
 
-                if (!filePath.StartsWith(PlatformPath.Separator))
+                if (!filePath.StartsWith('\\'))
                 {
-                    filePath = PlatformPath.Root + filePath;
+                    filePath = "\\" + filePath;
                 }
 
                 countFiles = 1;
@@ -111,9 +111,9 @@ public class RestoreJob : Job
             }
             else
             {
-                if (!File.EndsWith(PlatformPath.Separator))
+                if (!File.EndsWith('\\'))
                 {
-                    File += PlatformPath.Root;
+                    File += "\\";
                 }
 
                 countFiles = await versionQueryRepository.CountRestoreFilesByPathAsync(dbClient, Version, File);
@@ -230,7 +230,8 @@ public class RestoreJob : Job
         ArgumentNullException.ThrowIfNull(destFolders);
         ArgumentNullException.ThrowIfNull(storedFolder);
 
-        var separator = PlatformPath.Separator;
+        // Stored file paths use the Windows directory separator (this application is Windows-only).
+        var separator = Path.DirectorySeparatorChar;
 
         var candidates = toOriginalLocation ? SourceRoot.GetOriginalFolderCandidates(destFolders, storedFolder) : [];
         if (candidates.Count > 1)
