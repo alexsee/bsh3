@@ -100,7 +100,8 @@ public static class BackupDatabaseImport
             [
                 (FileTypeKind.StoredCopy, FileTypeKind.RegularCopy),
                 (FileTypeKind.StoredCompressed, FileTypeKind.Compressed),
-                (FileTypeKind.StoredEncrypted, FileTypeKind.Encrypted)
+                (FileTypeKind.StoredEncrypted, FileTypeKind.Encrypted),
+                (FileTypeKind.StoredAuthenticated, FileTypeKind.Authenticated)
             ]);
     }
 
@@ -111,7 +112,8 @@ public static class BackupDatabaseImport
             [
                 (FileTypeKind.RegularCopy, FileTypeKind.StoredCopy),
                 (FileTypeKind.Compressed, FileTypeKind.StoredCompressed),
-                (FileTypeKind.Encrypted, FileTypeKind.StoredEncrypted)
+                (FileTypeKind.Encrypted, FileTypeKind.StoredEncrypted),
+                (FileTypeKind.Authenticated, FileTypeKind.StoredAuthenticated)
             ]);
     }
 

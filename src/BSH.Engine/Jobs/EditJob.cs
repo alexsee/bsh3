@@ -16,6 +16,7 @@ using Brightbits.BSH.Engine.Exceptions;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Providers.Ports;
 using Brightbits.BSH.Engine.Properties;
+using Brightbits.BSH.Engine.Security;
 using Brightbits.BSH.Engine.Storage;
 using Serilog;
 
@@ -141,8 +142,7 @@ public class EditJob : Job
         // Only clear global encryption metadata after every encrypted file was updated successfully.
         if (!canceled && FileErrorList.Count == 0)
         {
-            configurationManager.Encrypt = 0;
-            configurationManager.EncryptPassMD5 = "";
+            BackupPassword.DisableEncryption(configurationManager);
         }
 
         DbClientFactory.ClosePool();
@@ -266,10 +266,11 @@ public class EditJob : Job
     private async Task<bool> EditFileFromDeviceAsync(DbClient dbClient, EditableFile file, bool isLastAttempt)
     {
         var remoteFile = file.GetRemoteFilePath();
-        var decryptedFileType = file.FileType.ToFileTypeKind() switch
+        var kind = file.FileType.ToFileTypeKind();
+        var decryptedFileType = kind switch
         {
-            FileTypeKind.StoredEncrypted => FileTypeKind.StoredCopy,
-            FileTypeKind.Encrypted => FileTypeKind.RegularCopy,
+            FileTypeKind.StoredEncrypted or FileTypeKind.StoredAuthenticated => FileTypeKind.StoredCopy,
+            FileTypeKind.Encrypted or FileTypeKind.Authenticated => FileTypeKind.RegularCopy,
             _ => throw new InvalidOperationException($"File type {file.FileType} is not encrypted.")
         };
 
@@ -280,10 +281,11 @@ public class EditJob : Job
                 : false;
         }
 
+        var format = kind.GetEncryptionFormat().Value;
         SizeCheck? check = null;
-        var isDecrypted = storage.DecryptOnStorage(remoteFile, Password, size =>
+        var isDecrypted = storage.DecryptOnStorage(remoteFile, Password, format, size =>
         {
-            check = CheckSize(file, size);
+            check = CheckSize(file, format, size);
             return check == SizeCheck.Confirmed || (check == SizeCheck.Unconfirmed && isLastAttempt);
         });
 
@@ -294,7 +296,7 @@ public class EditJob : Job
                 return false;
             }
 
-            throw CreateDecryptionError(file, check);
+            throw CreateDecryptionError(file, format, check);
         }
 
         await backupMutationRepository.UpdateFileVersionTypeAsync(dbClient, file.FileVersionId, (int)decryptedFileType);
@@ -319,7 +321,7 @@ public class EditJob : Job
         return true;
     }
 
-    private IOException CreateDecryptionError(EditableFile file, SizeCheck? check)
+    private IOException CreateDecryptionError(EditableFile file, EncryptionFormat format, SizeCheck? check)
     {
         if (check is SizeCheck.Doubtful or SizeCheck.Rejected)
         {
@@ -327,7 +329,7 @@ public class EditJob : Job
         }
 
         // With a size, the content was decrypted and only storing it failed.
-        if (check == null)
+        if (check == null && format == EncryptionFormat.Legacy)
         {
             foldersWithFailedDecryption.Add(file.Folder);
         }
@@ -338,14 +340,20 @@ public class EditJob : Job
     /// <summary>
     /// Checks whether a decrypted file is complete. The recorded size alone is not enough, because a source
     /// file can change its size between the file listing and the copy. The encrypted file tells the size of
-    /// its content up to the padding, and longer padding also proves the password.
+    /// its content up to the padding, and longer padding also proves the password. The current format needs none
+    /// of this, because a file is only decrypted if it is complete and the password is correct.
     /// </summary>
-    private SizeCheck CheckSize(EditableFile file, DecryptedFileSize size)
+    private SizeCheck CheckSize(EditableFile file, EncryptionFormat format, DecryptedFileSize size)
     {
         if (size.EncryptedSize is not { } encryptedSize)
         {
             // Without the encrypted file only the recorded size is left. A larger file is not cut off.
             return file.FileSize is null || size.Size >= file.FileSize ? SizeCheck.Confirmed : SizeCheck.Rejected;
+        }
+
+        if (format == EncryptionFormat.Authenticated)
+        {
+            return SizeCheck.Confirmed;
         }
 
         var padding = encryptedSize - size.Size;

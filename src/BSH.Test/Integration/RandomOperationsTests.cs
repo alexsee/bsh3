@@ -439,8 +439,7 @@ public class RandomOperationsTests
 
         if (random.Next(6) == 0 && context.ConfigurationManager.Encrypt == 0)
         {
-            context.ConfigurationManager.Encrypt = 1;
-            context.ConfigurationManager.EncryptPassMD5 = Hash.GetMD5Hash(Password);
+            BackupPassword.EnableEncryption(context.ConfigurationManager, Password);
             steps.Add("encryption on");
         }
     }

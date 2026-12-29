@@ -34,10 +34,13 @@ public class BackupJob : Job
 
     // Read together when the job is created. A later change applies to the next backup.
     private readonly bool encryptFiles;
+    private readonly string passwordVerifier;
     private readonly bool compressFiles;
     private readonly HashSet<string> uncompressedExtensions;
     private readonly List<IFileExclusion> fileExclusions;
     private readonly List<IFolderExclusion> folderExclusions;
+
+    private EncryptionKey encryptionKey;
 
     private readonly IFileCollectorServiceFactory fileCollectorServiceFactory;
     private readonly IVssClient vssClient;
@@ -118,6 +121,7 @@ public class BackupJob : Job
 
         // A file is stored in one form only, and encryption comes first.
         encryptFiles = configurationManager.Encrypt == 1;
+        passwordVerifier = configurationManager.EncryptPassVerifier;
         compressFiles = !encryptFiles && configurationManager.Compression == 1;
         uncompressedExtensions = new HashSet<string>(
             ExclusionSetting.Split(configurationManager.ExcludeCompression),
@@ -160,6 +164,11 @@ public class BackupJob : Job
         if (ReportSourceRootCollisions(folderList))
         {
             return;
+        }
+
+        if (encryptFiles)
+        {
+            encryptionKey = CreateEncryptionKey();
         }
 
         var savedWithFileErrors = false;
@@ -619,7 +628,7 @@ public class BackupJob : Job
         }
 
         var candidates = await backupMutationRepository.GetMatchingUnfinishedFilesAsync(
-            dbClient, fileId.Value, file.FileSize, file.FileDateModified, GetPasswordHash(file));
+            dbClient, fileId.Value, file.FileSize, file.FileDateModified, GetKeyId(file));
         foreach (var candidate in candidates)
         {
             if (!checkMedium || IsCompleteOnMedium(candidate, file))
@@ -653,9 +662,23 @@ public class BackupJob : Job
     }
 
     /// <summary>
-    /// Returns the hash of the password that the file is encrypted with in this backup, or an empty string.
+    /// Returns the key that encrypts all files of this backup. Deriving it is slow, so this happens only once.
     /// </summary>
-    private string GetPasswordHash(FileTableRow file) => ShouldEncrypt(file) ? Hash.GetMD5Hash(Password ?? "") : "";
+    private EncryptionKey CreateEncryptionKey()
+    {
+        if (string.IsNullOrEmpty(passwordVerifier))
+        {
+            // The password was checked, but the verifier could not be saved yet. Every file names its own salt.
+            return EncryptionKey.Create(Password ?? "");
+        }
+
+        return BackupPassword.FindKey(passwordVerifier, Password ?? "") ?? throw new PasswordRequiredException();
+    }
+
+    /// <summary>
+    /// Returns the ID of the key that the file is encrypted with in this backup, or an empty string.
+    /// </summary>
+    private string GetKeyId(FileTableRow file) => ShouldEncrypt(file) ? encryptionKey.Id : "";
 
     /// <summary>
     /// Returns the current time as version date. The date names the folder on the medium, so it is
@@ -902,7 +925,7 @@ public class BackupJob : Job
 
         if (encrypt)
         {
-            return storage.CopyFileToStorageEncrypted(localFileName, remoteFileName, Password);
+            return storage.CopyFileToStorageEncrypted(localFileName, remoteFileName, encryptionKey);
         }
 
         return storage.CopyFileToStorage(localFileName, remoteFileName);
@@ -926,7 +949,7 @@ public class BackupJob : Job
         FileTypeKind fileType;
         if (encrypt)
         {
-            fileType = isLocalStorage ? FileTypeKind.Encrypted : FileTypeKind.StoredEncrypted;
+            fileType = isLocalStorage ? FileTypeKind.Authenticated : FileTypeKind.StoredAuthenticated;
         }
         else if (compress)
         {
@@ -953,6 +976,6 @@ public class BackupJob : Job
             file.FileDateModified,
             (int)fileType,
             longFileName,
-            GetPasswordHash(file));
+            GetKeyId(file));
     }
 }

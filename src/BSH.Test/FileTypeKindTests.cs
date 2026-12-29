@@ -14,6 +14,8 @@ public class FileTypeKindTests
     [TestCase(4, FileTypeKind.StoredCompressed)]
     [TestCase(5, FileTypeKind.StoredEncrypted)]
     [TestCase(6, FileTypeKind.Encrypted)]
+    [TestCase(7, FileTypeKind.StoredAuthenticated)]
+    [TestCase(8, FileTypeKind.Authenticated)]
     [TestCase(0, FileTypeKind.Unknown)]
     [TestCase(99, FileTypeKind.Unknown)]
     [TestCase(-1, FileTypeKind.Unknown)]

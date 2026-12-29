@@ -397,7 +397,7 @@ public class UnfinishedBackupSafetyTests
         Assert.That(state, Is.EqualTo(JobState.FINISHED));
         var version = (await context.QueryManager.GetLastBackupAsync()).Id;
         var readable = await CountAsync("filelink l JOIN fileversiontable f ON f.fileversionID = l.fileversionID " +
-            $"WHERE l.versionID = {version} AND f.fileType <> 6");
+            $"WHERE l.versionID = {version} AND f.fileType <> 8");
         Assert.That(readable, Is.Zero, "Files stored without encryption in a backup made with encryption. On the medium: " +
             string.Join(", ", CopiedPaths().Select(path => Path.GetFileName(path) + " = '" + (path.EndsWith(".enc", StringComparison.Ordinal) ? "encrypted" : File.ReadAllText(path)) + "'")));
     }
@@ -901,7 +901,6 @@ public class UnfinishedBackupSafetyTests
         {
             password = "secret";
             context.ConfigurationManager.Encrypt = 1;
-            context.ConfigurationManager.EncryptPassMD5 = Hash.GetMD5Hash(password);
         }
 
         var flushed = new List<string>();
@@ -1006,6 +1005,11 @@ public class UnfinishedBackupSafetyTests
 
     private BackupJob Job(IStorageProvider storage, TimeSpan delay = default)
     {
+        if (context.ConfigurationManager.Encrypt == 1 && !BackupPassword.IsCorrect(context.ConfigurationManager, password))
+        {
+            BackupPassword.EnableEncryption(context.ConfigurationManager, password);
+        }
+
         var job = new BackupJob(storage, context.DbFactory, context.QueryManager, context.ConfigurationManager,
             new FileCollectorServiceFactory(), new VssClientMock(), context.VersionQueryRepository,
             context.BackupMutationRepository)

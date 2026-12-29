@@ -23,10 +23,22 @@ public static class DatabaseFileBackup
 
         var backupPath = NextAvailablePath(databaseFile, timestamp);
         CopyShared(databaseFile, backupPath);
-        CopySidecarIfPresent(databaseFile + "-wal", backupPath + ".wal");
-        CopySidecarIfPresent(databaseFile + "-shm", backupPath + ".shm");
+        var (wal, shm) = GetSidecars(backupPath);
+        CopySidecarIfPresent(databaseFile + "-wal", wal);
+        CopySidecarIfPresent(databaseFile + "-shm", shm);
         return backupPath;
     }
+
+    /// <summary>
+    /// Returns all copies that <see cref="CreateTimestampedCopy"/> made of the database.
+    /// </summary>
+    internal static string[] FindCopies(string databaseFile)
+    {
+        var path = Path.GetFullPath(databaseFile);
+        return Directory.GetFiles(Path.GetDirectoryName(path), Path.GetFileName(path) + ".*.bak");
+    }
+
+    internal static (string Wal, string Shm) GetSidecars(string copy) => (copy + ".wal", copy + ".shm");
 
     private static string NextAvailablePath(string databaseFile, DateTime timestamp)
     {

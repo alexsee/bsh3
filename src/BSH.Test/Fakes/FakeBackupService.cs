@@ -24,7 +24,7 @@ public class FakeBackupService : IBackupService
 
     public virtual bool HasPassword() => false;
 
-    public virtual void SetPassword(string password) { }
+    public virtual bool SetPassword(string password) => false;
 
     public virtual Task SetStableAsync(string version, bool stable) => Task.CompletedTask;
 

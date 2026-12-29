@@ -36,17 +36,14 @@ public class RestoreFileSafetyTests
     [TearDown]
     public void TearDown() => Directory.Delete(root, true);
 
-    [TestCase(false, false)]
-    [TestCase(false, true)]
-    [TestCase(true, false)]
-    [TestCase(true, true)]
+    [Test]
     [Category("Smoke")]
-    public async Task WrongPasswordPreservesDestinationAndCleansTemporaryFiles(bool remote, bool destinationExists)
+    public async Task WrongPasswordPreservesDestinationAndCleansTemporaryFiles([Values] bool remote, [Values] bool destinationExists, [Values] bool authenticated)
     {
         var source = Path.Combine(root, "source.txt");
         var encrypted = Path.Combine(root, "secret.txt.enc");
         await File.WriteAllTextAsync(source, "backed up contents");
-        Assert.That(new Encryption().Encode(source, encrypted, "correct-password"), Is.True);
+        var fileType = Encrypt(source, encrypted, "correct-password", remote, authenticated);
         var target = Path.Combine(destination, "secret.txt");
         if (destinationExists)
         {
@@ -58,7 +55,7 @@ public class RestoreFileSafetyTests
         using var storage = CreateStorage(configuration, server);
         storage.Open();
         using var job = CreateJob(storage, configuration, "wrong-password");
-        using var table = CreateFileTable(remote ? 5 : 6);
+        using var table = CreateFileTable(fileType);
         using var reader = table.CreateDataReader();
         Assert.That(await reader.ReadAsync(), Is.True);
 
@@ -80,9 +77,11 @@ public class RestoreFileSafetyTests
     [TestCase(false, 1)]
     [TestCase(false, 2)]
     [TestCase(false, 6)]
+    [TestCase(false, 8)]
     [TestCase(true, 3)]
     [TestCase(true, 4)]
     [TestCase(true, 5)]
+    [TestCase(true, 7)]
     public async Task SuccessfulRestoreReplacesDestinationAndCleansTemporaryFiles(bool remote, int fileType)
     {
         var source = Path.Combine(root, "secret.txt");
@@ -94,10 +93,10 @@ public class RestoreFileSafetyTests
             await using var archive = await ZipFile.OpenAsync(payload, ZipArchiveMode.Create);
             await archive.CreateEntryFromFileAsync(source, "secret.txt");
         }
-        else if (fileType is 5 or 6)
+        else if (fileType >= 5)
         {
             payload = source + ".enc";
-            Assert.That(new Encryption().Encode(source, payload, "password"), Is.True);
+            Assert.That(Encrypt(source, payload, "password", remote, authenticated: fileType >= 7), Is.EqualTo(fileType));
         }
         var target = Path.Combine(destination, "secret.txt");
         await File.WriteAllTextAsync(target, "original contents");
@@ -139,6 +138,18 @@ public class RestoreFileSafetyTests
 
         Assert.That(await File.ReadAllTextAsync(target), Is.EqualTo("original contents"));
         Assert.That(Directory.GetFileSystemEntries(destination), Is.EquivalentTo(new[] { target }));
+    }
+
+    private static int Encrypt(string source, string target, string password, bool remote, bool authenticated)
+    {
+        if (authenticated)
+        {
+            FileEncryption.Encode(source, target, EncryptionKey.Create(password));
+            return remote ? 7 : 8;
+        }
+
+        LegacyFormat.Encode(source, target, password);
+        return remote ? 5 : 6;
     }
 
     private static IStorageProvider CreateStorage(FakeConfigurationManager configuration, VersionMarkerFtpServer server)

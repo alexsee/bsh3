@@ -39,8 +39,8 @@ public interface IBackupMutationRepository
     /// <summary>
     /// Returns matching files that unfinished backups copied, newest first.
     /// </summary>
-    /// <param name="passwordHash">Only returns files encrypted with this password, or files without encryption if empty.</param>
-    Task<IReadOnlyList<UnfinishedFile>> GetMatchingUnfinishedFilesAsync(DbClient dbClient, long fileId, double fileSize, DateTime fileDateModified, string passwordHash);
+    /// <param name="keyId">Only returns files encrypted with this key, or files without encryption if empty.</param>
+    Task<IReadOnlyList<UnfinishedFile>> GetMatchingUnfinishedFilesAsync(DbClient dbClient, long fileId, double fileSize, DateTime fileDateModified, string keyId);
     Task AddFileLinksAsync(DbClient dbClient, IReadOnlyList<long> fileVersionIds, long versionId);
     Task<long> AddOrGetFolderIdAsync(DbClient dbClient, string folder);
     Task AddFolderLinkAsync(DbClient dbClient, long folderId, long versionId);
@@ -49,8 +49,8 @@ public interface IBackupMutationRepository
     /// <summary>
     /// Adds a file that an unfinished backup copied.
     /// </summary>
-    /// <param name="passwordHash">Hash of the password that the file is encrypted with, otherwise empty.</param>
-    Task AddFileVersionWithLinkAsync(DbClient dbClient, long fileId, long newVersionId, double fileSize, DateTime fileDateCreated, DateTime fileDateModified, int fileType, string longFileName, string passwordHash);
+    /// <param name="keyId">ID of the key that the file is encrypted with, otherwise empty.</param>
+    Task AddFileVersionWithLinkAsync(DbClient dbClient, long fileId, long newVersionId, double fileSize, DateTime fileDateCreated, DateTime fileDateModified, int fileType, string longFileName, string keyId);
 
     /// <summary>
     /// Gives a backup a new date. Its files stay in their folder, so nothing on the medium has to change

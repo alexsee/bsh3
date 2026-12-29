@@ -11,6 +11,7 @@ using Brightbits.BSH.Engine.Providers.Ports;
 using Brightbits.BSH.Engine.Security;
 using Brightbits.BSH.Engine.Storage;
 using BSH.Test.Fakes;
+using BSH.Test.Helpers;
 using NUnit.Framework;
 
 namespace BSH.Test.Storage;
@@ -74,7 +75,7 @@ public class FileSystemStorageTests
         File.WriteAllText(plaintextFile, "existing plaintext");
 
         using var storage = CreateStorage();
-        var result = storage.DecryptOnStorage(remoteFile, "wrong-password", _ => true);
+        var result = storage.DecryptOnStorage(remoteFile, "wrong-password", EncryptionFormat.Legacy, _ => true);
 
         Assert.That(result, Is.False);
         Assert.That(File.ReadAllBytes(encryptedFile), Is.EqualTo(encryptedContent));
@@ -93,10 +94,10 @@ public class FileSystemStorageTests
 
         File.WriteAllText(sourceFile, "decrypted content");
         File.WriteAllText(plaintextFile, "old content");
-        Assert.That(new Encryption().Encode(sourceFile, encryptedFile, password), Is.True);
+        LegacyFormat.Encode(sourceFile, encryptedFile, password);
 
         using var storage = CreateStorage();
-        var result = storage.DecryptOnStorage(remoteFile, password, _ => true);
+        var result = storage.DecryptOnStorage(remoteFile, password, EncryptionFormat.Legacy, _ => true);
 
         Assert.That(result, Is.True);
         Assert.That(File.Exists(encryptedFile), Is.True);
@@ -112,9 +113,9 @@ public class FileSystemStorageTests
         File.WriteAllText(plaintextFile, "content");
         using var storage = CreateStorage();
 
-        Assert.That(storage.DecryptOnStorage(remoteFile, "password", _ => true), Is.True);
+        Assert.That(storage.DecryptOnStorage(remoteFile, "password", EncryptionFormat.Legacy, _ => true), Is.True);
         Assert.That(File.ReadAllText(plaintextFile), Is.EqualTo("content"));
-        Assert.That(storage.DecryptOnStorage("missing.bin", "password", _ => true), Is.False);
+        Assert.That(storage.DecryptOnStorage("missing.bin", "password", EncryptionFormat.Legacy, _ => true), Is.False);
     }
 
     [Test]
@@ -126,11 +127,11 @@ public class FileSystemStorageTests
         var plaintextFile = Path.Combine(temporaryDirectory, remoteFile);
         File.WriteAllText(sourceFile, "content");
         File.WriteAllText(plaintextFile, "existing");
-        new Encryption().Encode(sourceFile, encryptedFile, "password");
+        LegacyFormat.Encode(sourceFile, encryptedFile, "password");
         using var storage = CreateStorage();
         DecryptedFileSize? reported = null;
 
-        var result = storage.DecryptOnStorage(remoteFile, "password", size =>
+        var result = storage.DecryptOnStorage(remoteFile, "password", EncryptionFormat.Legacy, size =>
         {
             reported = size;
             return false;
@@ -153,7 +154,7 @@ public class FileSystemStorageTests
         var plaintextPath = Path.Combine(temporaryDirectory, remoteFile);
 
         File.WriteAllText(sourceFile, "decrypted content");
-        Assert.That(new Encryption().Encode(sourceFile, encryptedFile, password), Is.True);
+        LegacyFormat.Encode(sourceFile, encryptedFile, password);
         Directory.CreateDirectory(plaintextPath);
 
         using var storage = CreateStorage();
@@ -162,7 +163,7 @@ public class FileSystemStorageTests
         // UnauthorizedAccessException on Windows (ERROR_ACCESS_DENIED).
         Assert.Throws(
             Is.InstanceOf<IOException>().Or.InstanceOf<UnauthorizedAccessException>(),
-            () => storage.DecryptOnStorage(remoteFile, password, _ => true));
+            () => storage.DecryptOnStorage(remoteFile, password, EncryptionFormat.Legacy, _ => true));
         Assert.That(File.Exists(encryptedFile), Is.True);
         Assert.That(Directory.Exists(plaintextPath), Is.True);
         Assert.That(Directory.EnumerateFiles(temporaryDirectory, "*.tmp"), Is.Empty);
@@ -298,7 +299,7 @@ public class FileSystemStorageTests
 
         using var storage = CreateStorage();
 
-        Assert.That(storage.CopyFileFromStorageEncrypted(localFile, remoteFile, "wrong-password"), Is.False);
+        Assert.That(storage.CopyFileFromStorageEncrypted(localFile, remoteFile, "wrong-password", EncryptionFormat.Legacy), Is.False);
         AssertNoRestoredFile(localFile);
 
         var exception = Assert.Throws<IOException>(() =>
@@ -320,7 +321,7 @@ public class FileSystemStorageTests
 
         using var storage = CreateStorage();
 
-        Assert.That(storage.CopyFileFromStorageEncrypted(localFile, remoteFile, "password"), Is.False);
+        Assert.That(storage.CopyFileFromStorageEncrypted(localFile, remoteFile, "password", EncryptionFormat.Legacy), Is.False);
         AssertNoRestoredFile(localFile);
 
         Assert.Throws<IOException>(() =>
@@ -368,7 +369,7 @@ public class FileSystemStorageTests
 
         using var storage = CreateStorage();
 
-        Assert.That(storage.CopyFileFromStorageEncrypted(localFile, remoteFile, password), Is.True);
+        Assert.That(storage.CopyFileFromStorageEncrypted(localFile, remoteFile, password, EncryptionFormat.Legacy), Is.True);
         Assert.That(File.ReadAllText(localFile), Is.EqualTo(content));
 
         StoragePath.CopyFromStorageByType(storage, FileTypeKind.Encrypted, localFile, remoteFile, password);
@@ -380,7 +381,7 @@ public class FileSystemStorageTests
         var sourceFile = Path.Combine(temporaryDirectory, "source.bin");
         var encryptedFile = Path.Combine(temporaryDirectory, remoteFile + ".enc");
         File.WriteAllText(sourceFile, content);
-        Assert.That(new Encryption().Encode(sourceFile, encryptedFile, password), Is.True);
+        LegacyFormat.Encode(sourceFile, encryptedFile, password);
         return encryptedFile;
     }
 

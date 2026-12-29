@@ -3,6 +3,7 @@
 
 using System;
 using System.Threading.Tasks;
+using Brightbits.BSH.Engine.Security;
 
 namespace Brightbits.BSH.Engine.Providers.Ports;
 
@@ -33,13 +34,13 @@ public interface IStorageProvider : IDisposable
 
     bool CopyFileToStorageCompressed(string localFile, string remoteFile);
 
-    bool CopyFileToStorageEncrypted(string localFile, string remoteFile, string password);
+    bool CopyFileToStorageEncrypted(string localFile, string remoteFile, EncryptionKey key);
 
     bool CopyFileFromStorage(string localFile, string remoteFile);
 
     bool CopyFileFromStorageCompressed(string localFile, string remoteFile);
 
-    bool CopyFileFromStorageEncrypted(string localFile, string remoteFile, string password);
+    bool CopyFileFromStorageEncrypted(string localFile, string remoteFile, string password, EncryptionFormat format);
 
     /// <summary>
     /// Writes a decrypted copy next to the encrypted file and keeps the encrypted file.
@@ -49,7 +50,7 @@ public interface IStorageProvider : IDisposable
     /// Checks the sizes before the decrypted file is published. If it returns false, nothing on the
     /// medium changes and the method returns false.
     /// </param>
-    bool DecryptOnStorage(string remoteFile, string password, Func<DecryptedFileSize, bool> verify);
+    bool DecryptOnStorage(string remoteFile, string password, EncryptionFormat format, Func<DecryptedFileSize, bool> verify);
 
     void DeleteFileFromStorage(string remoteFile);
 

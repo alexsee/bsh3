@@ -27,7 +27,12 @@ public interface IBackupService
     Task<bool> CheckMedia(bool quickCheck = false, bool requireWriteAccess = true, bool useRecentResult = true);
     string GetPassword();
     bool HasPassword();
-    void SetPassword(string password);
+
+    /// <summary>
+    /// Uses the password for the next jobs if it belongs to the configured encryption. Returns false for a wrong
+    /// password. A correct password also replaces the password hash of older releases.
+    /// </summary>
+    bool SetPassword(string password);
     Task SetStableAsync(string version, bool stable);
     Task UpdateVersionAsync(string version, VersionDetails versionDetails);
     /// <param name="interruptToken">Cancelled together with <paramref name="cancellationToken"/> if the copied files should be kept for the next backup.</param>

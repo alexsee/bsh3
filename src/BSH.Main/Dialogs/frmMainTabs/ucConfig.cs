@@ -474,9 +474,7 @@ public partial class ucConfig : IMainTabs
             return;
         }
 
-        BackupLogic.ConfigurationManager.EncryptPassMD5 = Hash.GetMD5Hash(password);
-        BackupLogic.ConfigurationManager.Compression = 0;
-        BackupLogic.ConfigurationManager.Encrypt = 1;
+        BackupPassword.EnableEncryption(BackupLogic.ConfigurationManager, password);
         cmdEncrypt.Enabled = false;
 
         OpenTab();

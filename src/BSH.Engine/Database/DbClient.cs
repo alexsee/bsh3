@@ -173,6 +173,21 @@ public class DbClient : IDisposable
         return await command.ExecuteReaderAsync();
     }
 
+    public object ExecuteScalar(string commandText)
+    {
+        OpenConnection();
+
+        try
+        {
+            using var command = CreateCommand(CommandType.Text, commandText, null);
+            return command.ExecuteScalar();
+        }
+        finally
+        {
+            CloseConnection();
+        }
+    }
+
     public async Task<object> ExecuteScalarAsync(string commandText)
     {
         return await ExecuteScalarAsync(CommandType.Text, commandText, null);

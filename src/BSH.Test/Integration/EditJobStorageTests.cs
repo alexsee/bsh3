@@ -289,6 +289,28 @@ public class EditJobStorageTests
     }
 
     [Test]
+    public async Task Ftp_CurrentFormat_NeedsNoSizeButRejectsChangedFiles()
+    {
+        var files = await AddFtpFilesAsync("old.txt");
+        foreach (var name in new[] { "new.txt", "changed.txt" })
+        {
+            await AddFileAsync(name, fileType: 7, fileSize: 999);
+            files[FtpPath(name + ".enc")] = Encrypt("content of " + name, Password, currentFormat: true);
+        }
+
+        files[FtpPath("changed.txt.enc")][^1] ^= 1;
+        await using var server = new VersionMarkerFtpServer(Encoding.UTF8.GetBytes("0"), sessionCount: 2) { Files = files };
+
+        using var job = await RunAsync(CreateFtpStorage(server));
+
+        Assert.That(job.FileErrorList.Single().File.FileName, Is.EqualTo("changed.txt"));
+        Assert.That(await GetFileTypesAsync(), Is.EqualTo(new[] { 3, 3, 7 }));
+        Assert.That(Encoding.UTF8.GetString(files[FtpPath("new.txt")]), Is.EqualTo("content of new.txt"));
+        Assert.That(files.Keys, Does.Contain(FtpPath("changed.txt.enc")).And.Not.Contain(FtpPath("changed.txt")));
+        Assert.That(context.ConfigurationManager.Encrypt, Is.EqualTo(1));
+    }
+
+    [Test]
     public async Task Ftp_WhenTheUploadIsIncomplete_KeepsOriginalAndRow([Values] bool serverReportsSizes)
     {
         var files = await AddFtpFilesAsync("note.txt");
@@ -366,12 +388,20 @@ public class EditJobStorageTests
         nextFileId++;
     }
 
-    private byte[] Encrypt(string content, string password)
+    private byte[] Encrypt(string content, string password, bool currentFormat = false)
     {
         var source = Path.Combine(context.RootDir, "source.tmp");
         var target = Path.Combine(context.RootDir, "target.tmp");
         File.WriteAllText(source, content);
-        new Encryption().Encode(source, target, password);
+        if (currentFormat)
+        {
+            FileEncryption.Encode(source, target, EncryptionKey.Create(password));
+        }
+        else
+        {
+            LegacyFormat.Encode(source, target, password);
+        }
+
         return File.ReadAllBytes(target);
     }
 

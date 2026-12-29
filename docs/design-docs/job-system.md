@@ -59,7 +59,7 @@ ignores these exclusions, because removing one later would create a shared root.
   - then remove older unfinished backups. Files that the new backup reuses stay in their directory. If a source folder could not be read, unfinished backups are kept
   - reused files of an unfinished backup stay in its folder but move to the new backup: only `filePackage` changes. While that folder contains such files, the unfinished backup stays as a deleted one (`versionStatus = 1`), so a later deletion can still remove the whole folder
   - a folder is never deleted while other stored files name it in `fileFolder`, and a new version never takes a date that another version or a stored file already uses. Files without a known folder (damaged database) are never restored, reused, or deleted, and storage refuses to delete a folder with an empty name
-- after an interruption or crash, the next backup does not copy files of the unfinished version again if they are on the medium with the expected size and match the current encryption setting and password. `fileHash` holds the password hash until the backup finishes. A full backup reuses only those files. Older releases ignore them because of `fileStatus = 2`
+- after an interruption or crash, the next backup does not copy files of the unfinished version again if they are on the medium with the expected size and match the current encryption setting and password. `fileHash` holds the ID of the encryption key until the backup finishes (see [Encryption](#encryption)). A full backup reuses only those files. Older releases ignore them because of `fileStatus = 2`
 - up to about a minute of copied files is copied again after a crash or power loss
 - upload the database to the medium only after all local writes are complete
 
@@ -80,10 +80,36 @@ Deleting single files follows the same rules, except where noted.
 - attempt cleanup of unreferenced version directories. On FTP only the directories affected by this deletion are checked, because each check needs several requests
 - after a deletion of single files is canceled, files that were not attempted are usable again
 
+## Encryption
+
+### File formats
+The file type names the format, and reading never tries the other one. Otherwise a changed file could bypass the tamper protection.
+
+- Types 5 (FTP) and 6 (local) are the old format of releases before schema 13: AES-CBC with a fast key derivation and the same key and IV for every file. `LegacyEncryption` only reads it. Existing files keep it until the user removes the encryption, because encrypting them again would need every file of the medium and could lose data.
+- Types 7 (FTP) and 8 (local) are the current format of `FileEncryption`: AES-256-GCM in chunks of 64 KiB. A changed, moved, missing, or added chunk is rejected. One backup can hold both formats.
+- The password key comes from PBKDF2 with HMAC-SHA-256 and 600,000 rounds, the value that OWASP recommends. A job derives it once. HKDF then derives a key for each file from it and a random salt, which costs almost nothing. Every file names its salts and rounds, so it can be decrypted without the database.
+- Decrypted data goes to a temporary file first. It reaches the destination only after the last chunk was checked.
+
+### Password check
+- `EncryptPassVerifier` replaces the MD5 value `EncryptPassMD5`. It is made from the same slow key as the files, so guessing with it costs as much as guessing with a file. A verifier with fewer rounds is rejected, because the configuration can come from a medium.
+- The MD5 value of an older release stays until the first correct password, because nothing else can check it. `BackupService.SetPassword` then saves the verifier and removes the value in one transaction. If that fails, the password still works, and the next correct password tries again.
+- `fileHash` of unfinished files held the same MD5 value. The migration to schema 13 replaces it with `legacy` (the configured password) or `unknown` (never reused). The first correct password turns `legacy` into the key ID, so an interrupted backup still continues.
+
+### Leftovers of the MD5 value
+SQLite keeps deleted values in free space, and the database is copied to several places. `PasswordHashCleanup` therefore runs once per process before the first job that needs the password:
+
+- It rewrites the database if the value is still in the file. The upload of the job then replaces the copy on the medium, and on FTP also deletes `backup.bshdb.old`.
+- It puts the verifier into the `.bak` copies of earlier migrations. A copy made with another password keeps its value, because only that value can check the password.
+- It deletes snapshots older than a day that a crash left in the temporary folder.
+- It cannot reach copies that someone made earlier, or old data in unused sectors of a disk. Old files also stay as easy to attack as before. Users who worry about this need a new password, best with an empty medium.
+
+### Older releases
+Schema 13 stops them: they refuse a newer database, also when it is imported from a medium. A computer with an old local database is stopped by the marker after the next backup. A backup with schema 13 cannot go back to an older release.
+
 ## Decrypt
 
 - For each file the job commits the plain `fileType` first and deletes the encrypted file afterwards, so the metadata always points to a complete file.
-  - Before the commit it checks the size. The recorded size can be wrong, because a source file can change between the listing and the copy. The job therefore also accepts a file whose padding proves the password (at least 4 bytes), or if another file of the same backup proved it. Without any proof it uses the decrypted file and keeps the encrypted one. If another file of that backup could not be decrypted, the file stays encrypted and is reported.
+  - A file in the current format is decrypted only if it is complete and the password is correct. For a file in the old format, the job checks the size before the commit. The recorded size can be wrong, because a source file can change between the listing and the copy. The job therefore also accepts a file whose padding proves the password (at least 4 bytes), or if another file of the same backup proved it. Without any proof it uses the decrypted file and keeps the encrypted one. If another file of that backup could not be decrypted, the file stays encrypted and is reported.
   - A file that is marked as not usable is skipped with a warning if neither the encrypted nor the decrypted file exists on a reachable medium. An interrupted deletion can leave such entries. Every other missing file is an error.
   - `x` is stored as `x.enc`, which is also the target of the decrypted `x.enc`. The job decrypts `x` first and never overwrites a stored file that another file version still needs.
 - If every file succeeded, it disables the configuration encryption flags. After cancellation or file errors the flags stay set, and the backup holds plain and encrypted files that both restore. Running the job again continues with the remaining files.
@@ -119,7 +145,7 @@ Deleting single files follows the same rules, except where noted.
 - The medium check accepts the current version and the last version that was written to the medium. A job that stops between these steps therefore does not lock the medium, while a marker written by another computer is still rejected.
 - `StorageVersionOnMedium` can be older than the marker, for example after an import (the uploaded snapshot is older than the marker) or when a job stops before recording it. Before a job raises `OldBackupPrevent`, it therefore records the marker that its own medium check accepted (`IStorageProvider.AcceptedVersion`). Checks alone never record it: a background check can be outdated by a running job.
 - On a file system, the rename that swaps in the database or the marker is written through to the disk (`Win32Stuff.MoveFileWriteThrough`). Otherwise a power loss could bring back an older marker after the new version was recorded. Accepting older markers instead would also accept a medium restored from an old copy. A network server or a disk that ignores write-through can still lose the rename.
-- An FTP server that does not replace files on rename has no `backup.bshdb` for a moment. If the update stops there, `backup.bshdb.old` is the last complete database. `BackupDatabaseFile` holds the rule for imports, checks for an empty target, and the next update, which restores it first. `.old` is only deleted while `backup.bshdb` exists, and `.tmp` is never used as a database.
+- An FTP server that does not replace files on rename has no `backup.bshdb` for a moment. If the update stops there, `backup.bshdb.old` is the last complete database. `BackupDatabaseFile` holds the rule for imports, checks for an empty target, and the next update, which restores it first. `.old` is only deleted while `backup.bshdb` exists, which happens after every upload, and `.tmp` is never used as a database.
 
 ### Switching to a new medium
 - `BackupService.SwitchMediumAsync` prepares the new target and the empty history in a snapshot and uploads it to the new medium. The local target and history change only after that, in one transaction. A failed switch therefore never leaves the old medium with an empty history.

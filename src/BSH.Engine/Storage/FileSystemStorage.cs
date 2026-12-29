@@ -335,19 +335,13 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
         return true;
     }
 
-    public bool CopyFileToStorageEncrypted(string localFile, string remoteFile, string password)
+    public bool CopyFileToStorageEncrypted(string localFile, string remoteFile, EncryptionKey key)
     {
         var remoteFilePath = Path.Combine(backupFolder, CleanRemoteFileName(remoteFile) + ".enc");
         Directory.CreateDirectory(Path.GetDirectoryName(remoteFilePath));
 
-        var crypto = new Encryption();
-        if (!crypto.Encode(GetLocalFileName(localFile), remoteFilePath, password))
-        {
-            return false;
-        }
-
-        var file = new FileInfo(remoteFilePath);
-        return file.Length > 0;
+        FileEncryption.Encode(GetLocalFileName(localFile), remoteFilePath, key);
+        return true;
     }
 
     public bool CopyFileFromStorage(string localFile, string remoteFile)
@@ -380,14 +374,13 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
         return true;
     }
 
-    public bool CopyFileFromStorageEncrypted(string localFile, string remoteFile, string password)
+    public bool CopyFileFromStorageEncrypted(string localFile, string remoteFile, string password, EncryptionFormat format)
     {
         var remoteFilePath = Path.Combine(backupFolder, CleanRemoteFileName(remoteFile) + ".enc");
 
         Directory.CreateDirectory(Path.GetDirectoryName(localFile));
 
-        var crypto = new Encryption();
-        return crypto.Decode(remoteFilePath, GetLocalFileName(localFile), password);
+        return Decrypt(remoteFilePath, GetLocalFileName(localFile), password, format);
     }
 
     public void DeleteFileFromStorage(string remoteFile)
@@ -472,7 +465,7 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
         }
     }
 
-    public bool DecryptOnStorage(string remoteFile, string password, Func<DecryptedFileSize, bool> verify)
+    public bool DecryptOnStorage(string remoteFile, string password, EncryptionFormat format, Func<DecryptedFileSize, bool> verify)
     {
         ArgumentNullException.ThrowIfNull(verify);
 
@@ -489,8 +482,7 @@ public sealed class FileSystemStorage : Storage, IStorageProvider
 
         try
         {
-            var crypto = new Encryption();
-            if (!crypto.Decode(remoteFilePath, temporaryFile, password))
+            if (!Decrypt(remoteFilePath, temporaryFile, password, format))
             {
                 return false;
             }

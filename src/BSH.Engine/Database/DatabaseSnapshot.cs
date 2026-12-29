@@ -14,6 +14,7 @@ namespace Brightbits.BSH.Engine.Database;
 /// </summary>
 internal sealed class DatabaseSnapshot : IDisposable
 {
+    private const string Extension = ".bshdb";
     private const int RetryMilliseconds = 100;
 
     private DatabaseSnapshot(string filePath)
@@ -33,7 +34,7 @@ internal sealed class DatabaseSnapshot : IDisposable
             throw new FileNotFoundException("The database file does not exist.", databaseFile);
         }
 
-        var snapshot = new DatabaseSnapshot(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".bshdb"));
+        var snapshot = new DatabaseSnapshot(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + Extension));
         try
         {
             using var source = Open(databaseFile);
@@ -48,17 +49,44 @@ internal sealed class DatabaseSnapshot : IDisposable
         }
     }
 
-    public void Dispose()
+    /// <summary>
+    /// Deletes snapshots that a crash left in the temporary folder. They contain the whole database.
+    /// </summary>
+    public static void DeleteForgotten()
+    {
+        try
+        {
+            foreach (var file in new DirectoryInfo(Path.GetTempPath()).EnumerateFiles("????????.???" + Extension))
+            {
+                // A recent one can belong to a running job of another process.
+                if (file.LastWriteTimeUtc < DateTime.UtcNow.AddDays(-1))
+                {
+                    TryDelete(file.FullName);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Forgotten database snapshots could not be searched.");
+        }
+    }
+
+    public void Dispose() => TryDelete(FilePath);
+
+    /// <summary>
+    /// Deletes a temporary database together with the files that SQLite keeps next to it.
+    /// </summary>
+    internal static void TryDelete(string databaseFile)
     {
         foreach (var suffix in new[] { "", "-wal", "-shm", "-journal" })
         {
             try
             {
-                File.Delete(FilePath + suffix);
+                File.Delete(databaseFile + suffix);
             }
             catch (Exception ex)
             {
-                Log.Warning(ex, "Could not delete temporary database file {TemporaryFile}.", FilePath + suffix);
+                Log.Warning(ex, "Could not delete temporary database file {TemporaryFile}.", databaseFile + suffix);
             }
         }
     }

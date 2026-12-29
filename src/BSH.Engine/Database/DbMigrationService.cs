@@ -168,6 +168,20 @@ public class DbMigrationService : IDbMigrationService
             await dbClient.ExecuteNonQueryAsync("UPDATE versiontable SET versionStatus = 1 WHERE versionStatus < 0");
             configurationManager.DBVersion = "12";
         }
+
+        if (configurationManager.DBVersion == "12")
+        {
+            // Releases that only know schema 12 cannot read the new file types and would write a fast password
+            // hash again. Every step can run again if the application stopped before it saved the new version.
+            if (configurationManager.Encrypt != 1)
+            {
+                configurationManager.EncryptPassMD5 = "";
+            }
+
+            await PasswordHashCleanup.ReplaceFileHashesAsync(dbClient, configurationManager.EncryptPassMD5);
+            await PasswordHashCleanup.TryVacuumAsync(dbClient);
+            configurationManager.DBVersion = "13";
+        }
     }
 
     private async Task CheckpointAsync()

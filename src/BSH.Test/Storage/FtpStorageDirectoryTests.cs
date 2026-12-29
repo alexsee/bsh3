@@ -9,6 +9,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
+using Brightbits.BSH.Engine.Security;
 using Brightbits.BSH.Engine.Storage;
 using BSH.Test.Helpers;
 using FluentFTP;
@@ -57,7 +58,7 @@ public class FtpStorageDirectoryTests
         commands.Clear();
         Assert.That(storage.CopyFileToStorage(localFile, @"v1\Docs\b.txt"), Is.True);
         Assert.That(storage.CopyFileToStorageCompressed(localFile, @"v1\Docs\c.txt"), Is.True);
-        Assert.That(storage.CopyFileToStorageEncrypted(localFile, @"v1\Docs\d.txt", "password"), Is.True);
+        Assert.That(storage.CopyFileToStorageEncrypted(localFile, @"v1\Docs\d.txt", EncryptionKey.Create("password")), Is.True);
         Assert.That(commands.Where(IsDirectoryCommand), Is.Empty);
 
         // Many servers treat names that differ only in case as two directories.

@@ -292,7 +292,7 @@ public sealed class FtpStorage : Storage, IStorageProvider
         }
     }
 
-    public bool CopyFileToStorageEncrypted(string localFile, string remoteFile, string password)
+    public bool CopyFileToStorageEncrypted(string localFile, string remoteFile, EncryptionKey key)
     {
         var remoteFilePath = GetFtpPath(Combine(folderPath, remoteFile + ".enc"));
 
@@ -300,17 +300,7 @@ public sealed class FtpStorage : Storage, IStorageProvider
 
         try
         {
-            if (!new Encryption().Encode(GetLocalFileName(localFile), tmpFile, password))
-            {
-                return false;
-            }
-
-            var file = new FileInfo(tmpFile);
-            if (file.Length == 0)
-            {
-                return false;
-            }
-
+            FileEncryption.Encode(GetLocalFileName(localFile), tmpFile, key);
             var result = UploadToBackup(tmpFile, remoteFilePath);
             return result == FtpStatus.Success;
         }
@@ -435,6 +425,9 @@ public sealed class FtpStorage : Storage, IStorageProvider
             _logger.Information(ex, "The FTP server does not replace files on rename; moving the old database aside first.");
             ReplaceRemoteFileInSteps(temporaryRemoteFilePath, remoteFilePath, previousRemoteFilePath);
         }
+
+        // An interrupted update can leave an outdated copy, which can still contain an old password hash.
+        TryDeleteRemoteFile(previousRemoteFilePath);
     }
 
     private void ReplaceRemoteFileInSteps(string newFilePath, string remoteFilePath, string previousFilePath)
@@ -456,8 +449,6 @@ public sealed class FtpStorage : Storage, IStorageProvider
             ftpClient.Rename(previousFilePath, remoteFilePath);
             throw;
         }
-
-        TryDeleteRemoteFile(previousFilePath);
     }
 
     private void TryDeleteRemoteFile(string remoteFilePath)
@@ -519,7 +510,7 @@ public sealed class FtpStorage : Storage, IStorageProvider
         }
     }
 
-    public bool CopyFileFromStorageEncrypted(string localFile, string remoteFile, string password)
+    public bool CopyFileFromStorageEncrypted(string localFile, string remoteFile, string password, EncryptionFormat format)
     {
         var remoteFilePath = GetFtpPath(Combine(folderPath, remoteFile + ".enc"));
 
@@ -537,7 +528,7 @@ public sealed class FtpStorage : Storage, IStorageProvider
                 return false;
             }
 
-            if (!new Encryption().Decode(tmpFile, decryptedFile, password))
+            if (!Decrypt(tmpFile, decryptedFile, password, format))
             {
                 return false;
             }
@@ -602,7 +593,7 @@ public sealed class FtpStorage : Storage, IStorageProvider
         return true;
     }
 
-    public bool DecryptOnStorage(string remoteFile, string password, Func<DecryptedFileSize, bool> verify)
+    public bool DecryptOnStorage(string remoteFile, string password, EncryptionFormat format, Func<DecryptedFileSize, bool> verify)
     {
         ArgumentNullException.ThrowIfNull(verify);
 
@@ -626,8 +617,7 @@ public sealed class FtpStorage : Storage, IStorageProvider
                 return false;
             }
 
-            var crypto = new Encryption();
-            if (!crypto.Decode(encryptedTemporaryFile, decryptedTemporaryFile, password))
+            if (!Decrypt(encryptedTemporaryFile, decryptedTemporaryFile, password, format))
             {
                 return false;
             }

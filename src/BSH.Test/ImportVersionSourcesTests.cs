@@ -96,6 +96,7 @@ public class ImportVersionSourcesTests
         await factory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileType) VALUES (1, 1)");
         await factory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileType) VALUES (2, 2)");
         await factory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileType) VALUES (3, 6)");
+        await factory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileType) VALUES (4, 8)");
 
         await BackupDatabaseImport.ConvertFileTypesForFtpImportAsync(factory);
 
@@ -104,11 +105,13 @@ public class ImportVersionSourcesTests
             var ftpRegular = await dbClient.ExecuteScalarAsync("SELECT fileType FROM fileversiontable WHERE fileversionID = 1");
             var ftpCompressed = await dbClient.ExecuteScalarAsync("SELECT fileType FROM fileversiontable WHERE fileversionID = 2");
             var ftpEncrypted = await dbClient.ExecuteScalarAsync("SELECT fileType FROM fileversiontable WHERE fileversionID = 3");
+            var ftpAuthenticated = await dbClient.ExecuteScalarAsync("SELECT fileType FROM fileversiontable WHERE fileversionID = 4");
             Assert.Multiple(() =>
             {
                 Assert.That(ftpRegular, Is.EqualTo(3));
                 Assert.That(ftpCompressed, Is.EqualTo(4));
                 Assert.That(ftpEncrypted, Is.EqualTo(5));
+                Assert.That(ftpAuthenticated, Is.EqualTo(7));
             });
         }
 
@@ -119,11 +122,13 @@ public class ImportVersionSourcesTests
             var localRegular = await dbClient.ExecuteScalarAsync("SELECT fileType FROM fileversiontable WHERE fileversionID = 1");
             var localCompressed = await dbClient.ExecuteScalarAsync("SELECT fileType FROM fileversiontable WHERE fileversionID = 2");
             var localEncrypted = await dbClient.ExecuteScalarAsync("SELECT fileType FROM fileversiontable WHERE fileversionID = 3");
+            var localAuthenticated = await dbClient.ExecuteScalarAsync("SELECT fileType FROM fileversiontable WHERE fileversionID = 4");
             Assert.Multiple(() =>
             {
                 Assert.That(localRegular, Is.EqualTo(1));
                 Assert.That(localCompressed, Is.EqualTo(2));
                 Assert.That(localEncrypted, Is.EqualTo(6));
+                Assert.That(localAuthenticated, Is.EqualTo(8));
             });
         }
     }
