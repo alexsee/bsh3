@@ -43,8 +43,6 @@ public partial class App : Application
     // Built on first GetService call. WinUI can raise OnLaunched before App() assigns fields.
     private static readonly Lazy<IHost> host = new(CreateHost);
 
-    public IHost Host => host.Value;
-
     public TaskbarIcon? TrayIcon
     {
         get; private set;
@@ -308,12 +306,12 @@ public partial class App : Application
         await App.GetService<IPresentationService>().ShowMainWindowAsync();
     }
 
-    private async void StartManualBackupCommand_ExecuteRequested(XamlUICommand sender, ExecuteRequestedEventArgs args)
+    private static async void StartManualBackupCommand_ExecuteRequested(XamlUICommand sender, ExecuteRequestedEventArgs args)
     {
         await App.GetService<IJobService>().CreateBackupAsync(BackupTitles.Manual, "", true);
     }
 
-    private async void startManualBackupExtendedCommand_ExecuteRequested(XamlUICommand sender, ExecuteRequestedEventArgs args)
+    private static async void startManualBackupExtendedCommand_ExecuteRequested(XamlUICommand sender, ExecuteRequestedEventArgs args)
     {
         var (result, backup) = await App.GetService<IPresentationService>().ShowCreateBackupWindowAsync();
         if (result)
@@ -322,17 +320,17 @@ public partial class App : Application
         }
     }
 
-    private async void ShowBrowserWindowCommand_ExecuteRequested(XamlUICommand sender, ExecuteRequestedEventArgs args)
+    private static async void ShowBrowserWindowCommand_ExecuteRequested(XamlUICommand sender, ExecuteRequestedEventArgs args)
     {
         await App.GetService<IPresentationService>().ShowBackupBrowserWindowAsync();
     }
 
-    private async void ShowMainWindowCommand_ExecuteRequested(XamlUICommand sender, ExecuteRequestedEventArgs args)
+    private static async void ShowMainWindowCommand_ExecuteRequested(XamlUICommand sender, ExecuteRequestedEventArgs args)
     {
         await App.GetService<IPresentationService>().ShowMainWindowAsync();
     }
 
-    private async void ExitApplicationCommand_ExecuteRequested(object? _, ExecuteRequestedEventArgs args)
+    private static async void ExitApplicationCommand_ExecuteRequested(object? _, ExecuteRequestedEventArgs args)
     {
         await App.GetService<IOrchestrationService>().StopAsync();
         ExitApplication();

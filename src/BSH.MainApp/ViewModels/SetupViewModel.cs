@@ -48,11 +48,6 @@ public partial class SetupViewModel : ObservableObject
         this.statusService = statusService;
         this.dbClientFactory = dbClientFactory;
 
-        FtpPort = "21";
-        FtpEncoding = "UTF-8";
-        ImportFtpPort = "21";
-        ImportFtpEncoding = "UTF-8";
-        SelectedTaskType = TaskType.Auto;
         SelectedTargetKind = MediaTargetKind.LocalDrive;
         SelectedImportSourceKind = SetupImportSourceKind.LocalMedia;
         CurrentStep = SetupWizardStep.Welcome;

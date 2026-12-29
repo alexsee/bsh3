@@ -209,12 +209,9 @@ public class SetupService : ISetupService
 
     private static void DeleteDatabaseFiles(string databaseFile)
     {
-        foreach (var path in new[] { databaseFile, databaseFile + "-wal", databaseFile + "-shm" })
+        foreach (var path in new[] { databaseFile, databaseFile + "-wal", databaseFile + "-shm" }.Where(File.Exists))
         {
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
+            File.Delete(path);
         }
     }
 }

@@ -354,7 +354,7 @@ namespace MRG.Controls.UI
             m_CenterPoint = GetControlCenterPoint(this);
         }
 
-        private PointF GetControlCenterPoint(Control _objControl)
+        private static PointF GetControlCenterPoint(Control _objControl)
         {
             return new PointF(_objControl.Width / 2, _objControl.Height / 2 - 1);
         }

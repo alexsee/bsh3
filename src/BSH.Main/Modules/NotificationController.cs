@@ -62,8 +62,7 @@ public class NotificationController : IStatusReport
             RenderMode = ToolStripRenderMode.System
         };
 
-        ToolStripItem newEntry;
-        newEntry = systemTrayIconContextMenu.Items.Add(Resources.CONTEXT_MENU_STATUS_WINDOW);
+        var newEntry = systemTrayIconContextMenu.Items.Add(Resources.CONTEXT_MENU_STATUS_WINDOW);
         newEntry.Name = "mnuConfigure";
         newEntry.Font = new Font(newEntry.Font, FontStyle.Bold);
         newEntry.Click += eventMainContextConfiguration;
@@ -99,27 +98,27 @@ public class NotificationController : IStatusReport
         systemTrayIcon.ShowBalloonTip(timeout, title, text, icon);
     }
 
-    private void eventMainContextConfiguration(object sender, EventArgs e)
+    private static void eventMainContextConfiguration(object sender, EventArgs e)
     {
         PresentationController.Current.ShowMainWindow();
     }
 
-    private void eventMainContextBrowser(object sender, EventArgs e)
+    private static void eventMainContextBrowser(object sender, EventArgs e)
     {
         PresentationController.Current.ShowBackupBrowserWindow();
     }
 
-    private async void eventMainContextStartBackup(object sender, EventArgs e)
+    private static async void eventMainContextStartBackup(object sender, EventArgs e)
     {
         await BackupLogic.BackupController.CreateBackupAsync(Resources.BACKUP_TITLE_MANUAL, "", true);
     }
 
-    private async void eventMainContextStartBackupOptions(object sender, EventArgs e)
+    private static async void eventMainContextStartBackupOptions(object sender, EventArgs e)
     {
         await PresentationController.ShowCreateBackupWindow();
     }
 
-    private void eventMainContextClick(object sender, EventArgs e)
+    private static void eventMainContextClick(object sender, EventArgs e)
     {
         try
         {
@@ -138,7 +137,7 @@ public class NotificationController : IStatusReport
         }
     }
 
-    private void eventMainContextExit(object sender, EventArgs e)
+    private static void eventMainContextExit(object sender, EventArgs e)
     {
         AppLifecycle.Exit();
     }

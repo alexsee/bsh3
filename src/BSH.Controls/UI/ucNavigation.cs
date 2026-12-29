@@ -14,6 +14,7 @@
 
 using System;
 using System.ComponentModel;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -97,7 +98,7 @@ namespace Brightbits.BSH.Main
             var handlers = ItemClick;
             if (handlers != null)
             {
-                foreach (ItemClickEventHandler handler in handlers.GetInvocationList())
+                foreach (var handler in handlers.GetInvocationList().Cast<ItemClickEventHandler>())
                 {
                     await handler(sPath);
                 }

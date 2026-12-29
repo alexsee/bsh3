@@ -198,7 +198,7 @@ public class RestoreJob : Job
                     catch (AmbiguousRestoreLocationException ex)
                     {
                         AddFileErrorToList(new FileTableRow() { FilePath = folder, FileName = "" }, ex);
-                        _logger.Warning("Empty folder {Folder} is not restored because its original location is ambiguous.", folder);
+                        _logger.Warning(ex, "Empty folder {Folder} is not restored because its original location is ambiguous.", folder);
                     }
                 }
 

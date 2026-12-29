@@ -314,9 +314,7 @@ public partial class frmSmartPreview
                                     lblFileType.Text = shFi.szTypeName;
 
                                     var FileInfo = new System.IO.FileInfo(fileName);
-                                    Label TmpLabel;
-
-                                    TmpLabel = new Label();
+                                    var TmpLabel = new Label();
                                     TmpLabel.AutoSize = true;
                                     TmpLabel.Text = "Erstellt am: " + FileInfo.CreationTime.ToString("dd. MMM yyyy 'um' HH:mm");
                                     flpFileDetails.Controls.Add(TmpLabel);
@@ -336,6 +334,7 @@ public partial class frmSmartPreview
                                 }
                                 catch
                                 {
+                                    // Show the details that could be read.
                                 }
 
                                 Height = 480;
@@ -343,6 +342,7 @@ public partial class frmSmartPreview
                         }
                         catch
                         {
+                            // Keep the window open without file details.
                         }
 
                         break;

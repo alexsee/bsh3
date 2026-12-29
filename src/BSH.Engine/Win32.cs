@@ -218,6 +218,14 @@ public class Win32Stuff
             PowerClearRequest(handle, PowerRequestSystemRequired);
             return CloseHandle(handle);
         }
+
+        [DllImport("kernel32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool PowerClearRequest(IntPtr powerRequest, int requestType);
+
+        [DllImport("kernel32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool CloseHandle(IntPtr handle);
     }
 
     [DllImport("kernel32.dll", SetLastError = true)]
@@ -226,14 +234,6 @@ public class Win32Stuff
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool PowerSetRequest(PowerRequestHandle powerRequest, int requestType);
-
-    [DllImport("kernel32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool PowerClearRequest(IntPtr powerRequest, int requestType);
-
-    [DllImport("kernel32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool CloseHandle(IntPtr handle);
 
     public static List<ExplorerWindow> GetWindowsExplorerPaths()
     {

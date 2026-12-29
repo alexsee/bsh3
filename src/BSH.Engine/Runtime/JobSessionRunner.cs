@@ -520,12 +520,9 @@ public sealed class JobSessionRunner
             {
                 backupService.SetPassword(password);
 
-                if (request.Persist)
+                if (request.Persist && storedPasswordAdapter != null)
                 {
-                    if (storedPasswordAdapter != null)
-                    {
-                        await storedPasswordAdapter.StorePasswordAsync(password);
-                    }
+                    await storedPasswordAdapter.StorePasswordAsync(password);
                 }
 
                 return;

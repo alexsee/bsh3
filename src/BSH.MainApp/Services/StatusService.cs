@@ -19,7 +19,7 @@ public class StatusService : IJobReport, IStatusService
     private static readonly ILogger Logger = Log.ForContext<StatusService>();
 
     private readonly List<IStatusReport> observers = new();
-    private readonly object observersLock = new();
+    private readonly Lock observersLock = new();
     private readonly IConfigurationManager configurationManager;
     private readonly IPresentationService presentationService;
     private readonly IAppNotificationService? appNotificationService;
@@ -93,7 +93,6 @@ public class StatusService : IJobReport, IStatusService
         if (configurationManager.IsConfigured == "0")
         {
             SetSystemStatus(SystemStatus.NOT_CONFIGURED);
-            return;
         }
     }
 

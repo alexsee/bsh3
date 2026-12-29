@@ -731,9 +731,6 @@ namespace SimplePsd
                                             len--;
                                         }
                                     }
-                                    else if (128 == len)
-                                    {
-                                    }
                                 }
                             }
 

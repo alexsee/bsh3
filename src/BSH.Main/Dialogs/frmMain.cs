@@ -168,13 +168,7 @@ public partial class frmMain
         switch (StatusController.Current.SystemStatus)
         {
             case SystemStatus.ACTIVATED:
-                CurrentTab = AvailableTabs.TabOverview;
-                break;
-
             case SystemStatus.DEACTIVATED:
-                CurrentTab = AvailableTabs.TabOverview;
-                break;
-
             case SystemStatus.PAUSED_DUE_TO_BATTERY:
                 CurrentTab = AvailableTabs.TabOverview;
                 break;

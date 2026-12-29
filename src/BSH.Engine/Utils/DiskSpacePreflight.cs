@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Brightbits.BSH.Engine.Utils;
 
@@ -15,12 +16,9 @@ public static class DiskSpacePreflight
         ArgumentNullException.ThrowIfNull(fileSizes);
 
         long total = slackBytes > 0 ? slackBytes : 0;
-        foreach (var size in fileSizes)
+        foreach (var size in fileSizes.Where(size => size > 0))
         {
-            if (size > 0)
-            {
-                total += (long)size;
-            }
+            total += (long)size;
         }
 
         return total;

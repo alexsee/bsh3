@@ -1197,6 +1197,7 @@ public partial class frmBrowser : IStatusReport
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
+            // A newer search or navigation replaced this one.
         }
         catch (Exception ex)
         {

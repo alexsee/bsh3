@@ -51,7 +51,7 @@ public sealed class SilentCatchAnalyzer : DiagnosticAnalyzer
         });
     }
 
-    private static void AnalyzeCatch(SyntaxNodeAnalysisContext context, INamedTypeSymbol? exceptionType)
+    private static void AnalyzeCatch(SyntaxNodeAnalysisContext context, INamedTypeSymbol exceptionType)
     {
         var catchClause = (CatchClauseSyntax)context.Node;
         if (catchClause.Block.Statements.Count > 0 || catchClause.Filter != null)

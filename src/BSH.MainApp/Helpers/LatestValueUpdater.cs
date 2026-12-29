@@ -10,7 +10,7 @@ namespace BSH.MainApp.Helpers;
 /// </summary>
 internal sealed class LatestValueUpdater<T>(Func<Action, bool> tryEnqueue, Action<T> apply)
 {
-    private readonly object sync = new();
+    private readonly Lock sync = new();
     private T latest = default!;
     private bool isQueued;
 

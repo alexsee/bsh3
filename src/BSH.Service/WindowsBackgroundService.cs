@@ -145,6 +145,7 @@ namespace BSH.Service
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
             {
+                // The service is stopping.
             }
             catch (Exception error)
             {

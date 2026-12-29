@@ -14,7 +14,7 @@ public class DbClient : IDisposable
 {
     private const int DefaultCommandTimeout = 60000;
 
-    SQLiteConnection _connection;
+    private readonly SQLiteConnection _connection;
     SQLiteTransaction _transaction;
     bool _keepConnectionOpen;
     bool _disposed;
