@@ -15,7 +15,7 @@ public class ExclusionPathTests
 {
     // One source
     [TestCase(@"C:\Data\Cache", @"C:\Data", @"\Data\Cache")]
-    [TestCase(@"c:\data\Cache\", @"C:\Data", @"\data\Cache")]
+    [TestCase(@"c:\data\Cache\", @"C:\Data", @"\data\Cache", ExcludePlatform = "Linux")]
     [TestCase(@"C:\Data", @"C:\Data", null)]
     [TestCase(@"C:\Users\Me\Data\Cache", @"C:\Users\Me\Data", @"\Data\Cache")]
     [TestCase(@"\\server\share\Data\Cache", @"\\server\share\Data", @"\Data\Cache")]
@@ -48,7 +48,7 @@ public class ExclusionPathTests
 
     // Remaps are written as "original>new"
     [TestCase(@"C:\Data\Cache", @"C:\Data>E:\Data", @"E:\Data\Cache")]
-    [TestCase(@"c:\data\big.iso", @"C:\Data>E:\Data", @"E:\Data\big.iso")]
+    [TestCase(@"c:\data\big.iso", @"C:\Data>E:\Data", @"E:\Data\big.iso", ExcludePlatform = "Linux")]
     [TestCase(@"D:\Cache|\Data\Temp", @"D:\>E:\|C:\Data>C:\New\Data", @"E:\Cache|\Data\Temp")]
     [TestCase(@"C:\Data2\Cache", @"C:\Data>E:\Data", @"C:\Data2\Cache")]
     [TestCase(@"\\old\share\Data\Cache", @"\\old\share\Data>C:\Data", @"C:\Data\Cache")]
@@ -71,12 +71,12 @@ public class ExclusionPathTests
 
     // Source-relative rules apply to every source with that folder name
     [TestCase(@"\Data\Cache", @"C:\Data", @"C:\Data\Cache", true)]
-    [TestCase(@"\data\cache", @"C:\Data", @"C:\Data\Cache\Sub", true)]
+    [TestCase(@"\data\cache", @"C:\Data", @"C:\Data\Cache\Sub", true, ExcludePlatform = "Linux")]
     [TestCase(@"\Data\Cache", @"D:\Data", @"D:\Data\Cache", true)]
     [TestCase(@"\Data\Cache", @"C:\Data", @"C:\Data\Cache2", false)]
     // Absolute rules apply to their own source
     [TestCase(@"C:\Data\Cache", @"C:\Data", @"C:\Data\Cache", true)]
-    [TestCase(@"c:\data\CACHE\", @"C:\Data", @"C:\Data\Cache\Sub", true)]
+    [TestCase(@"c:\data\CACHE\", @"C:\Data", @"C:\Data\Cache\Sub", true, ExcludePlatform = "Linux")]
     [TestCase(@"C:\Data\Cache", @"C:\Data\", @"C:\Data\Cache", true)]
     [TestCase(@"C:\Data\Cache", @"C:\Data", @"C:\Data\Cache2", false)]
     [TestCase(@"C:\Data\Cache", @"C:\Data", @"C:\Data\Sub\Cache", false)]
@@ -112,7 +112,7 @@ public class ExclusionPathTests
 
     [TestCase(@"\Data\big.iso", true)]
     [TestCase(@"C:\Data\big.iso", true)]
-    [TestCase(@"c:\data\BIG.iso", true)]
+    [TestCase(@"c:\data\BIG.iso", true, ExcludePlatform = "Linux")]
     [TestCase(@"D:\Data\big.iso", false)]
     [TestCase(@"C:\Data\big.iso2", false)]
     public void NameFileExclusionAcceptsBothFormats(string rule, bool expected)

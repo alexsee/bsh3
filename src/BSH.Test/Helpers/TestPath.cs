@@ -14,6 +14,11 @@ namespace BSH.Test.Helpers;
 internal static class TestPath
 {
     /// <summary>
+    /// Returns the path in capital letters, which means the same folder except on Linux. There it stays unchanged.
+    /// </summary>
+    public static string WithOtherCase(string path) => OperatingSystem.IsLinux() ? path : path.ToUpperInvariant();
+
+    /// <summary>
     /// Returns the path unchanged on Windows. Elsewhere, <c>D:\Docs\a.txt</c> becomes <c>/D/Docs/a.txt</c>.
     /// A test that needs a whole drive or a network path is ignored there, because neither exists.
     /// </summary>

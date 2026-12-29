@@ -668,7 +668,7 @@ public class DeleteTests
         await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 3, 3, TestPath.Native(@"\docs_100%-other\empty\"));
 
         var versions = await queryManager.GetAvailableVersionsForDeleteAsync([
-            new("a.txt", TestPath.Native(@"\docs\")), new("b.txt", TestPath.Native(@"\docs\")), new(null, TestPath.Native(@"\Docs_100%"))]);
+            new("a.txt", TestPath.Native(@"\docs\")), new("b.txt", TestPath.Native(@"\docs\")), new(null, TestPath.WithOtherCase(TestPath.Native(@"\docs_100%")))]);
 
         Assert.That(versions.Select(items => items.Select(item => item.Id).ToArray()),
             Is.EqualTo(new[] { new[] { "1" }, new[] { "2", "1" }, new[] { "2", "1" } }));
@@ -690,7 +690,7 @@ public class DeleteTests
 
         var storage = new StorageMock();
         using var job = CreateDeleteSingleJob(storage);
-        await job.DeleteSingleAsync(string.Empty, TestPath.Native(@"\Docs_100%"), allVersions ? null : [1]);
+        await job.DeleteSingleAsync(string.Empty, TestPath.WithOtherCase(TestPath.Native(@"\docs_100%")), allVersions ? null : [1]);
 
         using var dbClient = dbClientFactory.CreateDbClient();
         var selectedFolders = await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM folderlink WHERE folderid IN (1, 2) AND versionid = 1");

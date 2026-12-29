@@ -353,8 +353,8 @@ public class QueryManagerTests
         Assert.That(await queryManager.GetFileDetailsAsync("1", "missing.txt", path), Is.Null);
     }
 
-    [TestCase("FILE1.TXT", "file1.txt")]
-    [TestCase("ÜBERSICHT.txt", "übersicht.txt")]
+    [TestCase("FILE1.TXT", "file1.txt", ExcludePlatform = "Linux")]
+    [TestCase("ÜBERSICHT.txt", "übersicht.txt", ExcludePlatform = "Linux")]
     public async Task GetFileDetailsAsyncFallsBackToNameWithDifferentCase(string requestedName, string storedName)
     {
         await AddFileToSource1Async(10, "übersicht.txt", 200, 2);
@@ -601,6 +601,7 @@ public class QueryManagerTests
     }
 
     [Test]
+    [Platform(Exclude = "Linux")]
     public async Task ChangedFolderLookupsStayCaseInsensitive()
     {
         Assert.That(await queryManager.GetChangedChildFoldersAsync("1", "SOURCE_1"), Is.EquivalentTo(new[] { "subfolder" }));

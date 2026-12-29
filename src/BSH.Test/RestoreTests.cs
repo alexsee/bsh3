@@ -392,8 +392,8 @@ public class RestoreTests
         await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 2, 1, sibling + TestPath.Native(@"empty-out\"));
 
         var storage = new StorageMock();
-        // Folder names are matched without regard to case, as on Windows.
-        using var restoreJob = CreateRestoreJob(storage, file: selected.ToUpperInvariant());
+        // Folder names are matched without regard to case, except on Linux.
+        using var restoreJob = CreateRestoreJob(storage, file: TestPath.WithOtherCase(selected));
         var observer = new JobReportStub();
         restoreJob.AddObserver(observer);
         await restoreJob.RestoreAsync(CancellationToken.None);
