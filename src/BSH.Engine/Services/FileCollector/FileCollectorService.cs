@@ -73,6 +73,11 @@ public class FileCollectorService : IFileCollectorService
         var files = directory.GetFiles();
         foreach (var fileEntry in files)
         {
+            if (!OperatingSystem.IsWindows() && !UnixFile.IsRegularFileOrFolder(fileEntry.FullName))
+            {
+                continue;
+            }
+
             var file = new FileTableRow
             {
                 FileName = fileEntry.Name,
@@ -96,6 +101,11 @@ public class FileCollectorService : IFileCollectorService
 
     private void SeekSubFolder(DirectoryInfo folder, List<FileTableRow> fileArray, string baseRoot)
     {
+        if (!OperatingSystem.IsWindows() && !UnixFile.IsRegularFileOrFolder(folder.FullName))
+        {
+            return;
+        }
+
         try
         {
             if (FolderExclusionHandlers.Any(handler => handler.IsFolderFiltered(baseRoot, folder)))

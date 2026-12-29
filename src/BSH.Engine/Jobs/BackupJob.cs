@@ -428,7 +428,7 @@ public class BackupJob : Job
     {
         var rootsWithFiles = files
             .Select(file => SourceRoot.GetStoredRootName(file.FileRoot))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            .ToHashSet(PlatformPath.Comparer);
         var lastFolders = (lastVersion.Sources ?? "").Split('|');
         var emptiedRoots = new List<string>();
 
@@ -827,7 +827,7 @@ public class BackupJob : Job
 
     private static string ToDatabaseFilePath(string rootName, string relativePath)
     {
-        return "\\" + Path.Combine(rootName, relativePath) + "\\";
+        return PlatformPath.Root + Path.Combine(rootName, relativePath) + PlatformPath.Root;
     }
 
     private static string GetDatabaseFilePath(FileTableRow file) =>

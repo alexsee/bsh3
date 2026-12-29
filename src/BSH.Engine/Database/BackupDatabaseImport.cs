@@ -12,6 +12,7 @@ using Brightbits.BSH.Engine.Contracts.Database;
 using Brightbits.BSH.Engine.Models;
 using Brightbits.BSH.Engine.Providers.Ports;
 using Brightbits.BSH.Engine.Services.FileCollector;
+using Brightbits.BSH.Engine.Utils;
 
 namespace Brightbits.BSH.Engine.Database;
 
@@ -62,7 +63,7 @@ public static class BackupDatabaseImport
     {
         var mappings = remaps
             .Where(remap => !string.IsNullOrWhiteSpace(remap.OriginalPath))
-            .Select(remap => (Prefix: remap.OriginalPath.TrimEnd('\\'), remap.NewPath, Changed: remap.OriginalPath != remap.NewPath))
+            .Select(remap => (Prefix: remap.OriginalPath.TrimEnd(PlatformPath.Separator), remap.NewPath, Changed: remap.OriginalPath != remap.NewPath))
             .OrderByDescending(remap => remap.Prefix.Length)
             .ToArray();
         if (!mappings.Any(remap => remap.Changed))
@@ -152,17 +153,17 @@ public static class BackupDatabaseImport
 
     private static string RemapSource(string source, (string Prefix, string NewPath, bool Changed)[] mappings)
     {
-        var path = source.TrimEnd('\\');
+        var path = source.TrimEnd(PlatformPath.Separator);
         foreach (var (prefix, newPath, changed) in mappings)
         {
-            if (path.Equals(prefix, StringComparison.OrdinalIgnoreCase))
+            if (path.Equals(prefix, PlatformPath.Comparison))
             {
                 return changed ? newPath : source;
             }
 
-            if (path.StartsWith(prefix + "\\", StringComparison.OrdinalIgnoreCase))
+            if (path.StartsWith(prefix + PlatformPath.Root, PlatformPath.Comparison))
             {
-                return changed ? newPath.TrimEnd('\\') + source[prefix.Length..] : source;
+                return changed ? newPath.TrimEnd(PlatformPath.Separator) + source[prefix.Length..] : source;
             }
         }
 

@@ -67,6 +67,7 @@ public class BackupLocalizedFolderTests
     }
 
     [Test]
+    [Platform("Win")]
     public async Task BackupStoresLocalizedDisplayNameFromDesktopIni()
     {
         var folder = Path.Combine(sourceDir, "PlainFolder");
@@ -82,7 +83,7 @@ public class BackupLocalizedFolderTests
         var displayName = await dbClient.ExecuteScalarAsync("SELECT folder FROM folderjunctiontable LIMIT 1");
         Assert.That(displayName?.ToString(), Is.EqualTo("Localized Folder Name"));
 
-        var localizedPath = await queryManager.GetLocalizedPathAsync("\\" + Path.GetFileName(sourceDir) + "\\PlainFolder\\");
+        var localizedPath = await queryManager.GetLocalizedPathAsync(TestPath.Native("\\") + Path.GetFileName(sourceDir) + TestPath.Native("\\PlainFolder\\"));
         Assert.That(localizedPath, Does.Contain("Localized Folder Name"));
     }
 

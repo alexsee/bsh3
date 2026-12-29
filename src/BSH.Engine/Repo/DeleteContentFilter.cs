@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 
 using System;
+using Brightbits.BSH.Engine.Utils;
 
 namespace Brightbits.BSH.Engine.Repo;
 
@@ -18,15 +19,15 @@ internal static class DeleteContentFilter
     }
 
     // Allow historical folder rows without a trailing separator.
-    public static string ForFolders => MatchDirectoryPrefix("folder || char(92)");
+    public static string ForFolders => MatchDirectoryPrefix("folder || " + PlatformPath.SqlSeparator);
 
     public static string DirectoryPrefix(string path)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
-        var relativePath = path.Trim('\\');
-        return relativePath.Length == 0 ? "\\" : "\\" + relativePath + "\\";
+        var relativePath = path.Trim(PlatformPath.Separator);
+        return relativePath.Length == 0 ? PlatformPath.Root : PlatformPath.Root + relativePath + PlatformPath.Root;
     }
 
     public static string MatchDirectoryPrefix(string pathExpression, string prefixExpression = "@folderPrefix") =>
-        $"substr({pathExpression}, 1, length({prefixExpression})) = {prefixExpression} COLLATE NOCASE";
+        $"substr({pathExpression}, 1, length({prefixExpression})) = {prefixExpression}{PlatformPath.SqlCollation}";
 }

@@ -356,7 +356,7 @@ public class QueryManager : IQueryManager
         if (file == null)
         {
             var files = await GetFilesByVersionAsync(version, filePath);
-            file = files.Find(x => string.Equals(x.FileName, fileName, StringComparison.OrdinalIgnoreCase));
+            file = files.Find(x => string.Equals(x.FileName, fileName, PlatformPath.Comparison));
         }
 
         if (file == null)
@@ -456,7 +456,7 @@ public class QueryManager : IQueryManager
         });
         (string, object)[] parameters = [("targets", JsonSerializer.Serialize(keys))];
         var filePrefix = DeleteContentFilter.MatchDirectoryPrefix("ft.filePath", "t.path");
-        var folderPrefix = DeleteContentFilter.MatchDirectoryPrefix("folders.folder || char(92)", "t.path");
+        var folderPrefix = DeleteContentFilter.MatchDirectoryPrefix("folders.folder || " + PlatformPath.SqlSeparator, "t.path");
 
         using var dbClient = dbClientFactory.CreateDbClient();
         // SQLite keeps the order of a CROSS JOIN. It must start from the matching files, not scan every filelink.
@@ -519,7 +519,7 @@ public class QueryManager : IQueryManager
                 return StoragePath.BuildLongFilePath(folderPath, file.FileLongFileName);
             }
 
-            if (file.FilePath.StartsWith('\\'))
+            if (file.FilePath.StartsWith(PlatformPath.Separator))
             {
                 folderPath = Path.Combine(folderPath, file.FilePath[1..]);
             }
@@ -604,7 +604,7 @@ public class QueryManager : IQueryManager
 
     public async Task<IReadOnlySet<string>> GetChangedChildFoldersAsync(string versionId, string path)
     {
-        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var result = new HashSet<string>(PlatformPath.Comparer);
 
         using var dbClient = dbClientFactory.CreateDbClient();
         var parameters = new (string, object)[]
@@ -615,13 +615,13 @@ public class QueryManager : IQueryManager
 
         using var reader = await dbClient.ExecuteDataReaderAsync(
             CommandType.Text,
-            "SELECT DISTINCT substr(remainder, 1, instr(remainder, '\\') - 1) AS childFolder " +
+            $"SELECT DISTINCT substr(remainder, 1, instr(remainder, {PlatformPath.SqlSeparator}) - 1) AS childFolder " +
             "FROM (SELECT substr(filetable.filePath, length(@folderPrefix) + 1) AS remainder " +
             "FROM fileversiontable " +
             "INNER JOIN filetable ON filetable.fileID = fileversiontable.fileID " +
             "WHERE fileversiontable.filePackage = @versionId " +
             "AND " + DeleteContentFilter.MatchDirectoryPrefix("filetable.filePath") + ") " +
-            "WHERE instr(remainder, '\\') > 1",
+            $"WHERE instr(remainder, {PlatformPath.SqlSeparator}) > 1",
             parameters);
         while (await reader.ReadAsync())
         {
@@ -643,7 +643,7 @@ public class QueryManager : IQueryManager
         }
 
         var candidates = SourceRoot.GetOriginalFolderCandidates(sourcesInVersion.Split('|'), folder);
-        return candidates.Count == 0 ? null : candidates[0].TrimEnd('\\');
+        return candidates.Count == 0 ? null : candidates[0].TrimEnd(PlatformPath.Separator);
     }
 
     public async Task<string> GetLocalizedPathAsync(string path)
@@ -708,12 +708,12 @@ public class QueryManager : IQueryManager
 
     private static string GetPathWithoutSlashes(string folder)
     {
-        if (folder.StartsWith('\\'))
+        if (folder.StartsWith(PlatformPath.Separator))
         {
             folder = folder[1..];
         }
 
-        if (folder.EndsWith('\\'))
+        if (folder.EndsWith(PlatformPath.Separator))
         {
             folder = folder[..^1];
         }
@@ -723,14 +723,14 @@ public class QueryManager : IQueryManager
 
     private static string GetPathWithSlashes(string folder)
     {
-        if (!folder.StartsWith('\\'))
+        if (!folder.StartsWith(PlatformPath.Separator))
         {
-            folder = "\\" + folder;
+            folder = PlatformPath.Root + folder;
         }
 
-        if (!folder.EndsWith('\\'))
+        if (!folder.EndsWith(PlatformPath.Separator))
         {
-            folder += "\\";
+            folder += PlatformPath.Root;
         }
 
         return folder;

@@ -77,12 +77,12 @@ public class RestoreTests
     {
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 1, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "compressed.txt", @"\docs\", 2, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 3, 3, 1, "encrypted-long.txt", @"\docs\", 6, "very-long-file-name");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", TestPath.Native(@"\docs\"), 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "compressed.txt", TestPath.Native(@"\docs\"), 2, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 3, 3, 1, "encrypted-long.txt", TestPath.Native(@"\docs\"), 6, "very-long-file-name");
 
         var storage = new StorageMock();
-        using var restoreJob = CreateRestoreJob(storage, file: @"\");
+        using var restoreJob = CreateRestoreJob(storage, file: TestPath.Native(@"\"));
         restoreJob.Password = "test123";
 
         await restoreJob.RestoreAsync(CancellationToken.None);
@@ -93,21 +93,22 @@ public class RestoreTests
         Assert.That(storage.CopyFileFromStorageCompressedCalls, Is.EqualTo(1));
         Assert.That(storage.CopyFileFromStorageEncryptedCalls, Is.EqualTo(1));
 
-        Assert.That(storage.CopiedFromStorageRemoteFiles[0], Is.EqualTo(versionDate + @"\docs\" + "plain.txt"));
-        Assert.That(storage.CopiedFromStorageCompressedRemoteFiles[0], Is.EqualTo(versionDate + @"\docs\" + "compressed.txt"));
+        Assert.That(storage.CopiedFromStorageRemoteFiles[0], Is.EqualTo(versionDate + TestPath.Native(@"\docs\") + "plain.txt"));
+        Assert.That(storage.CopiedFromStorageCompressedRemoteFiles[0], Is.EqualTo(versionDate + TestPath.Native(@"\docs\") + "compressed.txt"));
         Assert.That(storage.CopiedFromStorageEncryptedRemoteFiles[0], Is.EqualTo(Path.Combine(versionDate, "_LONGFILES_", "very-long-file-name")));
     }
 
-    [Test]
-    public async Task TestRestoreSingleFileFilter()
+    [TestCase(@"\docs\plain.txt")]
+    [TestCase(@"docs\plain.txt")]
+    public async Task TestRestoreSingleFileFilter(string file)
     {
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 1, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "other.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", TestPath.Native(@"\docs\"), 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "other.txt", TestPath.Native(@"\docs\"), 1, "");
 
         var storage = new StorageMock();
-        using var restoreJob = CreateRestoreJob(storage, file: @"\docs\plain.txt");
+        using var restoreJob = CreateRestoreJob(storage, file: TestPath.Native(file));
 
         await restoreJob.RestoreAsync(CancellationToken.None);
 
@@ -116,15 +117,16 @@ public class RestoreTests
         Assert.That(storage.CopiedFromStorageRemoteFiles[0], Does.Not.Contain("other.txt"));
     }
 
-    [Test]
-    public async Task TestRestoreWithNullSourceRestoresEverythingBelowRoot()
+    [TestCase(null)]
+    [TestCase("")]
+    public async Task TestRestoreWithoutSourceRestoresEverythingBelowRoot(string file)
     {
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", TestPath.Native(@"\docs\"), 1, "");
 
         var storage = new StorageMock();
-        using var restoreJob = CreateRestoreJob(storage, file: null!);
+        using var restoreJob = CreateRestoreJob(storage, file: file);
 
         Assert.DoesNotThrowAsync(async () => await restoreJob.RestoreAsync(CancellationToken.None));
         Assert.That(storage.CopyFileFromStorageCalls, Is.EqualTo(1));
@@ -135,12 +137,12 @@ public class RestoreTests
     {
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", TestPath.Native(@"\docs\"), 1, "");
 
         var destination = CreateExistingDestinationFile("plain.txt");
 
         var storage = new StorageMock();
-        using var restoreJob = CreateRestoreJob(storage, destination: destination, file: @"\", overwrite: FileOverwrite.DontCopy);
+        using var restoreJob = CreateRestoreJob(storage, destination: destination, file: TestPath.Native(@"\"), overwrite: FileOverwrite.DontCopy);
 
         await restoreJob.RestoreAsync(CancellationToken.None);
 
@@ -152,12 +154,12 @@ public class RestoreTests
     {
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", TestPath.Native(@"\docs\"), 1, "");
 
         var destination = CreateExistingDestinationFile("plain.txt");
 
         var storage = new StorageMock();
-        using var restoreJob = CreateRestoreJob(storage, destination: destination, file: @"\", overwrite: FileOverwrite.Overwrite);
+        using var restoreJob = CreateRestoreJob(storage, destination: destination, file: TestPath.Native(@"\"), overwrite: FileOverwrite.Overwrite);
 
         await restoreJob.RestoreAsync(CancellationToken.None);
 
@@ -169,12 +171,12 @@ public class RestoreTests
     {
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", TestPath.Native(@"\docs\"), 1, "");
 
         var destination = CreateExistingDestinationFile("plain.txt");
 
         var storage = new StorageMock();
-        using var restoreJob = CreateRestoreJob(storage, destination: destination, file: @"\", overwrite: FileOverwrite.Ask);
+        using var restoreJob = CreateRestoreJob(storage, destination: destination, file: TestPath.Native(@"\"), overwrite: FileOverwrite.Ask);
         var observer = new JobReportStub { OverwriteResult = RequestOverwriteResult.NoOverwrite };
         restoreJob.AddObserver(observer);
 
@@ -191,12 +193,12 @@ public class RestoreTests
     {
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", TestPath.Native(@"\docs\"), 1, "");
 
         var destination = CreateExistingDestinationFile("plain.txt");
 
         var storage = new StorageMock();
-        using var restoreJob = CreateRestoreJob(storage, destination: destination, file: @"\", overwrite: FileOverwrite.Ask);
+        using var restoreJob = CreateRestoreJob(storage, destination: destination, file: TestPath.Native(@"\"), overwrite: FileOverwrite.Ask);
         var observer = new JobReportStub { OverwriteResult = RequestOverwriteResult.None };
         restoreJob.AddObserver(observer);
 
@@ -214,8 +216,8 @@ public class RestoreTests
     {
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "a.txt", @"\docs\", 1, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "b.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "a.txt", TestPath.Native(@"\docs\"), 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "b.txt", TestPath.Native(@"\docs\"), 1, "");
 
         var destination = Path.Combine(Path.GetTempPath(), "BSH.Test", "restore-cancel-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(destination);
@@ -224,7 +226,7 @@ public class RestoreTests
         try
         {
             var storage = new StorageMock();
-            using var restoreJob = CreateRestoreJob(storage, destination: destination, file: @"\", overwrite: FileOverwrite.Ask);
+            using var restoreJob = CreateRestoreJob(storage, destination: destination, file: TestPath.Native(@"\"), overwrite: FileOverwrite.Ask);
             var observer = new JobReportStub { OverwriteResult = RequestOverwriteResult.None };
             restoreJob.AddObserver(observer);
 
@@ -247,11 +249,11 @@ public class RestoreTests
     {
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", TestPath.Native(@"\docs\"), 1, "");
 
         using var cts = new CancellationTokenSource();
         var storage = new StorageMock(cancelOnCopy: cts);
-        using var restoreJob = CreateRestoreJob(storage, file: @"\");
+        using var restoreJob = CreateRestoreJob(storage, file: TestPath.Native(@"\"));
         var observer = new JobReportStub();
         restoreJob.AddObserver(observer);
 
@@ -267,11 +269,11 @@ public class RestoreTests
     {
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "fails.txt", @"\docs\", 1, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "ok.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "fails.txt", TestPath.Native(@"\docs\"), 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "ok.txt", TestPath.Native(@"\docs\"), 1, "");
 
         var storage = new StorageMock(throwOnRemoteContaining: "fails.txt");
-        using var restoreJob = CreateRestoreJob(storage, file: @"\");
+        using var restoreJob = CreateRestoreJob(storage, file: TestPath.Native(@"\"));
         var observer = new JobReportStub();
         restoreJob.AddObserver(observer);
 
@@ -292,7 +294,7 @@ public class RestoreTests
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate1);
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 2, versionDate2);
 
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "doc.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "doc.txt", TestPath.Native(@"\docs\"), 1, "");
         await dbClientFactory.ExecuteNonQueryAsync(
             "INSERT INTO fileversiontable (fileversionID, fileStatus, fileType, fileHash, fileDateModified, fileDateCreated, fileSize, filePackage, fileID, longfilename, fileFolder) VALUES " +
             "(2, 1, 1, '', '2021-01-02 00:00:00', '2021-01-01 00:00:00', 456, 2, 1, '', (SELECT versionDate FROM versiontable WHERE versionID = 2))");
@@ -301,15 +303,15 @@ public class RestoreTests
 
         var storage = new StorageMock();
 
-        using var restoreV1 = CreateRestoreJob(storage, version: 1, file: @"\");
+        using var restoreV1 = CreateRestoreJob(storage, version: 1, file: TestPath.Native(@"\"));
         await restoreV1.RestoreAsync(CancellationToken.None);
 
-        using var restoreV2 = CreateRestoreJob(storage, version: 2, file: @"\", overwrite: FileOverwrite.Overwrite);
+        using var restoreV2 = CreateRestoreJob(storage, version: 2, file: TestPath.Native(@"\"), overwrite: FileOverwrite.Overwrite);
         await restoreV2.RestoreAsync(CancellationToken.None);
 
         Assert.That(storage.CopyFileFromStorageCalls, Is.EqualTo(2));
-        Assert.That(storage.CopiedFromStorageRemoteFiles[0], Is.EqualTo(versionDate1 + @"\docs\" + "doc.txt"));
-        Assert.That(storage.CopiedFromStorageRemoteFiles[1], Is.EqualTo(versionDate2 + @"\docs\" + "doc.txt"));
+        Assert.That(storage.CopiedFromStorageRemoteFiles[0], Is.EqualTo(versionDate1 + TestPath.Native(@"\docs\") + "doc.txt"));
+        Assert.That(storage.CopiedFromStorageRemoteFiles[1], Is.EqualTo(versionDate2 + TestPath.Native(@"\docs\") + "doc.txt"));
     }
 
     [Test]
@@ -317,7 +319,7 @@ public class RestoreTests
     {
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 1, @"\docs\empty\");
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 1, TestPath.Native(@"\docs\empty\"));
 
         var destination = Path.Combine(Path.GetTempPath(), "BSH.Test", "restore-empty-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(destination);
@@ -325,7 +327,7 @@ public class RestoreTests
         try
         {
             var storage = new StorageMock();
-            using var restoreJob = CreateRestoreJob(storage, destination: destination, file: @"\");
+            using var restoreJob = CreateRestoreJob(storage, destination: destination, file: TestPath.Native(@"\"));
             await restoreJob.RestoreAsync(CancellationToken.None);
 
             Assert.That(Directory.Exists(Path.Combine(destination, "empty")), Is.True);
@@ -341,12 +343,12 @@ public class RestoreTests
     {
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 3, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "zip.txt", @"\docs\", 4, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 3, 3, 1, "enc.txt", @"\docs\", 5, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", TestPath.Native(@"\docs\"), 3, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "zip.txt", TestPath.Native(@"\docs\"), 4, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 3, 3, 1, "enc.txt", TestPath.Native(@"\docs\"), 5, "");
 
         var storage = new StorageMock();
-        using var restoreJob = CreateRestoreJob(storage, file: @"\");
+        using var restoreJob = CreateRestoreJob(storage, file: TestPath.Native(@"\"));
         restoreJob.Password = "test123";
         await restoreJob.RestoreAsync(CancellationToken.None);
 
@@ -360,11 +362,11 @@ public class RestoreTests
     {
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "in.txt", @"\docs\sub\", 1, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "out.txt", @"\other\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "in.txt", TestPath.Native(@"\docs\sub\"), 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "out.txt", TestPath.Native(@"\other\"), 1, "");
 
         var storage = new StorageMock();
-        using var restoreJob = CreateRestoreJob(storage, file: @"\docs\");
+        using var restoreJob = CreateRestoreJob(storage, file: TestPath.Native(@"\docs\"));
         await restoreJob.RestoreAsync(CancellationToken.None);
 
         Assert.That(storage.CopyFileFromStorageCalls, Is.EqualTo(1));
@@ -376,14 +378,17 @@ public class RestoreTests
     [TestCase(@"\100%\", @"\100 photos\")]
     public async Task Restore_FolderPathFilterMatchesWildcardCharactersLiterally(string selected, string sibling)
     {
+        selected = TestPath.Native(selected);
+        sibling = TestPath.Native(sibling);
+
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "in.txt", selected + @"sub\", 1, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "out.txt", sibling + @"sub\", 1, "");
-        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 1, selected + @"empty-in\");
-        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 2, 1, sibling + @"empty-out\");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "in.txt", selected + TestPath.Native(@"sub\"), 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "out.txt", sibling + TestPath.Native(@"sub\"), 1, "");
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 1, selected + TestPath.Native(@"empty-in\"));
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 2, 1, sibling + TestPath.Native(@"empty-out\"));
 
         var storage = new StorageMock();
-        using var restoreJob = CreateRestoreJob(storage, file: selected.ToUpperInvariant());
+        using var restoreJob = CreateRestoreJob(storage, file: TestPath.WithOtherCase(selected));
         var observer = new JobReportStub();
         restoreJob.AddObserver(observer);
         await restoreJob.RestoreAsync(CancellationToken.None);
@@ -401,10 +406,10 @@ public class RestoreTests
     public async Task Restore_SelectedFolderStoredWithoutTrailingSeparatorIsCreated()
     {
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
-        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 1, @"\docs\empty");
-        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 2, 1, @"\docs\empty-other");
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 1, TestPath.Native(@"\docs\empty"));
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 2, 1, TestPath.Native(@"\docs\empty-other"));
 
-        using var restoreJob = CreateRestoreJob(new StorageMock(), file: @"\docs\empty\");
+        using var restoreJob = CreateRestoreJob(new StorageMock(), file: TestPath.Native(@"\docs\empty\"));
         await restoreJob.RestoreAsync(CancellationToken.None);
 
         Assert.That(Directory.GetDirectories(defaultDestination).Select(Path.GetFileName), Is.EqualTo(new[] { "empty" }));
@@ -415,8 +420,8 @@ public class RestoreTests
     {
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "a.txt", @"\docs\", 1, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "b.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "a.txt", TestPath.Native(@"\docs\"), 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "b.txt", TestPath.Native(@"\docs\"), 1, "");
 
         var destination = Path.Combine(Path.GetTempPath(), "BSH.Test", "restore-ask-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(destination);
@@ -426,7 +431,7 @@ public class RestoreTests
         try
         {
             var storage = new StorageMock();
-            using var restoreJob = CreateRestoreJob(storage, destination: destination, file: @"\", overwrite: FileOverwrite.Ask);
+            using var restoreJob = CreateRestoreJob(storage, destination: destination, file: TestPath.Native(@"\"), overwrite: FileOverwrite.Ask);
             var observer = new JobReportStub { OverwriteResult = RequestOverwriteResult.OverwriteAll };
             restoreJob.AddObserver(observer);
 
@@ -449,15 +454,15 @@ public class RestoreTests
 
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate1);
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 2, versionDate2);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "shared.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "shared.txt", TestPath.Native(@"\docs\"), 1, "");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (1, 2)");
 
         var storage = new StorageMock();
-        using var restoreJob = CreateRestoreJob(storage, version: 2, file: @"\");
+        using var restoreJob = CreateRestoreJob(storage, version: 2, file: TestPath.Native(@"\"));
         await restoreJob.RestoreAsync(CancellationToken.None);
 
         Assert.That(storage.CopyFileFromStorageCalls, Is.EqualTo(1));
-        Assert.That(storage.CopiedFromStorageRemoteFiles[0], Is.EqualTo(versionDate1 + @"\docs\" + "shared.txt"));
+        Assert.That(storage.CopiedFromStorageRemoteFiles[0], Is.EqualTo(versionDate1 + TestPath.Native(@"\docs\") + "shared.txt"));
     }
 
     [Test]
@@ -465,14 +470,14 @@ public class RestoreTests
     {
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "very-long-name.txt", @"\docs\", 1, "stored-long-id");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "very-long-name.txt", TestPath.Native(@"\docs\"), 1, "stored-long-id");
 
         var storage = new StorageMock();
-        using var restoreJob = CreateRestoreJob(storage, file: @"\");
+        using var restoreJob = CreateRestoreJob(storage, file: TestPath.Native(@"\"));
         await restoreJob.RestoreAsync(CancellationToken.None);
 
         Assert.That(storage.CopyFileFromStorageCalls, Is.EqualTo(1));
-        Assert.That(storage.CopiedFromStorageRemoteFiles[0], Is.EqualTo(versionDate + "\\_LONGFILES_\\stored-long-id"));
+        Assert.That(storage.CopiedFromStorageRemoteFiles[0], Is.EqualTo(versionDate + TestPath.Native("\\_LONGFILES_\\stored-long-id")));
     }
 
     [Test]
@@ -483,21 +488,21 @@ public class RestoreTests
         var secondPhotos = Path.Combine(defaultDestination, "b", "Photos");
         var documents = Path.Combine(defaultDestination, "c", "Docs");
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate, $"{firstPhotos}|{secondPhotos}|{documents}");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "photo.jpg", @"\Photos\RAW\", 1, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "letter.txt", @"\Docs\", 1, "");
-        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 1, @"\Photos\Empty\");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "photo.jpg", TestPath.Native(@"\Photos\RAW\"), 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "letter.txt", TestPath.Native(@"\Docs\"), 1, "");
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 1, TestPath.Native(@"\Photos\Empty\"));
 
         var storage = new StorageMock();
-        using var restoreJob = CreateRestoreJob(storage, file: @"\");
+        using var restoreJob = CreateRestoreJob(storage, file: TestPath.Native(@"\"));
         restoreJob.Destination = "";
         var observer = new JobReportStub();
         restoreJob.AddObserver(observer);
 
         await restoreJob.RestoreAsync(CancellationToken.None);
 
-        Assert.That(storage.CopiedFromStorageRemoteFiles, Is.EqualTo(new[] { versionDate + @"\Docs\letter.txt" }));
+        Assert.That(storage.CopiedFromStorageRemoteFiles, Is.EqualTo(new[] { versionDate + TestPath.Native(@"\Docs\letter.txt") }));
         Assert.That(restoreJob.FileErrorList.Select(entry => entry.File.FilePath + entry.File.FileName),
-            Is.EqualTo(new[] { @"\Photos\RAW\photo.jpg", @"\Photos\Empty\" }));
+            Is.EqualTo(new[] { TestPath.Native(@"\Photos\RAW\photo.jpg"), TestPath.Native(@"\Photos\Empty\") }));
         Assert.That(restoreJob.FileErrorList.Select(entry => entry.Exception), Is.All.TypeOf<AmbiguousRestoreLocationException>());
         Assert.That(Directory.Exists(Path.Combine(firstPhotos, "RAW")), Is.False);
         Assert.That(Directory.Exists(Path.Combine(secondPhotos, "RAW")), Is.False);
@@ -520,7 +525,7 @@ public class RestoreTests
             versionQueryRepository)
         {
             Version = version,
-            File = file,
+            File = TestPath.Native(file),
             Destination = destination ?? defaultDestination,
             FileOverwrite = overwrite,
         };

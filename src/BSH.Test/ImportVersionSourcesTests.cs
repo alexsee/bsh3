@@ -40,13 +40,13 @@ public class ImportVersionSourcesTests
     public async Task QuotedSourcePathIsStoredWithoutRewritingTheRow()
     {
         var factory = await TestDatabase.CreateAsync(databaseFile);
-        await factory.ExecuteNonQueryAsync("INSERT INTO versiontable (versionID, versionTitle, versionSources) VALUES (1, 'keep', 'C:\\Old')");
-        await factory.ExecuteNonQueryAsync("INSERT INTO versiontable (versionID, versionTitle, versionSources) VALUES (2, 'other', 'C:\\Other')");
+        await factory.ExecuteNonQueryAsync(TestPath.Native("INSERT INTO versiontable (versionID, versionTitle, versionSources) VALUES (1, 'keep', 'C:\\Old')"));
+        await factory.ExecuteNonQueryAsync(TestPath.Native("INSERT INTO versiontable (versionID, versionTitle, versionSources) VALUES (2, 'other', 'C:\\Other')"));
 
-        const string quoted = "C:\\Docs\"Archive's";
+        var quoted = TestPath.Native("C:\\Docs\"Archive's");
         await BackupDatabaseImport.RemapVersionSourcesAsync(factory,
-            [new VersionDetails { Id = "1", Sources = @"C:\Old" }, new VersionDetails { Id = "2", Sources = @"C:\Other" }],
-            [(@"C:\Old", quoted)]);
+            [new VersionDetails { Id = "1", Sources = TestPath.Native(@"C:\Old") }, new VersionDetails { Id = "2", Sources = TestPath.Native(@"C:\Other") }],
+            [(TestPath.Native(@"C:\Old"), quoted)]);
 
         using var dbClient = factory.CreateDbClient();
         var title = await dbClient.ExecuteScalarAsync("SELECT versionTitle FROM versiontable WHERE versionID = 1");
@@ -59,7 +59,7 @@ public class ImportVersionSourcesTests
             Assert.That(title, Is.EqualTo("keep"));
             Assert.That(sources, Is.EqualTo(quoted));
             Assert.That(otherTitle, Is.EqualTo("other"));
-            Assert.That(otherSources, Is.EqualTo(@"C:\Other"));
+            Assert.That(otherSources, Is.EqualTo(TestPath.Native(@"C:\Other")));
         });
     }
 
@@ -67,25 +67,25 @@ public class ImportVersionSourcesTests
     public async Task RemappedSourceMovesVersionsConfigurationAndExclusions()
     {
         var factory = await TestDatabase.CreateAsync(databaseFile);
-        await factory.ExecuteNonQueryAsync("INSERT INTO versiontable (versionID, versionSources) VALUES (1, 'D:\\')");
+        await factory.ExecuteNonQueryAsync(TestPath.Native("INSERT INTO versiontable (versionID, versionSources) VALUES (1, 'D:\\')"));
         var configuration = new FakeConfigurationManager
         {
-            SourceFolder = @"D:\",
-            ExcludeFolder = @"D:\Cache|\Photos\Raw",
-            ExcludeFile = @"D:\Photos\big.iso",
+            SourceFolder = TestPath.Native(@"D:\"),
+            ExcludeFolder = TestPath.Native(@"D:\Cache|\Photos\Raw"),
+            ExcludeFile = TestPath.Native(@"D:\Photos\big.iso"),
         };
 
         await BackupDatabaseImport.RemapSourcesAsync(
-            factory, configuration, [new VersionDetails { Id = "1", Sources = @"D:\" }], [(@"D:\", @"E:\")]);
+            factory, configuration, [new VersionDetails { Id = "1", Sources = TestPath.Native(@"D:\") }], [(TestPath.Native(@"D:\"), TestPath.Native(@"E:\"))]);
 
         using var dbClient = factory.CreateDbClient();
         var sources = await dbClient.ExecuteScalarAsync("SELECT versionSources FROM versiontable WHERE versionID = 1");
         Assert.Multiple(() =>
         {
-            Assert.That(sources, Is.EqualTo(@"E:\"));
-            Assert.That(configuration.SourceFolder, Is.EqualTo(@"E:\"));
-            Assert.That(configuration.ExcludeFolder, Is.EqualTo(@"E:\Cache|\Photos\Raw"));
-            Assert.That(configuration.ExcludeFile, Is.EqualTo(@"E:\Photos\big.iso"));
+            Assert.That(sources, Is.EqualTo(TestPath.Native(@"E:\")));
+            Assert.That(configuration.SourceFolder, Is.EqualTo(TestPath.Native(@"E:\")));
+            Assert.That(configuration.ExcludeFolder, Is.EqualTo(TestPath.Native(@"E:\Cache|\Photos\Raw")));
+            Assert.That(configuration.ExcludeFile, Is.EqualTo(TestPath.Native(@"E:\Photos\big.iso")));
         });
     }
 
@@ -135,8 +135,8 @@ public class ImportVersionSourcesTests
         await factory.ExecuteNonQueryAsync("INSERT INTO versiontable (versionID, versionDate) VALUES (1, '01-01-2021 00-00-00')");
         await factory.ExecuteNonQueryAsync("INSERT INTO fileversiontable (fileversionID, fileType) VALUES (1, 1)");
         await factory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (1, 1)");
-        await factory.ExecuteNonQueryAsync("INSERT INTO filetable (fileID, fileName, filePath) VALUES (1, 'file.txt', '\\docs\\')");
-        await factory.ExecuteNonQueryAsync("INSERT INTO foldertable (id, folder) VALUES (1, '\\empty\\')");
+        await factory.ExecuteNonQueryAsync(TestPath.Native("INSERT INTO filetable (fileID, fileName, filePath) VALUES (1, 'file.txt', '\\docs\\')"));
+        await factory.ExecuteNonQueryAsync(TestPath.Native("INSERT INTO foldertable (id, folder) VALUES (1, '\\empty\\')"));
         await factory.ExecuteNonQueryAsync("INSERT INTO folderlink (folderid, versionid) VALUES (1, 1)");
 
         await BackupDatabaseImport.ClearBackupHistoryAsync(factory);

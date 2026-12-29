@@ -105,18 +105,18 @@ public class BackupDatabaseImportTests
         {
             var dbClientFactory = new DbClientFactory();
             await dbClientFactory.InitializeAsync(Path.Combine(directory, "backup.bshdb"));
-            const string sources = @"C:\|c:\Docs\Child|C:\DocsArchive|E:\Photos\Trip|E:\PhotosOld|C:\Music\Albums|Z:\Unmapped";
+            var sources = TestPath.Native(@"C:\|c:\Docs\Child|C:\DocsArchive|E:\Photos\Trip|E:\PhotosOld|C:\Music\Albums|Z:\Unmapped");
             using var dbClient = dbClientFactory.CreateDbClient();
             await dbClient.ExecuteNonQueryAsync(CommandType.Text,
                 "INSERT INTO versiontable (versionID, versionSources) VALUES (1, @sources)", [("sources", sources)]);
 
             await BackupDatabaseImport.RemapVersionSourcesAsync(dbClientFactory,
                 [new VersionDetails { Id = "1", Sources = sources }],
-                [(@"C:\", @"D:\"), (@"C:\Docs", @"E:\Docs"), (@"E:\", @"F:\"), (@"E:\Photos", @"G:\Photos"),
-                 (@"C:\Music", @"C:\Music")]);
+                [(TestPath.Native(@"C:\"), TestPath.Native(@"D:\")), (TestPath.Native(@"C:\Docs"), TestPath.Native(@"E:\Docs")), (TestPath.Native(@"E:\"), TestPath.Native(@"F:\")), (TestPath.Native(@"E:\Photos"), TestPath.Native(@"G:\Photos")),
+                 (TestPath.Native(@"C:\Music"), TestPath.Native(@"C:\Music"))]);
 
             var remappedSources = await dbClient.ExecuteScalarAsync("SELECT versionSources FROM versiontable WHERE versionID = 1");
-            Assert.That(remappedSources, Is.EqualTo(@"D:\|E:\Docs\Child|D:\DocsArchive|G:\Photos\Trip|F:\PhotosOld|C:\Music\Albums|Z:\Unmapped"));
+            Assert.That(remappedSources, Is.EqualTo(TestPath.Native(@"D:\|E:\Docs\Child|D:\DocsArchive|G:\Photos\Trip|F:\PhotosOld|C:\Music\Albums|Z:\Unmapped")));
         }
         finally
         {
