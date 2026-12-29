@@ -24,7 +24,8 @@ public sealed class ApplicationUpdateService : IUpdateService
     private readonly Action<string> startUpdateCheck;
     private readonly Action<UpdateInfoEventArgs> showUpdateForm;
     private readonly ConcurrentQueue<bool> pendingNotifyWhenUpToDate = new();
-    private bool eventsHooked;
+    private string userAgent = string.Empty;
+    private Action? onApplicationExitRequested;
     private bool initialized;
 
     public ApplicationUpdateService(
@@ -35,8 +36,8 @@ public sealed class ApplicationUpdateService : IUpdateService
     {
         this.localSettingsService = localSettingsService;
         this.presentationServiceFactory = presentationServiceFactory ?? (() => App.GetService<IPresentationService>());
-        this.startUpdateCheck = startUpdateCheck ?? (feedUrl => AutoUpdater.Start(feedUrl));
-        this.showUpdateForm = showUpdateForm ?? AutoUpdater.ShowUpdateForm;
+        this.startUpdateCheck = startUpdateCheck ?? StartUpdateCheck;
+        this.showUpdateForm = showUpdateForm ?? (args => CreateUpdater(PreviewUpdateFeedUrl).ShowUpdateDialog(args));
     }
 
     public async Task InitializeAsync(Action onApplicationExitRequested)
@@ -47,18 +48,14 @@ public sealed class ApplicationUpdateService : IUpdateService
         }
 
         var uniqueUserId = await GetOrCreateUniqueUserIdAsync();
-        AutoUpdater.ReportErrors = false;
-        AutoUpdater.HttpUserAgent = $"Backup Service Home 4/{GetApplicationVersion()} {uniqueUserId}";
-        AutoUpdater.TopMost = true;
-        AutoUpdater.ApplicationExitEvent += () => onApplicationExitRequested();
-        EnsureEventsHooked();
+        userAgent = $"Backup Service Home 4/{GetApplicationVersion()} {uniqueUserId}";
+        this.onApplicationExitRequested = onApplicationExitRequested;
         initialized = true;
     }
 
     public Task CheckAsync(bool notifyWhenUpToDate)
     {
         pendingNotifyWhenUpToDate.Enqueue(notifyWhenUpToDate);
-        EnsureEventsHooked();
         startUpdateCheck(PreviewUpdateFeedUrl);
         return Task.CompletedTask;
     }
@@ -101,15 +98,23 @@ public sealed class ApplicationUpdateService : IUpdateService
         return await ResetUniqueUserIdAsync();
     }
 
-    private void EnsureEventsHooked()
+    internal AutoUpdaterBuilder CreateUpdater(string feedUrl)
     {
-        if (eventsHooked)
-        {
-            return;
-        }
+        var updater = AutoUpdater.Create(feedUrl)
+            .WithUserAgent(userAgent)
+            .WithTopMostDialogs()
+            .OnCheckForUpdate(OnCheckForUpdate);
 
-        eventsHooked = true;
-        AutoUpdater.CheckForUpdateEvent += OnCheckForUpdate;
+        return onApplicationExitRequested is null
+            ? updater
+            : updater.OnApplicationExit(onApplicationExitRequested.Invoke);
+    }
+
+    private void StartUpdateCheck(string feedUrl)
+    {
+        // The updater passes the result or the failure of the check to OnCheckForUpdate. The task also
+        // waits for the update dialog, so awaiting it at startup would keep the main window closed.
+        _ = CreateUpdater(feedUrl).StartAsync();
     }
 
     internal void OnCheckForUpdate(UpdateInfoEventArgs args)
