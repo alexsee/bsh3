@@ -7,6 +7,7 @@ using System.Globalization;
 using System.IO;
 using Brightbits.BSH.Engine.Database;
 using Brightbits.BSH.Engine.Providers.Ports;
+using Brightbits.BSH.Engine.Utils;
 
 namespace Brightbits.BSH.Engine.Storage;
 
@@ -18,7 +19,7 @@ public static class StoragePath
     {
         if (!string.IsNullOrEmpty(longFileName))
         {
-            return folder + "\\" + LongFilesDirectoryName + "\\" + longFileName;
+            return folder + PlatformPath.Root + LongFilesDirectoryName + PlatformPath.Root + longFileName;
         }
 
         return folder + filePath + fileName;

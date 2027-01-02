@@ -10,6 +10,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Brightbits.BSH.Engine.Contracts.Repo;
 using Brightbits.BSH.Engine.Database;
+using Brightbits.BSH.Engine.Utils;
 
 namespace Brightbits.BSH.Engine.Repo;
 
@@ -72,7 +73,7 @@ public class VersionQueryRepository : IVersionQueryRepository
             files += "fileversionID NOT IN (SELECT f.fileversionID FROM fileversiontable f INNER JOIN filetable t ON t.fileID = f.fileID " +
                 "WHERE " + ignored + DeleteContentFilter.MatchDirectoryPrefix("t.filePath", "r.value") + ")) AND ";
             folders += "folderid NOT IN (SELECT id FROM foldertable " +
-                "WHERE " + ignored + DeleteContentFilter.MatchDirectoryPrefix("folder || char(92)", "r.value") + ")) AND ";
+                "WHERE " + ignored + DeleteContentFilter.MatchDirectoryPrefix("folder || " + PlatformPath.SqlSeparator, "r.value") + ")) AND ";
         }
 
         files += "versionID = ";

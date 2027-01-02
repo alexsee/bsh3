@@ -11,14 +11,14 @@ public static class IOUtils
     {
         ArgumentNullException.ThrowIfNull(path);
 
-        var result = path;
-        result = result.Replace(rootPath, "", StringComparison.OrdinalIgnoreCase);
+        // The name of the root can occur again further down, for example in /data/copy/data.
+        var result = path.StartsWith(rootPath, PlatformPath.Comparison) ? path[rootPath.Length..] : path;
 
-        if (result.StartsWith('\\') && result.Length > 1)
+        if (result.StartsWith(PlatformPath.Separator) && result.Length > 1)
         {
             result = result[1..];
         }
-        else if (result == "\\")
+        else if (result == PlatformPath.Root)
         {
             return "";
         }

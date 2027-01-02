@@ -34,6 +34,7 @@ public class UncTargetProbeTests
     }
 
     [Test]
+    [Platform("Win")]
     public void NetworkConnection_PlaintextPassword_IsUsedWhenPasswordIsEncryptedFalse()
     {
         const string plaintext = "ShareSecret!42";

@@ -80,9 +80,9 @@ public class DeleteTests
     {
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 1, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "compressed.txt", @"\docs\", 2, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 3, 3, 1, "encrypted-long.txt", @"\docs\", 6, "very-long-file-name");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", TestPath.Native(@"\docs\"), 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "compressed.txt", TestPath.Native(@"\docs\"), 2, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 3, 3, 1, "encrypted-long.txt", TestPath.Native(@"\docs\"), 6, "very-long-file-name");
 
         var storage = new StorageMock();
         using var deleteJob = CreateDeleteJob(storage, "1");
@@ -93,8 +93,8 @@ public class DeleteTests
         Assert.That(storage.DeletedCompressed, Has.Count.EqualTo(1));
         Assert.That(storage.DeletedEncrypted, Has.Count.EqualTo(1));
 
-        Assert.That(storage.DeletedPlain[0], Is.EqualTo(Path.Combine(versionDate + @"\docs\", "plain.txt")));
-        Assert.That(storage.DeletedCompressed[0], Is.EqualTo(Path.Combine(versionDate + @"\docs\", "compressed.txt")));
+        Assert.That(storage.DeletedPlain[0], Is.EqualTo(Path.Combine(versionDate + TestPath.Native(@"\docs\"), "plain.txt")));
+        Assert.That(storage.DeletedCompressed[0], Is.EqualTo(Path.Combine(versionDate + TestPath.Native(@"\docs\"), "compressed.txt")));
         Assert.That(storage.DeletedEncrypted[0], Is.EqualTo(Path.Combine(versionDate, "_LONGFILES_", "very-long-file-name")));
 
         var version = await queryManager.GetLastBackupAsync();
@@ -111,7 +111,7 @@ public class DeleteTests
     {
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", TestPath.Native(@"\docs\"), 1, "");
 
         var storage = new StorageMock(throwOnDelete: true);
         using var deleteJob = CreateDeleteJob(storage, "1");
@@ -131,20 +131,20 @@ public class DeleteTests
     public async Task DeleteSingle_KeepsAFileThatCannotBeDeletedUntilALaterDeletion(int? versionId)
     {
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", TestPath.Native(@"\docs\"), 1, "");
         IReadOnlyList<int> versionIds = versionId is { } id ? [id] : null;
 
         using (var failingJob = CreateDeleteSingleJob(new StorageMock(throwOnDelete: true)))
         {
-            await failingJob.DeleteSingleAsync("plain.txt", @"\docs\", versionIds);
+            await failingJob.DeleteSingleAsync("plain.txt", TestPath.Native(@"\docs\"), versionIds);
             Assert.That(failingJob.FileErrorList, Has.Count.EqualTo(1));
         }
 
-        var remaining = (await queryManager.GetFilesByVersionAsync("1", @"\docs\")).Single();
+        var remaining = (await queryManager.GetFilesByVersionAsync("1", TestPath.Native(@"\docs\"))).Single();
         Assert.That(remaining.FileStatus, Is.EqualTo("0"));
 
         using var job = CreateDeleteSingleJob(new StorageMock());
-        await job.DeleteSingleAsync("plain.txt", @"\docs\", versionIds);
+        await job.DeleteSingleAsync("plain.txt", TestPath.Native(@"\docs\"), versionIds);
 
         using var dbClient = dbClientFactory.CreateDbClient();
         Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM fileversiontable")), Is.Zero);
@@ -161,16 +161,16 @@ public class DeleteTests
     {
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "file.txt", @"\docs\", localFileType, longFileName);
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "file.txt", TestPath.Native(@"\docs\"), localFileType, longFileName);
         await BackupDatabaseImport.ConvertFileTypesForFtpImportAsync(dbClientFactory);
 
         var storage = new StorageMock();
         using var deleteJob = CreateDeleteSingleJob(storage);
 
-        await deleteJob.DeleteSingleAsync("file.txt", @"\docs\");
+        await deleteJob.DeleteSingleAsync("file.txt", TestPath.Native(@"\docs\"));
 
         var expected = longFileName == ""
-            ? versionDate + @"\docs\file.txt"
+            ? versionDate + TestPath.Native(@"\docs\file.txt")
             : Path.Combine(versionDate, "_LONGFILES_", longFileName);
         Assert.That(
             storage.DeletedPlain.Concat(storage.DeletedCompressed).Concat(storage.DeletedEncrypted),
@@ -182,12 +182,12 @@ public class DeleteTests
     {
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "encrypted-long.txt", @"\docs\", 6, "very-long-file-name");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "encrypted-long.txt", TestPath.Native(@"\docs\"), 6, "very-long-file-name");
 
         var storage = new StorageMock();
         using var deleteJob = CreateDeleteSingleJob(storage);
 
-        await deleteJob.DeleteSingleAsync("encrypted-long.txt", @"\docs\");
+        await deleteJob.DeleteSingleAsync("encrypted-long.txt", TestPath.Native(@"\docs\"));
 
         Assert.That(storage.DeletedEncrypted, Has.Count.EqualTo(1));
         Assert.That(storage.DeletedEncrypted[0], Is.EqualTo(Path.Combine(versionDate, "_LONGFILES_", "very-long-file-name")));
@@ -203,12 +203,12 @@ public class DeleteTests
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 2, "02-01-2021 00-00-00");
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 3, "03-01-2021 00-00-00");
-        await SeedSharedFileAsync(1, 1, [1, 2, 3], "report.txt", @"\docs\", 1, "");
+        await SeedSharedFileAsync(1, 1, [1, 2, 3], "report.txt", TestPath.Native(@"\docs\"), 1, "");
 
         var storage = new StorageMock();
         using var deleteJob = CreateDeleteSingleJob(storage);
 
-        await deleteJob.DeleteSingleAsync("report.txt", @"\docs\", [2, 3]);
+        await deleteJob.DeleteSingleAsync("report.txt", TestPath.Native(@"\docs\"), [2, 3]);
 
         Assert.That(storage.DeletedPlain, Is.Empty);
 
@@ -224,15 +224,15 @@ public class DeleteTests
     {
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 2, "02-01-2021 00-00-00");
-        await SeedSharedFileAsync(1, 1, [1, 2], "report.txt", @"\docs\", 1, "");
+        await SeedSharedFileAsync(1, 1, [1, 2], "report.txt", TestPath.Native(@"\docs\"), 1, "");
 
         var storage = new StorageMock();
         using var deleteJob = CreateDeleteSingleJob(storage);
 
-        await deleteJob.DeleteSingleAsync("report.txt", @"\docs\", [1, 2]);
+        await deleteJob.DeleteSingleAsync("report.txt", TestPath.Native(@"\docs\"), [1, 2]);
 
         Assert.That(storage.DeletedPlain, Has.Count.EqualTo(1));
-        Assert.That(storage.DeletedPlain[0], Is.EqualTo(Path.Combine("01-01-2021 00-00-00" + @"\docs\", "report.txt")));
+        Assert.That(storage.DeletedPlain[0], Is.EqualTo(Path.Combine("01-01-2021 00-00-00" + TestPath.Native(@"\docs\"), "report.txt")));
 
         using var dbClient = dbClientFactory.CreateDbClient();
         Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM filelink")), Is.EqualTo(0));
@@ -246,16 +246,16 @@ public class DeleteTests
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 2, "02-01-2021 00-00-00");
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 3, "03-01-2021 00-00-00");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "report.txt", @"\docs\", 1, "");
-        await SeedSharedFileAsync(1, 2, [2, 3], "report.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "report.txt", TestPath.Native(@"\docs\"), 1, "");
+        await SeedSharedFileAsync(1, 2, [2, 3], "report.txt", TestPath.Native(@"\docs\"), 1, "");
 
         var storage = new StorageMock();
         using var deleteJob = CreateDeleteSingleJob(storage);
 
-        await deleteJob.DeleteSingleAsync("report.txt", @"\docs\", [2, 3]);
+        await deleteJob.DeleteSingleAsync("report.txt", TestPath.Native(@"\docs\"), [2, 3]);
 
         Assert.That(storage.DeletedPlain, Has.Count.EqualTo(1));
-        Assert.That(storage.DeletedPlain[0], Is.EqualTo(Path.Combine("02-01-2021 00-00-00" + @"\docs\", "report.txt")));
+        Assert.That(storage.DeletedPlain[0], Is.EqualTo(Path.Combine("02-01-2021 00-00-00" + TestPath.Native(@"\docs\"), "report.txt")));
 
         using var dbClient = dbClientFactory.CreateDbClient();
         Assert.That(Convert.ToInt32(await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM filelink")), Is.EqualTo(1));
@@ -269,13 +269,13 @@ public class DeleteTests
     {
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 2, "02-01-2021 00-00-00");
-        await SeedSharedFileAsync(1, 1, [1, 2], "a.txt", @"\docs\", 1, "");
-        await SeedSharedFileAsync(2, 2, [1, 2], "b.txt", @"\docs\sub\", 1, "");
+        await SeedSharedFileAsync(1, 1, [1, 2], "a.txt", TestPath.Native(@"\docs\"), 1, "");
+        await SeedSharedFileAsync(2, 2, [1, 2], "b.txt", TestPath.Native(@"\docs\sub\"), 1, "");
 
         var storage = new StorageMock();
         using var deleteJob = CreateDeleteSingleJob(storage);
 
-        await deleteJob.DeleteSingleAsync(string.Empty, @"\docs\", [2]);
+        await deleteJob.DeleteSingleAsync(string.Empty, TestPath.Native(@"\docs\"), [2]);
 
         Assert.That(storage.DeletedPlain, Is.Empty);
 
@@ -343,10 +343,10 @@ public class DeleteTests
         };
         var queryManager = new CandidateQueryManager(new FileDetails { AvailableVersions = available });
 
-        var forFile = await DeleteSingleCandidateVersions.ResolveAsync(queryManager, allVersions, "2", "a.txt", @"\docs\", isFile: true);
+        var forFile = await DeleteSingleCandidateVersions.ResolveAsync(queryManager, allVersions, "2", "a.txt", TestPath.Native(@"\docs\"), isFile: true);
         Assert.That(forFile.Select(v => v.Id), Is.EqualTo(new[] { "2" }));
 
-        var forFolder = await DeleteSingleCandidateVersions.ResolveAsync(queryManager, allVersions, "2", "", @"\docs\", isFile: false);
+        var forFolder = await DeleteSingleCandidateVersions.ResolveAsync(queryManager, allVersions, "2", "", TestPath.Native(@"\docs\"), isFile: false);
         Assert.That(forFolder.Select(v => v.Id), Is.EqualTo(new[] { "1", "2" }));
     }
 
@@ -359,10 +359,10 @@ public class DeleteTests
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate1);
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 2, versionDate2);
 
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "shared.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "shared.txt", TestPath.Native(@"\docs\"), 1, "");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (1, 2)");
 
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 2, "only-v2.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 2, "only-v2.txt", TestPath.Native(@"\docs\"), 1, "");
 
         var storage = new StorageMock();
         using var deleteJob = CreateDeleteJob(storage, "1");
@@ -386,9 +386,9 @@ public class DeleteTests
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate1);
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 2, versionDate2);
 
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "shared.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "shared.txt", TestPath.Native(@"\docs\"), 1, "");
         await dbClientFactory.ExecuteNonQueryAsync("INSERT INTO filelink (fileversionID, versionID) VALUES (1, 2)");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 2, "only-v2.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 2, "only-v2.txt", TestPath.Native(@"\docs\"), 1, "");
 
         var storage = new StorageMock();
         using var deleteJob = CreateDeleteJob(storage, "2");
@@ -409,9 +409,9 @@ public class DeleteTests
     {
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 2, "02-01-2021 00-00-00");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 2, "other.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 2, "other.txt", TestPath.Native(@"\docs\"), 1, "");
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", TestPath.Native(@"\docs\"), 1, "");
 
         var storage = new StorageMock { Kind = storageKind };
         using var deleteJob = CreateDeleteJob(storage, "1");
@@ -427,7 +427,7 @@ public class DeleteTests
         var storage = new StorageMock(failCheckMedium: true);
         using var deleteJob = CreateDeleteSingleJob(storage);
 
-        Assert.ThrowsAsync<DeviceNotReadyException>(async () => await deleteJob.DeleteSingleAsync("a.txt", @"\docs\"));
+        Assert.ThrowsAsync<DeviceNotReadyException>(async () => await deleteJob.DeleteSingleAsync("a.txt", TestPath.Native(@"\docs\")));
     }
 
     [Test]
@@ -437,8 +437,8 @@ public class DeleteTests
         [Values] bool cancelDuringProgress)
     {
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "a.txt", @"\docs\", 1, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "b.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "a.txt", TestPath.Native(@"\docs\"), 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "b.txt", TestPath.Native(@"\docs\"), 1, "");
 
         using var cancellation = new CancellationTokenSource();
         var storage = new StorageMock
@@ -467,7 +467,7 @@ public class DeleteTests
         {
             using var job = CreateDeleteSingleJob(storage);
             job.AddObserver(report);
-            await job.DeleteSingleAsync(string.Empty, @"\docs\", [], cancellation.Token);
+            await job.DeleteSingleAsync(string.Empty, TestPath.Native(@"\docs\"), [], cancellation.Token);
         }
 
         Assert.That(report.ReportedStates.Last(), Is.EqualTo(JobState.CANCELED));
@@ -490,9 +490,9 @@ public class DeleteTests
     public async Task FilesBeingDeletedAreNotReusedByNewBackups([Values] bool entireBackup)
     {
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "a.txt", @"\docs\", 1, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "b.txt", @"\docs\", 1, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 3, 3, 1, "c.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "a.txt", TestPath.Native(@"\docs\"), 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "b.txt", TestPath.Native(@"\docs\"), 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 3, 3, 1, "c.txt", TestPath.Native(@"\docs\"), 1, "");
 
         await dbClientFactory.ExecuteNonQueryAsync("UPDATE fileversiontable SET fileStatus = 0 WHERE fileversionID = 3");
 
@@ -515,7 +515,7 @@ public class DeleteTests
         else
         {
             using var job = CreateDeleteSingleJob(storage);
-            await job.DeleteSingleAsync(string.Empty, @"\docs\", null, cancellation.Token);
+            await job.DeleteSingleAsync(string.Empty, TestPath.Native(@"\docs\"), null, cancellation.Token);
         }
 
         Assert.That(storage.DeletedPlain, Has.Count.EqualTo(1));
@@ -543,7 +543,7 @@ public class DeleteTests
         const string unfinishedDate = "02-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 2, unfinishedDate, versionStatus: 2);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 2, "a.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 2, "a.txt", TestPath.Native(@"\docs\"), 1, "");
 
         var statusDuringDelete = new List<int>();
         var storage = new StorageMock
@@ -572,9 +572,9 @@ public class DeleteTests
     public async Task CancelAfterAFailedFile_OnlyMakesUntouchedFilesUsableAgain([Values] bool entireBackup)
     {
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "a.txt", @"\docs\", 1, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "b.txt", @"\docs\", 1, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 3, 3, 1, "c.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "a.txt", TestPath.Native(@"\docs\"), 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "b.txt", TestPath.Native(@"\docs\"), 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 3, 3, 1, "c.txt", TestPath.Native(@"\docs\"), 1, "");
 
         using var cancellation = new CancellationTokenSource();
         var storage = new StorageMock(throwOnDelete: true) { OnPlainDelete = cancellation.Cancel };
@@ -588,7 +588,7 @@ public class DeleteTests
         else
         {
             using var job = CreateDeleteSingleJob(storage);
-            await job.DeleteSingleAsync(string.Empty, @"\docs\", null, cancellation.Token);
+            await job.DeleteSingleAsync(string.Empty, TestPath.Native(@"\docs\"), null, cancellation.Token);
             failedFile = job.FileErrorList.Single().File.FileName;
         }
 
@@ -618,7 +618,7 @@ public class DeleteTests
     {
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 2, "02-01-2021 00-00-00");
-        await SeedSharedFileAsync(1, 1, [1, 2], "shared.txt", @"\docs\", 1, "");
+        await SeedSharedFileAsync(1, 1, [1, 2], "shared.txt", TestPath.Native(@"\docs\"), 1, "");
 
         using var cancellation = new CancellationTokenSource();
         var storage = new StorageMock { OnUploadDatabaseFile = cancellation.Cancel };
@@ -633,7 +633,7 @@ public class DeleteTests
         {
             using var job = CreateDeleteSingleJob(storage);
             job.AddObserver(report);
-            await job.DeleteSingleAsync("shared.txt", @"\docs\", [1], cancellation.Token);
+            await job.DeleteSingleAsync("shared.txt", TestPath.Native(@"\docs\"), [1], cancellation.Token);
         }
 
         Assert.That(cancellation.IsCancellationRequested, Is.True);
@@ -650,9 +650,9 @@ public class DeleteTests
     {
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 2, "02-01-2021 00-00-00");
-        await SeedSharedFileAsync(1, 1, [1, 2], "shared.txt", @"\docs\", 1, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "unique.txt", @"\docs\", 1, "");
-        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 1, @"\docs\empty\");
+        await SeedSharedFileAsync(1, 1, [1, 2], "shared.txt", TestPath.Native(@"\docs\"), 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "unique.txt", TestPath.Native(@"\docs\"), 1, "");
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 1, TestPath.Native(@"\docs\empty\"));
 
         using var cancellation = new CancellationTokenSource();
         var storage = new StorageMock(throwOnDelete: failDelete) { OnPlainDelete = cancellation.Cancel };
@@ -680,15 +680,15 @@ public class DeleteTests
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 2, "02-01-2021 00-00-00");
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 3, "03-01-2021 00-00-00");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "a.txt", @"\docs\", 1, "");
-        await SeedSharedFileAsync(2, 2, [1, 2], "b.txt", @"\docs\", 1, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 3, 3, 2, "child.txt", @"\docs_100%\child\", 1, "");
-        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 1, @"\docs_100%");
-        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 2, 3, @"\docsX100x\empty\");
-        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 3, 3, @"\docs_100%-other\empty\");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "a.txt", TestPath.Native(@"\docs\"), 1, "");
+        await SeedSharedFileAsync(2, 2, [1, 2], "b.txt", TestPath.Native(@"\docs\"), 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 3, 3, 2, "child.txt", TestPath.Native(@"\docs_100%\child\"), 1, "");
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 1, TestPath.Native(@"\docs_100%"));
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 2, 3, TestPath.Native(@"\docsX100x\empty\"));
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 3, 3, TestPath.Native(@"\docs_100%-other\empty\"));
 
         var versions = await queryManager.GetAvailableVersionsForDeleteAsync([
-            new("a.txt", @"\docs\"), new("b.txt", @"\docs\"), new(null, @"\Docs_100%")]);
+            new("a.txt", TestPath.Native(@"\docs\")), new("b.txt", TestPath.Native(@"\docs\")), new(null, TestPath.WithOtherCase(TestPath.Native(@"\docs_100%")))]);
 
         Assert.That(versions.Select(items => items.Select(item => item.Id).ToArray()),
             Is.EqualTo(new[] { new[] { "1" }, new[] { "2", "1" }, new[] { "2", "1" } }));
@@ -700,17 +700,17 @@ public class DeleteTests
     {
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 2, "02-01-2021 00-00-00");
-        await SeedSharedFileAsync(1, 1, [1, 2], "remove.txt", @"\docs_100%\child\", 1, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "keep.txt", @"\docsX100x\", 1, "");
-        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 1, @"\docs_100%");
-        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 2, @"\docs_100%\");
-        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 2, 1, @"\docs_100%\child\empty\");
-        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 3, 1, @"\docs_100%-other\empty\");
-        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 4, 1, @"\docsX100x\empty\");
+        await SeedSharedFileAsync(1, 1, [1, 2], "remove.txt", TestPath.Native(@"\docs_100%\child\"), 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "keep.txt", TestPath.Native(@"\docsX100x\"), 1, "");
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 1, TestPath.Native(@"\docs_100%"));
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 2, TestPath.Native(@"\docs_100%\"));
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 2, 1, TestPath.Native(@"\docs_100%\child\empty\"));
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 3, 1, TestPath.Native(@"\docs_100%-other\empty\"));
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 4, 1, TestPath.Native(@"\docsX100x\empty\"));
 
         var storage = new StorageMock();
         using var job = CreateDeleteSingleJob(storage);
-        await job.DeleteSingleAsync(string.Empty, @"\Docs_100%", allVersions ? null : [1]);
+        await job.DeleteSingleAsync(string.Empty, TestPath.WithOtherCase(TestPath.Native(@"\docs_100%")), allVersions ? null : [1]);
 
         using var dbClient = dbClientFactory.CreateDbClient();
         var selectedFolders = await dbClient.ExecuteScalarAsync("SELECT COUNT(*) FROM folderlink WHERE folderid IN (1, 2) AND versionid = 1");
@@ -735,7 +735,7 @@ public class DeleteTests
     public async Task DeleteSingle_EmptyFolderPathDoesNotDeleteTheBackupRoot()
     {
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, "01-01-2021 00-00-00");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "keep.txt", @"\docs\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "keep.txt", TestPath.Native(@"\docs\"), 1, "");
 
         var storage = new StorageMock();
         using var job = CreateDeleteSingleJob(storage);
@@ -752,13 +752,13 @@ public class DeleteTests
     {
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "a.txt", @"\docs\", 1, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "b.txt", @"\docs\", 2, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 3, 3, 1, "keep.txt", @"\other\", 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "a.txt", TestPath.Native(@"\docs\"), 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "b.txt", TestPath.Native(@"\docs\"), 2, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 3, 3, 1, "keep.txt", TestPath.Native(@"\other\"), 1, "");
 
         var storage = new StorageMock();
         using var deleteJob = CreateDeleteSingleJob(storage);
-        await deleteJob.DeleteSingleAsync(fileFilter: "", pathFilter: @"\docs\");
+        await deleteJob.DeleteSingleAsync(fileFilter: "", pathFilter: TestPath.Native(@"\docs\"));
 
         Assert.That(storage.DeletedPlain, Has.Count.EqualTo(1));
         Assert.That(storage.DeletedCompressed, Has.Count.EqualTo(1));
@@ -775,18 +775,18 @@ public class DeleteTests
     {
         const string versionDate = "01-01-2021 00-00-00";
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", @"\docs\", 1, "");
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "zip.txt", @"\docs\", 2, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "plain.txt", TestPath.Native(@"\docs\"), 1, "");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 2, 2, 1, "zip.txt", TestPath.Native(@"\docs\"), 2, "");
 
         var storage = new StorageMock();
         using var plainDeleteJob = CreateDeleteSingleJob(storage);
-        await plainDeleteJob.DeleteSingleAsync("plain.txt", @"\docs\");
+        await plainDeleteJob.DeleteSingleAsync("plain.txt", TestPath.Native(@"\docs\"));
 
         Assert.That(storage.DeletedPlain, Has.Count.EqualTo(1));
         Assert.That(storage.DeletedCompressed, Is.Empty);
 
         using var zipDeleteJob = CreateDeleteSingleJob(storage);
-        await zipDeleteJob.DeleteSingleAsync("zip.txt", @"\docs\");
+        await zipDeleteJob.DeleteSingleAsync("zip.txt", TestPath.Native(@"\docs\"));
         Assert.That(storage.DeletedCompressed, Has.Count.EqualTo(1));
     }
 
@@ -798,9 +798,9 @@ public class DeleteTests
 
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 1, versionDate1);
         await JobSeedHelper.SeedVersionAsync(dbClientFactory, 2, versionDate2);
-        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "a.txt", @"\docs\", 1, "");
-        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 1, @"\docs\empty\");
-        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 2, @"\docs\empty\");
+        await JobSeedHelper.SeedFileForVersionAsync(dbClientFactory, 1, 1, 1, "a.txt", TestPath.Native(@"\docs\"), 1, "");
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 1, TestPath.Native(@"\docs\empty\"));
+        await JobSeedHelper.SeedEmptyFolderAsync(dbClientFactory, 1, 2, TestPath.Native(@"\docs\empty\"));
 
         var storage = new StorageMock();
         using var deleteJob = CreateDeleteJob(storage, "1");

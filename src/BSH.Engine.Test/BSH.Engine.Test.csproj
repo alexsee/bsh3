@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs the engine tests of BSH.Test on Linux and macOS. BSH.Test itself needs Windows, because it also tests the apps. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>BSH.Test</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsPublishable>False</IsPublishable>
+    <!-- CA1416: tests of Windows functions are marked with [Platform("Win")], which the analyzer does not know. -->
+    <NoWarn>$(NoWarn);CS8632;CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NUnit" Version="4.6.1" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="6.2.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BSH.Engine\BSH.Engine.csproj" />
+  </ItemGroup>
+  <!-- Compiles the files of BSH.Test, so a new engine test runs here without further steps. A file that imports a
+       namespace of the apps, the analyzers, or WinUI cannot compile here and is left out. WindowsTest lists the other
+       files that need Windows. A new one is noticed, because the build or its tests fail here until it is listed. -->
+  <ItemGroup>
+    <WindowsTest Include="..\BSH.Test\bin\**;..\BSH.Test\obj\**" />
+    <WindowsTest Include="..\BSH.Test\BrowserPageLayoutTests.cs" />
+    <WindowsTest Include="..\BSH.Test\Fakes\InMemoryPreviewInstanceSync.cs" />
+    <WindowsTest Include="..\BSH.Test\PsdPreviewTests.cs" />
+    <WindowsTest Include="..\BSH.Test\Services\UsbWatchServiceTests.cs" />
+    <WindowsTest Include="..\BSH.Test\UnusedCodeTests.cs" />
+    <WindowsTest Include="..\BSH.Test\Win32DisplayNameTests.cs" />
+    <WindowsTest Include="..\BSH.Test\Win32StuffTests.cs" />
+  </ItemGroup>
+  <Target Name="AddEngineTests" BeforeTargets="BeforeBuild;CoreCompile">
+    <PropertyGroup>
+      <WindowsImport>(?m)^using (static )?(BSH\.(Main|MainApp|Service)|Brightbits\.BSH\.(Main|Analyzers)|Microsoft\.(CodeAnalysis|UI)|System\.Windows)\b</WindowsImport>
+    </PropertyGroup>
+    <ItemGroup>
+      <EngineTest Include="..\BSH.Test\**\*.cs" Exclude="@(WindowsTest)" />
+      <Compile Include="@(EngineTest)" Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch($([System.IO.File]::ReadAllText('%(FullPath)')), $(WindowsImport)))" />
+    </ItemGroup>
+  </Target>
+</Project>

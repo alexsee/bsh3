@@ -89,20 +89,20 @@ public class RestoreJob : Job
             var countFiles = 0;
             System.Data.Common.DbDataReader reader;
 
-            File ??= "\\";
+            File ??= PlatformPath.Root;
             var sourceFileName = Path.GetFileName(File);
             if (!string.IsNullOrWhiteSpace(sourceFileName))
             {
                 var filePath = Path.GetDirectoryName(File);
 
-                if (!filePath.EndsWith('\\'))
+                if (!filePath.EndsWith(PlatformPath.Separator))
                 {
-                    filePath += "\\";
+                    filePath += PlatformPath.Root;
                 }
 
-                if (!filePath.StartsWith('\\'))
+                if (!filePath.StartsWith(PlatformPath.Separator))
                 {
-                    filePath = "\\" + filePath;
+                    filePath = PlatformPath.Root + filePath;
                 }
 
                 countFiles = 1;
@@ -110,9 +110,9 @@ public class RestoreJob : Job
             }
             else
             {
-                if (!File.EndsWith('\\'))
+                if (!File.EndsWith(PlatformPath.Separator))
                 {
-                    File += "\\";
+                    File += PlatformPath.Root;
                 }
 
                 countFiles = await versionQueryRepository.CountRestoreFilesByPathAsync(dbClient, Version, File);
@@ -221,7 +221,7 @@ public class RestoreJob : Job
         ArgumentNullException.ThrowIfNull(destFolders);
         ArgumentNullException.ThrowIfNull(storedFolder);
 
-        var separator = Path.DirectorySeparatorChar;
+        var separator = PlatformPath.Separator;
 
         var candidates = toOriginalLocation ? SourceRoot.GetOriginalFolderCandidates(destFolders, storedFolder) : [];
         if (candidates.Count > 1)

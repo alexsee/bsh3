@@ -16,7 +16,7 @@ namespace Brightbits.BSH.Engine.Utils;
 /// </summary>
 public static class SourceRoot
 {
-    private const char Separator = '\\';
+    private static readonly char Separator = PlatformPath.Separator;
 
     public static bool IsDriveRoot(string source)
     {
@@ -42,7 +42,7 @@ public static class SourceRoot
         {
             var drive = source.TrimEnd(Separator) + Separator;
             folders = backupFolders.Where(folder =>
-                folder.StartsWith(drive, StringComparison.OrdinalIgnoreCase) && !folder[drive.Length..].Contains(Separator));
+                folder.StartsWith(drive, PlatformPath.Comparison) && !folder[drive.Length..].Contains(Separator));
         }
 
         return folders.Select(GetStoredRootName).Where(root => !string.IsNullOrEmpty(root)).ToList();
@@ -82,12 +82,12 @@ public static class SourceRoot
             {
                 candidates.Add(Path.Combine(source.TrimEnd(Separator) + Separator, relative));
             }
-            else if (string.Equals(Path.GetFileName(source.TrimEnd(Separator)), rootName, StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(Path.GetFileName(source.TrimEnd(Separator)), rootName, PlatformPath.Comparison))
             {
                 candidates.Add(Path.Combine(source, remainder));
             }
         }
 
-        return candidates.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return candidates.Distinct(PlatformPath.Comparer).ToList();
     }
 }
